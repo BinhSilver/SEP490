@@ -541,7 +541,10 @@
     // [JLAS-W0108] Preflight C37: entry answers are saved only for a JLPT goal with the path on.
     var preference = null;
     if (jpathOn && Flow && body.goal === 'JLPT') {
-      preference = Flow.buildPreferenceBody({ studied: checkedValue('studied'), kanaChoice: checkedValue('kanaChoice'),
+      var studiedNow = checkedValue('studied')
+        || (savedSurvey ? (savedSurvey.selfReportedLevel === 'FROM_ZERO' ? 'NO' : 'YES') : null);
+      var kanaNow = checkedValue('kanaChoice') || (entryStatus && entryStatus.kanaChoice) || null;
+      preference = Flow.buildPreferenceBody({ studied: studiedNow, kanaChoice: kanaNow,
         skillDays: dayState.skillDays, restDays: dayState.restDays });
       if (preference.error) {
         var missing = preference.error === 'kana' ? 'kana' : 'days';
@@ -553,7 +556,10 @@
     }
     nextButton.disabled = true; nextButton.querySelector('span').textContent = 'Đang lưu khảo sát...';
     try {
-      var data = await api('/api/assessment/survey', { method: 'POST', body: JSON.stringify(body) });
+      // ?edit=days only asks the week plan: the saved survey stays as it is (re-posting it failed on unfilled steps)
+      var data = editParam === 'days' && savedSurvey && preference
+        ? { survey: savedSurvey }
+        : await api('/api/assessment/survey', { method: 'POST', body: JSON.stringify(body) });
       if (preference) {
         entryStatus = await api('/api/learning/jlpt/entry-preferences', { method: 'PUT', body: JSON.stringify(preference) });
       }
