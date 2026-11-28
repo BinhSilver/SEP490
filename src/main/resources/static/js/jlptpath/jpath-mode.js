@@ -70,8 +70,8 @@
     try {
       var qp = new root.URLSearchParams(root.location.search);
       query = qp.get('mode');
-      // QA 27/11 A3: ?tab=vocab|kanji|grammar|skills only lives in "Tự chọn bài"; Back from a check landed on "Học hôm nay"
-      if (!valid(query) && /^(vocab|kanji|grammar|skills)$/.test(qp.get('tab') || '')) query = 'free';
+      // Legacy skill links are a fallback, never an override of the learner's saved mode.
+      if (!valid(query) && !valid(read()) && /^(vocab|kanji|grammar|skills)$/.test(qp.get('tab') || '')) query = 'free';
     } catch (e) { query = null; }
     var mode = pick(read(), query, inFree(doc, root.location && root.location.hash));
     // JLPT: under the page title (hero), communication: at the top of the main column
@@ -86,7 +86,16 @@
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-selected', String(on));
       });
-      if (keep) save(m);
+      if (keep) {
+        save(m);
+        // Keep the visible mode in this history entry; ?tab= can remain as the last selected skill.
+        try {
+          var url = new root.URL(root.location.href);
+          url.searchParams.set('mode', m);
+          if (m === 'today' && inFree(doc, url.hash)) url.hash = '';
+          root.history.replaceState(root.history.state, '', url.pathname + url.search + url.hash);
+        } catch (e) { /* storage/History can be unavailable in embedded browsers */ }
+      }
     };
     set(mode, false);
     main.querySelector('.jp-modebar').addEventListener('click', function (ev) {

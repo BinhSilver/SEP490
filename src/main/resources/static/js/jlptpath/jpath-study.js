@@ -495,7 +495,7 @@
 
   // ---- flow (pure) ----------------------------------------------------------------------------------------
 
-  var DONE_URL = '/learning?view=jlpt&saved=1'; // owner 05/11: no summary page
+  var DONE_URL = '/learning?view=jlpt&mode=today&saved=1'; // owner 05/11: no summary page
   var MAX_REPEATS = 2;
   var DAY_TABS = { VOCAB: true, KANJI: true, GRAMMAR: true, KANA: true, SKILL: true };
   var STEP_TAB = { VOCAB: 'VOCAB', KANJI: 'KANJI', GRAMMAR: 'GRAMMAR', KANA: 'KANA', SKILL_QUIZ: 'SKILL' };
@@ -508,7 +508,8 @@
   var DONE_TAB = { VOCAB: 'vocab', KANJI: 'kanji', GRAMMAR: 'grammar', KANA: 'kana', SKILL: 'skills' };
   function doneUrl(flow) {
     var t = flow && DONE_TAB[flow.tab];
-    return t ? '/learning?tab=' + t + '&saved=1' : DONE_URL;
+    return flow && flow.session && flow.session.mode === 'BROWSE' && t
+      ? '/learning?view=jlpt&mode=free&tab=' + t + '&saved=1' : DONE_URL;
   }
 
   // L18b: the session view is fetched once; cards answered since then move the step counts and the minutes left
