@@ -153,6 +153,15 @@
         + '<p class="cp-ft__meta">Đã xong ' + esc(done) + '/' + esc(total) + ' tình huống</p>'
         + '<div class="cp-ft__actions">' + button(pathHref(opts), 'Tiếp tục học', 'primary') + '</div></article>';
     }
+    // [JLAS-W0108] owner 28/11: every topic is passed, or skipped by passing its topic role-play test (already known)
+    var left = Array.isArray(test.topicsLeft) ? test.topicsLeft : [];
+    if (test.topicsReady === false && left.length) {
+      return steps(0) + '<article class="cp-ft__card cp-ft__state"><p class="cp-ft__label">Chưa mở</p>'
+        + '<h2 class="cp-ft__title">Đạt các chủ đề để mở bài kiểm tra cuối</h2>'
+        + '<p>Còn ' + esc(left.length) + ' chủ đề: ' + esc(left.join(', ')) + '. Mỗi chủ đề đạt khi làm đủ 4 bước có luyện nói, '
+        + 'hoặc làm bài Nhập vai chủ đề đạt từ 80 điểm nếu bạn đã biết.</p>'
+        + '<div class="cp-ft__actions">' + button(pathHref(opts), 'Về bản đồ lộ trình', 'primary') + '</div></article>';
+    }
     var retryAt = test.retryAt ? new Date(test.retryAt).getTime() : 0;
     if (test.lastScore != null && (retryAt > now || (opts && opts.justChecked))) return steps(2) + result(test, false, now, opts);
     if (!test.aiAvailable) {

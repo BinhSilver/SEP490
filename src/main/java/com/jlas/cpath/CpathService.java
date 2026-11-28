@@ -925,6 +925,8 @@ public class CpathService {
         goalNode.put("retryAt", gt.get("retryAt"));
         goalNode.put("weakTopics", gt.get("weakTopics"));
         goalNode.put("certificateUrl", gt.get("certificateUrl"));
+        goalNode.put("topicsLeft", gt.get("topicsLeft"));
+        if (gt.get("certificateUrl") == null && !Boolean.TRUE.equals(gt.get("topicsReady"))) goalNode.put("status", "LOCKED");
         items.add(goalNode);
 
         // weeks: from the first planned / learned situation on, perWeek situations a week; later weeks are LOCKED
@@ -2355,14 +2357,34 @@ public class CpathService {
         return r.isEmpty() ? null : r.get(0);
     }
 
+    /**
+     * [JLAS-W0108] owner 28/11: topics still to clear before the final test - a topic clears when it is passed, or when
+     * its topic role-play test reaches the pass mark (skip as already known). WORK counts only the chosen fields.
+     */
+    List<String> topicsLeft(Map<String, Object> p) {
+        Set<String> allowed = allowedTopics(p);
+        List<Map<String, Object>> rows = db.queryForList("SELECT t.code, t.name_vi, u.passed_at, u.roleplay_test_best FROM cpath_topic t "
+                + "LEFT JOIN cpath_user_topic u ON u.topic_code = t.code AND u.path_id = ? WHERE t.goal_code = ? ORDER BY t.sort_order",
+                p.get("id"), p.get("goal_code"));
+        List<String> left = new ArrayList<>();
+        for (Map<String, Object> t : rows) {
+            if (allowed != null && !allowed.contains(String.valueOf(t.get("code")))) continue;
+            boolean cleared = t.get("passed_at") != null
+                    || (t.get("roleplay_test_best") != null && num(t.get("roleplay_test_best")) >= ROLEPLAY_PASS);
+            if (!cleared) left.add(String.valueOf(t.get("name_vi")));
+        }
+        return left;
+    }
+
     boolean goalRetryOpen(Long userId) {
         return goalRetryOpen(userId, requirePath(userId));
     }
 
     private boolean goalRetryOpen(Long userId, Map<String, Object> p) {
         Map<String, Object> last = lastGoalTest(((Number) p.get("id")).longValue());
-        if (last == null) return true;
+        if (last == null) return topicsLeft(p).isEmpty();
         if (num(last.get("passed")) != 0 || Boolean.TRUE.equals(last.get("passed"))) return false;
+        if (!topicsLeft(p).isEmpty()) return false;
         java.time.LocalDateTime takenAt = dateTimeOf(last.get("taken_at"));
         return takenAt == null || !clock.now().isBefore(takenAt.plusHours(24));
     }
@@ -2405,6 +2427,9 @@ public class CpathService {
                 String.class, p.get("goal_code")));
         m.put("fallbackUrl", "/learning/comm/weekly?mode=fallback");
         m.put("passScore", GOAL_TEST_PASS);
+        List<String> left = topicsLeft(p);
+        m.put("topicsLeft", left);
+        m.put("topicsReady", left.isEmpty());
         m.put("lastScore", last == null ? null : last.get("score"));
         m.put("passed", last != null && (num(last.get("passed")) != 0 || Boolean.TRUE.equals(last.get("passed"))));
         m.put("retryAt", last != null && num(last.get("passed")) == 0 && !Boolean.TRUE.equals(last.get("passed")) && last.get("taken_at") != null
@@ -2432,6 +2457,7 @@ public class CpathService {
         Map<String, Object> last = lastGoalTest(pathId);
         if (last != null && (num(last.get("passed")) != 0 || Boolean.TRUE.equals(last.get("passed")))) return goalTest(userId, p);
         if (!goalRetryOpen(userId, p)) return goalTest(userId, p);
+        if (!topicsLeft(p).isEmpty()) return goalTest(userId, p);
         String slug = db.queryForObject("SELECT test_scenario_slug FROM cpath_goal WHERE code = ?", String.class, p.get("goal_code"));
         List<Map<String, Object>> rows = slug == null ? List.of() : db.queryForList("SELECT cs.id, cs.overall_score FROM conversation_session cs "
                 + "JOIN scenario sc ON sc.id = cs.scenario_id WHERE cs.user_id = ? AND sc.slug = ? AND cs.overall_score IS NOT NULL "
@@ -2781,7 +2807,7 @@ public class CpathService {
             for (Object d : defs) {
                 Map<String, Object> f = (Map<String, Object>) d;
                 if (String.valueOf(f.get("code")).endsWith("OFFICE")) office = String.valueOf(f.get("labelVi"));
-                else if (chosen.contains(f.get("code"))) labels.add(String.valueOf(f.get("labelVi")));
+                else if (chosen.contains(f.get("code"))) labels.add(String.valueOf(f.get("labelVi")).split(" / ")[0]);
             }
             if (labels.isEmpty() && office != null) labels.add(office);
             return labels.isEmpty() ? name : name + " · " + String.join(", ", labels);
