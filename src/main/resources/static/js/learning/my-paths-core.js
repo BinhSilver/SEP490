@@ -44,13 +44,13 @@
   /** The path "Học hết hôm nay" opens next, or null when every ACTIVE path is done today. */
   function nextToday(view) {
     var list = active(view);
-    for (var i = 0; i < list.length; i++) if (!list[i].todayDone) return list[i];
+    for (var i = 0; i < list.length; i++) if (!list[i].todayDone && !list[i].restDay) return list[i];
     return null;
   }
 
   /** {done, total} of ACTIVE paths finished today. */
   function todayProgress(view) {
-    var list = active(view);
+    var list = active(view).filter(function (p) { return !p.restDay; });
     return { done: list.filter(function (p) { return !!p.todayDone; }).length, total: list.length };
   }
 
@@ -72,6 +72,7 @@
     if (p.awaitingFinalTest) return p.role === 'SECONDARY'
       ? 'Đã học hết tình huống · Nâng lên lộ trình chính để làm bài kiểm tra cuối'
       : 'Đã học hết tình huống · Còn bài kiểm tra cuối để hoàn thành lộ trình';
+    if (p.restDay) return 'Hôm nay: ngày nghỉ'; // owner 28/11: a rest day is not "done"
     if (p.todayDone) return 'Hôm nay: đã xong';
     var left = num(p.todayMinutesLeft);
     // a missed day carries over (up to twice a normal day): say so instead of a figure that contradicts "phút/ngày"
@@ -115,7 +116,7 @@
     var actions = [];
     if (p.status === 'ACTIVE') {
       var todayHref = safeUrl(p.todayUrl, safeUrl(p.url));
-      var showToday = !p.todayDone && !single;
+      var showToday = !p.todayDone && !p.restDay && !single;
       if (showToday) actions.push('<a class="jp-btn jp-btn--primary" href="' + esc(todayHref) + '" data-mp-today="' + key + '">Học hôm nay</a>');
       if (p.awaitingFinalTest) actions.push(p.role === 'SECONDARY'
         ? '<a class="jp-btn jp-btn--primary" href="' + esc(safeUrl(p.url)) + '">Nâng lên lộ trình chính</a>'
@@ -173,11 +174,11 @@
     }
     var pr = todayProgress(view);
     var next = nextToday(view);
-    var minutesLeft = list.reduce(function (sum, p) { return sum + (p.todayDone ? 0 : num(p.todayMinutesLeft)); }, 0);
+    var minutesLeft = list.reduce(function (sum, p) { return sum + (p.todayDone || p.restDay ? 0 : num(p.todayMinutesLeft)); }, 0);
     var sub = [];
     if (total) sub.push('Mỗi ngày khoảng ' + total + ' phút' + (free ? ', bạn rảnh ' + free + ' phút' : ''));
     if (pr.total > 1) sub.push('đã xong ' + pr.done + '/' + pr.total + ' lộ trình');
-    var left = list.filter(function (p) { return !p.todayDone; }).map(function (p) { return esc(p.title); });
+    var left = list.filter(function (p) { return !p.todayDone && !p.restDay; }).map(function (p) { return esc(p.title); });
     var remind = left.length && pr.total > 1 && pr.done > 0 ? '<p class="mp-today__remind" role="status">Hôm nay còn ' + left.join(', ') + ' chưa học.</p>' : '';
     var headline = next
       ? (minutesLeft > 0 ? 'Còn khoảng <strong>' + minutesLeft + ' phút</strong> cho hôm nay' : 'Phần hôm nay đang chờ bạn')
