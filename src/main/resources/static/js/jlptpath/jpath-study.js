@@ -49,11 +49,11 @@
     REVIEW: Object.freeze(['FORGOT', 'HARD', 'GOOD', 'EASY']) });
   var RATING_LABEL = Object.freeze({ FORGOT: 'Chưa nhớ', REMEMBERED: 'Nhớ rồi', HARD: 'Khó', GOOD: 'Nhớ tốt',
     EASY: 'Rất dễ' });
-  var STEP_LABEL = Object.freeze({ REVIEW: 'Ôn', VOCAB: 'Từ mới', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp', KANA: 'Chữ cái',
+  var STEP_LABEL = Object.freeze({ REVIEW: 'Ôn', VOCAB: 'Từ vựng', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp', KANA: 'Chữ cái',
     SKILL_QUIZ: 'Quiz ôn' }); // walkthrough 25/11: the skill day's last step is the 10-question quiz
   var SPLIT_VOCAB_LABEL = 'Từ vựng';
   // owner 23/11: Chữ cái counts kana rows like the path page ("Chữ cái 1/4 hàng"); a row counts once its check passed
-  var STEP_UNIT = Object.freeze({ KANA: ' hàng' });
+  var STEP_UNIT = Object.freeze({ REVIEW: ' bước', VOCAB: ' bước', KANJI: ' bước', GRAMMAR: ' bước', KANA: ' hàng', SKILL_QUIZ: ' bước' });
   var CHECK_KINDS = { MICRO_CHECK: true, GROUP_EXERCISE: true };
   var PAGE_CONTEXT = 'STUDY_CARD';
 

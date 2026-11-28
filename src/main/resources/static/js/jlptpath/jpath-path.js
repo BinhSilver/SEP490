@@ -163,7 +163,7 @@
     var html = '<div class="jp-hero__text"><h1 class="jp-hero__title">Lộ trình JLPT</h1>'
       + (p.examDate ? '<p class="jp-hero__target' + tone + '">Kỳ thi: ' + esc(p.examDate) + '</p>' : '');
     if (t.resume && t.resume.total) {
-      html += '<p class="jp-hero__resume">' + esc('Tiếp tục từ thẻ ' + t.resume.position + '/' + t.resume.total) + '</p>';
+      html += '<p class="jp-hero__resume">' + esc('Tiếp tục từ bước ' + t.resume.position + '/' + t.resume.total) + '</p>';
     }
     html += '</div>';
     // owner 04/11: the suggested-word stack is gone from the hero; "Học hôm nay" in the today panel starts the day
