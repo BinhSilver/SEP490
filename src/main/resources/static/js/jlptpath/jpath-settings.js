@@ -325,8 +325,8 @@
         (s.reasonVi ? ' — ' + s.reasonVi : '') : '';
       hint.hidden = !hint.textContent;
       var email = el.querySelector('[data-field="reminderEmail"]');
-      email.disabled = !view.emailAvailable;
-      part('email-off').hidden = !!view.emailAvailable;
+      if (email) email.disabled = !view.emailAvailable;
+      if (part('email-off')) part('email-off').hidden = !!view.emailAvailable;
     }
 
     function drawPace(pace, preview) {
@@ -520,7 +520,7 @@
         var daysMoved = blockName === 'schedule' && ['skillDays', 'restDays', 'thirdSkillDay'].some(function (k) {
           return Object.prototype.hasOwnProperty.call(body, k);
         });
-        message(scope, 'saved', isUndo ? 'Đã hoàn tác lịch tuần.' : (daysMoved ? MSG_DAYS_SAVED : 'Đã lưu.'));
+        message(scope, 'saved', isUndo ? 'Đã hoàn tác lịch tuần.' : (daysMoved ? MSG_DAYS_SAVED : 'Đã lưu'));
         loadHistory();
       }, function (error) {
         busy[blockName] = false;
