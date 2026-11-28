@@ -1163,7 +1163,7 @@ public class CpathService {
         // F57 (12/11): only a situation of a goal being learned counts — no progress or CP from another goal's
         // situation (or an unknown code) posted straight to the API
         Long pathId = ownPathIdForSituation(userId, code);
-        if (pathId == null && ownsInactiveSituation(userId, code)) {
+        if ((pathId == null && ownsInactiveSituation(userId, code)) || (pathId != null && isFinished(pathId))) {
             // [JLAS-W0108] owner 28/11: a paused or finished path is review only - the step works, nothing is saved
             Map<String, Object> practice = new LinkedHashMap<>();
             practice.put("practice", true);
