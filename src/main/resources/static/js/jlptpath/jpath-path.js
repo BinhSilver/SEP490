@@ -40,7 +40,6 @@
   var SKILL_CARRY_URL = '/api/learning/jlpt/skills/carry';
   // owner 22/11 (F229): "Học hôm nay" on a skill day runs Đọc → Nghe → Ôn in a row; the run lives for this tab and day
   var DAY_RUN_KEY = 'jlasDayRun';
-  var DAY_RUN_DELAY_MS = 2500;
   var TODAY_URL = '/api/learning/jlpt/today';
   // F237 (owner 23/11): today's words raised after missed study days, and its "Hoàn tác"
   var AUTO_PACE_URL = '/api/learning/jlpt/auto-pace';
@@ -164,7 +163,7 @@
     var html = '<div class="jp-hero__text"><h1 class="jp-hero__title">Lộ trình JLPT</h1>'
       + (p.examDate ? '<p class="jp-hero__target' + tone + '">Kỳ thi: ' + esc(p.examDate) + '</p>' : '');
     if (t.resume && t.resume.total) {
-      html += '<p class="jp-hero__resume">' + esc('Tiếp tục từ thẻ ' + t.resume.position + '/' + t.resume.total) + '</p>';
+      html += '<p class="jp-hero__resume">' + esc('Tiếp tục từ bước ' + t.resume.position + '/' + t.resume.total) + '</p>';
     }
     html += '</div>';
     // owner 04/11: the suggested-word stack is gone from the hero; "Học hôm nay" in the today panel starts the day
@@ -704,7 +703,6 @@
 
     var later = d.setTimeout || function (fn, ms) { return root.setTimeout(fn, ms); };
 
-    var runTimer = null;
     var session = d.sessionStorage !== undefined ? d.sessionStorage
       : (function () { try { return root.sessionStorage; } catch (e) { return null; } })();
 
@@ -727,39 +725,8 @@
       }).catch(failInto('today-error', btn));
     }
 
-    /** Back on the path page during a run: the next step starts by itself after a short notice ("Dừng" ends the run). */
-    function continueDayRun() {
-      var t = state.today;
-      var day = dayRun();
-      if (!day) return;
-      if (!t || t.kind !== 'SKILL' || String(t.day) !== day) { dayRun(null); return; }
-      var steps = C.skillDaySteps(t, { skills: state.skills });
-      var host = slot(rootEl, 'today');
-      if (!steps.length) {
-        dayRun(null);
-        return;
-      }
-      if (!host || !host.querySelector) return;
-      var go = host.querySelector('.jp-today__go');
-      if (!go) return;
-      var box = doc.createElement('p');
-      box.className = 'jp-today__run';
-      box.setAttribute('role', 'status');
-      box.setAttribute('data-part', 'day-run');
-      box.textContent = 'Tiếp theo: ' + steps[0].label + ' · tự bắt đầu sau vài giây. ';
-      var stop = doc.createElement('button');
-      stop.type = 'button';
-      stop.className = 'jp-link-btn';
-      stop.setAttribute('data-action', 'stop-day-run');
-      stop.textContent = 'Dừng';
-      box.appendChild(stop);
-      go.parentNode.insertBefore(box, go.nextSibling);
-      if (runTimer) clearTimeout(runTimer);
-      runTimer = setTimeout(function () {
-        runTimer = null;
-        if (dayRun() === day) runStep(steps[0], go.querySelector('[data-action="run-day"]'));
-      }, DAY_RUN_DELAY_MS);
-    }
+    // Back must never reopen an unfinished lesson without a learner action.
+    function continueDayRun() { dayRun(null); }
 
     function openDialog(html, opener) {
       var dlg = DLG();
@@ -784,13 +751,11 @@
       'run-day': function (el) {
         var steps = C.skillDaySteps(state.today, { skills: state.skills });
         if (!steps.length) return;
-        dayRun(state.today && state.today.day);
+        dayRun(null);
         runStep(steps[0], el);
       },
       'stop-day-run': function () {
         dayRun(null);
-        if (runTimer) clearTimeout(runTimer);
-        runTimer = null;
         var box = rootEl.querySelector && rootEl.querySelector('[data-part="day-run"]');
         if (box) box.remove();
       },

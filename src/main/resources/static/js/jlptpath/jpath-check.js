@@ -209,7 +209,8 @@
     var ps = parts(check);
     var idx = Math.min(state.index, qs.length - 1);
     var q = qs[idx];
-    var bits = [check.kind === 'FREE_QUIZ' && isWeekly(check) ? 'Kiểm tra tuần' : kindTitle(check.kind)]; // F179 (AI test L17): the weekly test said "Quiz tự do"
+    var bits = [check.kind === 'FREE_QUIZ' && isWeekly(check) ? 'Kiểm tra tuần'
+      : isWarmup(check) ? 'Khởi động · ' + (TAB_VI[check.tab || (check.issue && check.issue.tab)] || '') : kindTitle(check.kind)]; // F179 (AI test L17): the weekly test said "Quiz tự do"
     var pi = -1;
     ps.forEach(function (p, i) { if (p.indexes.indexOf(idx) >= 0) pi = i; });
     if (q && pi >= 0) {
@@ -601,7 +602,8 @@
   function questionHtml(q, qs, display) {
     var st = qs || {};
     if (!q) return '';
-    var html = '<section class="jp-check__q" data-qid="' + esc(q.id) + '" data-type="' + esc(q.type)
+    // owner 29/11: no dictionary lookup on a question still open (it would give the answer away); after it, yes
+    var html = '<section class="jp-check__q' + (st.answer ? '' : ' no-inline-dictionary') + '" data-qid="' + esc(q.id) + '" data-type="' + esc(q.type)
       + '" data-furi-answer-state="' + (st.answer ? 'answered' : 'pending') + '">'
       + checkMascotHtml(q, st);
     if (isBoard(q)) return html + boardHtml(q, st.board) + '</section>';
@@ -710,7 +712,10 @@
     var items = (result && result.wrongItems) || [];
     if (!items.length) return '';
     var kind = check && check.kind;
-    var names = items.map(function (w) { return w.expression || w.code || ''; }).join(', ');
+    // owner 29/11: a long list is unreadable and pushed into the buttons; the full list is behind "Xem lại câu sai"
+    var SHOWN = 6;
+    var names = items.slice(0, SHOWN).map(function (w) { return jaHtml(w.expression || w.code || '', w.expression); }).join(', ')
+      + (items.length > SHOWN ? ' và ' + (items.length - SHOWN) + ' mục khác' : '');
     var suffix = '';
     // Free quiz misses go the same way as a micro-check's (Task 38: wrongInCheck(QUIZ); grammar never the notebook).
     if (kind !== 'GROUP_EXERCISE' && kind !== 'TOPIC_KNOWN' && kind !== 'WEEK_KNOWN') {
@@ -720,7 +725,7 @@
       else if (review) suffix = ' · đã vào Ôn lại';
     }
     // probe L9: misses are items (a word missed both ways counts once), not questions
-    return '<p class="jp-result__wrong">' + items.length + ' mục sai: <span lang="ja">' + esc(names) + '</span>' + esc(suffix) + '</p>';
+    return '<p class="jp-result__wrong">' + items.length + ' mục sai: <span lang="ja">' + names + '</span>' + esc(suffix) + '</p>';
   }
 
   function celebrateArtHtml(passed) {
@@ -752,6 +757,8 @@
   // score, the weak items of this week and one next step (no separate summary page, owner 05/11)
   var TAB_VI = { VOCAB: 'Từ vựng', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp' };
   function isWeekly(check) { return !!(check && check.issue && check.issue.source === 'WEEK'); }
+  // owner 28/11: a Smart Test warm-up attempt (20 questions of the level below, 80% passes, one a day)
+  function isWarmup(check) { return !!(check && check.issue && check.issue.source === 'WARMUP'); }
   function weeklySummaryHtml(r, check, pct) {
     var wrong = (r.wrongItems || []).length;
     var tabName = TAB_VI[check.tab || (check.issue && check.issue.tab)] || '';
@@ -766,6 +773,22 @@
       + (wrong ? ' <a href="/learning/jlpt/notebook">Mở Sổ tay</a>' : '') + '</p>';
   }
 
+  /** Note for a failed warm-up attempt from the warm-up view after it was recorded; null keeps "mai làm lại". */
+  function warmupFailNote(view, tab) {
+    var skills = (view && view.skills) || [];
+    var s = null;
+    for (var i = 0; i < skills.length; i++) if (skills[i].skill === tab) s = skills[i];
+    if (!s || s.state === 'DONE_TODAY' || s.state === 'READY') return null;
+    if (s.state === 'FORCE_LOWER') {
+      return 'Chưa đạt (cần đúng ' + PASS_PERCENT + '%). Đã hết 2 lượt ôn thêm: về lộ trình để chuyển sang học '
+        + (view.level || 'cấp dưới') + '.';
+    }
+    if (s.state === 'OFFER_LOWER' || s.state === 'ASK_MORE') {
+      return 'Chưa đạt (cần đúng ' + PASS_PERCENT + '%). Đã hết lượt Khởi động trong tuần đầu: về lộ trình để chọn bước tiếp theo.';
+    }
+    return null;
+  }
+
   function resultHtml(result, check, opts) {
     var r = result || {};
     var kind = check && check.kind;
@@ -773,7 +796,7 @@
     var pct = Number(r.scorePercent) || 0;
     // owner 25/11: a free quiz under 50% (or group exercise under 80%) is never praised as excellent
     var mood = kind === 'FREE_QUIZ'
-      ? pct >= (isWeekly(check) ? PASS_PERCENT : 50)
+      ? pct >= (isWeekly(check) || isWarmup(check) ? PASS_PERCENT : 50)
       : (kind === 'GROUP_EXERCISE' ? pct >= PASS_PERCENT : r.passed);
     var celCls = mood === false ? ' jp-celebrate jp-result--retry' : ' jp-celebrate jp-result--pass';
     var html = '<section class="jp-result jp-card' + celCls + '" aria-labelledby="jp-result-title">'
@@ -794,6 +817,13 @@
         + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">' + (wk
           ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: tuần này được bỏ qua. Mục trả lời đúng vào Đã biết, mục chưa hỏi tới sẽ được ôn sớm để xác nhận.')
           : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu, chưa tới 90% nên tuần này vẫn học như bình thường.')) + '</p>';
+    } else if (kind === 'FREE_QUIZ' && isWarmup(check)) {
+      var warmOk = pct >= PASS_PERCENT;
+      html += '<div class="jp-result__score' + (warmOk ? ' jp-ok' : ' jp-bad') + '">' + esc(pct) + '%</div>'
+        + '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Khởi động · '
+        + esc(TAB_VI[check.tab || (check.issue && check.issue.tab)] || '') + ': đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu</h2>'
+        + '<p class="jp-result__note"' + (warmOk ? '' : ' data-warmup-note') + '>' + (warmOk ? 'Đạt. Kỹ năng này đã xong phần Khởi động.'
+          : 'Chưa đạt (cần đúng ' + PASS_PERCENT + '%). Mai làm lại với 20 câu khác.') + '</p>';
     } else if (kind === 'FREE_QUIZ' && isWeekly(check)) {
       html += weeklySummaryHtml(r, check, pct);
     } else if (kind === 'FREE_QUIZ') {
@@ -807,14 +837,14 @@
       if (Number(r.cpAwarded) > 0) html += ' · +' + esc(r.cpAwarded) + ' CP';
       html += '</p>';
     }
-    if (r.tooFast) html += '<p class="jp-result__note">Bạn trả lời quá nhanh nên lần này không cộng CP.</p>';
+    if (r.tooFast && !isWarmup(check)) html += '<p class="jp-result__note">Bạn trả lời quá nhanh nên lần này không cộng CP.</p>';
     html += wrongLine(r, check);
     html += '<div class="jp-result__actions">';
     var n = r.next;
     // The server decides: RETRY = a new set is offered; every other next (also a wrong SKIP_ONE kept on its card) continues.
     var failed = !!(n && n.action === 'RETRY');
     // walkthrough 25/11: a quiz under 50% does not count, so "Làm lại" leads and moving on is the quiet choice
-    var lowQuiz = kind === 'FREE_QUIZ' && !isWeekly(check) && pct < 50 && !failed && !o.embedded;
+    var lowQuiz = kind === 'FREE_QUIZ' && !isWeekly(check) && !isWarmup(check) && pct < 50 && !failed && !o.embedded;
     if (lowQuiz) html += '<button type="button" class="jp-btn jp-btn--primary" data-action="retry">Làm lại quiz</button>';
     if (!o.embedded && n && n.action !== 'RETRY' && !failed && (n.url || !o.inline)) {
       html += '<button type="button" class="jp-btn' + (lowQuiz ? '' : ' jp-btn--primary') + '" data-action="continue">' + esc(n.label || 'Tiếp tục') + '</button>';
@@ -905,7 +935,7 @@
   function wrongCardsHtml(result) {
     var items = (result && result.wrongItems) || [];
     return '<h2 id="jp-dialog-title">Các mục sai</h2><ul class="jp-review__cards">' + items.map(function (w) {
-      return '<li class="jp-review__card"><span class="jp-review__ja" lang="ja">' + esc(w.expression || w.code) + '</span>'
+      return '<li class="jp-review__card"><span class="jp-review__ja" lang="ja">' + jaHtml(w.expression || w.code, w.expression) + '</span>'
         + (has(w.reading) ? '<span class="jp-review__reading" lang="ja">' + esc(w.reading) + '</span>' : '')
         + (has(w.meaning) ? '<span class="jp-review__meaning">' + esc(w.meaning) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
@@ -1281,7 +1311,19 @@
       if (reviewOpen) html += reviewWrongHtml(check, state, result);
       el.innerHTML = '<div class="jp-check jp-check--result">' + html + '</div>';
       if (D()) D().rendered(el, env.doc);
-      focusFirst(['#jp-result-title']);
+      focusFirst(['#jp-result-title']);      fixWarmupNote();
+    }
+
+    // owner 29/11: a failed attempt that used the last try (5 tries, the 2 extra ones, or the first week over) cannot
+    // be retaken tomorrow; the path asks what comes next, so the note says that instead of "mai làm lại"
+    function fixWarmupNote() {
+      var note = el.querySelector && el.querySelector('[data-warmup-note]');
+      if (!note || !env.api || typeof env.api.get !== 'function') return;
+      var tab = check && (check.tab || (check.issue && check.issue.tab));
+      Promise.resolve(env.api.get(BASE + '/warmup')).then(function (v) {
+        var text = warmupFailNote(v, tab);
+        if (text && alive) note.textContent = text;
+      }, function () {});
     }
 
     function showResult(res) {
@@ -1392,7 +1434,7 @@
   return { KIND_TITLE: KIND_TITLE, initState: initState, parts: parts, headerHtml: headerHtml, boardReduce: boardReduce,
     answerReduce: answerReduce, orderReduce: orderReduce, questionState: questionState, questionHtml: questionHtml,
     setBackLinks: setBackLinks, timerRemaining: timerRemaining, timerActive: timerActive, advance: advance, errorHtml: errorHtml,
-    timerOffPatch: timerOffPatch, audioUrl: audioUrl, questionStart: questionStart, submitKey: submitKey, resultHtml: resultHtml,
+    timerOffPatch: timerOffPatch, audioUrl: audioUrl, questionStart: questionStart, submitKey: submitKey, resultHtml: resultHtml, warmupFailNote: warmupFailNote,
     reviewWrongHtml: reviewWrongHtml, retryRequest: retryRequest, nextHref: nextHref, checkPageUrl: checkPageUrl,
     safeReturn: safeReturn, skillSessionHref: skillSessionHref, wrongLine: wrongLine, mount: mount, mountPage: mountPage, mountInline: mountInline };
 });

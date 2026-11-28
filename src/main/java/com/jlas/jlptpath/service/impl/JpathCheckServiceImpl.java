@@ -286,6 +286,21 @@ public class JpathCheckServiceImpl implements JpathCheckService {
 
     // ---- issue ---------------------------------------------------------------------------------------------
 
+    private JpathWarmupService warmupService;
+
+    /** Owner 28/11 warm-up library (setter, so the unit tests that build this class by hand keep working). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setWarmupService(JpathWarmupService warmupService) {
+        this.warmupService = warmupService;
+    }
+
+    private JpathWarmupService warmup() {
+        if (warmupService == null) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Bài Khởi động chưa sẵn sàng.");
+        }
+        return warmupService;
+    }
+
     @Override
     @Transactional
     public JpathCheckView issue(Long userId, JpathCheckIssueRequest r) {
@@ -538,6 +553,12 @@ public class JpathCheckServiceImpl implements JpathCheckService {
                 JpathCheckPicker.sliderType(tab);
                 count = JpathCheckPicker.quizSize(r.count());
                 source = source == null ? JpathCheckSource.LEARNED : source;
+                if (source == JpathCheckSource.WARMUP) {
+                    // owner 28/11: the warm-up library of the level below; never a skill day, one attempt a day
+                    level = warmup().nextAttempt(userId, tab).level();
+                    count = JpathWarmupRules.QUESTIONS;
+                    break;
+                }
                 if (source == JpathCheckSource.ALL && level == null) {
                     level = open;
                 }
@@ -616,8 +637,11 @@ public class JpathCheckServiceImpl implements JpathCheckService {
                 yield picker.week(userId, spec.tab(), spec.level(), w.codes(), timerOn, seed,
                         spec.tab() == JpathTab.KANA && r.topicKey() != null);
             }
-            case FREE_QUIZ -> picker.freeQuiz(userId, spec.tab(), spec.level(), open, e.topicKey(), e.unitNo(),
-                    e.source(), e.count(), e.direction(), timerOn, seed);
+            case FREE_QUIZ -> e.source() == JpathCheckSource.WARMUP
+                    ? picker.warmupQuiz(userId, spec.tab(), spec.level(), warmup().nextAttempt(userId, spec.tab()).codes(),
+                            timerOn, seed)
+                    : picker.freeQuiz(userId, spec.tab(), spec.level(), open, e.topicKey(), e.unitNo(),
+                            e.source(), e.count(), e.direction(), timerOn, seed);
             case CONFUSABLE -> picker.confusable(userId, spec.tab(), open, seed);
             case GRAMMAR_PRACTICE -> picker.practice(spec.step() != null ? spec.step().itemCode() : r.itemCode(),
                     seed);
@@ -1172,6 +1196,9 @@ public class JpathCheckServiceImpl implements JpathCheckService {
         set.setPassed(passed);
         set.setTooFast(tooFast);
         set.setResultJson(json(result));
+        if (set.getKind() == JpathCheckKind.FREE_QUIZ && JpathCheckSource.WARMUP.name().equals(source)) {
+            warmup().record(userId, set.getTab(), correct, total, itemCodes);
+        }
         if (skillKind) {
             // the check row is SUBMITTED in this transaction, so the session sees it when it moves on
             skillPractice.getObject().afterSubmit(set);

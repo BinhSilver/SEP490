@@ -65,7 +65,7 @@ public class MyPathsService {
             if (!"ACTIVE".equals(p.get("status"))) continue;
             active++;
             total += ((Number) p.get("minutesPerDay")).intValue();
-            if (!Boolean.TRUE.equals(p.get("todayDone"))) allDone = false;
+            if (!Boolean.TRUE.equals(p.get("todayDone")) && !Boolean.TRUE.equals(p.get("restDay"))) allDone = false;
         }
         Integer free = comm.surveyFreeMinutes(userId);
         notices(userId, paths);
@@ -223,7 +223,7 @@ public class MyPathsService {
                 if (t == null) throw new IllegalStateException("no plan today");
                 boolean rest = t.kind() != null && "REST".equals(t.kind().name());
                 m.put("restDay", rest);
-                m.put("todayDone", t.allDone() || rest);
+                m.put("todayDone", t.allDone() && !rest); // owner 28/11: a rest day is not "done"
                 m.put("todayMinutesLeft", t.allDone() || rest ? 0 : t.estimatedMinutes());
             } catch (RuntimeException e) {
                 // no plan built yet today: the day is still ahead, so count the daily minutes

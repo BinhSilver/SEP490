@@ -88,7 +88,7 @@
         : 'không giới hạn số phút trong tháng';
       root.innerHTML =
         '<header class="pm-hero"><h1>Nâng cấp gói Cao cấp</h1>' +
-          '<p>Luyện hội thoại tiếng Nhật với AI nhiều hơn mỗi ngày.</p>' +
+          '<p>Mở lộ trình JLPT N4–N1 và luyện hội thoại tiếng Nhật với AI nhiều hơn mỗi ngày.</p>' +
           (monthly && yearly ? '<div class="pm-toggle" role="group" aria-label="Chu kỳ thanh toán">' +
             '<button type="button" data-period="month" aria-pressed="' + (period === 'month') + '">Theo tháng</button>' +
             '<button type="button" data-period="year" aria-pressed="' + (period === 'year') + '">Theo năm' + savings() + '</button></div>' : '') +
@@ -100,7 +100,7 @@
             '<ul class="pm-features">' +
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Gọi AI luyện hội thoại ' + freeDaily +
                 ', tối đa ' + minutes(q.freeMonthlyMinutes) + ' phút/tháng</span></li>' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Toàn bộ các tính năng học hiện có</span></li>' +
+              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Lộ trình JLPT N5 và các tính năng học miễn phí</span></li>' +
             '</ul>' +
             (current && !current.premiumActive ? '<button class="btn btn--secondary" type="button" disabled>Gói hiện tại của bạn</button>' : '') +
           '</article>' +
@@ -114,6 +114,7 @@
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Gọi AI luyện hội thoại ' + minutes(q.premiumDailyMinutes) +
                 ' phút/ngày, ' + premiumMonthly + '</span></li>' +
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của gói Miễn phí</span></li>' +
+              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Tạo lộ trình JLPT từ N4 đến N1</span></li>' +
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + plan.durationDays + ' ngày, không tự gia hạn</span></li>' +
             '</ul>' +
             (current && current.premiumActive ? '<p class="pm-note">Gói Cao cấp của bạn có hiệu lực đến ' + date(current.expiresAt) +

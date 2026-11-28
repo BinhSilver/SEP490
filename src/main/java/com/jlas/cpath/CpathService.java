@@ -349,6 +349,14 @@ public class CpathService {
         return ids.isEmpty() ? null : ids.get(0);
     }
 
+    /** Owner 28/11: the situation belongs to one of the learner's paused or finished communication paths. */
+    boolean ownsInactiveSituation(Long userId, String code) {
+        Integer n = db.queryForObject("SELECT COUNT(*) FROM cpath_user_path p JOIN cpath_topic t ON t.goal_code = p.goal_code "
+                + "JOIN cpath_situation s ON s.topic_code = t.code WHERE p.user_id = ? AND p.status IN ('PAUSED','DONE') AND s.code = ?",
+                Integer.class, userId, code);
+        return n != null && n > 0;
+    }
+
     Long pathIdForTopic(Long userId, String code) {
         List<Long> ids = db.queryForList("SELECT p.id FROM cpath_user_path p JOIN cpath_topic t ON t.goal_code = p.goal_code "
                 + "WHERE p.user_id = ? AND p.status = 'ACTIVE' AND t.code = ? "
@@ -643,7 +651,7 @@ public class CpathService {
         m.put("goal", p.get("goal_code"));
         m.put("role", p.get("role"));
         m.put("status", p.get("status"));
-        m.put("nameVi", p.get("name_vi"));
+        m.put("nameVi", pathNameOf(p));
         m.put("selfLevel", level);
         m.put("dailySituations", p.get("daily_situations"));
         m.put("restDays", p.get("rest_days") == null || String.valueOf(p.get("rest_days")).isBlank()
@@ -683,7 +691,7 @@ public class CpathService {
             Map<String, Object> next = secOrder.stream().filter(x -> !done(secProg.get(x.get("code")))).findFirst().orElse(null);
             Map<String, Object> sm = new LinkedHashMap<>();
             sm.put("goal", sec.get("goal_code"));
-            sm.put("nameVi", sec.get("name_vi"));
+            sm.put("nameVi", pathNameOf(sec));
             sm.put("doneSituations", secOrder.stream().filter(x -> done(secProg.get(x.get("code")))).count());
             sm.put("totalSituations", secOrder.size());
             sm.put("next", next == null ? null : Map.of("id", next.get("code"), "titleVi", String.valueOf(next.get("title_vi"))));
@@ -736,7 +744,7 @@ public class CpathService {
         order.forEach(s -> topicCodes.add((String) s.get("topic_code")));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("goal", p.get("goal_code"));
-        m.put("nameVi", p.get("name_vi"));
+        m.put("nameVi", pathNameOf(p));
         m.put("score", test.get("score") == null ? null : num(test.get("score")));
         LocalDate started = dateOf(p.get("created_at"));
         if (started == null) {
@@ -811,7 +819,7 @@ public class CpathService {
             LocalDate at = test == null ? null : dateOf(test.get("taken_at"));
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("goal", r.get("goal_code"));
-            m.put("nameVi", r.get("name_vi"));
+            m.put("nameVi", pathNameOf(r));
             m.put("score", test == null || test.get("score") == null ? null : num(test.get("score")));
             m.put("finishedAt", at == null ? null : at.toString());
             m.put("certificateUrl", certificateUrl(r.get("goal_code")));
@@ -917,6 +925,8 @@ public class CpathService {
         goalNode.put("retryAt", gt.get("retryAt"));
         goalNode.put("weakTopics", gt.get("weakTopics"));
         goalNode.put("certificateUrl", gt.get("certificateUrl"));
+        goalNode.put("topicsLeft", gt.get("topicsLeft"));
+        if (gt.get("certificateUrl") == null && !Boolean.TRUE.equals(gt.get("topicsReady"))) goalNode.put("status", "LOCKED");
         items.add(goalNode);
 
         // weeks: from the first planned / learned situation on, perWeek situations a week; later weeks are LOCKED
@@ -1155,6 +1165,14 @@ public class CpathService {
         // F57 (12/11): only a situation of a goal being learned counts — no progress or CP from another goal's
         // situation (or an unknown code) posted straight to the API
         Long pathId = ownPathIdForSituation(userId, code);
+        if ((pathId == null && ownsInactiveSituation(userId, code)) || (pathId != null && isFinished(pathId))) {
+            // [JLAS-W0108] owner 28/11: a paused or finished path is review only - the step works, nothing is saved
+            Map<String, Object> practice = new LinkedHashMap<>();
+            practice.put("practice", true);
+            practice.put("step", st);
+            practice.put("cp", 0);
+            return practice;
+        }
         if (pathId == null) {
             throw new ApiException(ErrorCode.NOT_FOUND, mainPathId(userId) == null ? "Bạn chưa có lộ trình giao tiếp."
                     : "Tình huống này không thuộc lộ trình Giao tiếp bạn đang học.");
@@ -2339,14 +2357,34 @@ public class CpathService {
         return r.isEmpty() ? null : r.get(0);
     }
 
+    /**
+     * [JLAS-W0108] owner 28/11: topics still to clear before the final test - a topic clears when it is passed, or when
+     * its topic role-play test reaches the pass mark (skip as already known). WORK counts only the chosen fields.
+     */
+    List<String> topicsLeft(Map<String, Object> p) {
+        Set<String> allowed = allowedTopics(p);
+        List<Map<String, Object>> rows = db.queryForList("SELECT t.code, t.name_vi, u.passed_at, u.roleplay_test_best FROM cpath_topic t "
+                + "LEFT JOIN cpath_user_topic u ON u.topic_code = t.code AND u.path_id = ? WHERE t.goal_code = ? ORDER BY t.sort_order",
+                p.get("id"), p.get("goal_code"));
+        List<String> left = new ArrayList<>();
+        for (Map<String, Object> t : rows) {
+            if (allowed != null && !allowed.contains(String.valueOf(t.get("code")))) continue;
+            boolean cleared = t.get("passed_at") != null
+                    || (t.get("roleplay_test_best") != null && num(t.get("roleplay_test_best")) >= ROLEPLAY_PASS);
+            if (!cleared) left.add(String.valueOf(t.get("name_vi")));
+        }
+        return left;
+    }
+
     boolean goalRetryOpen(Long userId) {
         return goalRetryOpen(userId, requirePath(userId));
     }
 
     private boolean goalRetryOpen(Long userId, Map<String, Object> p) {
         Map<String, Object> last = lastGoalTest(((Number) p.get("id")).longValue());
-        if (last == null) return true;
+        if (last == null) return topicsLeft(p).isEmpty();
         if (num(last.get("passed")) != 0 || Boolean.TRUE.equals(last.get("passed"))) return false;
+        if (!topicsLeft(p).isEmpty()) return false;
         java.time.LocalDateTime takenAt = dateTimeOf(last.get("taken_at"));
         return takenAt == null || !clock.now().isBefore(takenAt.plusHours(24));
     }
@@ -2389,6 +2427,9 @@ public class CpathService {
                 String.class, p.get("goal_code")));
         m.put("fallbackUrl", "/learning/comm/weekly?mode=fallback");
         m.put("passScore", GOAL_TEST_PASS);
+        List<String> left = topicsLeft(p);
+        m.put("topicsLeft", left);
+        m.put("topicsReady", left.isEmpty());
         m.put("lastScore", last == null ? null : last.get("score"));
         m.put("passed", last != null && (num(last.get("passed")) != 0 || Boolean.TRUE.equals(last.get("passed"))));
         m.put("retryAt", last != null && num(last.get("passed")) == 0 && !Boolean.TRUE.equals(last.get("passed")) && last.get("taken_at") != null
@@ -2416,6 +2457,7 @@ public class CpathService {
         Map<String, Object> last = lastGoalTest(pathId);
         if (last != null && (num(last.get("passed")) != 0 || Boolean.TRUE.equals(last.get("passed")))) return goalTest(userId, p);
         if (!goalRetryOpen(userId, p)) return goalTest(userId, p);
+        if (!topicsLeft(p).isEmpty()) return goalTest(userId, p);
         String slug = db.queryForObject("SELECT test_scenario_slug FROM cpath_goal WHERE code = ?", String.class, p.get("goal_code"));
         List<Map<String, Object>> rows = slug == null ? List.of() : db.queryForList("SELECT cs.id, cs.overall_score FROM conversation_session cs "
                 + "JOIN scenario sc ON sc.id = cs.scenario_id WHERE cs.user_id = ? AND sc.slug = ? AND cs.overall_score IS NOT NULL "
@@ -2623,7 +2665,7 @@ public class CpathService {
             m.put("key", "COMM:" + goal);
             m.put("kind", "COMM");
             m.put("goal", goal);
-            m.put("title", "Giao tiếp · " + p.get("name_vi"));
+            m.put("title", "Giao tiếp · " + pathNameOf(p));
             m.put("status", finished ? "FINISHED" : String.valueOf(p.get("status")));
             // The final goal test is part of completing the path, so learned situations alone cannot show 100%.
             m.put("percent", finished ? 100 : order.isEmpty() ? 0 : (int) Math.round(90.0 * doneCount / order.size()));
@@ -2642,7 +2684,7 @@ public class CpathService {
                 left = (int) (plan.isEmpty() ? daily : open) * MINUTES_PER_SITUATION;
             }
             m.put("todayMinutesLeft", left);
-            m.put("todayDone", active && left == 0);
+            m.put("todayDone", active && !rest && left == 0); // owner 28/11: a rest day is not "done"
             m.put("restDay", active && rest);
             // focus and last study day matter only for a path being studied (paused / finished rows skip the reads)
             Map<String, Object> next = active ? order.stream().filter(x -> !done(prog.get(x.get("code")))).findFirst().orElse(null) : null;
@@ -2745,5 +2787,32 @@ public class CpathService {
             for (Object c : (List<Object>) f.getOrDefault("topicCodes", List.of())) out.putIfAbsent(String.valueOf(c), rank);
         }
         return out;
+    }
+
+    /**
+     * [JLAS-W0108] owner 28/11: the WORK path name carries the fields the learner chose (office is always in), e.g.
+     * "Tiếng Nhật công việc · Sản xuất / nhà máy"; other goals keep their own name.
+     */
+    @SuppressWarnings("unchecked")
+    String pathNameOf(Map<String, Object> path) {
+        String name = String.valueOf(path.get("name_vi"));
+        if (!"WORK".equals(path.get("goal_code"))) return name;
+        try {
+            Object raw = path.containsKey("fields_json") ? path.get("fields_json")
+                    : db.queryForObject("SELECT fields_json FROM cpath_user_path WHERE id = ?", String.class, ((Number) path.get("id")).longValue());
+            List<Object> chosen = parse((String) raw, List.of());
+            List<Object> defs = parse(db.queryForObject("SELECT fields_json FROM cpath_goal WHERE code = 'WORK'", String.class), List.of());
+            List<String> labels = new ArrayList<>();
+            String office = null;
+            for (Object d : defs) {
+                Map<String, Object> f = (Map<String, Object>) d;
+                if (String.valueOf(f.get("code")).endsWith("OFFICE")) office = String.valueOf(f.get("labelVi"));
+                else if (chosen.contains(f.get("code"))) labels.add(String.valueOf(f.get("labelVi")).split(" / ")[0]);
+            }
+            if (labels.isEmpty() && office != null) labels.add(office);
+            return labels.isEmpty() ? name : name + " · " + String.join(", ", labels);
+        } catch (RuntimeException e) {
+            return name;
+        }
     }
 }

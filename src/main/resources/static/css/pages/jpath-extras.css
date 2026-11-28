@@ -524,3 +524,12 @@ body:has(.jp-tour) .jp-report-fab { display: none; }
 .jp-writing__foot { justify-content: space-between; border-top: 1px solid var(--jp-line); padding-top: 12px; margin-top: 12px; }
 .jp-writing__foot .jp-writing__nav { margin-top: 0; }
 .jp-writing__foot [data-writing-close] { margin-left: auto; }
+
+/* [JLAS-W0108] owner 28/11: Smart Test warm-up library card — one line per weak skill */
+.jp-warmup__skills { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.jp-warmup__skill { font-size: .82rem; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--jp-line, #e5e7eb); color: var(--jp-muted); }
+.jp-warmup__skill.is-passed, .jp-warmup__skill.is-waived { color: var(--jp-ok, #15803d); border-color: currentColor; }
+.jp-warmup__skill.is-ready { color: var(--jp-text, inherit); font-weight: 500; }
+
+/* [JLAS-W0108] owner 29/11: upgrade link under a locked "Tạo lộ trình" */
+.jp-confirm-submit__upgrade { display: flex; width: fit-content; margin: 10px auto 0; }

@@ -441,11 +441,11 @@
   /** After a session: a skill day goes on in the Đọc · Nghe tab (the other skill, then today's summary). */
   function doneActions(s) {
     if (s && s.kind === 'DAY') {
-      return '<div class="jp-flow"><div class="jp-flow__lead"><a class="jp-btn jp-btn--ghost" href="/learning?saved=1">'
-        + 'Xem tổng kết hôm nay</a></div><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?tab=skills">'
+      return '<div class="jp-flow"><div class="jp-flow__lead"><a class="jp-btn jp-btn--ghost" href="/learning?view=jlpt&mode=today&saved=1">'
+        + 'Xem tổng kết hôm nay</a></div><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=today">'
         + 'Làm tiếp ngày kỹ năng</a></div></div>';
     }
-    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?tab=skills">'
+    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=free&tab=skills">'
       + 'Về Đọc · Nghe</a></div></div>';
   }
 
@@ -490,6 +490,13 @@
         if (state.lastStep && state.lastStep !== s.step && root.scrollTo) root.scrollTo(0, 0);
         state.lastStep = s.step;
         state.session = s;
+        var back = main.querySelector('a.jp-back');
+        if (back) {
+          back.setAttribute('href', s.kind === 'DAY' ? '/learning?view=jlpt&mode=today'
+            : '/learning?view=jlpt&mode=free&tab=skills');
+          var backLabel = back.querySelector('span');
+          if (backLabel) backLabel.textContent = s.kind === 'DAY' ? 'Quay về Học hôm nay' : 'Quay về Đọc · Nghe';
+        }
         steps.innerHTML = stepsHtml(s);
         main.querySelector('[data-role="title"]').textContent = 'Buổi ' + (s.skill === 'LISTENING' ? 'Nghe' : 'Đọc');
         status.textContent = '';

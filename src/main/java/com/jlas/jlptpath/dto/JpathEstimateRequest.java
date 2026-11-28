@@ -12,5 +12,11 @@ import java.util.List;
  */
 public record JpathEstimateRequest(String openLevel, String targetLevel, LocalDate examDate,
         @NotNull Integer dailyMinutes, List<String> skillDays, List<String> restDays, JpathSliderValues sliders,
-        Boolean kanaTab, JpathStudyMode mode) {
+        Boolean kanaTab, JpathStudyMode mode,
+        com.jlas.jlptpath.enums.JpathEntrySource source, Long assessmentAttemptId) {
+    public JpathEstimateRequest(String openLevel, String targetLevel, LocalDate examDate,
+            Integer dailyMinutes, List<String> skillDays, List<String> restDays, JpathSliderValues sliders,
+            Boolean kanaTab, JpathStudyMode mode) {
+        this(openLevel, targetLevel, examDate, dailyMinutes, skillDays, restDays, sliders, kanaTab, mode, null, null);
+    }
 }
