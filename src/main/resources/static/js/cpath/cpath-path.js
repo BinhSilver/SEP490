@@ -365,6 +365,7 @@
       + '<div><span class="cp-done-chip">Đã hoàn thành</span>'
       + '<h2 class="cp-finished__title" id="cp-finished-title">Chúc mừng! Bạn đã hoàn thành lộ trình ' + esc(f.nameVi || d.nameVi) + '</h2>'
       + (f.score != null ? '<p class="cp-finished__lead">Bài test cuối đạt <strong>' + esc(f.score) + '</strong> điểm.</p>' : '')
+      + '<p class="cp-finished__mode">Đang ôn lại: luyện tự do, không lưu điểm và không tính là lộ trình đang học.</p>'
       + '</div></div>'
       + '<dl class="cp-finished__stats">'
       + stat('Tình huống đã học', (f.doneSituations || 0) + '/' + (f.totalSituations || 0))
