@@ -2684,7 +2684,7 @@ public class CpathService {
                 left = (int) (plan.isEmpty() ? daily : open) * MINUTES_PER_SITUATION;
             }
             m.put("todayMinutesLeft", left);
-            m.put("todayDone", active && left == 0);
+            m.put("todayDone", active && !rest && left == 0); // owner 28/11: a rest day is not "done"
             m.put("restDay", active && rest);
             // focus and last study day matter only for a path being studied (paused / finished rows skip the reads)
             Map<String, Object> next = active ? order.stream().filter(x -> !done(prog.get(x.get("code")))).findFirst().orElse(null) : null;
