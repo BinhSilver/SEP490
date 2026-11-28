@@ -93,6 +93,8 @@ public class CpathRoleplayService {
             Integer count = db.queryForObject(sql, Integer.class, code, goal);
             if (count == null || count == 0) throw new ApiException(ErrorCode.NOT_FOUND, "Nội dung không thuộc lộ trình hiện tại.");
         }
+        // a finished path is review only even while it still holds a study place (owner 28/11)
+        if (!"goal".equals(scope) && path.isFinished(id)) practice = true;
         return new Context(id, goal, scope, code, practice);
     }
 
