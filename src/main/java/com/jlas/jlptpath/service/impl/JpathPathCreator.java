@@ -78,6 +78,10 @@ public class JpathPathCreator {
     private final JpathProperties props;
     @org.springframework.beans.factory.annotation.Autowired
     private JpathEntryConsentService entryConsents;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathWarmupService warmups;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
 
     public JpathPathCreator(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, JpathSliderAdjustmentRepository adjustments,
@@ -123,7 +127,6 @@ public class JpathPathCreator {
         boolean withResult = JpathPathRules.usableResult(source, snapshot);
         // an unfinished Smart Test starts from N5 like a path without a test (no level is skipped on a partial result)
         var consent = withResult && entryConsents != null ? entryConsents.read(userId, snapshot.attemptId()) : null;
-        if (withResult && entryConsents != null) entryConsents.requireAnswered(snapshot, consent);
 
         int minutes = request.dailyMinutes() == null ? -1 : request.dailyMinutes();
         JpathPacingEngine.requireMinuteOption(minutes);
@@ -133,7 +136,9 @@ public class JpathPathCreator {
 
         // The open level is decided here, never taken from the client's what-if estimate.
         String targetLevel = JpathPathRules.releasedLevel(catalog, request.targetLevel());
-        var decision = withResult ? JpathPathRules.decision(snapshot, targetLevel) : null;
+        var decision = withResult ? JpathPathRules.decision(snapshot, targetLevel,
+                consent == null ? null : consent.getReinforcement()) : null;
+        if (withResult && consent != null) entryConsents.requireAnswered(snapshot, consent, decision);
         if (decision != null && decision.requiresCompletion()) throw new ApiException(ErrorCode.VALIDATION_FAILED,
                 "Cấp mục tiêu không được thấp hơn cấp đánh giá. Hãy kiểm tra lại lựa chọn.");
         String assessed = JpathPathRules.openLevelFor(withResult ? snapshot : null);
@@ -142,6 +147,8 @@ public class JpathPathCreator {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cấp mục tiêu không được thấp hơn cấp mở "
                     + openLevel + ".");
         }
+        // owner 29/11: a path that starts at N4–N1 needs Premium; the Confirm page says so before this
+        if (premiumGate != null) premiumGate.requireLevel(userId, openLevel);
         // F221: the same choices as the Confirm page (survey rule + the survey's own target)
         JpathPathRules.requireTargetOption(catalog, assessed, survey.getTargetLevel(), targetLevel);
         JpathSliderValues sliders = request.sliders();
@@ -208,6 +215,11 @@ public class JpathPathCreator {
             throw e;
         }
         pauseComm(userId);
+        // owner 28/11: one warm-up per weak base skill when the path studies one level above the Smart Test result
+        if (warmups != null && decision != null && !decision.warmupSkills().isEmpty()
+                && openLevel.equals(decision.targetLevel())) {
+            warmups.start(path.getId(), decision.assessedLevel(), decision.warmupSkills(), today);
+        }
         userLevels.save(JpathUserLevel.builder()
                 .pathId(path.getId())
                 .level(openLevel)

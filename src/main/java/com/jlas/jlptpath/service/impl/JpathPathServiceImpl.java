@@ -78,6 +78,8 @@ public class JpathPathServiceImpl implements JpathPathService {
     private final JpathPathChanger changer;
     @org.springframework.beans.factory.annotation.Autowired
     private JpathEntryConsentService entryConsents;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
 
     public JpathPathServiceImpl(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, UserLearningSurveyRepository surveys,
@@ -164,13 +166,14 @@ public class JpathPathServiceImpl implements JpathPathService {
 
         String assessed = JpathPathRules.openLevelFor(summary == null ? null : snapshot);
         String targetLevel = targetLevel(survey.map(UserLearningSurvey::getTargetLevel).orElse(null), assessed);
-        var decision = source == JpathEntrySource.SMART_TEST ? JpathPathRules.decision(snapshot, targetLevel) : null;
+        var consent = source == JpathEntrySource.SMART_TEST && attemptId != null && entryConsents != null
+                ? entryConsents.read(userId, attemptId) : null;
+        var decision = source == JpathEntrySource.SMART_TEST ? JpathPathRules.decision(snapshot, targetLevel,
+                consent == null ? null : consent.getReinforcement()) : null;
         String wantedOpen = decision == null ? assessed : decision.studyStartLevel();
         String openLevel = catalog.capToReleased(wantedOpen);
         String levelNote = wantedOpen.equals(openLevel) ? null
                 : "Cấp " + wantedOpen + " sắp có. Lộ trình mở " + openLevel + ", cấp cao nhất hiện có.";
-        var consent = source == JpathEntrySource.SMART_TEST && attemptId != null && entryConsents != null
-                ? entryConsents.read(userId, attemptId) : null;
 
         int minutes = nearestMinuteOption(survey.map(UserLearningSurvey::getDailyStudyMinutes).orElse(null));
         EnumSet<DayOfWeek> skillDays = preference.map(p -> JpathDays.parse(p.getSkillDays()))
@@ -201,7 +204,8 @@ public class JpathPathServiceImpl implements JpathPathService {
                 consent == null ? null : consent.getExtraSkillDay(),
                 snapshot == null ? null : snapshot.readingScore(), snapshot == null ? null : snapshot.listeningScore(),
                 snapshot != null && snapshot.weakReadingOrListening()
-                        ? JpathDays.format(List.of(com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays))) : null);
+                        ? JpathDays.format(List.of(com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays))) : null,
+                premiumGate != null && !premiumGate.allows(userId, openLevel));
     }
 
     @Override
@@ -217,7 +221,9 @@ public class JpathPathServiceImpl implements JpathPathService {
             entrySnapshot = request.assessmentAttemptId() == null ? smartTests.latest(userId).orElse(null)
                     : smartTests.read(userId, request.assessmentAttemptId());
             JpathPathRules.requireJlptAttempt(entrySnapshot);
-            var decision = JpathPathRules.decision(entrySnapshot, targetLevel);
+            Boolean keep = entryConsents == null || entrySnapshot == null || entrySnapshot.attemptId() == null ? null
+                    : entryConsents.read(userId, entrySnapshot.attemptId()).getReinforcement();
+            var decision = JpathPathRules.decision(entrySnapshot, targetLevel, keep);
             if (decision.requiresCompletion()) throw new ApiException(ErrorCode.VALIDATION_FAILED,
                     "Hãy hoàn thành đánh giá đủ năm kỹ năng trước khi tạo lộ trình.");
             openLevel = JpathPathRules.releasedLevel(catalog, decision.studyStartLevel());

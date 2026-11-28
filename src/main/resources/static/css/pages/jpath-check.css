@@ -1520,3 +1520,13 @@ html[data-theme="dark"] .jp-check-root .jp-check { background: var(--color-surfa
 .jp-check-page .jp-check__title { font-size: .95rem; font-weight: 500; }
 .jp-check-page .jp-check__bar { height: 3px; border-radius: 999px; }
 .jp-check-page .jp-check__timer, .jp-check-page .jp-check__timer-off { font-size: .78rem; }
+
+/* [JLAS-W0108] owner 29/11: result note and wrong list stay inside the card, centred, never under the buttons */
+.jp-check-page .jp-result .jp-result__note { box-sizing: border-box; max-width: min(56ch, 100%); justify-self: center; text-align: center; padding: 10px 16px; }
+.jp-check-page .jp-result .jp-result__wrong { justify-self: center; text-align: center; line-height: 1.9; overflow-wrap: anywhere; }
+.jp-check-page .jp-result .jp-result__actions { margin-top: 12px; }
+.jp-check-page .jp-result .jp-result__actions { position: static; justify-self: stretch; justify-content: center; }
+@media (max-width: 560px) {
+  .jp-check-page .jp-result .jp-result__actions { flex-direction: column; align-items: stretch; padding-right: 0; }
+  .jp-check-page .jp-result .jp-result__actions > * { width: 100%; flex: 0 0 auto; justify-content: center; align-self: stretch; min-height: 44px; height: auto; text-align: center; }
+}
