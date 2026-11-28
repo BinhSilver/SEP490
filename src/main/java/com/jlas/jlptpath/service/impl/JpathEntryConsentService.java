@@ -27,9 +27,8 @@ public class JpathEntryConsentService {
         var s = tests.read(user, attempt);
         if (!JpathPathRules.usableResult(JpathEntrySource.SMART_TEST, s))
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hãy hoàn thành đánh giá đủ năm kỹ năng.");
-        int weak = s.weakFoundationSkills().size();
-        if (reinforcement != null && (weak < 1 || weak > 2))
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Không có đề xuất củng cố tự chọn cho bài này.");
+        if (reinforcement != null && !veryWeak(s))
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Không có lựa chọn giữ cấp mục tiêu cho bài này.");
         if (extra != null && !s.weakReadingOrListening())
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Không có đề xuất thêm ngày kỹ năng cho bài này.");
         var c = read(user, attempt);
@@ -37,10 +36,18 @@ public class JpathEntryConsentService {
         if (extra != null) c.setExtraSkillDay(extra);
         return repository.saveAndFlush(c);
     }
-    public void requireAnswered(JpathSmartTestSnapshot s, JpathEntryConsent c) {
-        int weak = s.weakFoundationSkills().size();
-        if (weak > 0 && weak < 3 && c.getReinforcement() == null
+    /** Owner 28/11: all three base skills weak, or the Nhập môn band — the result suggests the lower level first. */
+    static boolean veryWeak(JpathSmartTestSnapshot s) {
+        return s.weakFoundationSkills().containsAll(com.jlas.jlptpath.util.JpathEntryDecision.BASE_SKILLS)
+                || com.jlas.jlptpath.util.JpathEntryDecision.band(s.abilityBand())
+                        == com.jlas.jlptpath.util.JpathEntryDecision.AbilityBand.INTRODUCTORY;
+    }
+
+    /** "Vẫn học cấp mục tiêu" must be answered when offered; the extra skill day whenever Đọc/Nghe is weak. */
+    public void requireAnswered(JpathSmartTestSnapshot s, JpathEntryConsent c,
+            com.jlas.jlptpath.util.JpathEntryDecision decision) {
+        if (decision != null && decision.keepTargetOffered() && c.getReinforcement() == null
                 || s.weakReadingOrListening() && c.getExtraSkillDay() == null)
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hãy đồng ý hoặc từ chối từng đề xuất trước khi tạo lộ trình.");
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hãy chọn từng đề xuất trước khi tạo lộ trình.");
     }
 }

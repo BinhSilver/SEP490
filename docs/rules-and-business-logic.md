@@ -92,11 +92,26 @@ về `/learning`. Bảng DB cũ giữ nguyên để không mất dữ liệu ng�
 
 ### 2.2 Lộ trình JLPT
 
+- Premium (owner 29/11): cấp bắt đầu thực tế từ N4–N1 cần gói Cao cấp. Trang xác nhận hiển thị thông báo và
+  liên kết nâng cấp ngay cạnh nút tạo lộ trình, khoá nút khi chưa có quyền; backend kiểm tra lại khi tạo.
+  Xét cấp mở sau giới hạn nội dung phát hành, không xét riêng đích dài hạn; N5 vẫn miễn phí. Đổi lựa chọn
+  giữ cấp mục tiêu thì tải lại xác nhận để cập nhật cả cấp bắt đầu và thông báo Premium.
 - Nội dung theo cấp N5–N1, cắt theo số mục chuẩn của từng cấp; phần dư là mục "Mở rộng". Mục DRAFT không hiện với người học.
 - Bản đồ chia tuần và ngày theo số phút học; học thẻ từ, Kanji, ngữ pháp theo chủ đề; kiểm tra nhỏ, kiểm tra tuần; Đọc ·
   Nghe ở trang luyện riêng, tiến độ theo phần.
 - Bỏ qua tuần đã biết (`WEEK_KNOWN`): mở cho người vào từ Smart Test mức Căn bản trở lên, bài tối đa 20 câu, đạt khi đúng
   từ 90%.
+- Vào lộ trình từ Smart Test (owner 28/11, `JpathEntryDecision`): cấp mục tiêu thấp hơn hoặc bằng cấp đánh giá thì học
+  cấp đánh giá; cao hơn từ 2 cấp thì học cấp đánh giá trước. Cao hơn 1 cấp: yếu 1–2 kỹ năng nền (Từ vựng, Kanji, Ngữ
+  pháp) thì học cấp mục tiêu kèm Khởi động các kỹ năng đó; yếu cả 3 (hoặc mức Nhập môn) thì gợi ý học cấp đánh giá,
+  người học vẫn chọn được cấp mục tiêu (`jpath_entry_consent.reinforcement`) và làm Khởi động cả 3. Đọc/Nghe yếu chỉ thêm
+  ngày kỹ năng thứ 3, không có Khởi động.
+- Khởi động (`jpath_warmup`, `JpathWarmupService`): thư viện mỗi kỹ năng của cấp dưới lấy từ nội dung có sẵn (Từ vựng
+  ≤300 từ CORE rải đều, Kanji tất cả, Ngữ pháp ≤300 mẫu rải đều). Mỗi lượt 20 câu không trùng lượt trước, đạt 16/20, mỗi
+  ngày 1 lượt mỗi kỹ năng, câu sai vào Sổ tay. Học gộp làm nối các kỹ năng trong một lần; học tách mỗi kỹ năng một nút.
+  Lúc còn kỹ năng chưa đạt: số mục mới mỗi ngày còn 85/75/70% (còn 1/2/3 kỹ năng) và thi thử cấp mục tiêu bị khoá. Trượt
+  5 lượt hoặc hết tuần đầu (7 ngày): gợi ý học cấp dưới; từ chối thì chọn ôn thêm 2 lượt (vẫn trượt thì phải học cấp
+  dưới) hoặc tự cam đoan (bỏ qua kỹ năng đó). Bài ôn nhanh 3 ngày đầu cấp mới (06/11) đã bỏ.
 - Đáp án nhiễu không lấy từ gần nghĩa cùng nhóm (lời chào, cảm ơn, xin lỗi…).
 - Phân biệt chữ dễ nhầm: cặp từ vựng, Kanji và ngữ pháp (`jpath_confusable_pair`); cặp ngữ pháp có giải thích khác nhau ở
   đâu, ví dụ đối chiếu và một câu hỏi chọn. Nguồn soạn: `data/learning-path/confusables/<CẤP>.json`.
