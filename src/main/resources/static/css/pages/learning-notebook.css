@@ -1059,3 +1059,11 @@ html body main.jp-page.jp-page.jp-page .cp-today__actions { display: flex !impor
 /* the map key is a key, not buttons */
 html body main.jp-page.jp-page.jp-page .jp-parts__legend-pill { background: transparent !important; border: 0 !important; padding: 0 !important; font-size: .8125rem !important; color: var(--rf-muted) !important; }
 html body main.jp-page.jp-page.jp-page .jp-parts__legend { gap: 4px 16px !important; }
+/* [JLAS-W0108] owner 28/11: the sticky sidebar scrolls on its own (taller than the screen), scrollbar hidden */
+@media (min-width: 900px) {
+  html body main.jp-page.jp-page.jp-page .jp-ws__side {
+    max-height: calc(100vh - 88px) !important; overflow-y: auto !important; overscroll-behavior: contain;
+    scrollbar-width: none !important; -ms-overflow-style: none;
+  }
+  html body main.jp-page.jp-page.jp-page .jp-ws__side::-webkit-scrollbar { display: none !important; width: 0 !important; }
+}
