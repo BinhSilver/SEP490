@@ -7,9 +7,8 @@ public final class LearningPaceRule {
     public enum Direction { INCREASE, KEEP, DECREASE }
 
     public static int initialJlptWords(int baseline, Integer vocab, Integer kanji, Integer grammar) {
-        if (vocab == null || kanji == null || grammar == null) return clamp(baseline, 5, 50);
-        double mean = (vocab + kanji + grammar) / 3.0;
-        return clamp(baseline + (mean >= 80 ? 2 : mean < 50 ? -2 : 0), 5, 50);
+        // Smart Test identifies reinforcement needs; it must not silently change the daily pace.
+        return clamp(baseline, 5, 50);
     }
 
     public static int initialCommSituations(int baseline, String selfLevel) {

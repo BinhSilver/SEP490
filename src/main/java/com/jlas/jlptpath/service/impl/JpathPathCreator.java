@@ -76,6 +76,8 @@ public class JpathPathCreator {
     private final ObjectProvider<JpathSmartTestImporter> importer;
     private final AssessmentService assessment;
     private final JpathProperties props;
+    @org.springframework.beans.factory.annotation.Autowired
+    private JpathEntryConsentService entryConsents;
 
     public JpathPathCreator(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, JpathSliderAdjustmentRepository adjustments,
@@ -119,6 +121,9 @@ public class JpathPathCreator {
                 preference);
         // Task 17/18: a submitted attempt without a stored result counts as no Smart Test (no scores, no import).
         boolean withResult = JpathPathRules.usableResult(source, snapshot);
+        // an unfinished Smart Test starts from N5 like a path without a test (no level is skipped on a partial result)
+        var consent = withResult && entryConsents != null ? entryConsents.read(userId, snapshot.attemptId()) : null;
+        if (withResult && entryConsents != null) entryConsents.requireAnswered(snapshot, consent);
 
         int minutes = request.dailyMinutes() == null ? -1 : request.dailyMinutes();
         JpathPacingEngine.requireMinuteOption(minutes);
@@ -127,14 +132,18 @@ public class JpathPathCreator {
         JpathDays.validate(skillDays, restDays);
 
         // The open level is decided here, never taken from the client's what-if estimate.
-        String openLevel = catalog.capToReleased(JpathPathRules.openLevelFor(withResult ? snapshot : null));
         String targetLevel = JpathPathRules.releasedLevel(catalog, request.targetLevel());
+        var decision = withResult ? JpathPathRules.decision(snapshot, targetLevel) : null;
+        if (decision != null && decision.requiresCompletion()) throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                "Cấp mục tiêu không được thấp hơn cấp đánh giá. Hãy kiểm tra lại lựa chọn.");
+        String assessed = JpathPathRules.openLevelFor(withResult ? snapshot : null);
+        String openLevel = JpathPathRules.releasedLevel(catalog, decision == null ? "N5" : decision.studyStartLevel());
         if (LEVELS.indexOf(targetLevel) < LEVELS.indexOf(openLevel)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cấp mục tiêu không được thấp hơn cấp mở "
                     + openLevel + ".");
         }
         // F221: the same choices as the Confirm page (survey rule + the survey's own target)
-        JpathPathRules.requireTargetOption(catalog, openLevel, survey.getTargetLevel(), targetLevel);
+        JpathPathRules.requireTargetOption(catalog, assessed, survey.getTargetLevel(), targetLevel);
         JpathSliderValues sliders = request.sliders();
         JpathSliderBounds.requireInRange(openLevel, sliders);
 
@@ -151,7 +160,10 @@ public class JpathPathCreator {
                 : JpathModeRule.suggest(minutes, null, null, null, false);
         int kanaRowsLeft = kanaTab ? kanaRowsLeft(userId) : 0;
         JpathPaceView pace = paceService.pace(userId, new JpathPaceService.Query(today, openLevel, targetLevel, exam,
-                minutes, skillDays, restDays, null, sliders, kanaRowsLeft, request.mode(), null, true, null));
+                minutes, skillDays, restDays,
+                consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
+                        ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null,
+                sliders, kanaRowsLeft, request.mode(), null, true, null));
         if (pace.blocked()) {
             throw new ApiException(ErrorCode.JPATH_TARGET_TOO_SOON, pace.messageVi());
         }
@@ -182,7 +194,7 @@ public class JpathPathCreator {
                 .smartKanjiScore(withResult ? score(snapshot.kanjiScore()) : null)
                 .smartGrammarScore(withResult ? score(snapshot.grammarScore()) : null)
                 .smartAbilityBand(withResult ? snapshot.abilityBand() : null)
-                .extraSkillDay(withResult && snapshot.weakReadingOrListening())
+                .extraSkillDay(consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay()))
                 .studyDurationMonths(survey.getStudyDurationMonths())
                 .build();
         try {

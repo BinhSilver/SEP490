@@ -242,6 +242,7 @@
 
   function estimateBody(state) {
     return {
+      source: state.source, assessmentAttemptId: state.assessmentAttemptId,
       openLevel: state.openLevel, targetLevel: state.targetLevel, examDate: state.examDate || null,
       dailyMinutes: state.dailyMinutes, skillDays: list(state.skillDays), restDays: list(state.restDays),
       sliders: sliderBody(state), kanaTab: !!state.kanaTab, mode: state.mode
@@ -258,6 +259,7 @@
 
   function canCreate(state) {
     if (!state || !state.view || !state.pace) return false;
+    if (entryLock(state.view)) return false;
     if (state.view.smartTestInProgress || state.pace.blocked) return false;
     if (state.pending || state.saving || state.estimateFailed || examPassed(state)) return false;
     return Array.isArray(state.skillDays) && state.skillDays.length === 2;
@@ -266,6 +268,7 @@
   /** Why "Tạo lộ trình" is locked, or '' when it is not. */
   function lockReason(state) {
     if (!state || !state.view) return '';
+    if (entryLock(state.view)) return entryLock(state.view);
     if (state.view.smartTestInProgress) return 'Hãy làm tiếp hoặc kết thúc bài Smart Test trước khi tạo lộ trình.';
     if (!Array.isArray(state.skillDays) || state.skillDays.length !== 2) return 'Chọn đủ 2 ngày kỹ năng.';
     if (state.pending) return 'Đang tính lại ngày xong dự kiến…';
@@ -273,6 +276,18 @@
     if (state.estimateFailed) return MSG_ESTIMATE_FAILED;
     if (examPassed(state)) return MSG_EXAM_PASSED;
     if (state.pace && state.pace.blocked) return 'Đích quá gấp. Chọn một gợi ý ở trên hoặc đổi đích để tạo lộ trình.';
+    return '';
+  }
+
+  function entryLock(view) {
+    var d = view.entryDecision;
+    if (!d) return '';
+    if (d.requiresCompletion) return 'Hãy hoàn thành Smart Test đủ năm kỹ năng để xác định cấp bắt đầu.';
+    var weak = d.weakSkills || [];
+    if (weak.length > 0 && weak.length < 3 && view.reinforcementConsent == null)
+      return 'Hãy đồng ý hoặc từ chối đề xuất củng cố của Kitsu.';
+    if ((view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50)
+      && view.extraSkillDayConsent == null) return 'Hãy đồng ý hoặc từ chối đề xuất ngày kỹ năng thứ ba.';
     return '';
   }
 
@@ -340,6 +355,55 @@
         scores.appendChild(item);
       });
       part('smart-notebook').textContent = st.notebookCount + ' mục vào sổ tay điểm yếu';
+    }
+
+    function drawEntry(view) {
+      var box = part('entry-proposals');
+      if (!box) return;
+      box.textContent = '';
+      var d = view.entryDecision;
+      box.hidden = !d;
+      if (!d) return;
+      box.appendChild(make('h2', 'jp-confirm-card__title', 'Kitsu · Lộ trình theo năng lực'));
+      if (d.requiresCompletion) {
+        box.appendChild(make('p', '', 'Chưa đủ dữ liệu. Hoàn thành đánh giá trước khi xác nhận lộ trình.'));
+        var resume = make('a', 'jp-confirm-btn', 'Hoàn thành Smart Test');
+        resume.href = '/assessment/smart-test'; box.appendChild(resume); return;
+      }
+      box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · ' + (view.smartTest && view.smartTest.abilityBand || '')
+        + ' · Bắt đầu học ' + d.studyStartLevel + ' · Đích dài hạn ' + d.targetLevel
+        + '. Bằng chứng đánh giá chỉ ở cấp đã kiểm tra; không cấp chứng nhận các cấp bỏ qua.'));
+      if (d.reinforcementMode === 'FOUNDATION') box.appendChild(make('p', '',
+        'Học nền đầy đủ ở ' + d.reinforcementLevel + '. Phải đậu Thi thử JLPT của từng cấp trước khi chuyển cấp; từ chối đề xuất tự chọn không bỏ qua điều kiện này.'));
+      if (d.reinforcementMode === 'MANDATORY') box.appendChild(make('p', '',
+        'Có phần củng cố bắt buộc ở ' + d.reinforcementLevel + ', ngoài phần học target. Hoàn thành các kiểm tra nhỏ trước khi chuyển chặng.'));
+      var labels = {VOCAB:'Từ vựng', KANJI:'Kanji', GRAMMAR:'Ngữ pháp'};
+      var weak = d.weakSkills || [];
+      if (weak.length > 0) box.appendChild(make('p', '', 'Nhóm cần củng cố: ' + weak.map(function(k){return labels[k] || k;}).join(', ')
+        + '. Theo bằng chứng batch hoàn chỉnh của Smart Test; ưu tiên câu sai, học cả nền tảng kỹ năng ở ' + d.reinforcementLevel + '.'));
+      function choice(label, key, current) {
+        var row = make('div', 'jp-confirm-actions');
+        box.appendChild(make('p', '', label + (current == null ? ' · Chưa chọn' : current ? ' · Đã đồng ý' : ' · Đã từ chối')));
+        [true, false].forEach(function(value) {
+          var button = make('button', 'jp-confirm-btn', value ? 'Đồng ý' : 'Từ chối đề xuất');
+          button.type = 'button'; button.setAttribute('aria-pressed', String(current === value));
+          button.addEventListener('click', function() {
+            state = with_(state, {pending:true}); update();
+            var body = {assessmentAttemptId:state.assessmentAttemptId}; body[key] = value;
+            api.send('PUT', '/api/learning/jlpt/entry-consent', body).then(function(c) {
+              var v = with_(state.view, {reinforcementConsent:c.reinforcement, extraSkillDayConsent:c.extraSkillDay});
+              state = with_(state, {view:v}); drawEntry(v); change(state);
+            }, function(e) {state = with_(state,{pending:false}); update(); showError(e.message || MSG_LOAD_FAILED);});
+          }); row.appendChild(button);
+        }); box.appendChild(row);
+      }
+      if (weak.length > 0 && weak.length < 3) choice('Củng cố nền tảng ' + d.reinforcementLevel
+        + ' (giữ ôn câu sai và mọi phần bắt buộc nếu từ chối)', 'reinforcement', view.reinforcementConsent);
+      if (view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50)
+        choice('Đọc ' + (view.readingScore == null ? '—' : view.readingScore + '%') + ' · Nghe '
+          + (view.listeningScore == null ? '—' : view.listeningScore + '%') + ': 2 → 3 ngày kỹ năng/tuần, thêm '
+          + (DAY_VI[view.proposedThirdSkillDay] || view.proposedThirdSkillDay || 'ngày còn trống')
+          + ', không đổi phút/ngày và ngày nghỉ; ngày xong dự kiến tính lại bên dưới', 'extraSkillDay', view.extraSkillDayConsent);
     }
 
     function drawUnfinished(view) {
@@ -559,6 +623,7 @@
     function start(view) {
       state = initialState(view);
       drawSmart(view);
+      drawEntry(view);
       drawUnfinished(view);
       drawPlan(view);
       drawModes(view);

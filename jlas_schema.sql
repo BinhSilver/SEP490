@@ -4346,3 +4346,12 @@ CREATE TABLE IF NOT EXISTS learning_path_flashcard_set (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_lp_fc_set UNIQUE (user_id, path_kind, codes_hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- [JLAS-W0108] Smart Test entry choices (28/11/2026), null = not answered.
+CREATE TABLE IF NOT EXISTS jpath_entry_consent (
+    attempt_id BIGINT NOT NULL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    reinforcement BOOLEAN NULL,
+    extra_skill_day BOOLEAN NULL,
+    INDEX ix_jpath_entry_consent_user (user_id)
+);
+

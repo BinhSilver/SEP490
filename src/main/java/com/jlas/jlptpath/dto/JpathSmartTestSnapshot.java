@@ -9,7 +9,17 @@ package com.jlas.jlptpath.dto;
 public record JpathSmartTestSnapshot(Long attemptId, String status, String goal, String abilityBand,
                                      String estimatedLevel, Integer vocabScore, Integer kanjiScore,
                                      Integer grammarScore, boolean partial, Integer modeVocab, Integer modeKanji,
-                                     Integer modeGrammar, Integer readingScore, Integer listeningScore) {
+                                     Integer modeGrammar, Integer readingScore, Integer listeningScore,
+                                     java.util.List<String> weakFoundationSkills, boolean completeEvidence) {
+
+    public JpathSmartTestSnapshot(Long attemptId, String status, String goal, String abilityBand,
+            String estimatedLevel, Integer vocabScore, Integer kanjiScore, Integer grammarScore,
+            boolean partial, Integer modeVocab, Integer modeKanji, Integer modeGrammar,
+            Integer readingScore, Integer listeningScore) {
+        this(attemptId, status, goal, abilityBand, estimatedLevel, vocabScore, kanjiScore, grammarScore,
+                partial, modeVocab, modeKanji, modeGrammar, readingScore, listeningScore,
+                java.util.List.of(), false);
+    }
 
     /** Before Q9 (no Reading / Listening scores). */
     public JpathSmartTestSnapshot(Long attemptId, String status, String goal, String abilityBand,
