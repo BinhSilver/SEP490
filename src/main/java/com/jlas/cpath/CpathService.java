@@ -349,6 +349,14 @@ public class CpathService {
         return ids.isEmpty() ? null : ids.get(0);
     }
 
+    /** Owner 28/11: the situation belongs to one of the learner's paused or finished communication paths. */
+    boolean ownsInactiveSituation(Long userId, String code) {
+        Integer n = db.queryForObject("SELECT COUNT(*) FROM cpath_user_path p JOIN cpath_topic t ON t.goal_code = p.goal_code "
+                + "JOIN cpath_situation s ON s.topic_code = t.code WHERE p.user_id = ? AND p.status IN ('PAUSED','DONE') AND s.code = ?",
+                Integer.class, userId, code);
+        return n != null && n > 0;
+    }
+
     Long pathIdForTopic(Long userId, String code) {
         List<Long> ids = db.queryForList("SELECT p.id FROM cpath_user_path p JOIN cpath_topic t ON t.goal_code = p.goal_code "
                 + "WHERE p.user_id = ? AND p.status = 'ACTIVE' AND t.code = ? "
@@ -1155,6 +1163,14 @@ public class CpathService {
         // F57 (12/11): only a situation of a goal being learned counts — no progress or CP from another goal's
         // situation (or an unknown code) posted straight to the API
         Long pathId = ownPathIdForSituation(userId, code);
+        if (pathId == null && ownsInactiveSituation(userId, code)) {
+            // [JLAS-W0108] owner 28/11: a paused or finished path is review only - the step works, nothing is saved
+            Map<String, Object> practice = new LinkedHashMap<>();
+            practice.put("practice", true);
+            practice.put("step", st);
+            practice.put("cp", 0);
+            return practice;
+        }
         if (pathId == null) {
             throw new ApiException(ErrorCode.NOT_FOUND, mainPathId(userId) == null ? "Bạn chưa có lộ trình giao tiếp."
                     : "Tình huống này không thuộc lộ trình Giao tiếp bạn đang học.");
