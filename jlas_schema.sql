@@ -4346,3 +4346,28 @@ CREATE TABLE IF NOT EXISTS learning_path_flashcard_set (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_lp_fc_set UNIQUE (user_id, path_kind, codes_hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- [JLAS-W0108] Smart Test entry choices (28/11/2026), null = not answered.
+CREATE TABLE IF NOT EXISTS jpath_entry_consent (
+    attempt_id BIGINT NOT NULL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    reinforcement BOOLEAN NULL,
+    extra_skill_day BOOLEAN NULL,
+    INDEX ix_jpath_entry_consent_user (user_id)
+);
+
+-- [JLAS-W0108] Smart Test warm-up library (28/11/2026): one row per path and weak base skill.
+CREATE TABLE IF NOT EXISTS jpath_warmup (
+    path_id BIGINT NOT NULL,
+    skill VARCHAR(8) NOT NULL,
+    level VARCHAR(2) NOT NULL,
+    status VARCHAR(8) NOT NULL DEFAULT 'PENDING',
+    attempts INT NOT NULL DEFAULT 0,
+    extra_left INT NULL,
+    declined_lower BOOLEAN NOT NULL DEFAULT FALSE,
+    best_pct INT NULL,
+    last_day DATE NULL,
+    used_codes TEXT NULL,
+    started_on DATE NOT NULL,
+    passed_at DATETIME NULL,
+    PRIMARY KEY (path_id, skill)
+);

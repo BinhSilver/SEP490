@@ -242,6 +242,7 @@
 
   function estimateBody(state) {
     return {
+      source: state.source, assessmentAttemptId: state.assessmentAttemptId,
       openLevel: state.openLevel, targetLevel: state.targetLevel, examDate: state.examDate || null,
       dailyMinutes: state.dailyMinutes, skillDays: list(state.skillDays), restDays: list(state.restDays),
       sliders: sliderBody(state), kanaTab: !!state.kanaTab, mode: state.mode
@@ -258,14 +259,21 @@
 
   function canCreate(state) {
     if (!state || !state.view || !state.pace) return false;
+    if (entryLock(state.view)) return false;
+    if (state.view.premiumNeeded) return false;
     if (state.view.smartTestInProgress || state.pace.blocked) return false;
     if (state.pending || state.saving || state.estimateFailed || examPassed(state)) return false;
     return Array.isArray(state.skillDays) && state.skillDays.length === 2;
   }
 
+  // owner 29/11: every path that starts at N4–N1 needs Cao cấp; said before "Tạo lộ trình", not after
+  var MSG_PREMIUM = 'Lộ trình bắt đầu từ N4 trở lên cần gói Cao cấp. Nâng cấp để tạo lộ trình.';
+
   /** Why "Tạo lộ trình" is locked, or '' when it is not. */
   function lockReason(state) {
     if (!state || !state.view) return '';
+    if (state.view.premiumNeeded) return MSG_PREMIUM;
+    if (entryLock(state.view)) return entryLock(state.view);
     if (state.view.smartTestInProgress) return 'Hãy làm tiếp hoặc kết thúc bài Smart Test trước khi tạo lộ trình.';
     if (!Array.isArray(state.skillDays) || state.skillDays.length !== 2) return 'Chọn đủ 2 ngày kỹ năng.';
     if (state.pending) return 'Đang tính lại ngày xong dự kiến…';
@@ -273,6 +281,17 @@
     if (state.estimateFailed) return MSG_ESTIMATE_FAILED;
     if (examPassed(state)) return MSG_EXAM_PASSED;
     if (state.pace && state.pace.blocked) return 'Đích quá gấp. Chọn một gợi ý ở trên hoặc đổi đích để tạo lộ trình.';
+    return '';
+  }
+
+  function entryLock(view) {
+    var d = view.entryDecision;
+    if (!d) return '';
+    if (d.requiresCompletion) return 'Hãy hoàn thành Smart Test đủ năm kỹ năng để xác định cấp bắt đầu.';
+    if (d.keepTargetOffered && view.reinforcementConsent == null)
+      return 'Hãy chọn học cấp thấp hơn trước hoặc vẫn học cấp mục tiêu.';
+    if ((view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50)
+      && view.extraSkillDayConsent == null) return 'Hãy đồng ý hoặc từ chối đề xuất ngày kỹ năng thứ ba.';
     return '';
   }
 
@@ -340,6 +359,62 @@
         scores.appendChild(item);
       });
       part('smart-notebook').textContent = st.notebookCount + ' mục vào sổ tay điểm yếu';
+    }
+
+    function drawEntry(view) {
+      var box = part('entry-proposals');
+      if (!box) return;
+      box.textContent = '';
+      var d = view.entryDecision;
+      box.hidden = !d;
+      if (!d) return;
+      box.appendChild(make('h2', 'jp-confirm-card__title', 'Kitsu · Lộ trình theo năng lực'));
+      if (d.requiresCompletion) {
+        box.appendChild(make('p', '', 'Chưa đủ dữ liệu. Hoàn thành đánh giá trước khi xác nhận lộ trình.'));
+        var resume = make('a', 'jp-confirm-btn', 'Hoàn thành Smart Test');
+        resume.href = '/assessment/smart-test'; box.appendChild(resume); return;
+      }
+      box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · ' + (view.smartTest && view.smartTest.abilityBand || '')
+        + ' · Bắt đầu học ' + d.studyStartLevel + ' · Đích dài hạn ' + d.targetLevel
+        + '. Bằng chứng đánh giá chỉ ở cấp đã kiểm tra; không cấp chứng nhận các cấp bỏ qua.'));
+      var labels = {VOCAB:'Từ vựng', KANJI:'Kanji', GRAMMAR:'Ngữ pháp'};
+      var weak = d.weakSkills || [];
+      var warm = d.warmupSkills || [];
+      var names = function (xs) { return xs.map(function(k){return labels[k] || k;}).join(', '); };
+      // owner 28/11 warm-up library: one plain line for what the learner will do
+      if (d.keepTargetOffered) box.appendChild(make('p', '', 'Nền ' + d.reinforcementLevel + ' còn yếu' + (weak.length ? ' (' + names(weak) + ')' : '')
+        + '. Nên học ' + d.reinforcementLevel + ' trước rồi lên ' + d.targetLevel + '. Nếu vẫn học ' + d.targetLevel
+        + ': làm bài Khởi động cả 3 kỹ năng trong tuần đầu và học 70% số mục mới mỗi ngày cho đến khi đạt.'));
+      else if (d.reinforcementMode === 'FOUNDATION') box.appendChild(make('p', '',
+        'Kết quả thấp hơn ' + d.targetLevel + ' từ 2 cấp, nên lộ trình học ' + d.reinforcementLevel + ' trước. Đậu thi thử từng cấp để lên cấp tiếp.'));
+      if (!d.keepTargetOffered && warm.length) box.appendChild(make('p', '', 'Khởi động ' + names(warm) + ' của ' + d.reinforcementLevel
+        + ': mỗi kỹ năng 20 câu, cần đúng 16, mỗi ngày 1 lượt trong tuần đầu. Thi thử ' + d.targetLevel + ' mở khi đạt hết.'));
+      function choice(label, key, current, yesText, noText) {
+        var row = make('div', 'jp-confirm-actions');
+        box.appendChild(make('p', '', label + (current == null ? ' · Chưa chọn'
+          : yesText ? ' · Đã chọn: ' + (current ? yesText : noText) : current ? ' · Đã đồng ý' : ' · Đã từ chối')));
+        [true, false].forEach(function(value) {
+          var button = make('button', 'jp-confirm-btn', value ? (yesText || 'Đồng ý') : (noText || 'Từ chối đề xuất'));
+          button.type = 'button'; button.setAttribute('aria-pressed', String(current === value));
+          button.addEventListener('click', function() {
+            state = with_(state, {pending:true}); update();
+            var body = {assessmentAttemptId:state.assessmentAttemptId}; body[key] = value;
+            api.send('PUT', '/api/learning/jlpt/entry-consent', body).then(function(c) {
+              // the level to study changes with "vẫn học cấp mục tiêu": the whole page is read again
+              if (key === 'reinforcement' && win.location && win.location.reload) { win.location.reload(); return; }
+              var v = with_(state.view, {reinforcementConsent:c.reinforcement, extraSkillDayConsent:c.extraSkillDay});
+              state = with_(state, {view:v}); drawEntry(v); change(state);
+            }, function(e) {state = with_(state,{pending:false}); update(); showError(e.message || MSG_LOAD_FAILED);});
+          }); row.appendChild(button);
+        }); box.appendChild(row);
+      }
+      if (d.keepTargetOffered) choice('Chọn cấp bắt đầu', 'reinforcement', view.reinforcementConsent == null ? null
+        : view.reinforcementConsent, 'Vẫn học ' + d.targetLevel, 'Học ' + d.reinforcementLevel + ' trước');
+      if (view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50)
+        choice('Đọc ' + (view.readingScore == null ? '—' : view.readingScore + '%') + ' · Nghe '
+          + (view.listeningScore == null ? '—' : view.listeningScore + '%') + ': 2 → 3 ngày kỹ năng/tuần, thêm '
+          + (DAY_VI[view.proposedThirdSkillDay] || view.proposedThirdSkillDay || 'ngày còn trống')
+          + ', không đổi phút/ngày và ngày nghỉ; ngày xong dự kiến tính lại bên dưới', 'extraSkillDay', view.extraSkillDayConsent);
     }
 
     function drawUnfinished(view) {
@@ -505,6 +580,14 @@
       var reason = lockReason(state);
       var hint = part('create-hint');
       hint.textContent = reason;
+      if (reason && reason === MSG_PREMIUM && doc && doc.createElement) {
+        var up = doc.createElement('a');
+        up.className = 'jp-btn jp-btn--primary jp-confirm-submit__upgrade';
+        up.href = '/premium';
+        up.textContent = 'Nâng cấp gói Cao cấp';
+        hint.appendChild(doc.createTextNode(' '));
+        hint.appendChild(up);
+      }
       hint.hidden = !reason;
     }
 
@@ -559,6 +642,7 @@
     function start(view) {
       state = initialState(view);
       drawSmart(view);
+      drawEntry(view);
       drawUnfinished(view);
       drawPlan(view);
       drawModes(view);

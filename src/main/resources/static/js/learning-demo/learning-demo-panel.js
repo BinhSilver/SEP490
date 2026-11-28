@@ -32,13 +32,26 @@
     return auth && typeof auth.authHeaders === 'function' ? auth.authHeaders() : { 'Content-Type': 'application/json' };
   }
 
+  // owner 29/11: a slow database (a whole day of cards takes 20–60 s on Azure) left "Đang xử lý…" with no end;
+  // after CALL_LIMIT_MS the panel says so instead of waiting forever (the server may still finish the job)
+  var CALL_LIMIT_MS = 120000;
   function call(method, url, body) {
-    return root.fetch(url, { method: method, headers: headers(), body: body ? JSON.stringify(body) : undefined })
+    var ctrl = typeof root.AbortController === 'function' ? new root.AbortController() : null;
+    var timer = ctrl ? root.setTimeout(function () { ctrl.abort(); }, CALL_LIMIT_MS) : null;
+    return root.fetch(url, { method: method, headers: headers(), body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl ? ctrl.signal : undefined })
       .then(function (response) {
+        if (timer) root.clearTimeout(timer);
         return response.json().catch(function () { return {}; }).then(function (json) {
           if (!response.ok || json.success === false) throw new Error(json.message || ('Mã lỗi ' + response.status));
           return json;
         });
+      }, function (e) {
+        if (timer) root.clearTimeout(timer);
+        if (e && e.name === 'AbortError') {
+          throw new Error('Quá 2 phút chưa có phản hồi. Tải lại trang để xem tiến độ rồi bấm lại nếu cần.');
+        }
+        throw e;
       });
   }
 
@@ -213,7 +226,7 @@
           return;
         }
         if (!step.run) { status.textContent = 'Đang ở màn này.'; return; }
-        status.textContent = 'Đang xử lý…';
+        status.textContent = 'Đang xử lý… (có thể mất tới 1 phút)';
         runAction(step.run).then(function (t) { status.textContent = t; })
           .catch(function (e) { status.textContent = 'Lỗi: ' + e.message; });
       });
@@ -252,7 +265,7 @@
       buttons.push(node);
       node.addEventListener('click', function () {
         buttons.forEach(function (b) { b.disabled = true; });
-        status.textContent = 'Đang xử lý…';
+        status.textContent = 'Đang xử lý… (có thể mất tới 1 phút)';
         Promise.resolve().then(handler).then(function (text) {
           status.textContent = text + ' Đang tải lại trang…';
           root.setTimeout(function () { root.location.reload(); }, 2500);
@@ -412,7 +425,7 @@
     try { pending = root.sessionStorage.getItem(RUN_KEY); root.sessionStorage.removeItem(RUN_KEY); } catch (e) { /* no storage */ }
     if (pending) {
       panel.open = true;
-      status.textContent = 'Đang xử lý…';
+      status.textContent = 'Đang xử lý… (có thể mất tới 1 phút)';
       root.setTimeout(function () {
         runAction(pending).then(function (t) { status.textContent = t; })
           .catch(function (e) { status.textContent = 'Lỗi: ' + e.message; });

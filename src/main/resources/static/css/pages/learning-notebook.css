@@ -1035,3 +1035,59 @@ html body main.jp-page.jp-page.jp-page .jp-parts__mascot--today.jp-parts__mascot
   flex-direction: column !important; align-items: center !important; gap: 4px !important; bottom: -64px !important;
 }
 html body main.jp-page.jp-page.jp-page .jp-parts__mascot--today .jp-parts__mascot-speech { white-space: nowrap; }
+
+/* owner 28/11: on a phone the path switch scrolled sideways with a hidden scrollbar, so the third tab
+   ("Giao tiếp …") was off screen and looked gone. Narrow screens wrap the tabs onto a second line instead. */
+@media (max-width: 899px) {
+  html body main.jp-page.jp-page.jp-page .mp-switch,
+  html body main.jp-page.jp-page.jp-page .mp-switch__tabs { flex-wrap: wrap !important; overflow-x: visible !important; row-gap: 4px !important; }
+  html body main.jp-page.jp-page.jp-page :is(.mp-switch__home, .mp-switch__tab) { margin-bottom: 0 !important; border-bottom: 1px solid transparent !important; }
+  html body main.jp-page.jp-page.jp-page .mp-switch__tab.is-current { border-bottom-color: var(--rf-paper-edge) !important; border-radius: 10px !important; }
+}
+/* [JLAS-W0108] "Đã học" pill in the today cards sits on the title's left edge, not centred in a 150px box */
+html body main.jp-page.jp-page.jp-page .jp-today__pill .jp-todo__done { width: auto !important; justify-content: flex-start !important; align-self: flex-start !important; }
+/* [JLAS-W0108] owner 28/11: fewer buttons - secondary actions are text links, today rows are one link each */
+html body main.jp-page.jp-page.jp-page .cp-link-btn {
+  background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; box-shadow: none !important;
+  color: var(--color-primary, #5b3fd1) !important; font: inherit !important; font-weight: 500 !important;
+  text-decoration: underline !important; text-underline-offset: 3px; cursor: pointer;
+}
+html body main.jp-page.jp-page.jp-page .cp-finished__actions--links { display: flex !important; flex-wrap: wrap !important; gap: 8px 24px !important; }
+html body main.jp-page.jp-page.jp-page .cp-today__row-link { color: inherit !important; text-decoration: none !important; }
+html body main.jp-page.jp-page.jp-page .cp-today__row-link:hover strong { text-decoration: underline; }
+html body main.jp-page.jp-page.jp-page .cp-today__actions { display: flex !important; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+/* the map key is a key, not buttons */
+html body main.jp-page.jp-page.jp-page .jp-parts__legend-pill { background: transparent !important; border: 0 !important; padding: 0 !important; font-size: .8125rem !important; color: var(--rf-muted) !important; }
+html body main.jp-page.jp-page.jp-page .jp-parts__legend { gap: 4px 16px !important; }
+/* [JLAS-W0108] owner 28/11: the sticky sidebar scrolls on its own (taller than the screen), scrollbar hidden */
+@media (min-width: 900px) {
+  html body main.jp-page.jp-page.jp-page .jp-ws__side {
+    max-height: calc(100vh - 88px) !important; overflow-y: auto !important; overscroll-behavior: contain;
+    scrollbar-width: none !important; -ms-overflow-style: none;
+  }
+  html body main.jp-page.jp-page.jp-page .jp-ws__side::-webkit-scrollbar { display: none !important; width: 0 !important; }
+}
+/* 28/11: align text and actions consistently in daily study/skill tiles. */
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li.jp-today__pill {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important;
+  justify-content: flex-start !important; gap: 10px !important; padding: 16px !important;
+}
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li > .jp-today__pill-body {
+  display: grid !important; align-content: start !important; gap: 5px !important; width: 100% !important;
+}
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li > :last-child {
+  align-self: flex-start !important; justify-self: start !important; margin-top: auto !important;
+  padding: 8px 14px !important; min-height: 40px !important; line-height: 1.4 !important;
+}
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li .jp-btn { margin-top: 12px !important; }
+@media(max-width:600px){
+  html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills { grid-template-columns: minmax(0,1fr) !important; }
+}
+
+/* Equal sizing for paired flashcard and quiz actions, regardless of emphasis. */
+html body main.jp-page.jp-page.jp-page .jp-wlist__actions { align-items: stretch; }
+html body main.jp-page.jp-page.jp-page .jp-wlist__actions > .jp-btn {
+ box-sizing: border-box !important; min-height: 44px !important; height: auto !important;
+ padding: 10px 18px !important; font-size: .875rem !important; line-height: 1.4 !important;
+ margin-block: 0 !important; align-self: stretch !important;
+}
