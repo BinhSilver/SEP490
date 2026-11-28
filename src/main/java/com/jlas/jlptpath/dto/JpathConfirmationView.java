@@ -19,5 +19,8 @@ public record JpathConfirmationView(JpathEntrySource source, Long assessmentAtte
         JpathSmartTestSummary smartTest, String openLevel, String levelNoteVi, String targetLevel,
         List<String> targetOptions, LocalDate examDate, int dailyMinutes, List<Integer> minuteOptions,
         List<String> skillDays, List<String> restDays, boolean kanaTab, JpathSliderValues sliders,
-        Map<JpathTab, JpathSliderBoundView> bounds, JpathPaceView pace, JpathModeSuggestion suggestion) {
+        Map<JpathTab, JpathSliderBoundView> bounds, JpathPaceView pace, JpathModeSuggestion suggestion,
+        com.jlas.jlptpath.util.JpathEntryDecision entryDecision,
+        Boolean reinforcementConsent, Boolean extraSkillDayConsent,
+        Integer readingScore, Integer listeningScore, String proposedThirdSkillDay) {
 }

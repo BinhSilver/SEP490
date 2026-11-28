@@ -90,7 +90,28 @@ public class JpathSmartTestReader {
                 result.estimatedOverallLevel(), score(skills, "VOCABULARY"), score(skills, "KANJI"),
                 score(skills, "GRAMMAR"), result.partial(), modeScore(skills, "VOCABULARY"),
                 modeScore(skills, "KANJI"), modeScore(skills, "GRAMMAR"), score(skills, "READING"),
-                score(skills, "LISTENING"));
+                score(skills, "LISTENING"), skills.stream()
+                        .filter(s -> MODE_SKILLS.contains(s.skill()) && weakFoundation(s))
+                        .map(s -> "VOCABULARY".equals(s.skill()) ? "VOCAB" : s.skill()).toList(),
+                !result.partial() && java.util.stream.Stream.of("VOCABULARY", "KANJI", "GRAMMAR", "READING", "LISTENING")
+                        .allMatch(name -> skills.stream().anyMatch(s -> name.equals(s.skill())
+                                && s.masteryScore() != null && s.totalQuestions() >= 5
+                                && s.batches() != null && !s.batches().isEmpty()
+                                && s.batches().stream().allMatch(b -> b.totalQuestions() == 5))));
+    }
+
+    /** Mirrors AssessmentServiceImpl.weakLevelEvidence; no new mastery percentage threshold. */
+    static boolean weakFoundation(SmartTestResponse.SkillResultView skill) {
+        var batches = skill.batches();
+        if (batches == null || batches.isEmpty()) return false;
+        var last = batches.get(batches.size() - 1);
+        if (batches.size() >= 2) {
+            var previous = batches.get(batches.size() - 2);
+            if (previous.level().equals(last.level()) && previous.correctAnswers() == 3
+                    && last.correctAnswers() >= 2) return false;
+        }
+        return last.level().equals(skill.estimatedLevel()) && last.totalQuestions() == 5
+                && last.correctAnswers() <= 2;
     }
 
     private static final List<String> LEVEL_ORDER = List.of("N5", "N4", "N3", "N2", "N1");
