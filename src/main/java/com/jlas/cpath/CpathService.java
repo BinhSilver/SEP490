@@ -643,7 +643,7 @@ public class CpathService {
         m.put("goal", p.get("goal_code"));
         m.put("role", p.get("role"));
         m.put("status", p.get("status"));
-        m.put("nameVi", p.get("name_vi"));
+        m.put("nameVi", pathNameOf(p));
         m.put("selfLevel", level);
         m.put("dailySituations", p.get("daily_situations"));
         m.put("restDays", p.get("rest_days") == null || String.valueOf(p.get("rest_days")).isBlank()
@@ -683,7 +683,7 @@ public class CpathService {
             Map<String, Object> next = secOrder.stream().filter(x -> !done(secProg.get(x.get("code")))).findFirst().orElse(null);
             Map<String, Object> sm = new LinkedHashMap<>();
             sm.put("goal", sec.get("goal_code"));
-            sm.put("nameVi", sec.get("name_vi"));
+            sm.put("nameVi", pathNameOf(sec));
             sm.put("doneSituations", secOrder.stream().filter(x -> done(secProg.get(x.get("code")))).count());
             sm.put("totalSituations", secOrder.size());
             sm.put("next", next == null ? null : Map.of("id", next.get("code"), "titleVi", String.valueOf(next.get("title_vi"))));
@@ -736,7 +736,7 @@ public class CpathService {
         order.forEach(s -> topicCodes.add((String) s.get("topic_code")));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("goal", p.get("goal_code"));
-        m.put("nameVi", p.get("name_vi"));
+        m.put("nameVi", pathNameOf(p));
         m.put("score", test.get("score") == null ? null : num(test.get("score")));
         LocalDate started = dateOf(p.get("created_at"));
         if (started == null) {
@@ -811,7 +811,7 @@ public class CpathService {
             LocalDate at = test == null ? null : dateOf(test.get("taken_at"));
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("goal", r.get("goal_code"));
-            m.put("nameVi", r.get("name_vi"));
+            m.put("nameVi", pathNameOf(r));
             m.put("score", test == null || test.get("score") == null ? null : num(test.get("score")));
             m.put("finishedAt", at == null ? null : at.toString());
             m.put("certificateUrl", certificateUrl(r.get("goal_code")));
@@ -2623,7 +2623,7 @@ public class CpathService {
             m.put("key", "COMM:" + goal);
             m.put("kind", "COMM");
             m.put("goal", goal);
-            m.put("title", "Giao tiếp · " + p.get("name_vi"));
+            m.put("title", "Giao tiếp · " + pathNameOf(p));
             m.put("status", finished ? "FINISHED" : String.valueOf(p.get("status")));
             // The final goal test is part of completing the path, so learned situations alone cannot show 100%.
             m.put("percent", finished ? 100 : order.isEmpty() ? 0 : (int) Math.round(90.0 * doneCount / order.size()));
@@ -2745,5 +2745,32 @@ public class CpathService {
             for (Object c : (List<Object>) f.getOrDefault("topicCodes", List.of())) out.putIfAbsent(String.valueOf(c), rank);
         }
         return out;
+    }
+
+    /**
+     * [JLAS-W0108] owner 28/11: the WORK path name carries the fields the learner chose (office is always in), e.g.
+     * "Tiếng Nhật công việc · Sản xuất / nhà máy"; other goals keep their own name.
+     */
+    @SuppressWarnings("unchecked")
+    String pathNameOf(Map<String, Object> path) {
+        String name = String.valueOf(path.get("name_vi"));
+        if (!"WORK".equals(path.get("goal_code"))) return name;
+        try {
+            Object raw = path.containsKey("fields_json") ? path.get("fields_json")
+                    : db.queryForObject("SELECT fields_json FROM cpath_user_path WHERE id = ?", String.class, ((Number) path.get("id")).longValue());
+            List<Object> chosen = parse((String) raw, List.of());
+            List<Object> defs = parse(db.queryForObject("SELECT fields_json FROM cpath_goal WHERE code = 'WORK'", String.class), List.of());
+            List<String> labels = new ArrayList<>();
+            String office = null;
+            for (Object d : defs) {
+                Map<String, Object> f = (Map<String, Object>) d;
+                if (String.valueOf(f.get("code")).endsWith("OFFICE")) office = String.valueOf(f.get("labelVi"));
+                else if (chosen.contains(f.get("code"))) labels.add(String.valueOf(f.get("labelVi")));
+            }
+            if (labels.isEmpty() && office != null) labels.add(office);
+            return labels.isEmpty() ? name : name + " · " + String.join(", ", labels);
+        } catch (RuntimeException e) {
+            return name;
+        }
     }
 }
