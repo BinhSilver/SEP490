@@ -1044,3 +1044,18 @@ html body main.jp-page.jp-page.jp-page .jp-parts__mascot--today .jp-parts__masco
   html body main.jp-page.jp-page.jp-page :is(.mp-switch__home, .mp-switch__tab) { margin-bottom: 0 !important; border-bottom: 1px solid transparent !important; }
   html body main.jp-page.jp-page.jp-page .mp-switch__tab.is-current { border-bottom-color: var(--rf-paper-edge) !important; border-radius: 10px !important; }
 }
+/* [JLAS-W0108] "Đã học" pill in the today cards sits on the title's left edge, not centred in a 150px box */
+html body main.jp-page.jp-page.jp-page .jp-today__pill .jp-todo__done { width: auto !important; justify-content: flex-start !important; align-self: flex-start !important; }
+/* [JLAS-W0108] owner 28/11: fewer buttons - secondary actions are text links, today rows are one link each */
+html body main.jp-page.jp-page.jp-page .cp-link-btn {
+  background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; box-shadow: none !important;
+  color: var(--color-primary, #5b3fd1) !important; font: inherit !important; font-weight: 500 !important;
+  text-decoration: underline !important; text-underline-offset: 3px; cursor: pointer;
+}
+html body main.jp-page.jp-page.jp-page .cp-finished__actions--links { display: flex !important; flex-wrap: wrap !important; gap: 8px 24px !important; }
+html body main.jp-page.jp-page.jp-page .cp-today__row-link { color: inherit !important; text-decoration: none !important; }
+html body main.jp-page.jp-page.jp-page .cp-today__row-link:hover strong { text-decoration: underline; }
+html body main.jp-page.jp-page.jp-page .cp-today__actions { display: flex !important; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+/* the map key is a key, not buttons */
+html body main.jp-page.jp-page.jp-page .jp-parts__legend-pill { background: transparent !important; border: 0 !important; padding: 0 !important; font-size: .8125rem !important; color: var(--rf-muted) !important; }
+html body main.jp-page.jp-page.jp-page .jp-parts__legend { gap: 4px 16px !important; }
