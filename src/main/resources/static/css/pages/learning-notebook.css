@@ -1067,3 +1067,27 @@ html body main.jp-page.jp-page.jp-page .jp-parts__legend { gap: 4px 16px !import
   }
   html body main.jp-page.jp-page.jp-page .jp-ws__side::-webkit-scrollbar { display: none !important; width: 0 !important; }
 }
+/* 28/11: align text and actions consistently in daily study/skill tiles. */
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li.jp-today__pill {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important;
+  justify-content: flex-start !important; gap: 10px !important; padding: 16px !important;
+}
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li > .jp-today__pill-body {
+  display: grid !important; align-content: start !important; gap: 5px !important; width: 100% !important;
+}
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li > :last-child {
+  align-self: flex-start !important; justify-self: start !important; margin-top: auto !important;
+  padding: 8px 14px !important; min-height: 40px !important; line-height: 1.4 !important;
+}
+html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills > li .jp-btn { margin-top: 12px !important; }
+@media(max-width:600px){
+  html body main.jp-page.jp-page.jp-page .jp-today ol.jp-today__pills { grid-template-columns: minmax(0,1fr) !important; }
+}
+
+/* Equal sizing for paired flashcard and quiz actions, regardless of emphasis. */
+html body main.jp-page.jp-page.jp-page .jp-wlist__actions { align-items: stretch; }
+html body main.jp-page.jp-page.jp-page .jp-wlist__actions > .jp-btn {
+ box-sizing: border-box !important; min-height: 44px !important; height: auto !important;
+ padding: 10px 18px !important; font-size: .875rem !important; line-height: 1.4 !important;
+ margin-block: 0 !important; align-self: stretch !important;
+}
