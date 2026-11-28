@@ -1035,3 +1035,12 @@ html body main.jp-page.jp-page.jp-page .jp-parts__mascot--today.jp-parts__mascot
   flex-direction: column !important; align-items: center !important; gap: 4px !important; bottom: -64px !important;
 }
 html body main.jp-page.jp-page.jp-page .jp-parts__mascot--today .jp-parts__mascot-speech { white-space: nowrap; }
+
+/* owner 28/11: on a phone the path switch scrolled sideways with a hidden scrollbar, so the third tab
+   ("Giao tiếp …") was off screen and looked gone. Narrow screens wrap the tabs onto a second line instead. */
+@media (max-width: 899px) {
+  html body main.jp-page.jp-page.jp-page .mp-switch,
+  html body main.jp-page.jp-page.jp-page .mp-switch__tabs { flex-wrap: wrap !important; overflow-x: visible !important; row-gap: 4px !important; }
+  html body main.jp-page.jp-page.jp-page :is(.mp-switch__home, .mp-switch__tab) { margin-bottom: 0 !important; border-bottom: 1px solid transparent !important; }
+  html body main.jp-page.jp-page.jp-page .mp-switch__tab.is-current { border-bottom-color: var(--rf-paper-edge) !important; border-radius: 10px !important; }
+}
