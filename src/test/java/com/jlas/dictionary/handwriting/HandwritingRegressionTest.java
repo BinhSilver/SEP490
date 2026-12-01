@@ -183,7 +183,7 @@ class HandwritingRegressionTest {
         return samples;
     }
 
-    private static List<List<double[]>> variant(List<List<double[]>> source, int kind, int codepoint) {
+    static List<List<double[]>> variant(List<List<double[]>> source, int kind, int codepoint) {
         List<List<double[]>> strokes = new ArrayList<>();
         Random random = new Random(43000L + codepoint * 31L + kind);
         for (List<double[]> stroke : source) {
