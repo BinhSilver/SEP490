@@ -185,8 +185,8 @@
       html += '<section class="jp-lesson-practice" data-practice="GRAMMAR_PRACTICE"'
         + ' aria-labelledby="jp-practice-title"><h3 class="jp-lesson-practice__title" id="jp-practice-title">Luyện ngay</h3>';
       if (g.practiceAvailable) {
-        html += '<p class="jp-muted">1 câu xếp từ và 1 câu điền.</p><button type="button" class="jp-btn jp-btn--primary"'
-          + ' data-action="grammar-practice" data-kind="GRAMMAR_PRACTICE">Luyện ngay</button>';
+        html += '<p class="jp-muted">1 câu xếp từ · 1 câu điền.</p><button type="button" class="jp-btn jp-btn--primary"'
+          + ' data-action="grammar-practice" data-kind="GRAMMAR_PRACTICE">Làm 2 câu</button>';
       }
       if (g.extraAvailable) {
         html += '<button type="button" class="jp-link-btn" data-action="grammar-practice" data-kind="GRAMMAR_EXTRA">'

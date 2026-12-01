@@ -210,8 +210,7 @@
   }
 
   function lowerLevelText(level, openLevel) {
-    return 'Chuyển về ' + level + '. Tiến độ ' + openLevel + ' giữ nguyên để quay lại. Nếu ' + level +
-      ' đã vượt qua, bạn quay lại ' + openLevel + ' ngay trong mục này; nếu chưa, lên lại qua Thi thử ' + level + '.';
+    return 'Chuyển về ' + level + ' · tiến độ ' + openLevel + ' giữ nguyên để quay lại sau.';
   }
 
   // ---------------------------------------------------------------------------------------------- page
