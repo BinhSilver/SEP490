@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  // Folding side cards (free chat "Công cụ"): closed on arrival, the heading button opens and closes it.
+  // Folding cards (free chat "Phong cách AI" and "Công cụ"): closed on arrival, the heading button opens and closes it.
   document.querySelectorAll('[data-fold]').forEach(function (card) {
     const button = card.querySelector('.side-card__fold');
     const body = card.querySelector('.side-card__fold-body');
@@ -21,6 +21,22 @@
   if (!trigger || !dialog || !content || !closeButton || typeof dialog.showModal !== 'function') return;
 
   const mobile = window.matchMedia('(max-width: 900px)');
+  // Free chat renders its settings inside the dialog already: the gear opens them on every screen size,
+  // as a popup under the gear on wide screens and as the centred sheet on phones.
+  const alwaysPopup = content.querySelector('[data-conversation-settings]') !== null;
+  function usesDialog() { return alwaysPopup || mobile.matches; }
+  function placePopup() {
+    if (!alwaysPopup || mobile.matches) {
+      dialog.classList.remove('cv-settings-dialog--anchored');
+      dialog.style.removeProperty('top');
+      dialog.style.removeProperty('right');
+      return;
+    }
+    const bounds = trigger.getBoundingClientRect();
+    dialog.classList.add('cv-settings-dialog--anchored');
+    dialog.style.top = Math.round(bounds.bottom + 8) + 'px';
+    dialog.style.right = Math.max(12, Math.round(window.innerWidth - bounds.right)) + 'px';
+  }
   function sizeConversation() {
     const shell = document.getElementById('jlabBaseContent');
     if (!shell) return;
@@ -38,15 +54,16 @@
   function adapt() {
     sizeConversation();
     if (dialog.open) dialog.close();
-    cards.forEach(function (entry) {
+    if (!alwaysPopup) cards.forEach(function (entry) {
       if (mobile.matches) content.append(entry.card);
       else entry.anchor.after(entry.card);
     });
-    trigger.hidden = !mobile.matches || cards.length === 0;
+    trigger.hidden = !usesDialog() || cards.length === 0;
   }
 
   trigger.addEventListener('click', function () {
-    if (!mobile.matches || dialog.open) return;
+    if (!usesDialog() || dialog.open) return;
+    placePopup();
     dialog.showModal();
     trigger.setAttribute('aria-expanded', 'true');
     closeButton.focus();
@@ -58,6 +75,7 @@
     const bounds = dialog.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
+  window.addEventListener('resize', function () { if (dialog.open) placePopup(); });
   mobile.addEventListener('change', adapt);
   adapt();
 })();
