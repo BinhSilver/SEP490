@@ -48,8 +48,7 @@
     return '<div class="jp-modebar" role="tablist" aria-label="Chế độ học">' + MODES.map(function (m) {
       var on = m.code === mode;
       return '<button type="button" role="tab" class="jp-modebar__tab' + (on ? ' is-on' : '') + '" data-mode="' + m.code
-        + '" aria-selected="' + on + '"><span class="jp-modebar__label">' + m.label + '</span>'
-        + '<span class="jp-modebar__sub">' + m.sub + '</span></button>';
+        + '" aria-selected="' + on + '"><span class="jp-modebar__label">' + m.label + '</span></button>';
     }).join('') + '</div>';
   }
 

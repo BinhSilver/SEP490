@@ -652,7 +652,13 @@
 .jp-hero__more > summary:focus-visible, .jp-list-more > summary:focus-visible { outline: 3px solid var(--jp-primary); outline-offset: 2px; }
 .jp-hero__stack { justify-items: start; padding: 12px 0 18px; }
 .jp-hero-cards { width: 180px; height: 120px; }
-.jp-path__tabpart { gap: 12px; }
+.jp-path__tabpart { gap: 12px; min-width: 0; max-width: 100%; }
+.jp-path [data-slot="list"],
+.jp-path .jp-path__list,
+.jp-path .jp-list-results,
+.jp-path .jp-list-results > *,
+.jp-path .jp-table-wrap { min-width: 0; max-width: 100%; }
+.jp-path .jp-table-wrap { overflow-x: auto; }
 .jp-path__numbers .jp-stat__sub { display: none; }
 .jp-list-summary { margin: 0; color: var(--jp-muted); font-size: .9em; }
 .jp-list-more { border-top: 1px solid var(--jp-line); }
