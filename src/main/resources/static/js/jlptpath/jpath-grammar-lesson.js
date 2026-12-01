@@ -145,20 +145,22 @@
     html += '<header class="jp-lesson__hero"><div class="jp-lesson__head">'
       + '<p class="jp-lesson__eyebrow">' + esc(eyebrow) + '</p>' + unitBarHtml(g)
       + '<h2 class="jp-lesson__pattern" id="jp-lesson-title" lang="ja">' + esc(g.pattern) + '</h2>';
-    var variants = list(g.variants).filter(has);
-    if (variants.length) html += '<p class="jp-muted" lang="ja">' + esc(variants.join(' · ')) + '</p>';
+    // owner 01/12 (1-1-1): the variants line repeated the Cấu trúc chips below; it is no longer drawn
     html += has(g.meaning) ? '<div class="jp-lesson__meaning"><span class="jp-lesson__label">Nghĩa</span><p>' + esc(g.meaning)
       + '</p></div>' : '';
     html += '</div>';
     var chips = structureChips(g.formation);
     html += chips ? '<div class="jp-lesson__formula"><span class="jp-lesson__label">Cấu trúc</span>' + chips + '</div>' : '';
     html += '</header><div class="jp-lesson__body"><div class="jp-lesson__explain">';
-    html += textPart('Cách dùng', g.usage) + calloutPart('Sắc thái', g.nuance, 'tip', 'lightbulb')
-      + calloutPart('Lỗi thường gặp', g.commonMistakes, 'warn', 'circle-alert');
-    html += list(g.related).filter(function (r) { return r && has(r.pattern); }).map(function (r) {
-      return '<p class="jp-lesson__compare">' + esc('So sánh: ' + r.pattern + (has(r.meaning) ? ' (' + r.meaning + ')' : ''))
-        + '</p>';
-    }).join('');
+    html += textPart('Cách dùng', g.usage);
+    // owner 01/12 (1-1-1): nuance, common mistakes and comparisons are extra reading, folded under "Xem thêm"
+    var more = calloutPart('Sắc thái', g.nuance, 'tip', 'lightbulb')
+      + calloutPart('Lỗi thường gặp', g.commonMistakes, 'warn', 'circle-alert')
+      + list(g.related).filter(function (r) { return r && has(r.pattern); }).map(function (r) {
+        return '<p class="jp-lesson__compare">' + esc('So sánh: ' + r.pattern + (has(r.meaning) ? ' (' + r.meaning + ')' : ''))
+          + '</p>';
+      }).join('');
+    if (more) html += '<details class="jp-lesson__more"><summary>Xem thêm: sắc thái, lỗi hay gặp</summary>' + more + '</details>';
     // secondary patterns attached to this one: learned together with it, never on their own
     var attached = list(g.attached).filter(function (a) { return a && has(a.pattern); }).map(function (a) {
       var ex = has(a.exampleJa) ? F().exampleHtml({ ja: a.exampleJa, jaFurigana: a.exampleFurigana, vi: a.exampleVi }) : '';
@@ -185,8 +187,8 @@
       html += '<section class="jp-lesson-practice" data-practice="GRAMMAR_PRACTICE"'
         + ' aria-labelledby="jp-practice-title"><h3 class="jp-lesson-practice__title" id="jp-practice-title">Luyện ngay</h3>';
       if (g.practiceAvailable) {
-        html += '<p class="jp-muted">1 câu xếp từ · 1 câu điền.</p><button type="button" class="jp-btn jp-btn--primary"'
-          + ' data-action="grammar-practice" data-kind="GRAMMAR_PRACTICE">Làm 2 câu</button>';
+        html += '<button type="button" class="jp-btn jp-btn--primary"'
+          + ' data-action="grammar-practice" data-kind="GRAMMAR_PRACTICE">Luyện 2 câu</button>';
       }
       if (g.extraAvailable) {
         html += '<button type="button" class="jp-link-btn" data-action="grammar-practice" data-kind="GRAMMAR_EXTRA">'

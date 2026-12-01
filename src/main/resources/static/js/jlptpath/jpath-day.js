@@ -277,8 +277,7 @@
     html += '<div class="jp-dayd__actions">'
       + '<div class="jp-dayd__actions-main">'
       + (wrongAll.length ? '<a class="jp-btn jp-btn--primary" href="/learning/jlpt/notebook">' + SVG_REFRESH + '<span>Ôn mục sai trong Sổ tay</span></a>' : '')
-      + tools + '</div>'
-      + '<a class="' + (wrongAll.length ? 'jp-link-btn' : 'jp-btn') + ' jp-dayd__back" data-back-auto href="/learning?view=jlpt">Về lộ trình</a></div>';
+      + tools + '</div></div>'; // owner 01/12: the back link at the top is the only one
     return html;
   }
 
