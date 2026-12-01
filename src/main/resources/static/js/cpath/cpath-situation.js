@@ -485,9 +485,8 @@
 
     return '<div class="cp-sit-stage cp-sit-stage--conversation">'
       + '<div class="cp-listen-bar">'
-      + '<div><strong>Bối cảnh:</strong> ' + esc(sit.situationVi || sit.titleVi)
-      + (showTrans ? '' : ' <span class="cp-survey__sub">(Bản dịch đang ẩn; bấm nút Bản dịch ở đầu trang để hiện.)</span>') + '</div>'
-      + '<button type="button" class="cp-btn-primary' + (state.playingAll ? ' is-playing' : '') + '" data-cp-play-all aria-pressed="' + (state.playingAll ? 'true' : 'false') + '">'
+      + '<div><strong>Bối cảnh:</strong> ' + esc(sit.situationVi || sit.titleVi) + '</div>'
+      + '<button type="button" class="cp-btn-ghost' + (state.playingAll ? ' is-playing' : '') + '" data-cp-play-all aria-pressed="' + (state.playingAll ? 'true' : 'false') + '">'
       + svgSpeaker()
       + '<span>' + (state.playingAll ? 'Đang phát lần lượt…' : 'Phát lần lượt cả hội thoại') + '</span>'
       + '</button>'
@@ -827,25 +826,19 @@
     var aiHref = sit && sit.aiCallUrl;
     var pathHref = pageUrl('path');
     var speechSkipped = !!(state.lastSpeakBody && state.lastSpeakBody.skippedMic);
-    var skippedNote = speechSkipped
-      ? '<p class="cp-survey__sub">Đã bỏ qua phần nói. Tình huống vẫn tính xong, chủ đề cần điểm nói để đạt; bạn luyện nói lại lúc nào cũng được.</p>'
-      : (state.lastSpeakBody && typeof state.lastSpeakBody.speakBest === 'number'
-        ? '<p class="cp-survey__sub">Điểm nói trung bình các câu đã chấm: <strong>' + esc(state.lastSpeakBody.speakBest) + '/100</strong>.</p>'
-        : '');
-    var stepsSummary = speechSkipped
-      ? ('Bạn đã hoàn thành 3 bước (' + esc(stepTitle('WORDS', sit)) + ' · Nghe · Nhập vai), tạm bỏ qua phần Nói')
-      : ('Bạn đã hoàn thành trọn vẹn 4 bước (' + esc(stepTitle('WORDS', sit)) + ' · Nghe · Nhập vai · Nói)');
+    var summaryParts = [speechSkipped ? 'Xong 3/4 bước (tạm bỏ qua nói)' : 'Xong 4/4 bước'];
+    if (state.lastSpeakBody && typeof state.lastSpeakBody.speakBest === 'number' && !speechSkipped) {
+      summaryParts.push('Nói ' + esc(state.lastSpeakBody.speakBest) + '/100');
+    }
+    if (state.awardedCp) summaryParts.push('<strong>+' + esc(state.awardedCp) + ' CP</strong>');
     return '<div class="cp-sit-stage" style="align-items:center;justify-content:center;text-align:center;">'
       + '<img src="' + esc(kitsuSrc('kitsu-celebrate-30.webp')) + '" width="78" height="78" alt="Kitsu chúc mừng" />'
-      + '<h2 class="cp-survey__title">Hoàn thành tình huống: ' + esc(sit.titleVi) + '!</h2>'
-      + '<p class="cp-survey__sub">' + stepsSummary
-      + (state.awardedCp ? (' và nhận được <strong>+' + esc(state.awardedCp) + ' CP</strong>') : '') + '.</p>'
-      + skippedNote
-      + (aiHref && isTravel(sit) ? '<p class="cp-survey__sub">Gọi AI là luyện thêm, <strong>không bắt buộc</strong>: tình huống đã tính xong.</p>' : '')
+      + '<h2 class="cp-survey__title">Hoàn thành: ' + esc(sit.titleVi) + '</h2>'
+      + '<p class="cp-survey__sub">' + summaryParts.join(' · ') + '</p>'
       + '<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;">'
-      + (aiHref ? '<a class="cp-btn-primary" href="' + esc(aiHref) + '">' + (isTravel(sit) ? 'Luyện gọi AI theo tình huống' : 'Nói chuyện tự do với AI') + '</a>' : '')
+      + '<a class="cp-btn-primary" href="' + esc(pathHref) + '">Về lộ trình</a>'
+      + (aiHref ? '<a class="cp-btn-ghost" href="' + esc(aiHref) + '">' + (isTravel(sit) ? 'Gọi AI (thêm)' : 'Nói tự do với AI') + '</a>' : '')
       + '<a class="cp-btn-ghost" href="/learning/comm/weekly?mode=quick&amp;code=' + encodeURIComponent(sit.id) + '">Luyện nhanh</a>'
-      + '<a class="cp-btn-ghost" href="' + esc(pathHref) + '">Về lộ trình</a>'
       + '</div>'
       + '</div>';
   }
@@ -960,6 +953,8 @@
     var mainBody = '';
     if (state.showDoneScreen) {
       mainBody = renderDoneScreen(s, state);
+      // owner 01/12: inside "Học hết hôm nay" a finished situation goes on to the next part by itself
+      if (!state.runNoticed && root.LearningRun) { state.runNoticed = true; root.setTimeout(function () { root.LearningRun.stepDone(root.document); }, 0); }
     } else if (state.activeStep === 'WORDS') {
       mainBody = isTravel(s) ? renderStepMeaning(s, state) : renderStepWords(s, state);
       mainBody = flashcardBarHtml(state) + mainBody;
