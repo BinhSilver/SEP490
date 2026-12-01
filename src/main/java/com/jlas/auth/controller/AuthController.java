@@ -141,6 +141,26 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("Password changed successfully"));
     }
 
+    /** Google-only accounts: send a code to the account's email to create a first password. */
+    @PostMapping("/password/setup-code")
+    public ResponseEntity<ApiResponse<Void>> sendPasswordSetupCode(@AuthenticationPrincipal UserPrincipal principal,
+                                                                   HttpServletRequest servletRequest) {
+        if (principal == null) return unauthorized();
+        requestThrottle.assertPasswordResetSendAllowed(principal.username(), clientIp(servletRequest));
+        String email = accountSecurityService.sendPasswordSetupCode(principal.userId());
+        return ResponseEntity.ok(ApiResponse.ok("Đã gửi mã xác nhận tới " + email + "."));
+    }
+
+    @PostMapping("/password/setup")
+    public ResponseEntity<ApiResponse<UserResponse>> setUpPassword(@AuthenticationPrincipal UserPrincipal principal,
+                                                                   @Valid @RequestBody com.jlas.auth.dto.SetupPasswordRequest request,
+                                                                   HttpServletRequest servletRequest) {
+        if (principal == null) return unauthorized();
+        requestThrottle.assertPasswordResetCheckAllowed(principal.username(), clientIp(servletRequest));
+        return ResponseEntity.ok(ApiResponse.ok("Đã tạo mật khẩu. Từ giờ bạn có thể đăng nhập bằng email và mật khẩu.",
+                accountSecurityService.setUpPassword(principal.userId(), request)));
+    }
+
     @PostMapping("/email-change/request")
     public ResponseEntity<ApiResponse<Void>> requestEmailChange(
             @AuthenticationPrincipal UserPrincipal principal,

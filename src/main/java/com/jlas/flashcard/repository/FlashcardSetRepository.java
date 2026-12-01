@@ -46,4 +46,7 @@ public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, Long
     Page<FlashcardSet> findFavorites(@Param("userId") Long userId, @Param("title") String title, Pageable pageable);
 
     long countByFolderIdAndDeletedAtIsNull(Long folderId);
+
+    /** The learner's own set built for a lesson ("LESSON_VOCAB:<lessonId>", see LessonFlashcardService). */
+    FlashcardSet findFirstByOwnerIdAndModerationSummaryAndDeletedAtIsNullOrderByIdDesc(Long ownerId, String moderationSummary);
 }
