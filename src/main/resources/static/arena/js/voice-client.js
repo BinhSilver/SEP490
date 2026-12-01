@@ -36,7 +36,6 @@
     + '</div><div class="arena-voice__actions">'
     + '<button type="button" class="arena-voice__button arena-voice__button--primary" data-voice-toggle aria-pressed="false">Bật mic</button>'
     + '<button type="button" class="arena-voice__button" data-voice-listen aria-pressed="false" disabled>Tắt tiếng đối thủ</button>'
-    + '<button type="button" class="arena-voice__button arena-voice__button--leave" data-voice-leave disabled>Rời voice</button>'
     + '</div>';
   (dock || document.body).appendChild(box);
 
@@ -44,7 +43,6 @@
   var status = box.querySelector('[data-voice-status]');
   var toggle = box.querySelector('[data-voice-toggle]');
   var listen = box.querySelector('[data-voice-listen]');
-  var leave = box.querySelector('[data-voice-leave]');
   if (compact) {
     var menu = document.createElement('details');
     menu.className = 'arena-voice__menu';
@@ -79,7 +77,6 @@
       : (joining ? 'Đang kết nối…' : 'Bật mic');
     toggle.setAttribute('aria-pressed', micOn ? 'true' : 'false');
     listen.disabled = !room;
-    leave.disabled = !room && !joining;
     listen.textContent = needsAudioUnlock ? 'Bật âm thanh'
       : mutedRemote ? 'Bật tiếng đối thủ' : 'Tắt tiếng đối thủ';
     listen.setAttribute('aria-pressed', mutedRemote ? 'true' : 'false');
@@ -208,7 +205,6 @@
       setStatus('Không đổi được trạng thái mic', 'error');
     }).finally(updateButtons);
   });
-  leave.addEventListener('click', function () { stop(true); });
   listen.addEventListener('click', function () {
     if (!room) return;
     if (needsAudioUnlock) {
