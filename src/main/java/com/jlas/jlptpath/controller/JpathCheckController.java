@@ -68,6 +68,14 @@ public class JpathCheckController {
         return ResponseEntity.ok(ApiResponse.ok("Đã nộp bài.", checkService.submit(user.userId(), token, request)));
     }
 
+    /** Owner 01/12: "Chưa nhớ" → {code} of the grammar pattern of an open practice question. */
+    @GetMapping("/{token}/questions/{questionId}/pattern")
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> forgotPattern(
+            @AuthenticationPrincipal UserPrincipal user, @PathVariable String token, @PathVariable String questionId) {
+        return ResponseEntity.ok(ApiResponse.ok("OK",
+                java.util.Map.of("code", checkService.forgotPattern(user.userId(), token, questionId))));
+    }
+
     @GetMapping("/{token}/audio/{slot}")
     public ResponseEntity<Resource> audio(@AuthenticationPrincipal UserPrincipal user, @PathVariable String token,
             @PathVariable int slot) {
