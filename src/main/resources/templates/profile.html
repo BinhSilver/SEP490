@@ -326,17 +326,29 @@
         <section class="profile-panel" id="panel-security" data-panel="security" hidden>
             <div class="profile-security-view" data-security-view="password"
                  th:hidden="${securitySection != 'password'}">
-                <h1 class="profile-main__title">Đổi mật khẩu</h1>
+                <h1 class="profile-main__title" id="passwordViewTitle">Đổi mật khẩu</h1>
                 <div class="profile-card profile-security-detail">
                     <div class="profile-card__head">
                         <div class="profile-card__icon"><span class="material-symbols-outlined">password</span></div>
                         <h2 class="profile-card__title">Thông tin mật khẩu</h2>
                     </div>
                     <div id="securityAlert" class="alert" role="alert"></div>
-                    <form id="changePasswordForm" class="form" novalidate>
-                        <div class="field">
+                    <!-- Accounts that sign in with Google only have no password yet: they create one, proven by an
+                         emailed code instead of the current password (profile-account.js switches the form). -->
+                    <form id="changePasswordForm" class="form" novalidate data-mode="change">
+                        <p class="field__hint" id="passwordSetupIntro" hidden>Tài khoản của bạn đang đăng nhập bằng Google và chưa có mật khẩu.
+                            Tạo mật khẩu để có thể đăng nhập bằng email, hoặc để hủy liên kết Google.</p>
+                        <div class="field" id="currentPasswordField">
                             <label class="field__label" for="currentPassword">Mật khẩu hiện tại</label>
                             <input class="input" id="currentPassword" type="password" required autocomplete="current-password"/>
+                        </div>
+                        <div class="field" id="passwordSetupCodeField" hidden>
+                            <label class="field__label" for="passwordSetupOtp">Mã xác nhận gửi qua email</label>
+                            <div class="profile-setup-code">
+                                <input class="input" id="passwordSetupOtp" type="text" inputmode="numeric" maxlength="6"
+                                       pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6 chữ số"/>
+                                <button type="button" class="btn btn--secondary" id="sendSetupCodeBtn">Gửi mã</button>
+                            </div>
                         </div>
                         <div class="field">
                             <label class="field__label" for="newPassword">Mật khẩu mới</label>
@@ -409,6 +421,8 @@
                     </div>
                     <div id="googleLinkAlert" class="alert" role="alert"></div>
                     <div id="googleLinkButton" class="google-link-button"></div>
+                    <p class="field__hint" id="googleNeedsPassword" hidden>Bạn đang đăng nhập chỉ bằng Google, nên chưa thể hủy liên kết.
+                        <a th:href="@{/profile/security/password}">Tạo mật khẩu</a> trước để không mất quyền vào tài khoản.</p>
                     <button type="button" class="btn btn--secondary" id="unlinkGoogleBtn" hidden>Hủy liên kết Google</button>
                 </div>
             </div>
@@ -847,16 +861,25 @@
             if (window.JlasUI) JlasUI.showAlert(alertEl, 'Mật khẩu xác nhận không trùng khớp', 'error');
             return;
         }
+        // Google-only account: first password, confirmed by the emailed code.
+        var setup = this.dataset.mode === 'setup';
+        var otp = document.getElementById('passwordSetupOtp').value.trim();
+        if (setup && !/^\d{6}$/.test(otp)) {
+            if (window.JlasUI) JlasUI.showAlert(alertEl, 'Nhập mã xác nhận gồm 6 chữ số đã gửi tới email của bạn.', 'error');
+            return;
+        }
         btn.disabled = true;
         try {
-            var res = await fetch('/api/auth/change-password', {
+            var res = await fetch(setup ? '/api/auth/password/setup' : '/api/auth/change-password', {
                 method: 'POST',
                 headers: JlasAuth.authHeaders(),
-                body: JSON.stringify({
-                    currentPassword: document.getElementById('currentPassword').value,
-                    password: password,
-                    confirmPassword: confirmPassword
-                })
+                body: JSON.stringify(setup
+                    ? { otp: otp, password: password, confirmPassword: confirmPassword }
+                    : {
+                        currentPassword: document.getElementById('currentPassword').value,
+                        password: password,
+                        confirmPassword: confirmPassword
+                    })
             });
             var json = await res.json();
             if (!res.ok || !json.success) {
@@ -867,9 +890,11 @@
             }
             if (window.JlasUI) {
                 JlasUI.showAlert(alertEl, json.message || 'Đổi mật khẩu thành công', 'success');
-                JlasUI.toast('Đã cập nhật mật khẩu', 'success');
+                JlasUI.toast(setup ? 'Đã tạo mật khẩu' : 'Đã cập nhật mật khẩu', 'success');
             }
             document.getElementById('changePasswordForm').reset();
+            // The account now has a password: back to the normal form, and unlinking Google is allowed.
+            if (setup && json.data && window.JlasProfileSecurity) window.JlasProfileSecurity.apply(json.data);
         } catch (err) {
             if (window.JlasUI) JlasUI.showAlert(alertEl, 'Không thể kết nối đến máy chủ', 'error');
         } finally {
@@ -887,7 +912,7 @@
 <script th:src="@{/js/pages/retention-demo.js?v=13-live}"></script>
 <script th:src="@{/js/components/reward-fx.js?v=20260927c}"></script>
 <script th:src="@{/js/pages/profile-retention.js?v=20261031-pro-cp}"></script>
-<script th:src="@{/js/pages/profile-account.js?v=20261012-profile-summary}"></script>
+<script th:src="@{/js/pages/profile-account.js?v=20261129-pw-setup}"></script>
 <script th:src="@{/js/pages/profile-cosmetics.js?v=20261031-popup}"></script>
 <script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script>
 </body>
