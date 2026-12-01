@@ -254,6 +254,12 @@ public class JpathCheckEffects {
             default -> { // MICRO_CHECK
                 boolean notebookType = type == JpathItemType.VOCAB || type == JpathItemType.KANJI;
                 if (Boolean.TRUE.equals(s.passed())) {
+                    boolean browseMode = session != null && JpathSessionMode.BROWSE.name().equals(session.getMode());
+                    int newlyCountedOpen = browseMode && today != null
+                            ? (int) rows.stream()
+                                    .filter(r -> r.getCountedAt() == null && Objects.equals(r.getLevel(), today.getLevel()))
+                                    .count()
+                            : 0;
                     for (JpathUserItem row : rows) {
                         items.count(row);
                         if (type == JpathItemType.GRAMMAR) {
@@ -263,8 +269,20 @@ public class JpathCheckEffects {
                             appendRepeat(session, set, row);
                         }
                     }
-                    cp = microCheckDone(userId, set.getTab(), today, tabs, s.tooFast());
-                    credit = today != null;
+                    if (browseMode && today != null) {
+                        JpathDailyTab row = tab(tabs, set.getTab());
+                        if (row != null && row.getDoneAt() == null && newlyCountedOpen > 0) {
+                            int target = planService.effectiveTarget(today, row);
+                            row.setNewDone(Math.min(target, row.getNewDone() + newlyCountedOpen));
+                            if (row.getNewDone() >= target) {
+                                cp = microCheckDone(userId, set.getTab(), today, tabs, s.tooFast());
+                                credit = true;
+                            }
+                        }
+                    } else {
+                        cp = microCheckDone(userId, set.getTab(), today, tabs, s.tooFast());
+                        credit = today != null;
+                    }
                     reevaluate(userId);
                     advance = true;
                 } else {
