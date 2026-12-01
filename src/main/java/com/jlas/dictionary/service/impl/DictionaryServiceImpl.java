@@ -8,6 +8,7 @@ import com.jlas.common.exception.ErrorCode;
 import com.jlas.dictionary.dto.*;
 import com.jlas.dictionary.entity.*;
 import com.jlas.dictionary.handwriting.KanjiStrokeIndex;
+import com.jlas.dictionary.handwriting.DaKanjiRecognizer;
 import com.jlas.dictionary.handwriting.StrokeMatcher;
 import com.jlas.dictionary.mapper.DictionaryMapper;
 import com.jlas.dictionary.repository.*;
@@ -104,6 +105,7 @@ public class DictionaryServiceImpl implements DictionaryService {
     private final SenseDomainRepository senseDomainRepository;
     private final UserRepository userRepository;
     private final KanjiStrokeIndex kanjiStrokeIndex;
+    private final DaKanjiRecognizer daKanjiRecognizer;
     private final KanjiComponentRepository kanjiComponentRepository;
     private final DictionaryMapper mapper;
     private final TextbookRepository textbookRepository;
@@ -288,11 +290,16 @@ public class DictionaryServiceImpl implements DictionaryService {
             strokes.add(scaled);
         }
 
-        List<String> ranked = StrokeMatcher.rank(kanjiStrokeIndex.refs(), strokes, HANDWRITING_CANDIDATE_LIMIT);
-        if (ranked.isEmpty()) return List.of();
+        List<String> cnn = daKanjiRecognizer.recognize(strokes, 30).stream()
+                .map(DaKanjiRecognizer.Prediction::character).toList();
+        List<String> strokeRanked = StrokeMatcher.rank(kanjiStrokeIndex.refs(), strokes, HANDWRITING_CANDIDATE_LIMIT);
+        List<String> lookup = new ArrayList<>(new LinkedHashSet<>(cnn));
+        for (String character : strokeRanked) if (!lookup.contains(character)) lookup.add(character);
+        if (lookup.isEmpty()) return List.of();
 
         Map<String, Kanji> byCharacter = new HashMap<>();
-        for (Kanji kanji : kanjiRepository.findByCharacterIn(ranked)) byCharacter.put(kanji.getCharacter(), kanji);
+        for (Kanji kanji : kanjiRepository.findByCharacterIn(lookup)) byCharacter.put(kanji.getCharacter(), kanji);
+        List<String> ranked = mergeHandwritingCandidates(cnn, strokeRanked, byCharacter.keySet());
         Map<Long, List<KanjiReadingResponse>> readings = groupReadings(
                 byCharacter.values().stream().map(Kanji::getId).toList());
 
@@ -304,6 +311,20 @@ public class DictionaryServiceImpl implements DictionaryService {
             }
         }
         return candidates;
+    }
+
+    static List<String> mergeHandwritingCandidates(List<String> cnn, List<String> strokeRanked,
+                                                    Set<String> available) {
+        LinkedHashSet<String> ranked = new LinkedHashSet<>();
+        for (String character : cnn) {
+            if (available.contains(character)) ranked.add(character);
+            if (ranked.size() == HANDWRITING_CANDIDATE_LIMIT) return List.copyOf(ranked);
+        }
+        for (String character : strokeRanked) {
+            if (available.contains(character)) ranked.add(character);
+            if (ranked.size() == HANDWRITING_CANDIDATE_LIMIT) break;
+        }
+        return List.copyOf(ranked);
     }
 
     @Override
