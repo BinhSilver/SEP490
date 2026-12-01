@@ -63,7 +63,8 @@
   function visibleSlides() {
     var goal = checkedValue('goal');
     var studied = checkedValue('studied');
-    var steps = Flow ? Flow.visibleSteps({ goal: goal, studied: studied }, jpathOn, commOn) : legacySteps(goal, studied);
+    var steps = Flow ? Flow.visibleSteps({ goal: goal, studied: studied, level: checkedValue('selfLevel'),
+      target: checkedValue('targetLevel'), review: checkedValue('review') }, jpathOn, commOn) : legacySteps(goal, studied);
     return steps.map(function (step) {
       return slides.filter(function (slide) { return slide.dataset.surveyStep === step; })[0];
     }).filter(Boolean);
@@ -146,7 +147,34 @@
       examDateField.hidden = !isJlpt;
     }
     if (active && active.dataset.surveyStep === 'target') refreshTargetOptions();
+    if (active && active.dataset.surveyStep === 'level') markSuggestedLevel(active);
+    if (active && active.dataset.surveyStep === 'review') {
+      var lv = active.querySelector('[data-review-level]');
+      if (lv) lv.textContent = checkedValue('targetLevel') || '';
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  var SUGGEST_NOTE = {
+    UNKNOWN: 'Học dưới 3 tháng thường mới làm quen.',
+    N5: 'Học 3–6 tháng thường ở khoảng N5.',
+    N4: 'Học 6–12 tháng thường ở khoảng N4.',
+    N3: 'Học trên 1 năm thường ở khoảng N4–N3.'
+  };
+  /** Owner 01/12: the level the study time points to is marked "Gợi ý"; every level stays selectable. */
+  function markSuggestedLevel(slide) {
+    var level = Flow && Flow.suggestedLevel ? Flow.suggestedLevel(checkedValue('duration')) : null;
+    slide.querySelectorAll('input[name="selfLevel"]').forEach(function (input) {
+      var label = input.closest('label');
+      var old = label && label.querySelector('.survey-option__suggest');
+      if (old) old.remove();
+      if (label && input.value === level) {
+        var strong = label.querySelector('strong');
+        if (strong) strong.insertAdjacentHTML('beforeend', ' <span class="survey-option__suggest">Gợi ý</span>');
+      }
+    });
+    var note = slide.querySelector('.survey-question p');
+    if (note) note.textContent = (level ? SUGGEST_NOTE[level] + ' ' : '') + 'Chọn mức gần nhất, Smart Test sẽ kiểm tra lại.';
   }
 
   // [JLAS-W0108] Task 11 - which JLPT targets are reachable is decided by the server only
@@ -166,6 +194,10 @@
       }
       // JLPT path on: a level whose path is not released yet is shown as "Sắp có" and cannot be picked.
       var comingSoon = Boolean(jpathOn && Flow && Flow.targetDisabled(input.value, jpathConfig));
+      // owner 01/12: a level at or below the learner's own is a review, not locked
+      var review = Boolean(match && Flow && Flow.isReview && Flow.isReview(checkedValue('selfLevel'), input.value)
+        && (!match.disabled || match.reasonCode === 'TARGET_BELOW_ASSESSED_LEVEL'));
+      if (review) match = Object.assign({}, match, { disabled: false, reason: 'Ôn lại ' + input.value });
       input.disabled = comingSoon || !match || match.disabled;
       if (label) label.classList.toggle('is-disabled', input.disabled);
       if (detail) {
@@ -211,13 +243,17 @@
     // [JLAS-W0108] BA/TRAVEL/DAILY_LIFE are survey-only (owner decision 2026-10-14); none may offer Smart Test.
     var surveyOnlyGoal = survey.goal === 'BA' || survey.goal === 'TRAVEL' || survey.goal === 'DAILY_LIFE';
     var pathStatus = entryStatus ? entryStatus.pathStatus : null;
+    var asksKanaLevel = !Flow || !Flow.asksKana || Flow.asksKana(survey.selfReportedLevel);
+    var effectiveKana = asksKanaLevel
+      ? (checkedValue('kanaChoice') || (entryStatus ? entryStatus.kanaChoice : null))
+      : 'REMEMBER';
     afterSurveyTarget = jpathOn && Flow ? Flow.afterSurveyUrl(jpathConfig, survey, pathStatus, {
       edit: editParam,
       smartTestStatus: entryStatus && entryStatus.smartTest ? entryStatus.smartTest.status : null,
-      kanaChoice: checkedValue('kanaChoice') || (entryStatus ? entryStatus.kanaChoice : null)
+      kanaChoice: effectiveKana
     }) : null;
     // owner 07/11: kana not remembered -> no Smart Test (it cannot be read), the path starts at N5 with kana review
-    if (checkedValue('kanaChoice') === 'REVIEW' || (entryStatus && entryStatus.kanaChoice === 'REVIEW')) fromZero = true;
+    if (effectiveKana === 'REVIEW') fromZero = true;
     var keepsPath = Boolean(afterSurveyTarget) && Flow.keepsPath(pathStatus);
     var resumesSmartTest = Boolean(afterSurveyTarget) && !keepsPath && !fromZero;
     var needsPathOnly = fromZero || surveyOnlyGoal || Boolean(afterSurveyTarget);
@@ -225,27 +261,23 @@
     if (keepsPath && fromZero) {
       // QA 27/11 ST6: "bắt đầu từ số 0" with a running path was offered Smart Test again; say how to restart instead
       document.getElementById('inviteTitle').textContent = 'Bạn muốn học lại từ đầu?';
-      document.getElementById('inviteText').textContent = 'Lộ trình hiện tại vẫn giữ nguyên. Muốn học lại từ số 0, '
-        + 'vào Cài đặt lộ trình và chọn "Bắt đầu lại từ đầu" (tiến độ cũ sẽ được xoá).';
+      document.getElementById('inviteText').textContent = 'Lộ trình giữ nguyên. Muốn học lại từ đầu, chọn ở Cài đặt lộ trình.';
       afterSurveyTarget = '/learning/jlpt/settings';
     } else if (keepsPath) {
       document.getElementById('inviteTitle').textContent = hasResult ? 'Làm lại Smart Test?' : 'Đo trình độ bằng Smart Test';
-      document.getElementById('inviteText').textContent = (hasResult
-        ? 'Bài mới thay cho kết quả lần trước. '
-        : 'Lộ trình hiện tại được tạo từ khảo sát, bạn chưa làm Smart Test. ')
-        + 'Lộ trình và tiến độ giữ nguyên; xong bài, bạn so cấp mới với lộ trình và tự chọn có đổi cấp hay không.';
+      document.getElementById('inviteText').textContent = 'Lộ trình hiện tại giữ nguyên; xong bài bạn tự chọn có đổi cấp không.';
     } else if (resumesSmartTest) {
       document.getElementById('inviteTitle').textContent = 'Kitsu đã lưu lịch học của bạn!';
-      document.getElementById('inviteText').textContent = 'Bạn đã có bài Smart Test. Tiếp tục để xem kết quả và xác nhận lộ trình JLPT.';
+      document.getElementById('inviteText').textContent = 'Tiếp tục xem kết quả Smart Test để mở lộ trình JLPT.';
     } else if (surveyOnlyGoal) {
       document.getElementById('inviteTitle').textContent = 'Chọn tình huống bạn muốn luyện!';
-      document.getElementById('inviteText').textContent = 'Mục tiêu giao tiếp không dùng Smart Test. KotsuKotsu sẽ dùng khảo sát chủ đề để tạo lộ trình giao tiếp phù hợp.';
+      document.getElementById('inviteText').textContent = 'Làm tiếp khảo sát chủ đề để tạo lộ trình giao tiếp.';
     } else if (fromZero) {
       document.getElementById('inviteTitle').textContent = 'Bạn sẽ bắt đầu từ con số 0!';
-      document.getElementById('inviteText').textContent = 'Bạn chưa từng học tiếng Nhật nên không cần làm bài kiểm tra. KotsuKotsu sẽ xây lộ trình học từ đầu cho bạn.';
+      document.getElementById('inviteText').textContent = 'Không cần kiểm tra, Kitsu sẽ tạo lộ trình học từ đầu.';
     } else {
       document.getElementById('inviteTitle').textContent = 'Sẵn sàng khám phá trình độ của bạn?';
-      document.getElementById('inviteText').textContent = 'Làm Smart Test cùng Kitsu để tìm điểm bắt đầu phù hợp. Nếu chưa sẵn sàng, bạn có thể làm bài sau.';
+      document.getElementById('inviteText').textContent = 'Làm Smart Test để tìm điểm bắt đầu, hoặc làm sau.';
     }
     // owner 23/11: a path learner without a Smart Test result sees where they started (from the survey), not an invite
     renderEntrySummary(keepsPath && !hasResult ? { survey: survey, entry: entryStatus, fromZero: fromZero } : null);
@@ -304,8 +336,8 @@
     document.getElementById('inviteTitle').textContent = data.fromZero ? 'Bạn bắt đầu từ bảng chữ cái' : 'Lộ trình của bạn đến từ khảo sát';
     // owner 23/11: a learner new to Japanese does not need Smart Test at all; never word it as a missing step
     document.getElementById('inviteText').textContent = data.fromZero
-      ? 'Bạn chưa học tiếng Nhật nên lộ trình bắt đầu từ bảng chữ cái, không cần làm bài kiểm tra đầu vào.'
-      : 'Lộ trình dựa trên khảo sát của bạn. Nếu muốn biết mình đang ở cấp nào, bạn có thể làm Smart Test bất cứ lúc nào; lộ trình và tiến độ giữ nguyên.';
+      ? 'Bắt đầu từ bảng chữ cái, không cần làm kiểm tra đầu vào.'
+      : 'Lộ trình theo khảo sát và giữ nguyên khi bạn làm Smart Test.';
     var dl = document.createElement('dl');
     dl.id = 'surveyEntrySummary';
     dl.className = 'survey-entry-summary';
@@ -382,6 +414,10 @@
     var jpathJlpt = Boolean(jpathOn && Flow && goal === 'JLPT');
     // [JLAS-W0108] The JLPT path has no level step: a learner who studied is UNKNOWN (Smart Test finds the level).
     if (jpathJlpt) body.selfReportedLevel = Flow.selfReportedLevelFor(studied, selfLevelEl ? selfLevelEl.value : null);
+    // owner 01/12: reviewing a level below one's own starts at that level (the server allows the same level)
+    if (jpathJlpt && body.targetLevel && Flow.isReview && Flow.isReview(selfLevelEl && selfLevelEl.value, body.targetLevel)) {
+      body.selfReportedLevel = body.targetLevel;
+    }
 
     if (goal === 'JLPT') {
       var dateStr = examDateInput && examDateInput.value ? examDateInput.value.trim() : '';
@@ -493,7 +529,8 @@
       input.addEventListener('change', function () {
         if (input.name === 'kanaChoice') kanaAutoFilled = false;
         if (input.name === 'duration') prefillKana();
-        if (input.name === 'studied' || input.name === 'goal') {
+        if (input.name === 'studied' || input.name === 'goal' || input.name === 'selfLevel'
+          || input.name === 'targetLevel' || input.name === 'review' || input.name === 'commOffer') {
           render();
         } else {
           nextButton.disabled = !hasAnswer(currentSlide());
@@ -537,13 +574,35 @@
       return;
     }
     if (currentIndex < activeSlides.length - 1) { currentIndex++; render(); return; }
+    // owner 01/12: "vững rồi" → a communication goal goes to its survey; "Không" shows the tools and ends here
+    if (curSlide && curSlide.dataset.surveyStep === 'commOffer') {
+      var offer = checkedValue('commOffer');
+      if (offer === 'NONE') {
+        curSlide.querySelector('[data-comm-offer]').hidden = true;
+        curSlide.querySelector('[data-survey-tools]').hidden = false;
+        curSlide.querySelector('h1').textContent = 'Bạn đã vững cấp này';
+        nextButton.hidden = true;
+        return;
+      }
+      var goalInput = form.querySelector('input[name="goal"][value="' + offer + '"]');
+      if (!goalInput) return;
+      goalInput.checked = true;
+      currentIndex = 0;
+      render();
+      nextButton.click();
+      return;
+    }
     var body = buildSurveyBody(form);
     // [JLAS-W0108] Preflight C37: entry answers are saved only for a JLPT goal with the path on.
     var preference = null;
     if (jpathOn && Flow && body.goal === 'JLPT') {
       var studiedNow = checkedValue('studied')
         || (savedSurvey ? (savedSurvey.selfReportedLevel === 'FROM_ZERO' ? 'NO' : 'YES') : null);
-      var kanaNow = checkedValue('kanaChoice') || (entryStatus && entryStatus.kanaChoice) || null;
+      // owner 01/12: N4 and up are not asked about the kana — never keep a pre-filled REVIEW across a level change
+      var asksKanaStep = !Flow.asksKana || Flow.asksKana(body.selfReportedLevel);
+      var kanaNow = asksKanaStep
+        ? (checkedValue('kanaChoice') || (entryStatus && entryStatus.kanaChoice) || null)
+        : 'REMEMBER';
       preference = Flow.buildPreferenceBody({ studied: studiedNow, kanaChoice: kanaNow,
         skillDays: dayState.skillDays, restDays: dayState.restDays });
       if (preference.error) {
