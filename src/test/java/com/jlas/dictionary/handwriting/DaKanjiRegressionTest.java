@@ -2,6 +2,7 @@ package com.jlas.dictionary.handwriting;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -22,11 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Tag("slow")
 class DaKanjiRegressionTest {
     private static final Path SVG_DIR = Path.of("src/main/resources/static/assets/kanjivg/kanji");
+    private static final Path SEED = Path.of("data/seed_jlas/kanji_data.json");
     private static final String[] VARIANTS = {"original", "tall", "wide", "merged", "split", "jitter", "sparse"};
 
     @Test
     void compareRasterSettingsAndStrokeMatcher() throws Exception {
-        JsonNode seed = new ObjectMapper().readTree(Path.of("data/seed_jlas/kanji_data.json").toFile()).path("kanji");
+        Assumptions.assumeTrue(Files.isDirectory(SVG_DIR) && Files.isRegularFile(SEED));
+        JsonNode seed = new ObjectMapper().readTree(SEED.toFile()).path("kanji");
         Map<String, String> levels = new HashMap<>();
         for (JsonNode row : seed) levels.put(row.path("character").asText(), row.path("jlpt_level").asText());
         List<StrokeMatcher.Ref> refs = new ArrayList<>();
