@@ -237,7 +237,9 @@ public class JpathPathViewAssembler {
         for (String level : LEVELS) {
             JpathLevelCellState state = cellState(level, open);
             switch (state) {
-                case OPEN -> cells.add(cell(level, state, openCounts, "Đang học"));
+                case OPEN -> cells.add(cell(level, state, openCounts,
+                        openPassed ? (JpathTabCount.levelPercent(openCounts) < 100
+                                ? "Đã đậu thi thử · đang học tiếp" : "Đã đậu thi thử") : "Đang học"));
                 case PASSED -> cells.add(catalog.isReleased(level)
                         ? cell(level, state, tabCounts.read(userId, level), "Đã vượt qua")
                         : new JpathLevelCell(level, state, 0, catalog.info(level).vocabCount(), 0, "Đã vượt qua"));
