@@ -1530,3 +1530,27 @@ html[data-theme="dark"] .jp-check-root .jp-check { background: var(--color-surfa
   .jp-check-page .jp-result .jp-result__actions { flex-direction: column; align-items: stretch; padding-right: 0; }
   .jp-check-page .jp-result .jp-result__actions > * { width: 100%; flex: 0 0 auto; justify-content: center; align-self: stretch; min-height: 44px; height: auto; text-align: center; }
 }
+
+/* [JLAS-W0108] owner 01/12: grammar patterns of the day read like a book */
+.jp-book-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px auto 0; flex-wrap: wrap; }
+.jp-book-nav .jp-btn { min-height: 44px; min-width: 132px; }
+.jp-book-nav__page { min-width: 88px; text-align: center; font-weight: 600; color: var(--jp-muted, #6b6880); }
+@media (max-width: 560px) { .jp-book-nav .jp-btn { min-width: 0; flex: 1 1 0; } .jp-book-nav__page { order: -1; flex-basis: 100%; } }
+.jp-check__forgot { display: flex; justify-content: center; margin: 12px 0 0; }
+
+/* [JLAS-W0108] 01/12 1-1-1: ẩn bong bóng mascot thừa và thu gọn "Vì sao hôm nay" / "Chi tiết" */
+.jp-celebrate__bubble { display: none !important; }
+.jp-why-today__fold summary,
+.jp-warmup__more summary {
+  cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 600; color: var(--jp-primary);
+}
+.jp-why-today__fold summary::-webkit-details-marker,
+.jp-warmup__more summary::-webkit-details-marker { display: none; }
+.jp-why-today__fold summary::after,
+.jp-warmup__more summary::after { content: '▾'; font-size: .85em; }
+.jp-why-today__fold[open] summary::after,
+.jp-warmup__more[open] summary::after { content: '▴'; }
+.jp-why-today__fold[open] .jp-why-today__list,
+.jp-warmup__more[open] .jp-warmup__skills { margin-top: 8px; }
+.jp-warmup__detail { margin: 6px 0 0; font-size: .875rem; color: var(--jp-muted, #6b6880); }
