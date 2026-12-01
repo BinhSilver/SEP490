@@ -2225,3 +2225,23 @@ html[data-theme="dark"] .page-profile [data-cosmetics-save].is-buy:disabled {
 /* Shared keyboard and numeric treatment for this page. */
 #jlabBaseContent.page-profile { font-variant-numeric: tabular-nums; }
 #jlabBaseContent.page-profile :is(button, a, [role="tab"]):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Creating a first password: the emailed code and its "Gửi mã" button share one row. */
+.profile-setup-code {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-setup-code .input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: .2em;
+}
+
+.profile-setup-code .btn {
+  flex: none;
+}
+
+#googleNeedsPassword a {
+  font-weight: 600;
+}
