@@ -60,8 +60,10 @@
   function scoreHtml(c) {
     if (!c || c.scorePercent == null) return '<span class="jp-revisit__score is-none">Chưa làm kiểm tra</span>';
     var ok = c.passed === true;
-    return '<span class="jp-revisit__score ' + (ok ? 'is-ok' : (c.passed === false ? 'is-miss' : '')) + '">Lần trước '
-      + Math.round(Number(c.scorePercent)) + '%' + (ok ? ' · Đạt' : (c.passed === false ? ' · Chưa đạt' : '')) + '</span>';
+    // owner 01/12 (1-1-1): a passed check just says "Đạt" (a micro-check's first-try % read as a contradiction)
+    if (ok) return '<span class="jp-revisit__score is-ok">Đạt</span>';
+    return '<span class="jp-revisit__score ' + (c.passed === false ? 'is-miss' : '') + '">Lần trước '
+      + Math.round(Number(c.scorePercent)) + '%' + (c.passed === false ? ' · Chưa đạt' : '') + '</span>';
   }
 
   function cardHtml(detail, day) {
@@ -80,7 +82,6 @@
     return '<section class="jp-card jp-revisit" aria-labelledby="jpRevisitTitle">'
       + '<div class="jp-revisit__head"><h2 class="jp-revisit__title" id="jpRevisitTitle">Xem lại bài đã học</h2>'
       + '<a class="jp-revisit__history" href="/learning/jlpt/history' + (day ? '?day=' + esc(day) : '') + '">Lịch sử học</a></div>'
-      + '<p class="jp-revisit__note">Luyện thêm tự do · giữ nguyên điểm cũ.</p>'
       + '<ul class="jp-revisit__rows">' + rows + '</ul>'
       + '<p class="jp-revisit__msg" role="status" hidden></p></section>';
   }
