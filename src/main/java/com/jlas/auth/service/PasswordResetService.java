@@ -83,6 +83,28 @@ public class PasswordResetService {
         if (error != null) throw error;
     }
 
+    /**
+     * First password for an account that has none (signs in with Google only), proven by the emailed code.
+     * Unlike a reset, other sessions stay signed in: nothing was compromised, a second way in was added.
+     */
+    public void setUp(String address, String otp, String password) {
+        ApiException error = transactions.execute(status -> {
+            Check check = check(address, otp);
+            if (check.error() != null) return check.error();
+            AuthToken token = check.token();
+            User user = token.getUser();
+            if (user.getPasswordHash() != null && !user.getPasswordHash().isBlank()) {
+                return new ApiException(ErrorCode.BAD_REQUEST, "Tài khoản đã có mật khẩu. Hãy dùng Đổi mật khẩu.");
+            }
+            user.setPasswordHash(passwords.encode(password));
+            token.setUsedAt(LocalDateTime.now());
+            users.save(user);
+            tokens.save(token);
+            return null;
+        });
+        if (error != null) throw error;
+    }
+
     private Check check(String address, String otp) {
         User user = users.findForAuthentication(normalize(address)).orElse(null);
         AuthToken token = user == null ? null : tokens
