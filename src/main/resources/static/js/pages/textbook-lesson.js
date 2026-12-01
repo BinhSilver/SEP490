@@ -2995,9 +2995,40 @@
   var VOCAB_PER_PAGE = 12;
   var KANJI_PER_PAGE = 24;
   var ui = { vocabPage: 1, kanjiPage: 1, kanjiIndex: 0, grammarIndex: 0 };
-  // Bộ flashcard từ vựng sinh từ chính bài này (trang gắn data-flashcard-set-id); không có thì mở thư viện.
+  // Bộ flashcard từ vựng sinh từ chính bài này (trang gắn data-flashcard-set-id). Bài không có bộ sẵn: bấm nút sẽ
+  // nhờ server tìm/tạo bộ riêng của người học từ từ vựng bài (openLessonFlashcards); thư viện chỉ là đường lùi.
   var flashcardSetId = main ? main.getAttribute('data-flashcard-set-id') : null;
   var FLASHCARD_URL = flashcardSetId ? '/flashcard/study.html?setId=' + encodeURIComponent(flashcardSetId) : '/flashcard/library.html';
+  var flashcardOpening = false;
+
+  function openLessonFlashcards(event) {
+    if (flashcardSetId || !lessonId) return;
+    event.preventDefault();
+    if (flashcardOpening) return;
+    flashcardOpening = true;
+    var link = event.currentTarget;
+    link.setAttribute('aria-busy', 'true');
+    var label = link.querySelector('span');
+    var text = label ? label.textContent : '';
+    if (label) label.textContent = 'Đang chuẩn bị bộ thẻ…';
+    var headers = window.JlasAuth && typeof JlasAuth.authHeaders === 'function' ? JlasAuth.authHeaders() : { 'Content-Type': 'application/json' };
+    fetch('/api/flashcards/lessons/' + encodeURIComponent(lessonId) + '/study-set', { method: 'POST', headers: headers })
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (json) { return { ok: res.ok, json: json }; }); })
+      .then(function (r) {
+        var id = r.ok && r.json && r.json.data ? r.json.data.setId : null;
+        if (!id) throw new Error((r.json && r.json.message) || 'Chưa tạo được bộ flashcard cho bài này.');
+        flashcardSetId = String(id);
+        FLASHCARD_URL = '/flashcard/study.html?setId=' + encodeURIComponent(flashcardSetId);
+        window.location.href = FLASHCARD_URL;
+      })
+      .catch(function (error) {
+        flashcardOpening = false;
+        link.removeAttribute('aria-busy');
+        if (label) label.textContent = text;
+        if (window.JlasUI && typeof JlasUI.toast === 'function') JlasUI.toast(error.message, 'error');
+        else window.location.href = '/flashcard/library.html';
+      });
+  }
   var PARTICLES = ['は', 'も', 'の', 'か', 'が', 'を', 'に', 'で', 'へ', 'と', 'や', 'から', 'まで', 'より', 'ね', 'よ',
     'には', 'では', 'とは', 'でも', 'にも', 'へは'];
   var COPULAS = ['です', 'じゃありません', 'ではありません', 'ます', 'ません', 'でした', 'ました', 'ませんでした',
@@ -3290,12 +3321,14 @@
     var total = Math.ceil(list.length / VOCAB_PER_PAGE);
     ui.vocabPage = clamp(ui.vocabPage, 1, total);
     var start = (ui.vocabPage - 1) * VOCAB_PER_PAGE;
-    var action = isLearningPath ? '' : '<a class="lp-btn lp-btn--ghost" href="' + FLASHCARD_URL + '">' +
+    var action = isLearningPath ? '' : '<a class="lp-btn lp-btn--ghost" data-lesson-flashcard href="' + FLASHCARD_URL + '">' +
       '<i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Ôn tập bằng Flashcard</span></a>';
     panel.innerHTML = sectionHead('Từ vựng', 'lpVocabHead', 'Trang ' + ui.vocabPage + ' / ' + total + ' · ' + list.length + ' từ', action) +
       pageImagesHtml('VOCAB') +
       '<div class="lp-vgrid">' + list.slice(start, start + VOCAB_PER_PAGE).map(vocabCard).join('') + '</div>' +
       renderPagination('vocab', ui.vocabPage, total, list.length, VOCAB_PER_PAGE, 'từ');
+    var flashcardLink = panel.querySelector('[data-lesson-flashcard]');
+    if (flashcardLink) flashcardLink.addEventListener('click', openLessonFlashcards);
     applySpeakButtonVisibility();
     if (fromPager) { scrollToHead('lpVocabHead'); staggerPanel(panel); }
   }

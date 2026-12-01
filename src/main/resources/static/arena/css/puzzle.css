@@ -31,6 +31,9 @@
     background: linear-gradient(var(--puzzle-veil), var(--puzzle-veil)), var(--puzzle-backdrop) center / cover;
 }
 .puzzle-header {
+    /* backdrop-filter makes the banner its own layer: lift it so the voice menu opens over the board, not under it. */
+    position: relative;
+    z-index: 5;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -200,6 +203,8 @@ span.puzzle-avatar { display: grid; place-items: center; background: var(--color
 .puzzle-reveal span, .puzzle-reveal p { color: var(--color-on-surface-variant); }
 .puzzle-reveal p { margin: 4px 0 0; }
 .puzzle-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.puzzle-side .puzzle-reveal strong { font-size: 1.35rem; }
+.puzzle-next { justify-self: stretch; }
 
 /* ---- Drawing: tools, colours and sizes all on one bar */
 .puzzle-drawing { display: grid; gap: 10px; }

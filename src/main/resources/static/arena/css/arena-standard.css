@@ -72,6 +72,8 @@
     .ar-search-overlay__panel { color: var(--color-on-surface); background: transparent; border-color: transparent; box-shadow: none; }
     :is(.ar-room-head,.ar-section-head) { border-color: transparent; }
     :is(.ar-vs,.ar-code,.ar-versus) { color: var(--color-primary); font-family: var(--font-body); font-weight: 500; text-shadow: none; }
+    /* The VS tile keeps its filled box: the text needs the colour made for that fill, not primary on a dark tile. */
+    .ar-vs { background: var(--color-primary); color: var(--color-on-primary); box-shadow: none; font-weight: 700; }
     :is(.kc-levels button,.kc-words li) { color: var(--color-primary); background: transparent; border-color: var(--color-outline-variant); font-size: var(--text-sm); font-weight: 500; border-radius: var(--radius-input); box-shadow: none; }
     .kc-words li.is-found { color: var(--color-success); background: transparent; border-color: var(--color-success); }
     .kc-levels button { height: 32px; min-height: 32px; }
