@@ -950,86 +950,112 @@ body.mode-free-chat .toggle-list .switch.on::after { left: 1.375rem; }
   #jlabBasePage[data-mobile-adapt="owned"] .cv-compose { padding: 0.5rem; }
   #jlabBasePage[data-mobile-adapt="owned"] :is(.btn-mic, .btn-send) { flex: 0 0 2.75rem; width: 2.75rem; height: 3rem; }
   #jlabBasePage[data-mobile-adapt="owned"] .suggest-row { max-height: 5.5rem; overflow-y: auto; }
-  .cv-settings-trigger, .cv-settings-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.625rem;
-    color: var(--color-on-surface);
-    background: var(--color-surface-low);
-    font-size: 0.875rem;
-    font-weight: 600;
-    touch-action: manipulation;
-  }
-  .cv-settings-trigger:hover, .cv-settings-close:hover {
-    color: var(--color-on-primary-fixed);
-    background: var(--color-primary-fixed);
-  }
-  .cv-settings-trigger:focus-visible, .cv-settings-close:focus-visible {
-    outline: 0.125rem solid var(--color-primary);
-    outline-offset: 0.1875rem;
-  }
   .cv-shell { grid-template-columns: minmax(0, 1fr); }
   .cv-sidebar:not(:has(.side-card)) { display: none; }
-  .cv-settings-dialog {
-    width: min(27.5rem, calc(100vw - 1.5rem));
-    max-width: none;
-    max-height: calc(100dvh - 2rem);
-    margin: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 1rem;
-    color: var(--color-on-surface);
-    background: var(--color-surface-lowest);
-    box-shadow: 0 1rem 3rem rgba(0, 0, 0, .24);
-    overscroll-behavior: contain;
-    --surface: var(--color-surface-lowest);
-    --text: var(--color-on-surface);
-    --muted: var(--color-on-surface-variant);
-    --border: var(--color-outline-variant);
-    --accent: var(--color-primary);
-  }
-  .cv-settings-dialog::backdrop { background: rgba(0, 0, 0, .48); }
-  .cv-settings-dialog__header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    background: var(--color-surface-lowest);
-    border-bottom: 0.0625rem solid var(--color-outline-variant);
-  }
-  .cv-settings-dialog__header h2 { font-size: 1.25rem; line-height: 1.3; }
-  .cv-settings-dialog__body { display: grid; gap: 1.5rem; padding: 1.25rem 1rem; }
-  .cv-settings-dialog .side-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .cv-settings-dialog .side-card h3 { margin-bottom: 0.75rem; font-size: 1rem; color: var(--color-on-surface); }
-  .cv-settings-dialog .side-card h3 i { color: var(--color-primary); }
-  .cv-settings-dialog :is(select, input:not([type="checkbox"]):not([type="range"])) { min-width: 0; min-height: 2.75rem; font-size: 1rem; }
-  .cv-settings-dialog :is(.freechat-field, .toggle-row, .tts-field, .freechat-topic-options label) { font-size: 0.875rem; }
-  .cv-settings-dialog .toggle-list { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-  .cv-settings-dialog .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; padding: 0; }
-  .cv-settings-dialog .switch { position: relative; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; flex-shrink: 0; background: transparent; }
-  .cv-settings-dialog .switch::before { content: ''; position: absolute; top: 0.625rem; left: 0.0625rem; width: 2.625rem; height: 1.5rem; border-radius: 62.4375rem; background: var(--color-outline-variant); }
-  .cv-settings-dialog .switch::after { top: 0.8125rem; left: 0.25rem; }
-  .cv-settings-dialog .switch.on::before { background: var(--color-primary); }
-  .cv-settings-dialog .switch.on::after { left: 1.375rem; }
-  .cv-settings-dialog :is(.btn-tts-test, .tts-gender-btn, .btn) { min-height: 2.75rem; font-size: 0.875rem; }
-  .cv-settings-dialog :is(button, select, input, summary):focus-visible { outline: 0.125rem solid var(--color-primary); outline-offset: 0.1875rem; }
-  .cv-settings-dialog ::selection { background: var(--color-primary-fixed); color: var(--color-on-primary-fixed); }
-  /* The page's dark rules give every .side-card a border, fill and shadow, every list item a fill and every .switch a
-     fill. In this dialog the light theme shows none of them (flat sections on the dialog, a 2.75rem tap area around the
-     pill), so dark keeps the same flat look. */
-  html[data-theme="dark"] .cv-settings-dialog .side-card { border: 0; background: transparent; box-shadow: none; }
-  html[data-theme="dark"] .cv-settings-dialog :is(.mission-list li, .vocab-item, .grammar-item) { background: transparent !important; }
-  html[data-theme="dark"] .cv-settings-dialog .switch { background: transparent; }
 }
+
+/* Settings dialog: a scenario opens it on phones only (the sidebar moves in); free chat opens it on every screen
+   from the gear. Its styles apply whenever it is open, so they sit outside the phone media query. */
+.cv-settings-trigger, .cv-settings-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.625rem;
+  color: var(--color-on-surface);
+  background: var(--color-surface-low);
+  font-size: 0.875rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.cv-settings-trigger:hover, .cv-settings-close:hover {
+  color: var(--color-on-primary-fixed);
+  background: var(--color-primary-fixed);
+}
+.cv-settings-trigger:focus-visible, .cv-settings-close:focus-visible {
+  outline: 0.125rem solid var(--color-primary);
+  outline-offset: 0.1875rem;
+}
+.cv-settings-dialog {
+  width: min(27.5rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  color: var(--color-on-surface);
+  background: var(--color-surface-lowest);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .24);
+  overscroll-behavior: contain;
+  --surface: var(--color-surface-lowest);
+  --text: var(--color-on-surface);
+  --muted: var(--color-on-surface-variant);
+  --border: var(--color-outline-variant);
+  --accent: var(--color-primary);
+}
+.cv-settings-dialog::backdrop { background: rgba(0, 0, 0, .48); }
+.cv-settings-dialog__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface-lowest);
+  border-bottom: 0.0625rem solid var(--color-outline-variant);
+}
+.cv-settings-dialog__header h2 { font-size: 1.25rem; line-height: 1.3; }
+.cv-settings-dialog__body { display: grid; gap: 1.5rem; padding: 1.25rem 1rem; }
+.cv-settings-dialog .side-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.cv-settings-dialog .side-card h3 { margin-bottom: 0.75rem; font-size: 1rem; color: var(--color-on-surface); }
+.cv-settings-dialog .side-card h3 i { color: var(--color-primary); }
+.cv-settings-dialog :is(select, input:not([type="checkbox"]):not([type="range"])) { min-width: 0; min-height: 2.75rem; font-size: 1rem; }
+.cv-settings-dialog :is(.freechat-field, .toggle-row, .tts-field, .freechat-topic-options label) { font-size: 0.875rem; }
+.cv-settings-dialog .toggle-list { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.cv-settings-dialog .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; padding: 0; }
+.cv-settings-dialog .switch { position: relative; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; flex-shrink: 0; background: transparent; }
+.cv-settings-dialog .switch::before { content: ''; position: absolute; top: 0.625rem; left: 0.0625rem; width: 2.625rem; height: 1.5rem; border-radius: 62.4375rem; background: var(--color-outline-variant); }
+.cv-settings-dialog .switch::after { top: 0.8125rem; left: 0.25rem; }
+.cv-settings-dialog .switch.on::before { background: var(--color-primary); }
+.cv-settings-dialog .switch.on::after { left: 1.375rem; }
+.cv-settings-dialog :is(.btn-tts-test, .tts-gender-btn, .btn) { min-height: 2.75rem; font-size: 0.875rem; }
+.cv-settings-dialog :is(button, select, input, summary):focus-visible { outline: 0.125rem solid var(--color-primary); outline-offset: 0.1875rem; }
+.cv-settings-dialog ::selection { background: var(--color-primary-fixed); color: var(--color-on-primary-fixed); }
+/* The page's dark rules give every .side-card a border, fill and shadow, every list item a fill and every .switch a
+   fill. In this dialog the light theme shows none of them (flat sections on the dialog, a 2.75rem tap area around the
+   pill), so dark keeps the same flat look. */
+html[data-theme="dark"] .cv-settings-dialog .side-card { border: 0; background: transparent; box-shadow: none; }
+html[data-theme="dark"] .cv-settings-dialog :is(.mission-list li, .vocab-item, .grammar-item) { background: transparent !important; }
+html[data-theme="dark"] .cv-settings-dialog .switch { background: transparent; }
+
+/* Free chat: no sidebar, the settings live in the gear popup. */
+.cv-shell--free { grid-template-columns: minmax(0, 1fr); max-width: 60rem; }
+#jlabBaseContent #btnConversationSettings.cv-settings-trigger--icon { width: 2.75rem; min-width: 2.75rem; padding: 0; justify-content: center; }
+#btnConversationSettings.cv-settings-trigger--icon .cv-settings-trigger__label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+#btnConversationSettings.cv-settings-trigger--icon i { font-size: 1.05rem; }
+/* Wide screens: a small popup under the gear (conversation-settings.js sets top/right) instead of a centred sheet. */
+.cv-settings-dialog.cv-settings-dialog--anchored {
+  position: fixed; inset: auto; margin: 0;
+  width: min(23rem, calc(100vw - 1.5rem));
+  max-height: min(36rem, calc(100dvh - 6rem));
+  border: 0.0625rem solid var(--color-outline-variant);
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, .18);
+}
+.cv-settings-dialog--anchored::backdrop { background: transparent; }
+.cv-settings-dialog--anchored .cv-settings-dialog__header { padding: 0.5rem 0.75rem 0.5rem 1rem; }
+.cv-settings-dialog--anchored .cv-settings-dialog__header h2 { font-size: 1rem; }
+.cv-settings-dialog--anchored .cv-settings-dialog__body { gap: 0.25rem; padding: 0.5rem 1rem 1rem; }
+/* Folded cards in the dialog: the heading row is the control, no extra gap under a closed one. */
+.cv-settings-dialog .side-card--fold h3 { margin-bottom: 0; }
+.cv-settings-dialog__body:has(> [data-fold]) { gap: 0.25rem; }
 
 /* Page-owned dark mode: css/conversation.css.
  * Preserve the light layout; explicitly pair dark surfaces, text, borders and states.
@@ -1441,7 +1467,7 @@ html[data-theme="dark"] .msg-row .token:hover{background:var(--dm-ai-accent-soft
 html[data-theme="dark"] .freechat-past { color: var(--dm-ai-muted); }
 html[data-theme="dark"] .freechat-past a { color: var(--dm-ai-accent); }
 
-/* Folding side card (free chat "Công cụ"): the heading is the button. */
+/* Folding card (free chat "Phong cách AI", "Công cụ"): the heading is the button. */
 .side-card--fold h3 { margin: 0; }
 .side-card__fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .side-card__fold > i:first-child { color: var(--color-primary); }
@@ -1449,7 +1475,3 @@ html[data-theme="dark"] .freechat-past a { color: var(--dm-ai-accent); }
 .side-card__fold[aria-expanded="true"] .side-card__fold-icon { transform: rotate(180deg); }
 .side-card__fold:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: 6px; }
 .side-card--fold.is-open .side-card__fold-body { margin-top: 12px; }
-/* In the phone settings dialog the card is the dialog's content: always open, no fold control. */
-.cv-settings-dialog .side-card__fold-body[hidden] { display: block; }
-.cv-settings-dialog .side-card__fold { pointer-events: none; min-height: 0; }
-.cv-settings-dialog .side-card__fold-icon { display: none; }

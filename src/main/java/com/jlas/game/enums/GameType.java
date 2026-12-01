@@ -28,8 +28,9 @@ public enum GameType {
         return this == NEKO_CATCH || this == MEMORY_MATCH || this == AIR_DEFENSE;
     }
 
+    /** Every game is open to learners now; kept so a future game can be held back for admins again. */
     public boolean adminOnly() {
-        return this == SPHINX_RIDDLE || this == PICTURE_REBUS || this == DRAW_GUESS;
+        return false;
     }
 
     public boolean supportsSolo() {
