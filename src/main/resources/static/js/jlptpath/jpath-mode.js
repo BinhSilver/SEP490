@@ -48,8 +48,7 @@
     return '<div class="jp-modebar" role="tablist" aria-label="Chế độ học">' + MODES.map(function (m) {
       var on = m.code === mode;
       return '<button type="button" role="tab" class="jp-modebar__tab' + (on ? ' is-on' : '') + '" data-mode="' + m.code
-        + '" aria-selected="' + on + '"><span class="jp-modebar__label">' + m.label + '</span>'
-        + '<span class="jp-modebar__sub">' + m.sub + '</span></button>';
+        + '" aria-selected="' + on + '"><span class="jp-modebar__label">' + m.label + '</span></button>';
     }).join('') + '</div>';
   }
 
@@ -67,7 +66,12 @@
     var main = doc && doc.querySelector ? doc.querySelector('.jp-path__main') : null;
     if (!main || main.querySelector('.jp-modebar')) return null;
     var query = null;
-    try { query = new root.URLSearchParams(root.location.search).get('mode'); } catch (e) { query = null; }
+    try {
+      var qp = new root.URLSearchParams(root.location.search);
+      query = qp.get('mode');
+      // Legacy skill links are a fallback, never an override of the learner's saved mode.
+      if (!valid(query) && !valid(read()) && /^(vocab|kanji|grammar|skills)$/.test(qp.get('tab') || '')) query = 'free';
+    } catch (e) { query = null; }
     var mode = pick(read(), query, inFree(doc, root.location && root.location.hash));
     // JLPT: under the page title (hero), communication: at the top of the main column
     var hero = main.querySelector(':scope > .jp-path__hero');
@@ -81,7 +85,16 @@
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-selected', String(on));
       });
-      if (keep) save(m);
+      if (keep) {
+        save(m);
+        // Keep the visible mode in this history entry; ?tab= can remain as the last selected skill.
+        try {
+          var url = new root.URL(root.location.href);
+          url.searchParams.set('mode', m);
+          if (m === 'today' && inFree(doc, url.hash)) url.hash = '';
+          root.history.replaceState(root.history.state, '', url.pathname + url.search + url.hash);
+        } catch (e) { /* storage/History can be unavailable in embedded browsers */ }
+      }
     };
     set(mode, false);
     main.querySelector('.jp-modebar').addEventListener('click', function (ev) {

@@ -52,12 +52,12 @@
       else if (st.learning !== false) rows.push(row(w.messageVi, SETTINGS_URL + '#jp-settings-schedule-title', 'Chỉnh nhịp học'));
     });
     if (Number(st.skip) > 0) {
-      rows.push(row('Đã biết trước tuần tới? Có ' + Number(st.skip) + ' phần bạn có thể kiểm tra để bỏ qua.',
-        SETTINGS_URL + '#jp-settings-skip-title', 'Kiểm tra để bỏ qua',
+      rows.push(row('Có ' + Number(st.skip) + ' phần bạn có thể kiểm tra để bỏ qua.',
+        SETTINGS_URL + '#jp-settings-skip-title', 'Kiểm tra',
         ' <button type="button" class="jp-link-btn" data-nudge-later="skip">Để sau</button>'));
     }
     if (st.hint) {
-      rows.push(row('Nhịp học, ngày nghỉ và bài kiểm tra bỏ qua tuần đã biết giờ nằm trong Cài đặt lộ trình.',
+      rows.push(row('Nhịp học, ngày nghỉ và kiểm tra bỏ qua nằm trong Cài đặt.',
         SETTINGS_URL, 'Mở Cài đặt', ' <button type="button" class="jp-link-btn" data-nudge-later="hint">Đã hiểu</button>'));
     }
     return rows.length ? '<ul class="jp-nudge" aria-label="Gợi ý từ Cài đặt lộ trình">' + rows.join('') + '</ul>' : '';

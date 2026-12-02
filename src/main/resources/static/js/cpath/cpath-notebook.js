@@ -35,7 +35,7 @@
   function listHtml(data) {
     var items = (data && data.items) || [];
     if (!items.length) {
-      return '<p class="jp-side__note">Sổ tay đang trống. Mục bạn trả lời sai ở kiểm tra tuần sẽ hiện ở đây.</p>';
+      return '<p class="jp-side__note">Sổ tay đang trống.</p>';
     }
     return '<ul class="jp-todo">' + items.map(function (x) {
       return '<li class="jp-today__pill jp-todo__item"><div class="jp-today__pill-body">'

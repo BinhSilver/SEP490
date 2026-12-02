@@ -30,10 +30,9 @@
   let creationVersion = 0;
   let creationController = null;
   let creationSelection = null;
-  /** Dạng người học đã tự sửa số câu (không còn tự theo số tối đa). */
-  /** Mức người học đã tự sửa số câu (không còn tự theo số tối đa), theo "MỨC:DẠNG". */
+  /** Dạng người học đã tự sửa số câu (không còn tự theo số tối đa), theo "ANY:DẠNG". */
   const levelTouched = {};
-  /** Ô số câu của từng mức: {"MỨC:DẠNG": {checkbox, wrap, input, minus, plus, small}}. */
+  /** Ô số câu của từng dạng: {"ANY:DẠNG": {checkbox, wrap, input, minus, plus, small}}. */
   const levelRows = {};
 
   function headers() {
@@ -91,31 +90,29 @@
     updateAvailability();
   }
 
+  /** Mỗi dạng câu một ô, không chia Dễ/Vừa/Khó: server bốc ngẫu nhiên trong mọi mức ("ANY:DẠNG"). */
   function renderLevelOptions() {
-    const names = { EASY: 'Dễ', MEDIUM: 'Vừa', HARD: 'Khó' };
     document.querySelectorAll('.practice-kind-card').forEach(function (card) {
       const list = card.querySelector('.practice-level-list');
-      Object.entries(names).forEach(function ([level, name]) {
-        const label = document.createElement('label');
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.value = level;
-        input.dataset.kind = card.dataset.kind;
-        input.disabled = true;
-        const title = document.createElement('span');
-        title.textContent = name;
-        const count = document.createElement('small');
-        count.textContent = '…';
-        label.append(input, title, levelCountControl(level + ':' + card.dataset.kind, input, count), count);
-        list.append(label);
-        input.addEventListener('change', updateAvailability);
-      });
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = 'ANY';
+      input.dataset.kind = card.dataset.kind;
+      input.disabled = true;
+      const title = document.createElement('span');
+      title.textContent = card.dataset.name || '';
+      const count = document.createElement('small');
+      count.textContent = '…';
+      label.append(input, title, levelCountControl('ANY:' + card.dataset.kind, input, count), count);
+      list.append(label);
+      input.addEventListener('change', updateAvailability);
     });
   }
 
   /**
-   * Số câu muốn luyện của một mức trong một dạng (− / ô số / +), chỉ hiện khi mức đó được chọn.
-   * Mặc định 1 câu (0 khi mức không có câu); người học tăng tới tối đa nếu muốn. Số đã sửa được giữ (chỉ thu lại khi
+   * Số câu muốn luyện của một dạng (− / ô số / +), chỉ hiện khi dạng đó được chọn.
+   * Mặc định 1 câu (0 khi dạng không có câu); người học tăng tới tối đa nếu muốn. Số đã sửa được giữ (chỉ thu lại khi
    * vượt tối đa mới).
    * Nút và ô số nằm trong <label> nhưng là phần tử tương tác nên bấm vào không bật/tắt checkbox.
    */
@@ -140,7 +137,7 @@
     input.max = '0';
     input.value = '0';
     input.setAttribute('inputmode', 'numeric');
-    input.setAttribute('aria-label', 'Số câu của mức này');
+    input.setAttribute('aria-label', 'Số câu của dạng này');
     input.addEventListener('change', function () { set(input.value); });
     wrap.append(minus, input, plus);
     levelRows[pair] = { checkbox, wrap, input, minus, plus, small };
@@ -153,15 +150,15 @@
     return wrap;
   }
 
-  /** Tối đa của mỗi "MỨC:DẠNG" tính riêng (câu không chồng thời gian trong chính mức đó), không phụ thuộc mức khác. */
+  /** Tối đa của mỗi dạng tính riêng (câu không chồng thời gian trong chính dạng đó), không phụ thuộc dạng khác. */
   function pairLimit(pair) {
     if (!Array.isArray(availability.questions)) return 0;
     return nonOverlappingCount(availability.questions.filter(function (question) {
-      return question.level + ':' + question.kind === pair;
+      return 'ANY:' + question.kind === pair;
     }));
   }
 
-  /** Chạy sau updateLevelCounts: mức đang chọn hiện ô số câu và "/ tối đa" thay cho "N câu". */
+  /** Chạy sau updateLevelCounts: dạng đang chọn hiện ô số câu và "/ tối đa" thay cho "N câu". */
   function syncLevelCounts() {
     Object.entries(levelRows).forEach(function ([pair, control]) {
       const active = control.checkbox.checked && !control.checkbox.disabled;
@@ -180,7 +177,7 @@
     });
   }
 
-  /** {"MỨC:DẠNG": số câu} cho các mức đang chọn; null khi chưa có dữ liệu chuẩn bị (giữ cách tính cũ). */
+  /** {"ANY:DẠNG": số câu} cho các dạng đang chọn; null khi chưa có dữ liệu chuẩn bị (giữ cách tính cũ). */
   function selectedSelectionCounts() {
     if (!Array.isArray(availability.questions)) return null;
     const counts = {};
@@ -218,25 +215,22 @@
     }
     if (Array.isArray(availability.questions)) {
       return nonOverlappingCount(availability.questions.filter(function (question) {
-        return selected.has(question.level + ':' + question.kind);
+        return selected.has('ANY:' + question.kind);
       }));
     }
-    const counts = availability.counts || {};
-    return Array.from(selected).reduce(function (total, pair) {
-      return total + Number(counts[pair] || 0);
+    // Server cũ chỉ trả số câu theo "MỨC:DẠNG": cộng mọi mức của dạng đang chọn.
+    return Object.entries(availability.counts || {}).reduce(function (total, [pair, count]) {
+      return total + (selected.has('ANY:' + pair.split(':')[1]) ? Number(count || 0) : 0);
     }, 0);
   }
 
   function syncPreparedFilters() {
     updateLevelCounts();
     if (selectedCombos().length) return;
-    const gapLevels = document.querySelectorAll('.practice-kind-card[data-kind="GAP"] .practice-level-list input[type="checkbox"]:not(:disabled)');
-    if (gapLevels.length) {
-      gapLevels.forEach(function (input) { input.checked = true; });
-    } else {
-      const first = document.querySelector('.practice-level-list input[type="checkbox"]:not(:disabled)');
-      if (first) first.checked = true;
-    }
+    // Mở trang: mỗi dạng có câu hỏi góp 1 câu, người học bỏ bớt hoặc tăng thêm.
+    document.querySelectorAll('.practice-level-list input[type="checkbox"]:not(:disabled)').forEach(function (input) {
+      input.checked = true;
+    });
   }
 
   function updateLevelCounts() {
@@ -244,7 +238,7 @@
     const questions = availability.questions;
     document.querySelectorAll('.practice-level-list input[type="checkbox"]').forEach(function (input) {
       const count = nonOverlappingCount(questions.filter(function (question) {
-        return question.level === input.value && question.kind === input.dataset.kind;
+        return question.kind === input.dataset.kind;
       }));
       const label = input.closest('label');
       input.disabled = count === 0;
@@ -269,14 +263,14 @@
       return;
     }
     if (availability.questions?.length && !selectedCombos().length) {
-      message('Hãy chọn ít nhất một mức nghe trong các dạng câu hỏi.', true);
+      message('Hãy chọn ít nhất một dạng câu hỏi.', true);
       contributeLink.hidden = true;
       startButton.disabled = true;
       return;
     }
     if (ready === 0 && availability.questions?.length) {
-      // Có chọn mức nhưng đặt hết về 0 câu: không phải thiếu câu hỏi, chỉ cần tăng số câu.
-      message('Hãy chọn ít nhất 1 câu ở mức đang chọn.', true);
+      // Có chọn dạng nhưng đặt hết về 0 câu: không phải thiếu câu hỏi, chỉ cần tăng số câu.
+      message('Hãy chọn ít nhất 1 câu ở dạng đang chọn.', true);
       contributeLink.hidden = true;
       startButton.disabled = true;
     } else if (ready === 0) {

@@ -126,8 +126,8 @@
       : '<span class="jp-goals__none">Chưa có lộ trình nào</span>';
     return '<section class="jp-card jp-goals" aria-labelledby="jpGoalsTitle">'
       + '<h2 id="jpGoalsTitle" class="jp-goals__title">Lộ trình của tôi</h2>'
-      + row('Các lộ trình', rows, 'Học cùng lúc tối đa ' + (Number(view && view.maxActive) || 2)
-        + ' lộ trình, mỗi lộ trình giữ nhịp riêng. Tạm dừng lộ trình nào chỉ dừng lộ trình đó; Học tiếp mở lại đúng chỗ đã dừng.')
+      + row('Các lộ trình', rows, 'Tối đa ' + (Number(view && view.maxActive) || 2)
+        + ' lộ trình cùng lúc · tiến độ giữ nguyên khi tạm dừng.')
       + '<div class="jp-goals__actions"><a class="jp-btn jp-btn--primary" href="/learning/my">Mở Lộ trình của tôi</a></div>'
       + '</section>';
   }

@@ -143,9 +143,9 @@
     var out = block && block.querySelector('[data-example-result]');
     if (out) {
       // the server sends the example's answer only once the lesson is passed: before that the walkthrough is the key
-      out.innerHTML = !right ? 'Bạn đã chọn một đáp án. Đối chiếu với cách giải bên dưới xem có khớp không.'
-        : (chosen === right ? '<span class="jp-side-ok">' + icon('circle-check') + ' Chính xác!</span> Xem cách giải để chắc vì sao.'
-          : '<span class="jp-side-miss">' + icon('circle-x') + ' Chưa đúng.</span> Đáp án đúng đã được tô xanh, xem cách giải bên dưới.');
+      out.innerHTML = !right ? 'Đối chiếu với cách giải bên dưới.'
+        : (chosen === right ? '<span class="jp-side-ok">' + icon('circle-check') + ' Chính xác!</span>'
+          : '<span class="jp-side-miss">' + icon('circle-x') + ' Chưa đúng.</span> Xem cách giải bên dưới.');
     }
     var walk = block && block.querySelector('[data-example-walk]');
     if (walk) walk.open = true;
@@ -293,7 +293,11 @@
       + btn('redo', '', 'Làm lại', ctx.graded || !hasPicks(ctx.picks))
       + btn('answer', '', 'Đáp án', !ctx.graded)
       + (ctx.split ? '' : btn('translate', '', 'Dịch nghĩa', !ctx.graded, ctx.viOn))
-      + '</div>' + (!ctx.graded ? '<p class="jp-muted">Chọn đáp án trước</p>' : '');
+      // QA 27/11 B2: say how many are still missing; nothing once every question has a pick
+      + '</div>' + (!ctx.graded && !allPicked ? '<p class="jp-muted">Chọn đáp án cho cả '
+        + list(set.questionIds).length + ' câu ('
+        + list(set.questionIds).filter(function (id) { return !!ctx.answered[id] || !!ctx.picks[id]; }).length
+        + '/' + list(set.questionIds).length + ').</p>' : '');
   }
 
   /** One exam-style question (問1 …) with its four choices. */
@@ -437,11 +441,11 @@
   /** After a session: a skill day goes on in the Đọc · Nghe tab (the other skill, then today's summary). */
   function doneActions(s) {
     if (s && s.kind === 'DAY') {
-      return '<div class="jp-flow"><div class="jp-flow__lead"><a class="jp-btn jp-btn--ghost" href="/learning?saved=1">'
-        + 'Xem tổng kết hôm nay</a></div><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?tab=skills">'
+      return '<div class="jp-flow"><div class="jp-flow__lead"><a class="jp-btn jp-btn--ghost" href="/learning?view=jlpt&mode=today&saved=1">'
+        + 'Xem tổng kết hôm nay</a></div><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=today">'
         + 'Làm tiếp ngày kỹ năng</a></div></div>';
     }
-    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?tab=skills">'
+    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=free&tab=skills">'
       + 'Về Đọc · Nghe</a></div></div>';
   }
 
@@ -486,6 +490,14 @@
         if (state.lastStep && state.lastStep !== s.step && root.scrollTo) root.scrollTo(0, 0);
         state.lastStep = s.step;
         state.session = s;
+        var back = main.querySelector('a.jp-back');
+        if (back) {
+          back.setAttribute('href', s.kind === 'DAY' ? '/learning?view=jlpt&mode=today'
+            : '/learning?view=jlpt&mode=free&tab=skills');
+          var backLabel = back.querySelector('span');
+          if (backLabel) backLabel.textContent = s.kind === 'DAY' ? 'Quay về Học hôm nay' : 'Quay về Đọc · Nghe';
+          if (root.LearningBack) root.LearningBack.apply(doc);
+        }
         steps.innerHTML = stepsHtml(s);
         main.querySelector('[data-role="title"]').textContent = 'Buổi ' + (s.skill === 'LISTENING' ? 'Nghe' : 'Đọc');
         status.textContent = '';
@@ -659,6 +671,9 @@
       if (which === 'result') {
         var vals = {};
         list(set.questionIds).forEach(function (qid) { vals[qid] = state.picks[qid] || ''; });
+        // QA 27/11 B2: grading takes a few seconds; show it is working
+        var rb = body.querySelector('[data-skill-tool="result"]');
+        if (rb) { rb.disabled = true; rb.textContent = 'Đang chấm…'; }
         return lockSet(vals, false);
       }
       if (which === 'redo') {

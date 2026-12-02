@@ -74,7 +74,7 @@
       }).join('') + '</ul></details>' : '';
     return head
       + '<section class="jp-side-card"><h2>Kết quả ' + lvl + '</h2><div class="jp-side-tiles">'
-      + tile(s.learned || 0, 'Đã học') + tile(s.known || 0, 'Đã biết') + tile(acc, 'Độ chính xác micro-check')
+      + tile(s.learned || 0, 'Đã học') + tile(s.known || 0, 'Đã biết') + tile(acc, 'Độ chính xác')
       + tile((s.studyDays || 0) + ' ngày', 'Ngày học xong') + '</div></section>'
       + weak
       + verbReview(s.level, passed)

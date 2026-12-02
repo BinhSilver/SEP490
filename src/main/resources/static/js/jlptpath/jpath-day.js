@@ -146,23 +146,6 @@
       + '</div>';
   }
 
-  function mascotHtml(done, hasItems, wrongCount) {
-    var img = !hasItems ? 'kitsu-resting-30.webp' : (done ? 'kitsu-celebrate-30.webp' : 'kitsu-encouraging.webp');
-    var speech = !hasItems
-      ? 'Ngày này chưa có bài học nào.'
-      : (done ? 'Ngày này đã hoàn thành, giỏi lắm!' : 'Cùng ôn lại các mục trong ngày nhé!');
-    var sub = wrongCount > 0
-      ? '<span class="jp-dayd__mascot-sub">Còn ' + esc(wrongCount) + ' mục cần ôn lại, cố lên nhé!</span>'
-      : '';
-    return '<aside class="jp-dayd__mascot" aria-label="Bạn đồng hành">'
-      + '<img class="jp-dayd__mascot-img" src="' + KITSU_BASE + img + '" width="68" height="68" alt="" loading="lazy" />'
-      + '<div class="jp-dayd__speech">'
-      + '<p class="jp-dayd__speech-main">' + esc(speech) + '</p>'
-      + sub
-      + '</div>'
-      + '</aside>';
-  }
-
   var wrongCodes = {};
   var itemMeanings = {};
   function isWrong(it) {
@@ -186,6 +169,10 @@
     if (WRITABLE[it.itemType]) {
       return '<li><button type="button" class="' + cls + '" title="Bấm để luyện viết" data-jpath-writing="'
         + esc(JSON.stringify({ itemType: it.itemType, code: it.code })) + '">' + body + '</button></li>';
+    }
+    // QA 27/11 B4: a grammar pattern opens its lesson (it has nothing to write)
+    if (it.itemType === 'GRAMMAR' && it.code) {
+      return '<li><a class="' + cls + '" title="Mở bài ngữ pháp" href="/learning/jlpt/grammar/' + encodeURIComponent(it.code) + '">' + body + '</a></li>';
     }
     return '<li><span class="' + cls + '">' + body + '</span></li>';
   }
@@ -252,12 +239,10 @@
         + scores.join('') + '</ul><a class="jp-link-btn" href="/learning/jlpt/history?day=' + esc(day)
         + '">Làm lại một bài kiểm tra</a></details>' : '')
       + '</div>'
-      + mascotHtml(!!x.done, items.length > 0, wrongAll.length)
-      + '</div>'
       + '</div>';
     if (!items.length) {
-      return html + '<div class="jp-dayd__empty"><p class="jp-side__note">Không có mục nào được học hay ôn trong ngày này.</p>'
-        + '<a class="jp-btn jp-btn--primary" href="/learning?view=jlpt">Về lộ trình</a></div>';
+      return html + '<div class="jp-dayd__empty"><p class="jp-side__note">Chưa có mục học trong ngày này.</p>'
+        + '<a class="jp-btn jp-btn--primary" data-back-auto href="/learning?view=jlpt">Về lộ trình</a></div>';
     }
     html += '<div data-jpath-revisit="' + esc(day) + '"></div>';
     html += '<div class="jp-dayd__sections">';
@@ -283,19 +268,16 @@
         + reviewed.map(itemHtml).join('') + '</ul></section>';
     }
     html += '</div>';
+    var tools = (day === today && hasType('KANJI') ? '<button type="button" class="jp-link-btn" data-jpath-writing="' + esc(JSON.stringify({ today: 'KANJI' }))
+        + '">' + SVG_PEN + '<span>Luyện viết kanji</span></button>' : '')
+      + (hasType('KANJI') ? '<button type="button" class="jp-link-btn" data-jpath-print="' + esc(JSON.stringify({ scope: 'DAY', tab: 'KANJI', day: day }))
+        + '">' + SVG_PRINT + '<span>In kanji</span></button>' : '')
+      + (hasType('VOCAB') ? '<button type="button" class="jp-link-btn" data-jpath-print="' + esc(JSON.stringify({ scope: 'DAY', tab: 'VOCAB', day: day }))
+        + '">' + SVG_PRINT + '<span>In từ vựng</span></button>' : '');
     html += '<div class="jp-dayd__actions">'
       + '<div class="jp-dayd__actions-main">'
       + (wrongAll.length ? '<a class="jp-btn jp-btn--primary" href="/learning/jlpt/notebook">' + SVG_REFRESH + '<span>Ôn mục sai trong Sổ tay</span></a>' : '')
-      // F171: a kana-only day has no kanji to write or print
-      + (day === today && hasType('KANJI') ? '<button type="button" class="jp-btn" data-jpath-writing="' + esc(JSON.stringify({ today: 'KANJI' }))
-        + '">' + SVG_PEN + '<span>Luyện viết kanji hôm nay</span></button>' : '')
-      + (hasType('KANJI') ? '<button type="button" class="jp-btn" data-jpath-print="' + esc(JSON.stringify({ scope: 'DAY', tab: 'KANJI', day: day }))
-      + '">' + SVG_PRINT + '<span>In bảng kanji ngày này</span></button>' : '')
-      + (hasType('VOCAB') ? '<button type="button" class="jp-btn" data-jpath-print="' + esc(JSON.stringify({ scope: 'DAY', tab: 'VOCAB', day: day }))
-      + '">' + SVG_PRINT + '<span>In bảng từ vựng ngày này</span></button>' : '')
-      + '</div>'
-      + '<a class="jp-btn jp-dayd__back" href="/learning?view=jlpt">Về lộ trình</a></div>'
-      + '<p class="jp-side__note jp-dayd__footnote">Bấm vào một từ hay chữ để luyện viết. Mục màu đỏ là mục sai hoặc chọn "Chưa nhớ".</p>';
+      + tools + '</div></div>'; // owner 01/12: the back link at the top is the only one
     return html;
   }
 
@@ -362,8 +344,9 @@
         if (d && d.today) today = String(d.today);
         if (day > today) { day = today; notice = 'Ngày đó chưa tới nên đang mở hôm nay.'; load(); return; }
         if (d && weekMap) d.weekStatus = weekMap;
-        if (el.setAttribute) el.setAttribute('aria-busy', 'false');
+        if (el.setAttribute) el.setAttribute('aria-busy', 'false'); if (el.classList) el.classList.remove('is-swapping');
         el.innerHTML = (notice ? '<p class="jp-day-notice" role="status">' + esc(notice) + '</p>' : '') + dayHtml(d, day, today);
+        if (root.LearningBack) root.LearningBack.apply(doc);
         if (notice && root.history && root.history.replaceState) {
           try { root.history.replaceState(null, '', '?d=' + encodeURIComponent(day)); } catch (e) { /* ignore */ }
         }
@@ -371,10 +354,31 @@
         if (root.JpathWriting && root.JpathWriting.bind) root.JpathWriting.bind(el);
         hydrateMeanings(el, d && d.items);
       }, function () {
-        if (el.setAttribute) el.setAttribute('aria-busy', 'false');
+        if (el.setAttribute) el.setAttribute('aria-busy', 'false'); if (el.classList) el.classList.remove('is-swapping');
         el.innerHTML = '<p class="jp-alert" role="alert">Chưa tải được ngày này. <button type="button" class="jp-btn" data-day-retry>Thử lại</button></p>';
         var retry = el.querySelector && el.querySelector('[data-day-retry]');
         if (retry) retry.addEventListener('click', load);
+      });
+    }
+    var startDay = day;
+    // owner 27/11: other days (Hôm trước / Hôm sau / week strip) load in place; Back/Forward still work
+    if (el.addEventListener && root.history && root.history.pushState) {
+      el.addEventListener('click', function (ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+        if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;
+        var dm = /[?&]d=(\d{4}-\d{2}-\d{2})/.exec(a.getAttribute('href') || '');
+        if (!dm) return;
+        ev.preventDefault();
+        if (dm[1] === day) return;
+        day = dm[1]; notice = '';
+        try { root.history.pushState({ jpDay: day }, '', a.getAttribute('href')); } catch (e) { /* ignore */ }
+        el.classList.add('is-swapping');
+        load();
+      });
+      root.addEventListener('popstate', function () {
+        var pm = /[?&]d=(\d{4}-\d{2}-\d{2})/.exec(String(root.location.search || ''));
+        var next = pm ? pm[1] : startDay;
+        if (next !== day) { day = next; notice = ''; el.classList.add('is-swapping'); load(); }
       });
     }
     load();

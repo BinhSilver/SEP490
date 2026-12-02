@@ -96,15 +96,15 @@
     style.textContent =
       '.jlas-confirm{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;}' +
       '.jlas-confirm__backdrop{position:absolute;inset:0;background:rgba(15,23,42,.45);}' +
-      '.jlas-confirm__panel{position:relative;max-width:min(24rem,calc(100vw - 2rem));margin:1rem;background:#fff;color:#0f172a;' +
-        'border-radius:12px;padding:1.25rem;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:inherit;}' +
+      '.jlas-confirm__panel{position:relative;max-width:min(24rem,calc(100vw - 2rem));margin:1rem;background:var(--color-surface-container-high,var(--color-surface,#fff));color:var(--color-on-surface,#0f172a);border:1px solid var(--color-outline-variant,#cbc4d2);' +
+        'border-radius:20px;padding:1.5rem;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:inherit;}' +
       '.jlas-confirm__message{margin:0 0 1rem;line-height:1.5;white-space:pre-line;}' +
-      '.jlas-confirm__actions{display:flex;justify-content:flex-end;gap:.5rem;}' +
-      '.jlas-confirm__actions button{font:inherit;font-weight:600;padding:.5rem .9rem;border-radius:8px;' +
+      '.jlas-confirm__actions{display:flex;justify-content:flex-end;gap:.75rem;flex-wrap:wrap;}' +
+      '.jlas-confirm__actions button{font:inherit;font-weight:600;min-height:44px;padding:.65rem 1.1rem;border-radius:999px;' +
         'border:1px solid transparent;cursor:pointer;}' +
-      '.jlas-confirm__cancel{background:#f1f5f9;color:#334155;}' +
-      '.jlas-confirm__ok{background:#2563eb;color:#fff;}' +
-      '.jlas-confirm__actions button:focus-visible{outline:2px solid #2563eb;outline-offset:2px;}';
+      '.jlas-confirm__cancel{background:var(--color-surface-container,#f1f5f9);color:var(--color-on-surface,#334155);border-color:var(--color-outline-variant,#cbc4d2)!important;}' +
+      '.jlas-confirm__ok{background:var(--color-primary,#6750a4);color:var(--color-on-primary,#fff);}' +
+      '.jlas-confirm__actions button:focus-visible{outline:2px solid var(--color-primary,#6750a4);outline-offset:2px;}';
     doc.head.appendChild(style);
   }
 

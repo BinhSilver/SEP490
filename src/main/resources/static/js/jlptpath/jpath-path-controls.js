@@ -151,10 +151,10 @@
     return target(today, 'KANA');
   }
 
-  /** Something left to do today in the tab {@code key} (new items or due reviews). */
+  /** Something left to do today in the tab {@code key} (new items, pending check, or due reviews). */
   function hasWork(today, key) {
     var t = todayTab(today, code(key));
-    return !!t && !t.done && (num(t.newTarget) > num(t.newDone) || num(t.reviewDue) > 0);
+    return !!t && !t.done && (num(t.newTarget) > num(t.newDone) || (num(t.newTarget) > 0 && !t.checkPassed) || num(t.reviewDue) > 0);
   }
 
   /**
@@ -343,6 +343,12 @@
     if (k > 0) parts.push(k + ' kanji');
     if (g > 0) parts.push(g + ' mẫu');
     var line = parts.length ? ('Hôm nay học ' + parts.join(' · ')) : 'Hôm nay ôn tập các mục đến hạn';
+    // owner 27/11: levelled up today — today's counts belong to the old level, the map already shows the new one
+    if (t && t.planLevel && t.openLevel && t.planLevel !== t.openLevel) {
+      line = (parts.length ? 'Hôm nay đã học ' + parts.join(' · ') + ' ở ' + t.planLevel : 'Hôm nay đã ôn ở ' + t.planLevel)
+        + '. ' + t.openLevel + ' bắt đầu từ ngày mai, muốn học trước thì vào Tự chọn bài.';
+      return line;
+    }
     var mins = num(t && t.estimatedMinutes);
     if (mins > 0) line += ', ' + minutesWords(t, mins);
     return line;
@@ -363,7 +369,8 @@
     var pills = STUDY_ROWS.map(function (r) {
       var tab = todayTab(t, r[0]);
       if (!tab || num(tab.newTarget) <= 0) return '';
-      var done = !!tab.done || num(tab.newDone) >= num(tab.newTarget);
+      var done = !!tab.done;
+      var actionText = num(tab.newDone) >= num(tab.newTarget) && !tab.checkPassed ? 'Làm kiểm tra' : 'Học riêng';
       return '<li class="jp-today__pill jp-todo__item' + (done ? ' is-done' : '') + '" data-pill-tab="' + r[1] + '">'
         + progressRingSvg(tab.newDone, tab.newTarget, done)
         + '<span class="jp-today__pill-body jp-todo__text">'
@@ -372,24 +379,31 @@
         + '</span>'
         + (done
           ? '<span class="jp-todo__done">' + medalMiniSvg() + ' Đã học</span>'
-          : '<button type="button" class="jp-btn jp-btn--sm" data-action="start-mode" data-mode="SPLIT" data-tab-key="' + r[1] + '">Học riêng</button>')
+          : '<button type="button" class="jp-link-btn" data-action="start-mode" data-mode="SPLIT" data-tab-key="' + r[1] + '">' + actionText + '</button>')
         + '</li>';
     }).join('');
     var reviewPill = '<li class="jp-today__pill jp-today__pill--review jp-todo__item' + (due === 0 ? ' is-done' : '') + '" data-pill-tab="review">'
       + progressRingSvg(due === 0 ? 1 : 0, 1, due === 0)
       + '<span class="jp-today__pill-body jp-todo__text">'
       + '<strong>Ôn thẻ</strong>'
-      + '<span class="jp-today__pill-sub jp-todo__sub">' + esc(due ? due + ' thẻ đến hạn' : 'Không có thẻ đến hạn') + '</span>'
+      + '<span class="jp-today__pill-sub jp-todo__sub">' + esc(due ? due + ' thẻ đến hạn' : 'Không có') + '</span>'
       + '</span>'
-      + (due === 0 ? '<span class="jp-todo__done">' + medalMiniSvg() + ' Xong</span>' : '<span class="jp-todo__sub">Trong lượt học</span>')
+      + (due === 0 ? '<span class="jp-todo__done">' + medalMiniSvg() + ' Xong</span>' : '')
       + '</li>';
     return '<ol class="jp-today__pills jp-todo" aria-label="Tiến độ từng phần hôm nay">' + pills + reviewPill + '</ol>';
   }
 
-  function studyDayHtml(t) {
-    var tip = 'Ôn thẻ đến hạn rồi học mới liền một lượt';
+  function studyDayHtml(t, path, activeTab) {
+    var split = path && path.mode === 'SPLIT';
+    var splitTab = split ? splitTabFor(t, activeTab) : null;
+    var tip = splitTab
+      ? 'Học riêng phần ' + (TAB_LABEL[splitTab] || '') + ' theo cài đặt mặc định'
+      : 'Ôn thẻ đến hạn rồi học mới liền một lượt';
+    var attrs = splitTab
+      ? 'data-action="start-mode" data-mode="SPLIT" data-tab-key="' + esc(splitTab) + '"'
+      : 'data-action="start-mode" data-mode="COMBINED"';
     return '<div class="jp-today__go">'
-      + '<button type="button" class="jp-btn jp-btn--primary jp-btn--lg" data-action="start-mode" data-mode="COMBINED" data-tip="' + esc(tip) + '">Học hôm nay</button>'
+      + '<button type="button" class="jp-btn jp-btn--primary jp-btn--lg" ' + attrs + ' data-tip="' + esc(tip) + '">Học hôm nay</button>'
       + '</div>'
       + studyPillsHtml(t);
   }
@@ -410,11 +424,10 @@
     } else if (isDone) {
       action = '<span class="jp-todo__done">' + medalMiniSvg() + ' Đã học</span>';
     } else if (c.openSessionId != null) {
-      action = '<a class="jp-btn jp-btn--primary jp-btn--sm" href="/learning/jlpt/skills/session/' + encodeURIComponent(c.openSessionId)
+      action = '<a class="jp-link-btn" href="/learning/jlpt/skills/session/' + encodeURIComponent(c.openSessionId)
         + '">Làm tiếp</a>';
     } else {
-      action = '<button type="button" class="jp-btn jp-btn--primary jp-btn--sm" data-action="start-skill" data-skill="' + skill + '">Bắt đầu '
-        + esc(name) + '</button>';
+      action = '<button type="button" class="jp-link-btn" data-action="start-skill" data-skill="' + skill + '">Bắt đầu</button>';
     }
     return '<li class="jp-today__pill jp-todo__item' + (isDone ? ' is-done' : '') + '" data-pill-tab="skills">'
       + progressRingSvg(isDone ? 1 : (c.openSessionId != null ? 1 : 0), isDone ? 1 : 2, isDone)
@@ -466,7 +479,7 @@
       + '<span class="jp-today__pill-body jp-todo__text"><strong>' + (quiz ? 'Ôn và quiz' : 'Ôn thẻ') + '</strong>'
       + '<span class="jp-today__pill-sub jp-todo__sub">' + esc(reviewText) + '</span></span>'
       + (reviewDone ? '<span class="jp-todo__done">' + medalMiniSvg() + ' Xong</span>'
-        : '<button type="button" class="jp-btn jp-btn--sm" data-action="start-skill-review">Bắt đầu ôn</button>') + '</li></ol>';
+        : '<button type="button" class="jp-link-btn" data-action="start-skill-review">Bắt đầu ôn</button>') + '</li></ol>';
   }
 
   var JA_WEEKDAY = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
@@ -498,7 +511,6 @@
       say = 'Cùng rèn Đọc · Nghe nào!';
     }
     return '<div class="jp-today__kitsu" aria-hidden="true">'
-      + '<span class="jp-today__kitsu-bubble">' + esc(say) + '</span>'
       + '<img class="jp-today__kitsu-img" src="' + src + '" width="76" height="76" loading="lazy" alt=""/>'
       + '</div>';
   }
@@ -517,7 +529,7 @@
       + '<div class="jp-today__lead">'
       + '<div class="jp-today__title-row">'
       + '<h2 class="jp-section-title" id="jp-today-title">Hôm nay của bạn</h2>'
-      + (t.allDone ? '<span class="jp-today__stamp-wrap"><span class="jp-today__stamp" role="img" tabindex="0" aria-label="Bạn đã hoàn thành toàn bộ bài học hôm nay!" data-tip="Bạn đã hoàn thành toàn bộ bài học hôm nay!"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="jpStampArc" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0"></path></defs><circle class="jp-today__stamp-o" cx="50" cy="50" r="47"></circle><circle class="jp-today__stamp-i" cx="50" cy="50" r="29"></circle><text class="jp-today__stamp-arc"><textPath href="#jpStampArc" startOffset="0">KOTSUKOTSU ・ ĐÃ HỌC HÔM NAY ・</textPath></text><text class="jp-today__stamp-jp" x="50" y="58" text-anchor="middle" lang="ja">済</text></svg></span><a class="jp-today__stamp-bubble" href="/learning/jlpt/day">Xem lại phần đã học hôm nay</a></span>' : '')
+      + (t.allDone ? '<span class="jp-today__stamp-wrap"><span class="jp-today__stamp" role="img" tabindex="0" aria-label="Bạn đã hoàn thành toàn bộ bài học hôm nay!" data-tip="Bạn đã hoàn thành toàn bộ bài học hôm nay!"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="jpStampArc" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0"></path></defs><circle class="jp-today__stamp-o" cx="50" cy="50" r="47"></circle><circle class="jp-today__stamp-i" cx="50" cy="50" r="29"></circle><text class="jp-today__stamp-arc"><textPath href="#jpStampArc" startOffset="0">KOTSUKOTSU ・ ĐÃ HỌC HÔM NAY ・</textPath></text><text class="jp-today__stamp-jp" x="50" y="58" text-anchor="middle" lang="ja">済</text></svg></span><a class="jp-today__stamp-bubble" href="/learning/jlpt/day' + (t.day ? '?d=' + esc(t.day) : '') + '">Xem lại phần đã học hôm nay</a></span>' : '')
       + '</div>'
       + '<p class="jp-today__subtitle">' + esc(dayLine(t)) + '</p>'
       + (x.why ? '<p class="jp-today__why">' + esc(x.why) + '</p>' : '')
@@ -534,12 +546,19 @@
     var missed = t.skillDayMissed && !t.skillMakeup ? '<p class="jp-warn">Tuần này bạn còn thiếu ngày kỹ năng.</p>' : '';
 
     if (t.allDone) {
-      return html
-        + (t.kind !== 'REST' && t.kind !== 'SKILL' && !t.kanaPhase ? studyPillsHtml(t) : '')
-        + missed + end;
+      if (t.kind !== 'REST' && t.kind !== 'SKILL' && !t.kanaPhase) {
+        return html + studyPillsHtml(t) + missed + end;
+      }
+      var openLv = p.openLevel || '';
+      var openCell = list(p.levels).filter(function (c) { return c && c.level === openLv; })[0];
+      var openPct = openCell ? num(openCell.percent) : null;
+      var moreBtn = openCell && openPct < 100
+        ? '<div class="jp-today__go"><a class="jp-btn" href="/learning?view=jlpt&amp;mode=free">Học tiếp mục ' + esc(openLv) + '</a></div>'
+        : '';
+      return html + '<p class="jp-today__summary">Đã hoàn thành mục tiêu hôm nay.</p>' + moreBtn + missed + end;
     }
     if (t.kind === 'REST') {
-      return html + '<p class="jp-today__rest-note">Hôm nay là ngày nghỉ của bạn: không có phần bắt buộc.</p>' + missed + end;
+      return html + missed + end;
     }
     if (t.kind === 'SKILL') {
       return html + skillDayHtml(t, extra) + missed
@@ -558,7 +577,7 @@
       return html + modeButtonsHtml(t, path, activeTab)
         + '<p class="jp-alert" role="alert" data-part="today-error" hidden></p>' + end;
     }
-    html += studyDayHtml(t) + missed;
+    html += studyDayHtml(t, path, activeTab) + missed;
     if (t.reviewDayHint) {
       html += '<div class="jp-today__hint"><p>Bạn đang dồn nhiều thẻ ôn. Hôm nay chỉ ôn, không học mới?</p>'
         + '<button type="button" class="jp-btn" data-action="review-day">Chỉ ôn hôm nay</button></div>';
@@ -617,7 +636,14 @@
     var d = deps || {};
     var apiClient = d.api || root.JpathApi;
     var go = d.navigate || function (u) { root.location.assign(u); };
-    return apiClient.send('POST', SESSIONS_URL, req).then(function (res) {
+    var fallback = req && req.fallback;
+    var body = req;
+    if (fallback) { body = {}; Object.keys(req).forEach(function (k) { if (k !== 'fallback') body[k] = req[k]; }); }
+    return apiClient.send('POST', SESSIONS_URL, body).then(function (res) {
+      // an empty today session (nothing new for this tab today): open the part itself in BROWSE mode
+      if (fallback && res && Number(res.total) === 0) return apiClient.send('POST', SESSIONS_URL, fallback);
+      return res;
+    }).then(function (res) {
       var id = res && res.sessionId;
       go('/learning/jlpt/study?session=' + encodeURIComponent(id));
       return res;

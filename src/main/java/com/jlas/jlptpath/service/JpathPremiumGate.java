@@ -57,6 +57,14 @@ public class JpathPremiumGate {
         if (!premium.isActive(userId)) throw new ApiException(ErrorCode.JPATH_PREMIUM_REQUIRED);
     }
 
+    /** Owner 29/11: true when {@code level} is open to this learner (N5, kana, Premium or a content reviewer). */
+    public boolean allows(Long userId, String level) {
+        if (userId == null || level == null || !PREMIUM_LEVELS.contains(level) || ContentReviewAccess.allowed(userId)) {
+            return true;
+        }
+        return premium.isActive(userId);
+    }
+
     /** Throws JPATH_PREMIUM_REQUIRED when the learner's open level needs Premium. */
     public void require(Long userId) {
         if (lockedLevel(userId) != null) throw new ApiException(ErrorCode.JPATH_PREMIUM_REQUIRED);

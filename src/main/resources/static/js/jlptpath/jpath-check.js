@@ -115,7 +115,7 @@
     var byId = {};
     var state = { token: check && check.token, kind: check && check.kind, tab: check && check.tab,
       timerOn: !!(check && check.timerOn), questions: qs, types: {}, boards: {}, answers: {}, pending: {}, placed: {},
-      stalled: {},
+      firstWrong: {}, retryFlash: {}, stalled: {},
       qStartedMs: now || 0, index: 0 };
     qs.forEach(function (q) {
       byId[q.id] = q;
@@ -209,7 +209,8 @@
     var ps = parts(check);
     var idx = Math.min(state.index, qs.length - 1);
     var q = qs[idx];
-    var bits = [check.kind === 'FREE_QUIZ' && isWeekly(check) ? 'Kiểm tra tuần' : kindTitle(check.kind)]; // F179 (AI test L17): the weekly test said "Quiz tự do"
+    var bits = [check.kind === 'FREE_QUIZ' && isWeekly(check) ? 'Kiểm tra tuần'
+      : isWarmup(check) ? 'Khởi động · ' + (TAB_VI[check.tab || (check.issue && check.issue.tab)] || '') : kindTitle(check.kind)]; // F179 (AI test L17): the weekly test said "Quiz tự do"
     var pi = -1;
     ps.forEach(function (p, i) { if (p.indexes.indexOf(idx) >= 0) pi = i; });
     if (q && pi >= 0) {
@@ -365,6 +366,7 @@
         value = state.types[qid] === 'FILL_TEXT' ? normFill(e.value) : (has(e.value) ? String(e.value) : '');
         if (!value) return { state: state };
       }
+      if (state.retryFlash && state.retryFlash[qid]) { s.retryFlash = copy(state.retryFlash); delete s.retryFlash[qid]; }
       s.pending[qid] = value;
       return { state: s, request: { questionId: qid, value: value,
         elapsedMs: Math.max(0, Math.round(Number(e.nowMs || 0) - Number(state.qStartedMs || 0))) } };
@@ -374,6 +376,10 @@
       s.answers = copy(state.answers);
       if (!r.correct && r.correctValue == null && RETRY_PRACTICE_KINDS[state.kind]
           && !r.checkClosed && r.lockedValue == null) {
+        s.firstWrong = copy(state.firstWrong);
+        if (!Object.prototype.hasOwnProperty.call(s.firstWrong, qid)) s.firstWrong[qid] = state.pending[qid];
+        s.retryFlash = copy(state.retryFlash);
+        s.retryFlash[qid] = true;
         delete s.pending[qid];
         s.placed = copy(state.placed);
         delete s.placed[qid];
@@ -384,7 +390,11 @@
       var mine = state.pending[qid] === undefined ? null : state.pending[qid];
       var locked = r.lockedValue !== undefined && r.lockedValue !== null
         && String(r.lockedValue) !== String(mine == null ? '' : mine);
+      var firstWrongValue = state.firstWrong && Object.prototype.hasOwnProperty.call(state.firstWrong, qid)
+        ? state.firstWrong[qid] : null;
+      if (state.retryFlash && state.retryFlash[qid]) { s.retryFlash = copy(state.retryFlash); delete s.retryFlash[qid]; }
       s.answers[qid] = { value: locked ? r.lockedValue : mine, correct: !!r.correct, lockedElsewhere: locked,
+        firstWrongValue: firstWrongValue,
         correctValue: r.correctValue, explanation: r.explanation, compare: r.compare || null, report: r.report || null };
       delete s.pending[qid];
       if (state.stalled && state.stalled[qid]) { s.stalled = copy(state.stalled); delete s.stalled[qid]; }
@@ -405,6 +415,10 @@
     s.placed = copy(state.placed);
     var list = (state.placed[e.questionId] || []).slice();
     if (!state.answers[e.questionId] && !Object.prototype.hasOwnProperty.call(state.pending, e.questionId)) {
+      if (state.retryFlash && state.retryFlash[e.questionId]) {
+        s.retryFlash = copy(state.retryFlash);
+        delete s.retryFlash[e.questionId];
+      }
       if (e.type === 'TAP_PIECE' && list.indexOf(e.pieceId) < 0) list.push(e.pieceId);
       if (e.type === 'TAP_PLACED') list = list.filter(function (p) { return p !== e.pieceId; });
     }
@@ -418,6 +432,7 @@
     return { token: state.token, board: isBoard(q) ? state.boards[q.board.boardId] : null,
       answer: state.answers[q.id] || null, pending: Object.prototype.hasOwnProperty.call(state.pending, q.id),
       placed: state.placed[q.id] || [],
+      retryFlash: !!(state.retryFlash && state.retryFlash[q.id]),
       hasNext: Array.isArray(state.questions) ? (state.index + 1 < state.questions.length) : true };
   }
 
@@ -567,6 +582,10 @@
         speech = st && st.hasNext === false ? 'Tiếc quá, xem kỹ đáp án nhé!' : 'Tiếc quá, cố lên ở câu sau nhé!';
         mood = 'bad';
       }
+    } else if (st.retryFlash) {
+      img = '/images/mascots/fox/kitsu-confused-30.webp';
+      speech = q && q.type === 'ORDER' ? 'Chưa đúng. Hãy xếp lại theo thứ tự đúng nhé!' : 'Chưa đúng. Hãy chọn lại đáp án khác nhé!';
+      mood = 'bad';
     }
     return '<div class="jp-check__head"><div class="jp-check__mascot jp-check__mascot--' + mood + '" aria-hidden="true">'
       + '<img class="jp-check__mascot-img" src="' + img + '" alt="" width="76" height="76" loading="eager">'
@@ -583,7 +602,8 @@
   function questionHtml(q, qs, display) {
     var st = qs || {};
     if (!q) return '';
-    var html = '<section class="jp-check__q" data-qid="' + esc(q.id) + '" data-type="' + esc(q.type)
+    // owner 29/11: no dictionary lookup on a question still open (it would give the answer away); after it, yes
+    var html = '<section class="jp-check__q' + (st.answer ? '' : ' no-inline-dictionary') + '" data-qid="' + esc(q.id) + '" data-type="' + esc(q.type)
       + '" data-furi-answer-state="' + (st.answer ? 'answered' : 'pending') + '">'
       + checkMascotHtml(q, st);
     if (isBoard(q)) return html + boardHtml(q, st.board) + '</section>';
@@ -598,6 +618,19 @@
     if (st.answer) html += aiSlotHtml(st.token || (qs && qs.token), q.id);
     void display;
     return html + '</section>';
+  }
+
+  // owner 01/12: in a practice check, "Chưa nhớ" opens the pattern of the open grammar question and comes back here
+  var FORGOT_KINDS = { MICRO_CHECK: true, GRAMMAR_PRACTICE: true, GRAMMAR_EXTRA: true, GRAMMAR_REVIEW: true };
+  function forgotHtml(check, q, answered) {
+    if (!q || answered || !check || !FORGOT_KINDS[check.kind] || check.tab !== 'GRAMMAR' || isBoard(q)) return '';
+    return '<p class="jp-check__forgot"><button type="button" class="jp-btn" data-action="forgot">Chưa nhớ? Xem lại mẫu</button></p>';
+  }
+
+  /** The grammar lesson page of `code`, coming back to `loc` (the check, same question). */
+  function forgotUrl(code, loc) {
+    var back = loc ? String(loc.pathname || '') + String(loc.search || '') : '';
+    return '/learning/jlpt/grammar/' + encodeURIComponent(code) + (back ? '?return=' + encodeURIComponent(back) : '');
   }
 
   function errorHtml(err) {
@@ -692,7 +725,10 @@
     var items = (result && result.wrongItems) || [];
     if (!items.length) return '';
     var kind = check && check.kind;
-    var names = items.map(function (w) { return w.expression || w.code || ''; }).join(', ');
+    // owner 29/11: a long list is unreadable and pushed into the buttons; the full list is behind "Xem lại câu sai"
+    var SHOWN = 6;
+    var names = items.slice(0, SHOWN).map(function (w) { return jaHtml(w.expression || w.code || '', w.expression); }).join(', ')
+      + (items.length > SHOWN ? ' và ' + (items.length - SHOWN) + ' mục khác' : '');
     var suffix = '';
     // Free quiz misses go the same way as a micro-check's (Task 38: wrongInCheck(QUIZ); grammar never the notebook).
     if (kind !== 'GROUP_EXERCISE' && kind !== 'TOPIC_KNOWN' && kind !== 'WEEK_KNOWN') {
@@ -702,7 +738,7 @@
       else if (review) suffix = ' · đã vào Ôn lại';
     }
     // probe L9: misses are items (a word missed both ways counts once), not questions
-    return '<p class="jp-result__wrong">' + items.length + ' mục sai: <span lang="ja">' + esc(names) + '</span>' + esc(suffix) + '</p>';
+    return '<p class="jp-result__wrong">' + items.length + ' mục sai: <span lang="ja">' + names + '</span>' + esc(suffix) + '</p>';
   }
 
   function celebrateArtHtml(passed) {
@@ -734,6 +770,8 @@
   // score, the weak items of this week and one next step (no separate summary page, owner 05/11)
   var TAB_VI = { VOCAB: 'Từ vựng', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp' };
   function isWeekly(check) { return !!(check && check.issue && check.issue.source === 'WEEK'); }
+  // owner 28/11: a Smart Test warm-up attempt (20 questions of the level below, 80% passes, one a day)
+  function isWarmup(check) { return !!(check && check.issue && check.issue.source === 'WARMUP'); }
   function weeklySummaryHtml(r, check, pct) {
     var wrong = (r.wrongItems || []).length;
     var tabName = TAB_VI[check.tab || (check.issue && check.issue.tab)] || '';
@@ -748,59 +786,87 @@
       + (wrong ? ' <a href="/learning/jlpt/notebook">Mở Sổ tay</a>' : '') + '</p>';
   }
 
+  /** Note for a failed warm-up attempt from the warm-up view after it was recorded; null keeps "mai làm lại". */
+  function warmupFailNote(view, tab) {
+    var skills = (view && view.skills) || [];
+    var s = null;
+    for (var i = 0; i < skills.length; i++) if (skills[i].skill === tab) s = skills[i];
+    if (!s || s.state === 'DONE_TODAY' || s.state === 'READY') return null;
+    if (s.state === 'FORCE_LOWER') {
+      return 'Chưa đạt (cần đúng ' + PASS_PERCENT + '%). Đã hết 2 lượt ôn thêm: về lộ trình để chuyển sang học '
+        + (view.level || 'cấp dưới') + '.';
+    }
+    if (s.state === 'OFFER_LOWER' || s.state === 'ASK_MORE') {
+      return 'Chưa đạt (cần đúng ' + PASS_PERCENT + '%). Đã hết lượt Khởi động trong tuần đầu: về lộ trình để chọn bước tiếp theo.';
+    }
+    return null;
+  }
+
   function resultHtml(result, check, opts) {
     var r = result || {};
     var kind = check && check.kind;
     var o = opts || {};
     var pct = Number(r.scorePercent) || 0;
-    // owner 25/11: a free quiz under 50% is never praised
-    var mood = kind === 'FREE_QUIZ' ? pct >= (isWeekly(check) ? PASS_PERCENT : 50) : r.passed;
+    // owner 25/11: a free quiz under 50% (or group exercise under 80%) is never praised as excellent
+    var mood = kind === 'FREE_QUIZ'
+      ? pct >= (isWeekly(check) || isWarmup(check) ? PASS_PERCENT : 50)
+      : (kind === 'GROUP_EXERCISE' ? pct >= PASS_PERCENT : r.passed);
     var celCls = mood === false ? ' jp-celebrate jp-result--retry' : ' jp-celebrate jp-result--pass';
     var html = '<section class="jp-result jp-card' + celCls + '" aria-labelledby="jp-result-title">'
       + celebrateArtHtml(mood);
     var tone = r.passed === true ? ' jp-ok' : (r.passed === false ? ' jp-bad' : '');
     if (kind === 'GROUP_EXERCISE') {
-      html += '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Xong bài tập nhóm. Câu sai sẽ được ôn lại trong lượt này.</h2>'
+      html += '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Xong bài tập nhóm.</h2>'
         + '<p class="jp-result__count">Đúng ' + esc(r.correct) + '/' + esc(r.total) + '</p>';
     } else if (kind === 'TOPIC_KNOWN') {
       var ok = r.passed === true;
       html += '<div class="jp-result__score' + (ok ? ' jp-ok' : '') + '">' + esc(pct) + '%</div>'
         + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">' + (ok
-          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: các từ trả lời đúng đã vào Đã biết, các từ chưa hỏi tới sẽ được ôn sớm để xác nhận.')
-          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu nên chưa đổi gì; cứ học chủ đề này như bình thường.')) + '</p>';
+          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: các từ trả lời đúng đã vào Đã biết.')
+          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu nên chưa đổi gì.')) + '</p>';
     } else if (kind === 'WEEK_KNOWN') {
       var wk = r.passed === true;
       html += '<div class="jp-result__score' + (wk ? ' jp-ok' : '') + '">' + esc(pct) + '%</div>'
         + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">' + (wk
-          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: tuần này được bỏ qua. Mục trả lời đúng vào Đã biết, mục chưa hỏi tới sẽ được ôn sớm để xác nhận.')
-          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu, chưa tới 90% nên tuần này vẫn học như bình thường.')) + '</p>';
+          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: tuần này được bỏ qua.')
+          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu, chưa đạt 90%.')) + '</p>';
+    } else if (kind === 'FREE_QUIZ' && isWarmup(check)) {
+      var warmOk = pct >= PASS_PERCENT;
+      html += '<div class="jp-result__score' + (warmOk ? ' jp-ok' : ' jp-bad') + '">' + esc(pct) + '%</div>'
+        + '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Khởi động · '
+        + esc(TAB_VI[check.tab || (check.issue && check.issue.tab)] || '') + ': đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu</h2>'
+        + '<p class="jp-result__note"' + (warmOk ? '' : ' data-warmup-note') + '>' + (warmOk ? 'Đạt.'
+          : 'Chưa đạt (' + PASS_PERCENT + '%). Mai làm lại 20 câu khác.') + '</p>';
     } else if (kind === 'FREE_QUIZ' && isWeekly(check)) {
       html += weeklySummaryHtml(r, check, pct);
     } else if (kind === 'FREE_QUIZ') {
       html += '<div class="jp-result__score">' + esc(pct) + '%</div>'
-        + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">Đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu.' + (pct < 50 ? ' Cần từ 50% để tính là đã ôn xong: xem lại câu sai rồi làm lại.' : '') + '</p>';
+        + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">Đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu.' + (pct < 50 ? ' Cần ≥ 50% để tính đã ôn.' : '') + '</p>';
     } else {
       html += '<div class="jp-result__score' + tone + '">' + esc(pct) + '%</div><p class="jp-result__title" id="jp-result-title" tabindex="-1">';
-      if (r.passed === true) html += '<b>Đạt</b> (cần ≥ ' + PASS_PERCENT + '%)';
+      // owner 01/12: a micro-check is passed by answering every question right (retries allowed), so a low first-try
+      // score next to "cần ≥ 80%" read as a contradiction; it then says how many were right on the first try
+      if (r.passed === true) html += '<b>Đạt</b>' + (pct >= PASS_PERCENT ? ' (cần ≥ ' + PASS_PERCENT + '%)'
+        : ' · đúng ngay lần đầu ' + esc(r.correct) + '/' + esc(r.total) + ' câu');
       else if (r.passed === false) html += '<b>Chưa đạt</b> (cần ≥ ' + PASS_PERCENT + '%)';
       else html += 'Đúng ' + esc(r.correct) + '/' + esc(r.total);
       if (Number(r.cpAwarded) > 0) html += ' · +' + esc(r.cpAwarded) + ' CP';
       html += '</p>';
     }
-    if (r.tooFast) html += '<p class="jp-result__note">Bạn trả lời quá nhanh nên lần này không cộng CP.</p>';
+    if (r.tooFast && !isWarmup(check)) html += '<p class="jp-result__note">Bạn trả lời quá nhanh nên lần này không cộng CP.</p>';
     html += wrongLine(r, check);
     html += '<div class="jp-result__actions">';
     var n = r.next;
     // The server decides: RETRY = a new set is offered; every other next (also a wrong SKIP_ONE kept on its card) continues.
     var failed = !!(n && n.action === 'RETRY');
     // walkthrough 25/11: a quiz under 50% does not count, so "Làm lại" leads and moving on is the quiet choice
-    var lowQuiz = kind === 'FREE_QUIZ' && !isWeekly(check) && pct < 50 && !failed && !o.embedded;
+    var lowQuiz = kind === 'FREE_QUIZ' && !isWeekly(check) && !isWarmup(check) && pct < 50 && !failed && !o.embedded;
     if (lowQuiz) html += '<button type="button" class="jp-btn jp-btn--primary" data-action="retry">Làm lại quiz</button>';
     if (!o.embedded && n && n.action !== 'RETRY' && !failed && (n.url || !o.inline)) {
       html += '<button type="button" class="jp-btn' + (lowQuiz ? '' : ' jp-btn--primary') + '" data-action="continue">' + esc(n.label || 'Tiếp tục') + '</button>';
     }
     if (failed && !o.embedded) {
-      html += '<button type="button" class="jp-btn" data-action="review-cards">Xem lại thẻ các mục sai</button>'
+      html += '<button type="button" class="jp-link-btn" data-action="review-cards">Xem lại thẻ các mục sai</button>'
         + '<button type="button" class="jp-btn jp-btn--primary" data-action="retry">Làm đề mới</button>';
     }
     if ((r.wrongItems || []).length) {
@@ -817,7 +883,7 @@
   }
 
   /** Wrong answers of this check: question, options (picked = jp-bad, right = jp-ok), explanation and report target. */
-  function reviewWrongHtml(check, state) {
+  function reviewWrongHtml(check, state, result) {
     var answered = {};
     ((check && check.answered) || []).forEach(function (a) { answered[a.questionId] = a; });
     var boardNotes = [];
@@ -830,14 +896,16 @@
         return;
       }
       var a = (state && state.answers[q.id]) || answered[q.id];
-      if (!a || a.correct) return;
+      var missedVal = a && a.correct && a.firstWrongValue !== undefined && a.firstWrongValue !== null ? a.firstWrongValue : null;
+      if (!a || (a.correct && missedVal === null)) return;
+      var shownVal = missedVal !== null ? missedVal : a.value;
       var report = a.report || (answered[q.id] && answered[q.id].report);
       html += '<li class="jp-review__item"' + (report && report.targetType && report.targetCode ? ' data-jpath-report="'
         + esc(JSON.stringify({ targetType: report.targetType, targetCode: report.targetCode, pageContext: 'CHECK_REVIEW' })) + '"' : '') + '>';
       html += '<div class="jp-review__head"><span class="jp-review__dir">' + esc(cleanDirectionLabel(q) || 'Xem lại câu sai') + '</span><span class="jp-review__flag-slot" data-report-slot></span></div>';
       html += promptHtml(q, true).replace(/<button[^>]*data-action="play-audio"[^>]*>[\s\S]*?<\/button>/, '');
       if (q.type === 'ORDER') {
-        var pickedOrd = String(a.value || '').split(',').filter(Boolean).map(function (p) { return optionLabel(q, p); }).join(' ') || '—';
+        var pickedOrd = String(shownVal || '').split(',').filter(Boolean).map(function (p) { return optionLabel(q, p); }).join(' ') || '—';
         var rightOrd = String(a.correctValue || '').split(',').filter(Boolean).map(function (p) { return optionLabel(q, p); }).join(' ');
         html += '<div class="jp-review__rows">'
           + '<div class="jp-review__row jp-review__row--picked jp-bad"><span class="jp-review__tag">Bạn xếp</span><span class="jp-review__val" lang="ja">' + esc(pickedOrd) + '</span>' + icon('circle-x') + '</div>'
@@ -845,11 +913,11 @@
           + '</div>';
       } else if (q.type === 'FILL_TEXT') {
         html += '<div class="jp-review__rows">'
-          + '<div class="jp-review__row jp-review__row--picked jp-bad"><span class="jp-review__tag">Bạn điền</span><span class="jp-review__val" lang="ja">' + esc(a.value || '—') + '</span>' + icon('circle-x') + '</div>'
+          + '<div class="jp-review__row jp-review__row--picked jp-bad"><span class="jp-review__tag">Bạn điền</span><span class="jp-review__val" lang="ja">' + esc(shownVal || '—') + '</span>' + icon('circle-x') + '</div>'
           + '<div class="jp-review__row jp-review__row--answer jp-ok"><span class="jp-review__tag">Đáp án</span><span class="jp-review__val" lang="ja">' + esc(a.correctValue || '') + '</span>' + icon('circle-check') + '</div>'
           + '</div>';
       } else {
-        var pickedLbl = (a.value === null || a.value === undefined) ? 'Hết giờ' : (optionLabel(q, a.value) || String(a.value || '—'));
+        var pickedLbl = (shownVal === null || shownVal === undefined) ? 'Hết giờ' : (optionLabel(q, shownVal) || String(shownVal || '—'));
         var rightLbl = optionLabel(q, a.correctValue) || String(a.correctValue || '');
         html += '<div class="jp-review__rows">'
           + '<div class="jp-review__row jp-review__row--picked jp-bad"><span class="jp-review__tag">Bạn chọn</span><span class="jp-review__val" lang="ja">' + esc(pickedLbl) + '</span>' + icon('circle-x') + '</div>'
@@ -857,9 +925,9 @@
           + '</div>';
         if ((q.options || []).length > 2) {
           html += '<details class="jp-review__more"><summary class="jp-link-btn">Xem cả câu</summary><ul class="jp-review__options">' + (q.options || []).map(function (o) {
-            var cls = 'jp-check-opt' + (o.id === a.correctValue ? ' jp-ok' : (o.id === a.value ? ' jp-bad' : ''));
+            var cls = 'jp-check-opt' + (o.id === a.correctValue ? ' jp-ok' : (o.id === shownVal ? ' jp-bad' : ''));
             var oJa = /[\u3040-\u30ff\u4e00-\u9fff]/.test(String(o.label || ''));
-            return '<li class="' + cls + '"><span' + (oJa ? ' lang="ja"' : '') + '>' + esc(o.label) + '</span>' + (o.id === a.correctValue ? ' ' + icon('circle-check') : (o.id === a.value ? ' ' + icon('circle-x') : '')) + '</li>';
+            return '<li class="' + cls + '"><span' + (oJa ? ' lang="ja"' : '') + '>' + esc(o.label) + '</span>' + (o.id === a.correctValue ? ' ' + icon('circle-check') : (o.id === shownVal ? ' ' + icon('circle-x') : '')) + '</li>';
           }).join('') + '</ul></details>';
         }
       }
@@ -867,7 +935,13 @@
       html += aiSlotHtml(check && check.token, q.id);
       html += '</li>';
     });
-    if (!boardNotes.length && !html) return '<p class="jp-status">Không có câu sai.</p>';
+    if (!boardNotes.length && !html) {
+      if (result && (result.wrongItems || []).length) {
+        return '<section class="jp-review" aria-label="Câu sai"><h2 class="jp-review__title">Các mục sai</h2>'
+          + wrongCardsHtml(result).replace(/^<h2[^>]*>.*?<\/h2>/, '') + '</section>';
+      }
+      return '<p class="jp-status">Không có câu sai.</p>';
+    }
     return '<section class="jp-review" aria-label="Câu sai"><h2 class="jp-review__title">Câu sai</h2>'
       + boardNotes.join('')
       + (html ? '<ol class="jp-review__list">' + html + '</ol>' : '')
@@ -877,7 +951,7 @@
   function wrongCardsHtml(result) {
     var items = (result && result.wrongItems) || [];
     return '<h2 id="jp-dialog-title">Các mục sai</h2><ul class="jp-review__cards">' + items.map(function (w) {
-      return '<li class="jp-review__card"><span class="jp-review__ja" lang="ja">' + esc(w.expression || w.code) + '</span>'
+      return '<li class="jp-review__card"><span class="jp-review__ja" lang="ja">' + jaHtml(w.expression || w.code, w.expression) + '</span>'
         + (has(w.reading) ? '<span class="jp-review__reading" lang="ja">' + esc(w.reading) + '</span>' : '')
         + (has(w.meaning) ? '<span class="jp-review__meaning">' + esc(w.meaning) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
@@ -1014,6 +1088,7 @@
           + '<button type="button" class="jp-btn jp-btn--primary" data-action="timeout-retry">Thử lại</button></div>'
         : '';
       el.innerHTML = '<div class="jp-check">' + headerHtml(check, state) + questionHtml(q, questionState(state, q), display)
+        + forgotHtml(check, q, !!(q && state.answers[q.id]))
         + stalledHtml + '<p class="jp-status" role="status" data-part="status"></p></div>';
       el.setAttribute('aria-busy', 'false');
       if (D()) D().rendered(el, env.doc);
@@ -1054,7 +1129,9 @@
         announce(said);
         if (!lockedElsewhere) env.tone(res && res.correct ? 'correct' : 'wrong', display);
         draw();
-        if (retryPractice) status('Chưa đúng. Hãy chọn lại để tiếp tục.');
+        if (retryPractice) status((state.types && state.types[r.request.questionId] === 'ORDER')
+          ? 'Chưa đúng. Hãy xếp lại theo thứ tự đúng.'
+          : 'Chưa đúng. Hãy chọn lại để tiếp tục.');
         if (lockedElsewhere) {
           status(MSG_LOCKED_ELSEWHERE);
           // the other tab may have submitted already — then the result is shown here too
@@ -1139,6 +1216,13 @@
       if (!(n = closestAttr(target, 'data-action', el))) return;
       var action = n.getAttribute('data-action');
       if (action === 'next') return next();
+      if (action === 'forgot') {
+        n.disabled = true;
+        return env.api.get(BASE + '/checks/' + encodeURIComponent(token) + '/questions/' + encodeURIComponent(q.id) + '/pattern')
+          .then(function (r) {
+            if (r && r.code && root.location) root.location.assign(forgotUrl(r.code, root.location));
+          }, function () { n.disabled = false; });
+      }
       if (action === 'timeout-retry') return sendAnswer({ type: 'TIMEOUT', questionId: q.id, nowMs: env.now() });
       if (action === 'play-audio') return env.playAudio(n.getAttribute('data-audio'));
       if (action === 'submit-order') return sendAnswer({ type: 'CHOOSE', questionId: q.id, value: (state.placed[q.id] || []).join(','), nowMs: env.now() });
@@ -1248,10 +1332,22 @@
     function drawResult() {
       announce('');
       var html = resultHtml(result, check, { inline: env.inline, embedded: env.embedded, reviewOpen: reviewOpen });
-      if (reviewOpen) html += reviewWrongHtml(check, state);
+      if (reviewOpen) html += reviewWrongHtml(check, state, result);
       el.innerHTML = '<div class="jp-check jp-check--result">' + html + '</div>';
       if (D()) D().rendered(el, env.doc);
-      focusFirst(['#jp-result-title']);
+      focusFirst(['#jp-result-title']);      fixWarmupNote();
+    }
+
+    // owner 29/11: a failed attempt that used the last try (5 tries, the 2 extra ones, or the first week over) cannot
+    // be retaken tomorrow; the path asks what comes next, so the note says that instead of "mai làm lại"
+    function fixWarmupNote() {
+      var note = el.querySelector && el.querySelector('[data-warmup-note]');
+      if (!note || !env.api || typeof env.api.get !== 'function') return;
+      var tab = check && (check.tab || (check.issue && check.issue.tab));
+      Promise.resolve(env.api.get(BASE + '/warmup')).then(function (v) {
+        var text = warmupFailNote(v, tab);
+        if (text && alive) note.textContent = text;
+      }, function () {});
     }
 
     function showResult(res) {
@@ -1334,13 +1430,17 @@
     var exitLink = d.querySelector('[data-check-exit]');
     if (exitLink) exitLink.hidden = true;
     if (!/\/learning\/jlpt\/study/.test(backUrl)) return;
+    // owner 01/12: the study page would open this check again at once; ?paused=1 keeps it waiting there
+    if (!/[?&]paused=1/.test(backUrl)) backUrl += (backUrl.indexOf('?') < 0 ? '?' : '&') + 'paused=1';
     var crumb = d.querySelector('.jp-check-topBar .jp-back');
     if (crumb) {
       crumb.setAttribute('href', backUrl);
+      crumb.setAttribute('data-back-fixed', '');
       var label = crumb.querySelector('span');
       if (label) label.textContent = 'Quay lại buổi học';
     } else if (exitLink) {
       exitLink.setAttribute('href', backUrl);
+      exitLink.setAttribute('data-back-fixed', '');
       exitLink.textContent = 'Quay lại buổi học';
       exitLink.hidden = false;
     }
@@ -1360,9 +1460,9 @@
   }
 
   return { KIND_TITLE: KIND_TITLE, initState: initState, parts: parts, headerHtml: headerHtml, boardReduce: boardReduce,
-    answerReduce: answerReduce, orderReduce: orderReduce, questionState: questionState, questionHtml: questionHtml,
+    answerReduce: answerReduce, orderReduce: orderReduce, questionState: questionState, forgotHtml: forgotHtml, forgotUrl: forgotUrl, questionHtml: questionHtml,
     setBackLinks: setBackLinks, timerRemaining: timerRemaining, timerActive: timerActive, advance: advance, errorHtml: errorHtml,
-    timerOffPatch: timerOffPatch, audioUrl: audioUrl, questionStart: questionStart, submitKey: submitKey, resultHtml: resultHtml,
+    timerOffPatch: timerOffPatch, audioUrl: audioUrl, questionStart: questionStart, submitKey: submitKey, resultHtml: resultHtml, warmupFailNote: warmupFailNote,
     reviewWrongHtml: reviewWrongHtml, retryRequest: retryRequest, nextHref: nextHref, checkPageUrl: checkPageUrl,
     safeReturn: safeReturn, skillSessionHref: skillSessionHref, wrongLine: wrongLine, mount: mount, mountPage: mountPage, mountInline: mountInline };
 });
