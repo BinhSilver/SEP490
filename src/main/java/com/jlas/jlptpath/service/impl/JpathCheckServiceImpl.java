@@ -672,6 +672,7 @@ public class JpathCheckServiceImpl implements JpathCheckService {
                 codes.add(st.itemCode());
             }
         }
+        List<String> lesson = List.copyOf(codes);
         for (String orphan : orphans(userId, type, level)) {
             if (!codes.contains(orphan)) {
                 codes.add(orphan);
@@ -680,11 +681,13 @@ public class JpathCheckServiceImpl implements JpathCheckService {
         return switch (tab) {
             case VOCAB -> {
                 List<JpathVocabulary> words = content.vocabs(codes);
-                yield builder.vocabCheck(words, picker.vocabPool(userId, spec.q(), level, words), timerOn, seed);
+                yield coveringLesson(builder.vocabCheck(words, picker.vocabPool(userId, spec.q(), level, words),
+                        timerOn, seed), lesson, words.stream().map(JpathVocabulary::getCode).toList());
             }
             case KANJI -> {
                 List<JpathKanji> kanji = codes.stream().map(content::kanji).flatMap(Optional::stream).toList();
-                yield builder.kanjiCheck(kanji, picker.kanjiPool(userId, level, kanji), timerOn, seed);
+                yield coveringLesson(builder.kanjiCheck(kanji, picker.kanjiPool(userId, level, kanji), timerOn, seed),
+                        lesson, kanji.stream().map(JpathKanji::getCode).toList());
             }
             default -> {
                 // A retry avoids the bank questions of the failed attempt (their codes are in its answer keys).
@@ -696,6 +699,20 @@ public class JpathCheckServiceImpl implements JpathCheckService {
                 yield builder.grammarCheck(patterns, bank, used, timerOn, seed);
             }
         };
+    }
+
+    /**
+     * Bug 02/12: the check asks a sample (5 pairs + 8 questions), and only the asked items were counted when it was
+     * passed, so 17 of a 30-word day came back as "new" the next day. Every item of the lesson is covered; an orphan
+     * of an earlier day still counts only when it is asked.
+     */
+    static BuiltCheck coveringLesson(BuiltCheck check, List<String> lesson, List<String> visible) {
+        if (check.questions().isEmpty()) {
+            return check;
+        }
+        List<String> covered = visible.stream()
+                .filter(c -> lesson.contains(c) || check.itemCodes().contains(c)).distinct().toList();
+        return new BuiltCheck(check.questions(), check.answers(), covered);
     }
 
     private static boolean isNew(JpathQueueStep st, JpathTab tab) {
