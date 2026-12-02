@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/css/pages/shadowing-practice.css?v=20261126-rem">
     <link rel="stylesheet" href="/css/jlab-base-shell.css?v=20261125-largescreen">
     <link rel="icon" href="/images/jlab.png" type="image/png">
-    <link rel="stylesheet" href="/shadowing/css/session-setup.css?v=20261126-rem">
+    <link rel="stylesheet" href="/shadowing/css/session-setup.css?v=20261202-random">
     <link rel="stylesheet" href="/shadowing/css/empty-exercises.css?v=20261126-rem">
     <link rel="stylesheet" href="/shadowing/css/responsive-player.css?v=20261126-rem">
     <link rel="stylesheet" href="/css/components/date-wheel.css?v=20261102-wheel2">
@@ -31,7 +31,7 @@
         <header id="practice-select-header">
             <div>
                 <h1 id="practice-video-title">Đang tải bài học…</h1>
-                <p><span id="practice-subtitle-count">-- câu</span><span id="practice-video-jlpt" hidden></span> · Chọn dạng câu hỏi và mức nghe phù hợp với bạn.</p>
+                <p><span id="practice-subtitle-count">-- câu</span><span id="practice-video-jlpt" hidden></span> · Chọn dạng câu hỏi muốn luyện, câu cụ thể được chọn ngẫu nhiên.</p>
             </div>
         </header>
 
@@ -50,13 +50,13 @@
                             <span class="practice-selected-count">Số câu: <output id="practice-available-count" aria-live="polite" aria-label="Số câu đã chọn">0</output></span>
                         </div>
                         <div class="practice-kind-list">
-                            <fieldset class="practice-kind-card" data-kind="GAP"><legend>Điền nội dung nghe được</legend><div class="practice-level-list"></div></fieldset>
-                            <fieldset class="practice-kind-card" data-kind="ACTION_SEQUENCE"><legend>Hành động và thứ tự</legend><div class="practice-level-list"></div></fieldset>
-                            <fieldset class="practice-kind-card" data-kind="DETAIL"><legend>Thông tin cụ thể</legend><div class="practice-level-list"></div></fieldset>
-                            <fieldset class="practice-kind-card" data-kind="REASON_PURPOSE"><legend>Lý do và mục đích</legend><div class="practice-level-list"></div></fieldset>
-                            <fieldset class="practice-kind-card" data-kind="MAIN_IDEA"><legend>Ý chính và kết luận</legend><div class="practice-level-list"></div></fieldset>
-                            <fieldset class="practice-kind-card" data-kind="PROBLEM_SOLUTION"><legend>Vấn đề và giải pháp</legend><div class="practice-level-list"></div></fieldset>
-                            <fieldset class="practice-kind-card" data-kind="ATTITUDE_DECISION"><legend>Thái độ và quyết định</legend><div class="practice-level-list"></div></fieldset>
+                            <div class="practice-kind-card" data-kind="GAP" data-name="Điền nội dung nghe được"><div class="practice-level-list"></div></div>
+                            <div class="practice-kind-card" data-kind="ACTION_SEQUENCE" data-name="Hành động và thứ tự"><div class="practice-level-list"></div></div>
+                            <div class="practice-kind-card" data-kind="DETAIL" data-name="Thông tin cụ thể"><div class="practice-level-list"></div></div>
+                            <div class="practice-kind-card" data-kind="REASON_PURPOSE" data-name="Lý do và mục đích"><div class="practice-level-list"></div></div>
+                            <div class="practice-kind-card" data-kind="MAIN_IDEA" data-name="Ý chính và kết luận"><div class="practice-level-list"></div></div>
+                            <div class="practice-kind-card" data-kind="PROBLEM_SOLUTION" data-name="Vấn đề và giải pháp"><div class="practice-level-list"></div></div>
+                            <div class="practice-kind-card" data-kind="ATTITUDE_DECISION" data-name="Thái độ và quyết định"><div class="practice-level-list"></div></div>
                             <div id="practice-start-row">
                                 <img id="practice-start-kitsu" src="/images/mascots/kitsu/kitsu-preparing.webp?v=20261012" alt="" aria-hidden="true" hidden>
                                 <button id="practice-start-button" type="button" disabled>
@@ -81,7 +81,7 @@
 <script src="/js/components/date-wheel.js?v=20261105-age-range"></script>
 <script src="/shadowing/js/age-gate.js?v=20261105-age-range"></script>
 <script src="/shadowing/js/empty-exercises.js?v=20261009"></script>
-<script src="/shadowing/js/session-guide.js?v=20261112-min-one"></script>
-<script src="/shadowing/js/practice-select.js?v=20261112-min-one"></script>
+<script src="/shadowing/js/session-guide.js?v=20261202-random"></script>
+<script src="/shadowing/js/practice-select.js?v=20261202-random"></script>
 </body>
 </html>
