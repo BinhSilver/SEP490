@@ -92,7 +92,7 @@
       action = '<button type="button" class="jp-btn jp-btn--primary" data-skill-start="' + esc(card.skill) + '">Bắt đầu '
         + esc(s.name) + '</button>';
     } else {
-      action = '<p class="jp-muted">Buổi chính mở vào ngày kỹ năng. Hôm nay bạn vẫn học lại được từng dạng bên dưới.</p>';
+      action = '<p class="jp-muted">Mở vào ngày kỹ năng.</p>';
     }
     var activeToday = Boolean((o && o.skillDay) || card.doneToday || card.openSessionId != null);
     return '<div class="jp-skill-card' + (card.doneToday ? ' is-done' : '') + '">'
@@ -151,8 +151,7 @@
     return '<div class="jp-skills__readiness"><h3 class="jp-skills__sub">Sẵn sàng thi</h3><ul>'
       + '<li>Dạng câu đã làm: ' + esc(num(r.typesDone)) + '/' + esc(num(r.typesTotal)) + '</li>'
       + '<li>Luyện thi phần Đọc (2 lần gần nhất): ' + reading + '</li>'
-      + '<li>Luyện thi phần Nghe (2 lần gần nhất): ' + listening + '</li></ul>'
-      + '<p class="jp-muted">Cần làm mỗi dạng ít nhất một lần và đạt 2 lần luyện thi gần nhất của mỗi phần.</p></div>';
+      + '<li>Luyện thi phần Nghe (2 lần gần nhất): ' + listening + '</li></ul></div>';
   }
 
   function comingSoonHtml() {
@@ -163,8 +162,6 @@
   function tabHtml(o) {
     if (!hasContent(o)) return comingSoonHtml();
     return '<h2 class="jp-section-title">Đọc · Nghe ' + esc(o.level || '') + '</h2>' + bannerHtml(o)
-      + '<p class="jp-muted jp-skills__how">Mỗi ngày kỹ năng, hệ thống chọn dạng tiếp theo theo thứ tự đề thi; dạng còn yếu'
-      + ' sẽ được ôn lại. Bấm Học (hoặc Học lại với dạng đã xong) ở bất kỳ dạng nào để xem lý thuyết và luyện từ đầu.</p>'
       + '<div class="jp-skill-groups">' + groupHtml('READING', o.reading, o) + groupHtml('LISTENING', o.listening, o) + '</div>'
       + '<details class="jp-skills__more"><summary>Luyện thi theo phần và mức sẵn sàng thi</summary>'
       + actionsHtml(o) + readinessHtml(o.readiness) + '</details>'

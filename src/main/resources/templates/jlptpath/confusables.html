@@ -13,26 +13,33 @@
         <th:block th:replace="~{jlptpath/fragments/jpath :: sidenav('/learning/jlpt/confusables')}"></th:block>
     </aside>
     <div class="jp-ws__main">
-        <header class="jp-page-head"><h1 class="jp-page-head__title jp-side__title">Phân biệt dễ nhầm</h1></header>
-        <div class="jp-side__range" role="group" aria-label="Loại mục">
-            <button type="button" class="jp-side-btn" data-tab="VOCAB" aria-pressed="true">Từ vựng</button>
-            <button type="button" class="jp-side-btn" data-tab="KANJI" aria-pressed="false">Kanji</button>
-            <button type="button" class="jp-side-btn" data-tab="GRAMMAR" aria-pressed="false">Ngữ pháp</button>
-        </div>
-        <div class="jp-side__range jp-confusables-mode" role="group" aria-label="Danh sách">
-            <button type="button" class="jp-side-btn" data-mode="mine" aria-pressed="true">Của bạn</button>
-            <button type="button" class="jp-side-btn" data-mode="preview" aria-pressed="false">Xem trước tất cả</button>
-        </div>
-        <div class="jp-side__range">
-            <button type="button" class="jp-side-btn jp-side-btn--primary" data-role="start" disabled>Luyện 10 câu</button>
-            <p class="jp-side__status jp-skel jp-skel--list" role="status" data-role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--line"></i><i class="jp-skel__b jp-skel__b--short"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
-        </div>
-        <label class="jp-side__note">Tìm trong danh sách <input type="search" data-role="search" autocomplete="off"></label>
+        <header class="jp-page-head jp-conf-head">
+            <h1 class="jp-page-head__title jp-side__title">Phân biệt dễ nhầm</h1>
+            <button type="button" class="jp-btn jp-btn--primary" data-role="start" disabled>Luyện 10 câu</button>
+        </header>
+        <section class="jp-conf-bar" aria-label="Bộ lọc cặp dễ nhầm">
+            <div class="jp-conf-bar__row">
+                <div class="jp-conf-tabs" role="group" aria-label="Loại mục">
+                    <button type="button" class="jp-conf-tab" data-tab="VOCAB" aria-pressed="true">Từ vựng</button>
+                    <button type="button" class="jp-conf-tab" data-tab="KANJI" aria-pressed="false">Kanji</button>
+                    <button type="button" class="jp-conf-tab" data-tab="GRAMMAR" aria-pressed="false">Ngữ pháp</button>
+                </div>
+                <div class="jp-conf-mode jp-seg" role="group" aria-label="Danh sách">
+                    <button type="button" class="jp-seg__btn" data-mode="mine" aria-pressed="true">Của bạn</button>
+                    <button type="button" class="jp-seg__btn" data-mode="preview" aria-pressed="false">Tất cả</button>
+                </div>
+            </div>
+            <div class="jp-conf-bar__search">
+                <input class="jp-conf-search" type="search" data-role="search" aria-label="Tìm trong danh sách"
+                       placeholder="Tìm từ, kanji, mẫu ngữ pháp…" autocomplete="off" />
+                <p class="jp-side__status jp-conf-status jp-skel jp-skel--list" role="status" data-role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--line"></i></p>
+            </div>
+        </section>
         <ul class="jp-pairs" data-role="pairs"></ul>
         <nav class="jp-side__pager" data-role="pager" aria-label="Trang" hidden>
-            <button type="button" class="jp-side-btn" data-page="prev">Trước</button>
+            <button type="button" class="jp-btn" data-page="prev">Trước</button>
             <span data-role="page"></span>
-            <button type="button" class="jp-side-btn" data-page="next">Sau</button>
+            <button type="button" class="jp-btn" data-page="next">Sau</button>
         </nav>
     </div>
 </div>

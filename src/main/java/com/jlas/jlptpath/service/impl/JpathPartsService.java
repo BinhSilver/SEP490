@@ -292,8 +292,16 @@ public class JpathPartsService {
         learned.sort(Comparator.comparing(JpathPartsService::learnedAt,
                 Comparator.nullsFirst(Comparator.naturalOrder())));
         Set<String> placed = new LinkedHashSet<>();
+        Set<String> uncountedCodes = new LinkedHashSet<>();
+        int learnedCount = 0;
         for (JpathUserItem u : learned) {
             placed.add(u.getItemCode());
+            boolean counted = u.getCountedAt() != null || u.getState() == JpathItemState.KNOWN;
+            if (!counted) {
+                uncountedCodes.add(u.getItemCode());
+                continue;
+            }
+            learnedCount++;
             LocalDateTime at = learnedAt(u);
             if (at == null) {
                 undatedKnown.add(u.getItemCode());
@@ -301,22 +309,19 @@ public class JpathPartsService {
                 byDay.computeIfAbsent(at.toLocalDate(), d -> new ArrayList<>()).add(u.getItemCode());
             }
         }
-        Set<String> uncountedToday = new HashSet<>();
-        for (JpathUserItem u : learned) {
-            LocalDateTime at = learnedAt(u);
-            if (at != null && at.toLocalDate().equals(today)
-                    && u.getState() == JpathItemState.LEARNING && u.getCountedAt() == null) {
-                uncountedToday.add(u.getItemCode());
-            }
-        }
         List<String> todayCodes = new ArrayList<>(byDay.getOrDefault(today, List.of()));
         byDay.remove(today);
-        boolean todayLeft = false;
+        boolean todayLeft = !uncountedCodes.isEmpty();
+        for (String code : uncountedCodes) {
+            if (!todayCodes.contains(code)) {
+                todayCodes.add(code);
+            }
+        }
         for (JpathItemRef ref : dailyPlan.plannedNewItems(userId, tab)) {
             if (placed.add(ref.code())) {
                 todayCodes.add(ref.code());
                 todayLeft = true;
-            } else if (uncountedToday.contains(ref.code())) {
+            } else if (uncountedCodes.contains(ref.code())) {
                 todayLeft = true;
             }
         }
@@ -343,9 +348,11 @@ public class JpathPartsService {
         for (int i = 0; i < queue.size(); i += per) {
             parts.add(new Part(index++, "NEXT", null, items(queue.subList(i, Math.min(queue.size(), i + per)), labels)));
         }
-        int learnedCount = learned.size();
-        return new Parts(tab.name(), level, per, learnedCount + (todayCodes.size() - countToday(learned, today))
-                + queue.size(), learnedCount, parts);
+        int totalItems = undatedKnown.size()
+                + byDay.values().stream().mapToInt(List::size).sum()
+                + todayCodes.size()
+                + queue.size();
+        return new Parts(tab.name(), level, per, totalItems, learnedCount, parts);
     }
 
     private static LocalDateTime learnedAt(JpathUserItem u) {
@@ -356,13 +363,6 @@ public class JpathPartsService {
             return u.getCountedAt();
         }
         return u.getState() == JpathItemState.KNOWN ? u.getKnownAt() : null;
-    }
-
-    private static int countToday(List<JpathUserItem> learned, LocalDate today) {
-        return (int) learned.stream().filter(u -> {
-            LocalDateTime at = learnedAt(u);
-            return at != null && at.toLocalDate().equals(today);
-        }).count();
     }
 
     private static List<String> union(java.util.Collection<List<String>> a, List<String> b, List<String> c) {

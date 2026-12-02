@@ -46,6 +46,7 @@ public class AccountSecurityService {
     private final GoogleTokenService googleTokens;
     private final EmailService emailService;
     private final UserMapper userMapper;
+    private final PasswordResetService passwordReset;
     private final PlatformTransactionManager transactionManager;
 
     @Transactional
@@ -158,6 +159,22 @@ public class AccountSecurityService {
             user.setAvatarUrl(google.avatar().trim());
         }
         return userMapper.toResponse(users.save(user));
+    }
+
+    /** Google-only account: emails a code that lets it set its first password (needed before unlinking Google). */
+    public String sendPasswordSetupCode(Long userId) {
+        User user = findUser(userId);
+        if (user.getPasswordHash() != null && !user.getPasswordHash().isBlank()) {
+            throw badRequest("Tài khoản đã có mật khẩu. Hãy dùng Đổi mật khẩu.");
+        }
+        passwordReset.issue(user.getEmail());
+        return user.getEmail();
+    }
+
+    public UserResponse setUpPassword(Long userId, com.jlas.auth.dto.SetupPasswordRequest request) {
+        User user = findUser(userId);
+        passwordReset.setUp(user.getEmail(), request.getOtp(), request.getPassword());
+        return userMapper.toResponse(findUser(userId));
     }
 
     @Transactional
