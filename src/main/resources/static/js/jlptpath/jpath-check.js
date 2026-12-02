@@ -620,6 +620,19 @@
     return html + '</section>';
   }
 
+  // owner 01/12: in a practice check, "Chưa nhớ" opens the pattern of the open grammar question and comes back here
+  var FORGOT_KINDS = { MICRO_CHECK: true, GRAMMAR_PRACTICE: true, GRAMMAR_EXTRA: true, GRAMMAR_REVIEW: true };
+  function forgotHtml(check, q, answered) {
+    if (!q || answered || !check || !FORGOT_KINDS[check.kind] || check.tab !== 'GRAMMAR' || isBoard(q)) return '';
+    return '<p class="jp-check__forgot"><button type="button" class="jp-btn" data-action="forgot">Chưa nhớ? Xem lại mẫu</button></p>';
+  }
+
+  /** The grammar lesson page of `code`, coming back to `loc` (the check, same question). */
+  function forgotUrl(code, loc) {
+    var back = loc ? String(loc.pathname || '') + String(loc.search || '') : '';
+    return '/learning/jlpt/grammar/' + encodeURIComponent(code) + (back ? '?return=' + encodeURIComponent(back) : '');
+  }
+
   function errorHtml(err) {
     var e = err || {};
     if (e.code === 'JPATH_CHECK_NOT_FOUND') {
@@ -803,35 +816,38 @@
       + celebrateArtHtml(mood);
     var tone = r.passed === true ? ' jp-ok' : (r.passed === false ? ' jp-bad' : '');
     if (kind === 'GROUP_EXERCISE') {
-      html += '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Xong bài tập nhóm. Câu sai sẽ được ôn lại trong lượt này.</h2>'
+      html += '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Xong bài tập nhóm.</h2>'
         + '<p class="jp-result__count">Đúng ' + esc(r.correct) + '/' + esc(r.total) + '</p>';
     } else if (kind === 'TOPIC_KNOWN') {
       var ok = r.passed === true;
       html += '<div class="jp-result__score' + (ok ? ' jp-ok' : '') + '">' + esc(pct) + '%</div>'
         + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">' + (ok
-          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: các từ trả lời đúng đã vào Đã biết, các từ chưa hỏi tới sẽ được ôn sớm để xác nhận.')
-          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu nên chưa đổi gì; cứ học chủ đề này như bình thường.')) + '</p>';
+          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: các từ trả lời đúng đã vào Đã biết.')
+          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu nên chưa đổi gì.')) + '</p>';
     } else if (kind === 'WEEK_KNOWN') {
       var wk = r.passed === true;
       html += '<div class="jp-result__score' + (wk ? ' jp-ok' : '') + '">' + esc(pct) + '%</div>'
         + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">' + (wk
-          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: tuần này được bỏ qua. Mục trả lời đúng vào Đã biết, mục chưa hỏi tới sẽ được ôn sớm để xác nhận.')
-          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu, chưa tới 90% nên tuần này vẫn học như bình thường.')) + '</p>';
+          ? esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu: tuần này được bỏ qua.')
+          : esc('Bạn đúng ' + r.correct + '/' + r.total + ' câu, chưa đạt 90%.')) + '</p>';
     } else if (kind === 'FREE_QUIZ' && isWarmup(check)) {
       var warmOk = pct >= PASS_PERCENT;
       html += '<div class="jp-result__score' + (warmOk ? ' jp-ok' : ' jp-bad') + '">' + esc(pct) + '%</div>'
         + '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Khởi động · '
         + esc(TAB_VI[check.tab || (check.issue && check.issue.tab)] || '') + ': đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu</h2>'
-        + '<p class="jp-result__note"' + (warmOk ? '' : ' data-warmup-note') + '>' + (warmOk ? 'Đạt. Kỹ năng này đã xong phần Khởi động.'
-          : 'Chưa đạt (cần đúng ' + PASS_PERCENT + '%). Mai làm lại với 20 câu khác.') + '</p>';
+        + '<p class="jp-result__note"' + (warmOk ? '' : ' data-warmup-note') + '>' + (warmOk ? 'Đạt.'
+          : 'Chưa đạt (' + PASS_PERCENT + '%). Mai làm lại 20 câu khác.') + '</p>';
     } else if (kind === 'FREE_QUIZ' && isWeekly(check)) {
       html += weeklySummaryHtml(r, check, pct);
     } else if (kind === 'FREE_QUIZ') {
       html += '<div class="jp-result__score">' + esc(pct) + '%</div>'
-        + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">Đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu.' + (pct < 50 ? ' Cần từ 50% để tính là đã ôn xong: xem lại câu sai rồi làm lại.' : '') + '</p>';
+        + '<p class="jp-result__title" id="jp-result-title" tabindex="-1">Đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu.' + (pct < 50 ? ' Cần ≥ 50% để tính đã ôn.' : '') + '</p>';
     } else {
       html += '<div class="jp-result__score' + tone + '">' + esc(pct) + '%</div><p class="jp-result__title" id="jp-result-title" tabindex="-1">';
-      if (r.passed === true) html += '<b>Đạt</b> (cần ≥ ' + PASS_PERCENT + '%)';
+      // owner 01/12: a micro-check is passed by answering every question right (retries allowed), so a low first-try
+      // score next to "cần ≥ 80%" read as a contradiction; it then says how many were right on the first try
+      if (r.passed === true) html += '<b>Đạt</b>' + (pct >= PASS_PERCENT ? ' (cần ≥ ' + PASS_PERCENT + '%)'
+        : ' · đúng ngay lần đầu ' + esc(r.correct) + '/' + esc(r.total) + ' câu');
       else if (r.passed === false) html += '<b>Chưa đạt</b> (cần ≥ ' + PASS_PERCENT + '%)';
       else html += 'Đúng ' + esc(r.correct) + '/' + esc(r.total);
       if (Number(r.cpAwarded) > 0) html += ' · +' + esc(r.cpAwarded) + ' CP';
@@ -850,7 +866,7 @@
       html += '<button type="button" class="jp-btn' + (lowQuiz ? '' : ' jp-btn--primary') + '" data-action="continue">' + esc(n.label || 'Tiếp tục') + '</button>';
     }
     if (failed && !o.embedded) {
-      html += '<button type="button" class="jp-btn" data-action="review-cards">Xem lại thẻ các mục sai</button>'
+      html += '<button type="button" class="jp-link-btn" data-action="review-cards">Xem lại thẻ các mục sai</button>'
         + '<button type="button" class="jp-btn jp-btn--primary" data-action="retry">Làm đề mới</button>';
     }
     if ((r.wrongItems || []).length) {
@@ -1072,6 +1088,7 @@
           + '<button type="button" class="jp-btn jp-btn--primary" data-action="timeout-retry">Thử lại</button></div>'
         : '';
       el.innerHTML = '<div class="jp-check">' + headerHtml(check, state) + questionHtml(q, questionState(state, q), display)
+        + forgotHtml(check, q, !!(q && state.answers[q.id]))
         + stalledHtml + '<p class="jp-status" role="status" data-part="status"></p></div>';
       el.setAttribute('aria-busy', 'false');
       if (D()) D().rendered(el, env.doc);
@@ -1199,6 +1216,13 @@
       if (!(n = closestAttr(target, 'data-action', el))) return;
       var action = n.getAttribute('data-action');
       if (action === 'next') return next();
+      if (action === 'forgot') {
+        n.disabled = true;
+        return env.api.get(BASE + '/checks/' + encodeURIComponent(token) + '/questions/' + encodeURIComponent(q.id) + '/pattern')
+          .then(function (r) {
+            if (r && r.code && root.location) root.location.assign(forgotUrl(r.code, root.location));
+          }, function () { n.disabled = false; });
+      }
       if (action === 'timeout-retry') return sendAnswer({ type: 'TIMEOUT', questionId: q.id, nowMs: env.now() });
       if (action === 'play-audio') return env.playAudio(n.getAttribute('data-audio'));
       if (action === 'submit-order') return sendAnswer({ type: 'CHOOSE', questionId: q.id, value: (state.placed[q.id] || []).join(','), nowMs: env.now() });
@@ -1406,13 +1430,17 @@
     var exitLink = d.querySelector('[data-check-exit]');
     if (exitLink) exitLink.hidden = true;
     if (!/\/learning\/jlpt\/study/.test(backUrl)) return;
+    // owner 01/12: the study page would open this check again at once; ?paused=1 keeps it waiting there
+    if (!/[?&]paused=1/.test(backUrl)) backUrl += (backUrl.indexOf('?') < 0 ? '?' : '&') + 'paused=1';
     var crumb = d.querySelector('.jp-check-topBar .jp-back');
     if (crumb) {
       crumb.setAttribute('href', backUrl);
+      crumb.setAttribute('data-back-fixed', '');
       var label = crumb.querySelector('span');
       if (label) label.textContent = 'Quay lại buổi học';
     } else if (exitLink) {
       exitLink.setAttribute('href', backUrl);
+      exitLink.setAttribute('data-back-fixed', '');
       exitLink.textContent = 'Quay lại buổi học';
       exitLink.hidden = false;
     }
@@ -1432,7 +1460,7 @@
   }
 
   return { KIND_TITLE: KIND_TITLE, initState: initState, parts: parts, headerHtml: headerHtml, boardReduce: boardReduce,
-    answerReduce: answerReduce, orderReduce: orderReduce, questionState: questionState, questionHtml: questionHtml,
+    answerReduce: answerReduce, orderReduce: orderReduce, questionState: questionState, forgotHtml: forgotHtml, forgotUrl: forgotUrl, questionHtml: questionHtml,
     setBackLinks: setBackLinks, timerRemaining: timerRemaining, timerActive: timerActive, advance: advance, errorHtml: errorHtml,
     timerOffPatch: timerOffPatch, audioUrl: audioUrl, questionStart: questionStart, submitKey: submitKey, resultHtml: resultHtml, warmupFailNote: warmupFailNote,
     reviewWrongHtml: reviewWrongHtml, retryRequest: retryRequest, nextHref: nextHref, checkPageUrl: checkPageUrl,

@@ -44,6 +44,7 @@
     <!-- [JLAS-W0108] F36/F37: AI giải thích & hỏi đáp câu hỏi đã trả lời trong Lộ trình JLPT + Giao tiếp. -->
     <script th:src="@{/js/jlptpath/jpath-ai-explain.js(v=${jpathAssetVersion})}"></script>
     <!-- owner 24/11: "Lộ trình của tôi" — side-menu link and switcher between the paths being studied -->
+    <script th:src="@{/js/learning/learning-back.js(v=${jpathAssetVersion})}"></script>
     <script th:src="@{/js/learning/my-paths-core.js(v=${jpathAssetVersion})}"></script>
     <script th:src="@{/js/learning/my-paths-nav.js(v=${jpathAssetVersion})}"></script>
 </th:block>
@@ -81,6 +82,8 @@
 <!-- [JLAS-W0108] F86 (owner 12/11): no breadcrumb trail (home is on the nav bar); a "Quay về" link to the parent page. -->
 <th:block th:fragment="back(label, href)">
     <a class="jp-back jp-ws__crumbs" th:href="${href}" href="/learning"><svg class="jp-back__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quay về <span th:text="${label}">Lộ trình JLPT</span></span></a>
+    <script src="/js/learning/learning-back.js" defer></script>
+    <script src="/js/learning/learning-run.js" defer></script>
 </th:block>
 
 <!-- Older pages: crumbsIn(parent) and crumbs(here) now render the same "Quay về" link. -->

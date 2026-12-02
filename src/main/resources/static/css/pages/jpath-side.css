@@ -1001,3 +1001,197 @@ html.dark .cp-page {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
   }
 }
+
+/* [JLAS-W0108] 12/01 Redesign: /learning/jlpt/confusables aligned with JLPT Path UI */
+[data-jpath-confusables] .jp-conf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+[data-jpath-confusables] .jp-conf-bar {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--jp-line);
+  border-radius: 16px;
+  background: var(--jp-surface);
+}
+[data-jpath-confusables] .jp-conf-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+[data-jpath-confusables] .jp-conf-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--jp-canvas);
+  border: 1px solid var(--jp-line);
+}
+[data-jpath-confusables] .jp-conf-tab {
+  min-height: 38px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--jp-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+[data-jpath-confusables] .jp-conf-tab[aria-pressed="true"] {
+  background: var(--jp-primary);
+  color: var(--jp-surface);
+}
+[data-jpath-confusables] .jp-conf-tab:focus-visible {
+  outline: 3px solid var(--jp-primary);
+  outline-offset: 2px;
+}
+[data-jpath-confusables] .jp-conf-mode.jp-seg {
+  display: inline-flex;
+  border: 1px solid var(--jp-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--jp-canvas);
+}
+[data-jpath-confusables] .jp-conf-mode .jp-seg__btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--jp-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-jpath-confusables] .jp-conf-mode .jp-seg__btn[aria-pressed="true"] {
+  background: var(--jp-primary-soft);
+  color: var(--jp-primary);
+}
+[data-jpath-confusables] .jp-conf-bar__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+[data-jpath-confusables] .jp-conf-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--jp-line);
+  border-radius: 10px;
+  background: var(--jp-canvas);
+  color: var(--jp-ink);
+  font: inherit;
+}
+[data-jpath-confusables] .jp-conf-search:focus-visible {
+  outline: 3px solid var(--jp-primary);
+  outline-offset: 2px;
+}
+[data-jpath-confusables] .jp-conf-status {
+  margin: 0;
+  color: var(--jp-muted);
+  font-size: .92rem;
+  font-weight: 500;
+}
+[data-jpath-confusables] .jp-pairs {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+[data-jpath-confusables] .jp-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--jp-line);
+  border-radius: 16px;
+  background: var(--jp-surface);
+}
+[data-jpath-confusables] .jp-pair__vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+[data-jpath-confusables] .jp-pair__side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--jp-line);
+  border-radius: 12px;
+  background: var(--jp-canvas);
+}
+[data-jpath-confusables] .jp-pair__side strong {
+  font-size: 1.35rem;
+  line-height: 1.35;
+}
+[data-jpath-confusables] .jp-pair__side > span[lang="ja"] {
+  color: var(--jp-primary);
+  font-size: .95rem;
+}
+[data-jpath-confusables] .jp-pair__side > span:last-child {
+  color: var(--jp-muted);
+  font-size: .92rem;
+}
+[data-jpath-confusables] .jp-pair__vs {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--jp-primary-soft);
+  color: var(--jp-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+[data-jpath-confusables] .jp-pair__wrong {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jp-danger) 12%, var(--jp-surface));
+  color: var(--jp-danger);
+  font-size: .85rem;
+  font-weight: 600;
+}
+[data-jpath-confusables] .jp-pair__diff {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--jp-primary-soft);
+  color: var(--jp-ink);
+  font-size: .94rem;
+}
+[data-jpath-confusables] .jp-pair__examples {
+  gap: 6px;
+  padding-top: 2px;
+}
+[data-jpath-confusables] .jp-pair__examples li {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--jp-canvas);
+}
+[data-jpath-confusables] .jp-pair__quiz {
+  padding-top: 10px;
+  border-top: 1px solid var(--jp-line);
+}
+@media (max-width: 640px) {
+  [data-jpath-confusables] .jp-pair__vs-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-jpath-confusables] .jp-pair__vs {
+    justify-self: center;
+  }
+}
