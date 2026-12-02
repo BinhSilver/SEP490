@@ -11,7 +11,8 @@ import java.util.Set;
 /**
  * {@code selectionCounts}: số câu muốn luyện cho từng mức của từng dạng, khoá "MỨC:DẠNG" như {@code selections}
  * (vd. {"EASY:GAP": 2, "MEDIUM:GAP": 1, "EASY:DETAIL": 3}), chỉ cho chế độ LISTENING. Bỏ trống thì lấy
- * {@code questionCount} câu trải đều các lựa chọn như trước.
+ * {@code questionCount} câu trải đều các lựa chọn như trước. MỨC là "ANY" thì bốc ngẫu nhiên trong mọi mức của dạng đó
+ * (màn luyện nghe của người học dùng cách này).
  */
 public record CreatePracticeSessionRequest(
         @NotNull Long videoId,
