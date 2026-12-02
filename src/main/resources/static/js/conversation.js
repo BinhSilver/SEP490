@@ -109,12 +109,34 @@
   const btnSend = document.getElementById('btnSend');
   const composeError = document.getElementById('composeError');
   const btnMic = document.getElementById('btnMic');
+  // Set by the mic code: ends a listening when the turn is sent.
+  let cancelVoice = null;
   const suggestRow = document.getElementById('suggestRow');
+  const suggestReveal = document.getElementById('btnSuggestReveal');
+  // Suggested replies are folded behind "Gợi ý" and fold again on every new AI turn.
+  function revealSuggestions(open) {
+    if (!suggestRow || !suggestReveal) return;
+    suggestRow.classList.toggle('is-revealed', open);
+    suggestReveal.setAttribute('aria-expanded', String(open));
+    suggestReveal.classList.toggle('is-open', open);
+  }
+  function syncSuggestReveal() {
+    if (!suggestRow || !suggestReveal) return;
+    suggestReveal.hidden = suggestRow.children.length === 0;
+    revealSuggestions(false);
+  }
+  if (suggestReveal) {
+    suggestReveal.addEventListener('click', function () {
+      revealSuggestions(!suggestRow.classList.contains('is-revealed'));
+    });
+    syncSuggestReveal();
+  }
   const typing = document.getElementById('typingIndicator');
   const progressFill = document.getElementById('progressFill');
   const progressText = document.getElementById('progressText');
   const missionList = document.getElementById('missionList');
   const stateBadge = document.getElementById('stateBadge');
+  renderNextMission();
   const completeOverlay = document.getElementById('completeOverlay');
   const btnResult = document.getElementById('btnResult');
 
@@ -756,32 +778,129 @@
       });
     }
     if (btnMic && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+      // Press the mic to talk, press it again to stop. The browser ends a recognition session on its own after a pause,
+      // so while the learner has not stopped it is started again, up to voiceMaxSeconds (5 minutes by default).
+      // What is heard shows live in the bar above the input and fills the input; the learner still sends it.
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const rec = new SR();
       rec.lang = 'ja-JP';
-      rec.interimResults = false;
-      // Một lần nói tối đa voiceMaxSeconds giây và chữ nhận được không vượt maxlength của ô nhập (kế hoạch Pro/CP).
-      const voiceMaxMs = (Number(input.dataset.voiceMaxSeconds) || 30) * 1000;
+      rec.continuous = true;
+      rec.interimResults = true;
+      const voiceMaxMs = (Number(input.dataset.voiceMaxSeconds) || 300) * 1000;
       const maxChars = Number(input.getAttribute('maxlength')) || 0;
-      let voiceTimer = null;
-      const stopVoiceTimer = function () {
-        if (voiceTimer) clearTimeout(voiceTimer);
-        voiceTimer = null;
-        btnMic.classList.remove('recording');
+      const live = document.getElementById('voiceLive');
+      const liveText = document.getElementById('voiceLiveText');
+      const liveTime = document.getElementById('voiceLiveTime');
+      let wanted = false;     // the learner wants the mic on: restart after the browser's own stop
+      let accepting = false;  // results still go into the input (false once the turn was sent)
+      let running = false;    // a recognition session is open
+      let before = '';        // what was typed before the mic was turned on
+      let heard = '';         // final text of this listening
+      let startedAt = 0;
+      let clock = null;
+      const clip = function (text) { return maxChars > 0 ? Array.from(text).slice(0, maxChars).join('') : text; };
+      const clockText = function (ms) {
+        const seconds = Math.max(0, Math.floor(ms / 1000));
+        return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
       };
+      // The bar is one line that follows the end of what is said. Swiping it back shows the start; while the learner
+      // looks back it stays put, and it follows the end again once they swipe to the end.
+      let followEnd = true;
+      if (liveText) {
+        liveText.addEventListener('scroll', function () {
+          followEnd = liveText.scrollLeft + liveText.clientWidth >= liveText.scrollWidth - 8;
+          live.classList.toggle('has-start', liveText.scrollLeft > 4);
+        }, { passive: true });
+      }
+      const show = function (pending) {
+        const all = heard + (pending || '');
+        if (liveText) {
+          liveText.textContent = all || 'Đang nghe… hãy nói tiếng Nhật';
+          if (followEnd) liveText.scrollLeft = liveText.scrollWidth;
+          live.classList.toggle('has-start', liveText.scrollLeft > 4);
+        }
+        if (accepting) {
+          input.value = clip(before + all);
+          // A long sentence: the input shows its end, where the new words arrive.
+          input.scrollLeft = input.scrollWidth;
+        }
+        if (live) live.classList.toggle('is-over', maxChars > 0 && Array.from(before + all).length > maxChars);
+      };
+      const open = function () {
+        try { rec.start(); running = true; } catch (e) { /* already running */ }
+      };
+      const finish = function () {
+        wanted = false;
+        accepting = false;
+        if (clock) clearInterval(clock);
+        clock = null;
+        btnMic.classList.remove('recording');
+        btnMic.setAttribute('aria-pressed', 'false');
+        btnMic.setAttribute('aria-label', 'Nhập bằng giọng nói');
+        if (live) live.hidden = true;
+      };
+      const stopListening = function () {
+        wanted = false;
+        if (running) { try { rec.stop(); } catch (e) { finish(); } } else finish();
+      };
+      const tick = function () {
+        const used = Date.now() - startedAt;
+        if (liveTime) liveTime.textContent = clockText(used) + ' / ' + clockText(voiceMaxMs);
+        if (used >= voiceMaxMs) stopListening();
+      };
+      // Sending the turn ends the listening and keeps later results out of the emptied input.
+      cancelVoice = function () {
+        if (!wanted && !running) return;
+        accepting = false;
+        wanted = false;
+        try { rec.abort(); } catch (e) {}
+        finish();
+      };
+      btnMic.setAttribute('aria-pressed', 'false');
       btnMic.addEventListener('click', function () {
-        try {
-          rec.start();
-          btnMic.classList.add('recording');
-          voiceTimer = setTimeout(function () { try { rec.stop(); } catch (e) {} }, voiceMaxMs);
-        } catch (e) {}
+        if (wanted) { stopListening(); return; }
+        if (input.disabled) return;
+        before = input.value;
+        heard = '';
+        wanted = true;
+        accepting = true;
+        startedAt = Date.now();
+        btnMic.classList.add('recording');
+        btnMic.setAttribute('aria-pressed', 'true');
+        btnMic.setAttribute('aria-label', 'Dừng nghe');
+        if (live) live.hidden = false;
+        followEnd = true;
+        show('');
+        tick();
+        clock = setInterval(tick, 1000);
+        open();
       });
       rec.onresult = function (ev) {
-        const heard = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || input.value;
-        input.value = maxChars > 0 ? Array.from(heard).slice(0, maxChars).join('') : heard;
+        if (!accepting) return;
+        let pending = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const result = ev.results[i];
+          if (result.isFinal) heard += result[0].transcript;
+          else pending += result[0].transcript;
+        }
+        show(pending);
       };
-      rec.onend = stopVoiceTimer;
-      rec.onerror = stopVoiceTimer;
+      rec.onend = function () {
+        running = false;
+        if (wanted && Date.now() - startedAt < voiceMaxMs) { open(); return; }
+        if (accepting) show('');
+        finish();
+      };
+      rec.onerror = function (ev) {
+        // A pause with no speech only ends this session; onend opens the next one.
+        if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+        wanted = false;
+        if (window.JlasUI && typeof window.JlasUI.toast === 'function') {
+          window.JlasUI.toast(ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+            ? 'Trình duyệt chưa cho dùng micro. Hãy cho phép micro rồi thử lại.'
+            : 'Không nghe được, hãy thử lại.', 'error');
+        }
+      };
     } else if (btnMic) {
       btnMic.title = 'Trình duyệt không hỗ trợ nhận giọng nói';
       btnMic.disabled = true;
@@ -866,6 +985,7 @@
       return;
     }
     showComposeError('');
+    if (cancelVoice) cancelVoice();
     busy = true;
     btnSend.disabled = true;
     const learnerRow = addMessageRow('user', text);
@@ -1154,6 +1274,21 @@
         if (icon) icon.className = done ? 'fa-solid fa-circle-check' : 'fa-regular fa-square';
       });
     }
+    renderNextMission();
+  }
+
+  /** Phones: the first mission not done yet, beside "Gợi ý" above the input. */
+  function renderNextMission() {
+    const box = document.getElementById('nextMission');
+    const text = document.getElementById('nextMissionText');
+    if (!box || !text || !missionList) return;
+    const items = Array.from(missionList.querySelectorAll('li'));
+    if (!items.length) { box.hidden = true; return; }
+    const next = items.find(function (li) { return !li.classList.contains('done'); });
+    box.hidden = false;
+    box.classList.toggle('is-done', !next);
+    text.textContent = next ? (next.querySelector('span') || next).textContent.trim() : 'Đã xong mọi nhiệm vụ';
+    box.title = text.textContent;
   }
 
   function renderSuggestions(items) {
@@ -1166,6 +1301,7 @@
       b.textContent = s;
       suggestRow.appendChild(b);
     });
+    syncSuggestReveal();
   }
 
   function showTyping(on) {
