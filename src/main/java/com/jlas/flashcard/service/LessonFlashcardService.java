@@ -7,12 +7,15 @@ import com.jlas.dictionary.dto.LessonVocabularyResponse;
 import com.jlas.dictionary.service.DictionaryService;
 import com.jlas.flashcard.dto.FlashcardDtos.CardInput;
 import com.jlas.flashcard.dto.FlashcardDtos.SetRequest;
+import com.jlas.flashcard.entity.FlashcardCard;
 import com.jlas.flashcard.entity.FlashcardSet;
+import com.jlas.flashcard.repository.FlashcardCardRepository;
 import com.jlas.flashcard.repository.FlashcardSetRepository;
 import com.jlas.flashcard.repository.FlashcardTextbookLinks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +26,8 @@ import org.springframework.util.StringUtils;
 /**
  * "Ôn tập bằng Flashcard" on a lesson page: the set to study for that lesson.
  * A lesson with a generated textbook set uses it; any other lesson gets the learner's own private set,
- * built once from the lesson's vocabulary and found again next time by its marker.
+ * built once from the lesson's vocabulary and found again next time by its marker. Cards get Hán Việt from
+ * {@link LessonHanViet}; a set made earlier is brought up to date each time it is opened this way.
  */
 @Service
 @RequiredArgsConstructor
@@ -36,6 +40,8 @@ public class LessonFlashcardService {
     private final FlashcardSetRepository sets;
     private final FlashcardService flashcards;
     private final DictionaryService dictionary;
+    private final FlashcardCardRepository cardRepository;
+    private final LessonHanViet hanViet;
 
     @Transactional
     public Long studySet(Long lessonId, Long userId) {
@@ -47,11 +53,15 @@ public class LessonFlashcardService {
 
         String marker = MARKER + lessonId;
         FlashcardSet own = sets.findFirstByOwnerIdAndModerationSummaryAndDeletedAtIsNullOrderByIdDesc(userId, marker);
-        if (own != null) return own.getId();
+        if (own != null) {
+            fillHanViet(own.getId(), lessonId);
+            return own.getId();
+        }
 
         // Goes through the lesson API's own checks (draft, premium book) before reading its words.
         LessonContentResponse lesson = dictionary.getLessonContent(lessonId);
         List<CardInput> cards = cards(lesson.getVocabularies());
+        addHanViet(lesson.getVocabularies(), cards);
         if (cards.isEmpty()) throw new ApiException(ErrorCode.BAD_REQUEST, "Bài này chưa có từ vựng để tạo flashcard.");
 
         SetRequest request = new SetRequest();
@@ -64,6 +74,60 @@ public class LessonFlashcardService {
         created.setModerationSummary(marker);
         sets.save(created);
         return id;
+    }
+
+    /** Word-level Hán Việt from the dictionary, otherwise composed from the Kanji. */
+    private void addHanViet(List<LessonVocabularyResponse> words, List<CardInput> cards) {
+        if (cards.isEmpty()) return;
+        Map<String, String> fromWords = wordLevel(words);
+        Map<String, String> composed = hanViet.compose(cards.stream().map(CardInput::getFront).toList());
+        for (CardInput card : cards) {
+            String value = fromWords.getOrDefault(card.getFront(), composed.get(card.getFront()));
+            if (StringUtils.hasText(value)) card.setHanViet(cut(value, 255));
+        }
+    }
+
+    /** The dictionary's own Hán Việt of each lesson word, by the word as written on the card. */
+    private Map<String, String> wordLevel(List<LessonVocabularyResponse> words) {
+        Map<String, String> result = new java.util.HashMap<>();
+        if (words == null) return result;
+        Map<Long, String> byId = hanViet.byVocabularyId(words.stream()
+                .filter(Objects::nonNull).map(LessonVocabularyResponse::getId).toList());
+        for (LessonVocabularyResponse word : words) {
+            if (word == null || word.getExpression() == null) continue;
+            String value = byId.get(word.getId());
+            if (StringUtils.hasText(value)) result.putIfAbsent(word.getExpression().trim(), value);
+        }
+        return result;
+    }
+
+    /**
+     * A set made earlier: cards with no Hán Việt get one, and a value this service composed from the Kanji is replaced
+     * once the dictionary has the word's own (a learner's own edit is neither of those, so it stays).
+     */
+    private void fillHanViet(Long setId, Long lessonId) {
+        List<FlashcardCard> cards = cardRepository.findBySetIdOrderByPositionAscIdAsc(setId).stream()
+                .filter(card -> StringUtils.hasText(card.getFront())).toList();
+        if (cards.isEmpty()) return;
+        Map<String, String> fromWords;
+        try {
+            fromWords = wordLevel(dictionary.getLessonContent(lessonId).getVocabularies());
+        } catch (ApiException e) {
+            fromWords = Map.of(); // the lesson is no longer readable: composing still fills the gaps
+        }
+        Map<String, String> composed = hanViet.compose(cards.stream().map(FlashcardCard::getFront).toList());
+        List<FlashcardCard> changed = new ArrayList<>();
+        for (FlashcardCard card : cards) {
+            String auto = composed.get(card.getFront());
+            String target = fromWords.getOrDefault(card.getFront(), auto);
+            String current = card.getHanViet();
+            boolean replaceable = !StringUtils.hasText(current) || current.equals(auto);
+            if (replaceable && StringUtils.hasText(target) && !target.equals(current)) {
+                card.setHanViet(cut(target, 255));
+                changed.add(card);
+            }
+        }
+        if (!changed.isEmpty()) cardRepository.saveAll(changed);
     }
 
     private static String title(LessonContentResponse lesson) {
