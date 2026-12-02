@@ -81,7 +81,9 @@
     .badge-ready { color: var(--color-success); }
     :is(.badge-draft,.badge-processing) { color: var(--color-warning); }
     :is(.badge-failed,.card-age-badge) { color: var(--color-error); }
-    .card-level-badge { border: 1px solid currentColor; border-radius: 0 0 var(--radius-sm) 0; }
+    /* On top of the video's picture: white on solid plum reads on any thumbnail, in both themes.
+       :is(…, #_) lifts it to the weight of the badge list above, which contains an id. */
+    :is(.card-level-badge,#_) { border: 0; border-radius: 0 0 var(--radius-sm) 0; background: #4f378a; color: #fff; font-weight: 600; }
     .card-age-badge { border: 1px solid currentColor; }
     :is(.series-position,.series-card-count) { border: 1px solid currentColor; }
     :is(.progress-pill,.progress-item-score) { border: 0; }
