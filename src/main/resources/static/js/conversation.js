@@ -214,132 +214,55 @@
       feedback: true,
       suggestions: true,
       autoplay: false,
-      autoscroll: true,
       ttsGender: 'female', // female = Google 日本語, male = Microsoft Ichiro
       ttsRate: 1
     };
   }
 
-  function defaultFreeChatPrefs() {
-    return {
-      conversationActive: true,
-      personality: 'friendly',
-      level: 'n3',
-      style: 'casual',
-      emotion: 'friendly',
-      initiative: 'medium',
-      responseLength: 'medium',
-      conversationMode: 'free-talk',
-      favoriteTopics: []
-    };
-  }
-
+  // Free chat keeps two choices: how the AI answers ('casual' or 'polite') and the voice that reads it. Choices saved
+  // by older versions (personality, level, topics…) are dropped; the server sets the level from the learner's own.
   function loadFreeChatPrefs() {
     try {
-      var prefs = Object.assign(defaultFreeChatPrefs(), JSON.parse(localStorage.getItem('jlas_freechat_prefs') || '{}'));
-      // migrate old chip "Programming"  "Technology"
-      if (Array.isArray(prefs.favoriteTopics)) {
-        prefs.favoriteTopics = prefs.favoriteTopics.map(function (t) {
-          return t === 'Programming' || t === 'Lập trình' ? 'Technology' : t;
-        });
-      } else {
-        prefs.favoriteTopics = [];
-      }
-      return prefs;
+      const saved = JSON.parse(localStorage.getItem('jlas_freechat_prefs') || '{}') || {};
+      return {
+        style: saved.style === 'polite' || saved.style === 'keigo' ? 'polite' : 'casual',
+        voice: String(saved.voice || normalizeGender(settings.ttsGender))
+      };
     } catch (e) {
-      return defaultFreeChatPrefs();
+      return { style: 'casual', voice: normalizeGender(settings.ttsGender) };
     }
   }
 
   function saveFreeChatPrefs() {
     if (!freeChatPrefs) return;
-    localStorage.setItem('jlas_freechat_prefs', JSON.stringify(freeChatPrefs));
+    try { localStorage.setItem('jlas_freechat_prefs', JSON.stringify(freeChatPrefs)); } catch (e) {}
   }
 
   function bindFreeChatPrefs() {
-    if (!freeChatPrefs) return;
-    const btnDrive = document.getElementById('btnConversationActive');
-    const topicsCard = document.getElementById('favoriteTopicsCard');
-    const personality = document.getElementById('fcPersonality');
-    const level = document.getElementById('fcLevel');
     const style = document.getElementById('fcStyle');
-    const initiative = document.getElementById('fcInitiative');
-    const topicInputs = [...document.querySelectorAll('#favoriteTopicsCard input[data-topic]')];
-    const topicSummary = document.getElementById('fcTopicSummary');
-
-    function applyDriveUi() {
-      if (btnDrive) {
-        btnDrive.classList.toggle('on', !!freeChatPrefs.conversationActive);
-        btnDrive.setAttribute('aria-pressed', freeChatPrefs.conversationActive ? 'true' : 'false');
-      }
-      if (topicsCard) {
-        topicsCard.style.opacity = freeChatPrefs.conversationActive ? '1' : '0.45';
-        topicInputs.forEach(function (input) { input.disabled = !freeChatPrefs.conversationActive; });
-      }
-    }
-
-    if (btnDrive) {
-      btnDrive.addEventListener('click', function () {
-        freeChatPrefs.conversationActive = !freeChatPrefs.conversationActive;
-        saveFreeChatPrefs();
-        applyDriveUi();
-      });
-    }
-
-    function applyTopicSummary() {
-      if (topicSummary) topicSummary.textContent = freeChatPrefs.favoriteTopics.length
-        ? freeChatPrefs.favoriteTopics.length + ' đã chọn' : 'Chưa chọn';
-    }
-    topicInputs.forEach(function (input) {
-      input.checked = (freeChatPrefs.favoriteTopics || []).includes(input.dataset.topic);
-      input.addEventListener('change', function () {
-        freeChatPrefs.favoriteTopics = topicInputs.filter(function (item) { return item.checked; })
-          .map(function (item) { return item.dataset.topic; });
-        saveFreeChatPrefs();
-        applyTopicSummary();
-      });
+    if (!freeChatPrefs || !style) return;
+    saveFreeChatPrefs();
+    style.value = freeChatPrefs.style;
+    style.addEventListener('change', function () {
+      freeChatPrefs.style = style.value;
+      saveFreeChatPrefs();
     });
-    applyTopicSummary();
-    if (topicsCard) {
-      document.addEventListener('click', function (event) {
-        if (!topicsCard.contains(event.target)) topicsCard.open = false;
-      });
-      topicsCard.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') {
-          topicsCard.open = false;
-          topicsCard.querySelector('summary').focus();
-        }
-      });
-    }
-
-    function bindSelect(el, key) {
-      if (!el) return;
-      if (freeChatPrefs[key]) el.value = freeChatPrefs[key];
-      el.addEventListener('change', function () {
-        freeChatPrefs[key] = el.value;
-        saveFreeChatPrefs();
-      });
-    }
-    bindSelect(personality, 'personality');
-    bindSelect(level, 'level');
-    bindSelect(style, 'style');
-    bindSelect(initiative, 'initiative');
-    applyDriveUi();
+    const voice = document.getElementById('fcVoice');
+    if (!voice) return;
+    voice.value = freeChatPrefs.voice;
+    if (!voice.value) voice.value = normalizeGender(settings.ttsGender); // a voice no longer offered
+    const applyVoice = function () {
+      freeChatPrefs.voice = voice.value;
+      saveFreeChatPrefs();
+      settings.ttsGender = /(^|-)male$/.test(voice.value) ? 'male' : 'female';
+      saveSettings();
+    };
+    applyVoice();
+    voice.addEventListener('change', applyVoice);
   }
 
   function buildFreeChatSettingsPayload() {
-    if (!freeChat || !freeChatPrefs) return undefined;
-    return {
-      conversationActive: !!freeChatPrefs.conversationActive,
-      personality: freeChatPrefs.personality || 'friendly',
-      level: freeChatPrefs.level || 'n3',
-      style: freeChatPrefs.style || 'casual',
-      emotion: freeChatPrefs.emotion || 'friendly',
-      initiative: freeChatPrefs.initiative || 'medium',
-      responseLength: freeChatPrefs.responseLength || 'medium',
-      conversationMode: freeChatPrefs.conversationMode || 'free-talk',
-      favoriteTopics: freeChatPrefs.favoriteTopics || []
-    };
+    return freeChat && freeChatPrefs ? { style: freeChatPrefs.style } : undefined;
   }
 
   function normalizeGender(g) {
@@ -1309,8 +1232,7 @@
     if (on) scrollBottom();
   }
 
-  function scrollBottom(force) {
-    if (!settings.autoscroll && !force) return;
+  function scrollBottom() {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
@@ -1320,6 +1242,7 @@
       gender: normalizeGender(settings.ttsGender),
       speed: clampTtsRate(settings.ttsRate)
     };
+    if (freeChat && freeChatPrefs) payload.voice = freeChatPrefs.voice;
     const row = btn && btn.closest('.msg-row');
     if (row && row.dataset.messageId) payload.messageId = Number(row.dataset.messageId);
     else if (btn && btn.dataset.speakerCode) {
