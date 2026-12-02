@@ -145,13 +145,14 @@ public final class JpathQueueBuilder {
         if (!codes.isEmpty()) q.add(check(tab, JpathCheckKind.MICRO_CHECK, null));
     }
 
+    /**
+     * Owner 01/12: the day's patterns are read one after the other (a book), then one grammar check covers them all;
+     * the per-pattern "Luyện ngay" step is no longer queued (it stays on the lesson page). {@code practice} is kept
+     * for the callers.
+     */
     private static void grammar(List<String> codes, Set<String> practice, List<JpathQueueStep> q) {
         for (String code : codes) {
             q.add(card(JpathTab.GRAMMAR, JpathItemType.GRAMMAR, code));
-            if (practice.contains(code)) {
-                q.add(new JpathQueueStep(0, JpathStepKind.MICRO_CHECK, JpathTab.GRAMMAR, JpathItemType.GRAMMAR, code,
-                        JpathCheckKind.GRAMMAR_PRACTICE, null, false));
-            }
         }
         if (!codes.isEmpty()) q.add(check(JpathTab.GRAMMAR, JpathCheckKind.MICRO_CHECK, null));
     }

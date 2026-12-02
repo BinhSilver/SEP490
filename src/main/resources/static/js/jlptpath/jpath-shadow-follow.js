@@ -39,8 +39,7 @@
       + (hasMic ? ' <button type="button" class="jp-btn" data-follow="record">' + icon('circle') + ' Ghi âm</button>'
         + ' <button type="button" class="jp-btn" data-follow="mine" disabled>' + icon('play') + ' Nghe lại giọng mình</button>'
         + ' <button type="button" class="jp-btn jp-btn--primary" data-follow="score" disabled>' + icon('target') + ' Chấm phát âm</button>' : '')
-      + '<p class="jp-muted" data-follow-note>' + (hasMic ? 'Ghi âm xong thì bấm Chấm phát âm để xem điểm và các chữ cần luyện lại.'
-        : 'Máy chưa có micro: bạn vẫn nghe và nói theo được.') + '</p>'
+      + (hasMic ? '' : '<p class="jp-muted" data-follow-note>Máy chưa có micro — vẫn nghe và nói theo được.</p>')
       + '<div class="jp-follow__score" data-follow-score aria-live="polite"></div></div>';
   }
 

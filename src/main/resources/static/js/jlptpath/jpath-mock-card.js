@@ -53,9 +53,10 @@
     var href = dest.available ? safeUrl(dest.url) : null;
     var head = '<h3 class="jp-skills__sub">Thi thử JLPT ' + esc(st.level) + '</h3>';
     var body = '';
-    if (readiness && readiness.ready) body += '<p class="jp-skills__ready">Bạn đã sẵn sàng thi thử.</p>';
     if (st.lastOutcome === 'FAILED' && !st.levelPassed) {
-      body += '<p>Lần gần nhất: chưa đạt' + (st.lastScore != null ? ' (' + esc(st.lastScore) + '%)' : '') + '.</p>'
+      body += '<p>Lần gần nhất: chưa đạt' + (st.lastScore != null ? ' (' + esc(st.lastScore) + '%)' : '')
+        + (st.retakeAt ? ' · Thi lại sau ' + esc(retakeText(st.retakeAt, today)) : '') + '.</p>'
+        + '<details class="jp-mock-details"><summary>Chi tiết</summary>'
         + '<ul class="jp-mock-sections">' + list(st.sections).map(function (s) {
           return '<li' + (s.weak ? ' class="is-weak"' : '') + '>' + esc(s.title) + ': ' + esc(s.scorePct) + '%'
             + (s.passed ? ' ' + icon('check') : '') + (s.weak ? ' · cần luyện thêm' : '') + '</li>';
@@ -63,18 +64,20 @@
         + (list(st.advice).length ? '<p>Gợi ý:</p><ul class="jp-mock-advice">' + list(st.advice).map(function (a) {
           return '<li><a href="' + esc(adviceHref(a.action)) + '">' + esc(a.labelVi) + '</a></li>';
         }).join('') + '</ul>' : '')
-        + (st.retakeAt ? '<p class="jp-muted">Thi lại sau ' + esc(retakeText(st.retakeAt, today)) + '.</p>' : '');
+        + '</details>';
     }
     if (st.levelPassed) {
       body += '<p>Bạn đã đậu Thi thử ' + esc(st.level) + '. <a href="/learning/jlpt/levels/' + encodeURIComponent(st.level)
         + '/summary">Xem tổng kết cấp</a></p>';
     }
-    if (st.notice) body += '<p class="jp-muted">' + esc(st.notice) + '</p>';
+    if (st.notice && !(st.levelPassed && /đã đậu/i.test(st.notice))) {
+      body += '<p class="jp-muted">' + esc(st.notice) + '</p>';
+    }
     var action = href
       ? '<a class="jp-btn jp-btn--primary" href="' + esc(href) + '">Thi thử JLPT ' + esc(st.level) + '</a>'
       : '<span class="jp-muted">Thi thử chưa sẵn sàng.</span>';
     if (st.resultState === 'PENDING') {
-      action += ' <button type="button" class="jp-btn" data-mock-sync>Cập nhật kết quả</button>';
+      action += ' <button type="button" class="jp-link-btn" data-mock-sync>Cập nhật kết quả</button>';
     }
     return '<section class="jp-skill-block jp-mock-card">' + head + body + action + '</section>';
   }

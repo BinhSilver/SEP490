@@ -307,36 +307,27 @@
     var backWhat = type === 'KANA' ? 'cách đọc' : 'nghĩa';
     var faceTag = flippable
       ? (isFlipped
-        ? '<span class="jp-study-face-tag jp-study-face-tag--back" data-label="Mặt sau · Chạm vào thẻ hoặc nhấn phím Space để xem lại mặt trước" aria-hidden="true"></span>'
-        : '<span class="jp-study-face-tag jp-study-face-tag--front" data-label="Mặt trước · Chạm vào thẻ hoặc nhấn phím Space để lật xem ' + backWhat + '" aria-hidden="true"></span>')
+        ? '<span class="jp-study-face-tag jp-study-face-tag--back" data-label="Mặt sau" aria-hidden="true"></span>'
+        : '<span class="jp-study-face-tag jp-study-face-tag--front" data-label="Mặt trước · lật xem ' + backWhat + '" aria-hidden="true"></span>')
       : '';
     var flipCue = '';
     var mImg = '/images/mascots/fox/kitsu-thinking-30.webp';
-    var mSpeech = 'Thử nhớ lại xem nào!';
     var mMood = 'think';
     var rt = state && state.retype;
     if (card.kind === 'RETYPE') {
       if (rt && (rt.verdict === 'EXACT' || rt.verdict === 'MINOR')) {
-        mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mSpeech = 'Giỏi lắm, chuẩn rồi!'; mMood = 'ok';
+        mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mMood = 'ok';
       } else if (rt && rt.verdict === 'WRONG') {
-        mImg = '/images/mascots/fox/kitsu-confused-30.webp'; mSpeech = 'Chú ý cách đọc nhé!'; mMood = 'bad';
-      } else {
-        mImg = '/images/mascots/fox/kitsu-thinking-30.webp'; mSpeech = 'Gõ lại cách đọc nào!'; mMood = 'think';
+        mImg = '/images/mascots/fox/kitsu-confused-30.webp'; mMood = 'bad';
       }
     } else if (card.kind === 'NEW') {
-      if (!flippable) {
-        mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mSpeech = 'Xem kỹ mẫu câu rồi bấm Tiếp nhé!'; mMood = 'flip';
-      } else if (isFlipped) {
-        mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mSpeech = 'Cùng ghi nhớ mục mới nhé!'; mMood = 'flip';
-      } else {
-        mImg = '/images/mascots/fox/kitsu-encouraging.webp'; mSpeech = 'Chạm thẻ để xem ' + backWhat + ' nhé!'; mMood = 'encourage';
-      }
+      mImg = !flippable || isFlipped ? '/images/mascots/fox/kitsu-cheer-30.webp' : '/images/mascots/fox/kitsu-encouraging.webp';
+      mMood = !flippable || isFlipped ? 'flip' : 'encourage';
     } else if (isFlipped) {
-      mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mSpeech = 'Đối chiếu đáp án nhé!'; mMood = 'flip';
+      mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mMood = 'flip';
     }
     var mascot = '<div class="jp-study-mascot jp-study-mascot--' + mMood + '" aria-hidden="true">'
-      + '<img class="jp-study-mascot__img" src="' + mImg + '" alt="" width="76" height="76" loading="eager">'
-      + '<span class="jp-study-mascot__bubble" data-speech="' + esc(mSpeech) + '"></span></div>';
+      + '<img class="jp-study-mascot__img" src="' + mImg + '" alt="" width="76" height="76" loading="eager"></div>';
     return '<article class="jp-study-card jp-study-card--' + kindCls + stateCls + typeCls + '"' + attrs + '>'
       + '<div class="jp-study-card__top">' + mascot + headChips(card, everFlipped) + toolsHtml(card, display) + '</div>'
       + '<div class="jp-study-face">' + faceTag + body + flipCue + '</div>'
@@ -355,6 +346,28 @@
   }
 
   function bar(cls, inner) { return '<div class="jp-rate-bar ' + cls + '">' + inner + '</div>'; }
+
+  /**
+   * Owner 01/12: the day's grammar patterns read like a book. {seen, ahead} → "Trang i/n", Trang trước / Trang sau;
+   * the last page says "Làm bài kiểm tra". `at` = index of a page already read that is open again (null = current).
+   */
+  function grammarRun(cards) {
+    var n = 0;
+    var list = Array.isArray(cards) ? cards : [];
+    while (n < list.length && list[n] && list[n].itemType === 'GRAMMAR' && list[n].kind === 'NEW') n++;
+    return n;
+  }
+
+  function bookNavHtml(seen, ahead, at) {
+    var total = seen + ahead;
+    var page = at == null ? seen + 1 : at + 1;
+    var last = at == null && ahead <= 1;
+    var prev = '<button type="button" class="jp-btn" data-jp-book-prev' + (page <= 1 ? ' disabled' : '') + '>Trang trước</button>';
+    var next = '<button type="button" class="jp-btn jp-btn--primary" data-jp-book-next>'
+      + (last ? 'Làm bài kiểm tra' : 'Trang sau') + '</button>';
+    return '<div class="jp-book-nav" role="group" aria-label="Lật trang">' + prev
+      + '<span class="jp-book-nav__page" aria-live="polite">Trang ' + page + '/' + total + '</span>' + next + '</div>';
+  }
 
   function nextButton() {
     return bar('jp-rate-bar--next', '<button type="button" class="jp-rate jp-rate--next" data-jp-next>'
@@ -814,7 +827,8 @@
     var api = root.JpathApi;
     var page = { el: el, doc: d, sessionId: sessionId, display: {}, flow: null, shownKey: null, shownAt: Date.now(),
       offline: root.navigator && root.navigator.onLine === false, blocked: false, notice: '', busy: false,
-      checkFailed: null, fc: null };
+      checkFailed: null, fc: null, heldCheck: null, bookSeen: [], bookAt: null,
+      paused: /[?&]paused=1(&|$)/.test(String((root.location && root.location.search) || '')) };
     var saver = D().createSaver({});
     page.saver = saver;
     page.controls = bindControls(el, { display: page.display, saver: saver, onChange: function (disp) {
@@ -877,11 +891,22 @@
       + '</p><a class="jp-btn" href="/learning">Về lộ trình</a>';
   }
 
+  /** Owner 01/12: back from a practice check ("Quay lại buổi học", ?paused=1) must stay here, not open the check again. */
+  function holdsCheck(paused, effect) {
+    if (!paused || !effect) return false;
+    return !!effect.issueCheck || (typeof effect.navigate === 'string' && effect.navigate.indexOf('/learning/jlpt/check/') === 0);
+  }
+
+  function runOrHold(page, effect) {
+    if (!effect) return;
+    if (holdsCheck(page.paused, effect)) { page.heldCheck = effect; draw(page); return; }
+    runEffect(page, effect);
+  }
+
   function start(page, session) {
     page.flow = initFlow(session);
     draw(page);
-    var effect = stepEffect(page.flow);
-    if (effect) runEffect(page, effect);
+    runOrHold(page, stepEffect(page.flow));
   }
 
   function reload(page) {
@@ -1016,8 +1041,7 @@
         return flushed.then(function () { return replay(page, r.rest); });
       }
       flushed.then(function (res) { afterFlush(page, res); settled(page); }, function () {});
-      var effect = stepEffect(page.flow);
-      if (effect) runEffect(page, effect);
+      runOrHold(page, stepEffect(page.flow));
       return null;
     }, function () {
       page.replaying = false;
@@ -1165,16 +1189,17 @@
     var what = kanji ? 'chữ Kanji' : 'từ mới';
     var isBrowse = !!(fc && fc.isBrowse);
     var canCheck = !!(fc && (fc.recallComplete || isBrowse));
+    var recallDone = !!(fc && fc.recallComplete);
     var progress = isBrowse
-      ? '<span class="jp-wlist__progress">Học riêng một phần, không ảnh hưởng tiến độ hôm nay</span>'
-      : (fc && fc.total ? '<span class="jp-wlist__progress">' + (fc.recallComplete ? 'Đã hoàn tất flashcard Ghi nhớ' : 'Bắt buộc: hoàn tất flashcard Ghi nhớ trước khi kiểm tra') + '</span>' : '<span class="jp-wlist__progress">Bắt buộc: học đủ flashcard ở chế độ Ghi nhớ</span>');
+      ? '<span class="jp-wlist__progress">Học riêng · không tính tiến độ hôm nay</span>'
+      : '<span class="jp-wlist__progress">' + (recallDone ? 'Đã xong Flashcard Ghi nhớ' : 'Hoàn tất Flashcard Ghi nhớ để mở kiểm tra') + '</span>';
     return '<section class="jp-card jp-wlist" aria-label="Danh sách ' + what + '">'
       + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + run.length + ' ' + what + (isBrowse ? ' của phần này' : ' hôm nay') + '</h2>' + progress + '</div>'
       + '<ul class="jp-wlist__list">' + run.map(listRowHtml).join('') + '</ul>'
       + '<div class="jp-wlist__actions">'
-      + '<button type="button" class="jp-btn jp-btn--primary" data-jp-list-fc' + (fc && fc.loading ? ' aria-busy="true" disabled' : '') + '>'
-      + (fc && fc.loading ? 'Đang mở' : isBrowse ? 'Học bằng flashcard' : (fc && fc.recallComplete) ? 'Ôn lại flashcard Ghi nhớ' : 'Học flashcard · Ghi nhớ (bắt buộc)') + '</button>'
-      + '<button type="button" class="jp-btn" data-jp-list-done' + (canCheck ? '' : ' disabled aria-disabled="true" title="Hoàn tất flashcard Ghi nhớ để mở kiểm tra"') + '>Làm bài kiểm tra</button>'
+      + '<button type="button" class="' + (canCheck && !isBrowse ? 'jp-link-btn' : (!canCheck ? 'jp-btn jp-btn--primary' : 'jp-btn')) + '" data-jp-list-fc' + (fc && fc.loading ? ' aria-busy="true" disabled' : '') + '>'
+      + (fc && fc.loading ? 'Đang mở' : isBrowse ? 'Học bằng flashcard' : recallDone ? 'Ôn lại flashcard' : 'Học flashcard Ghi nhớ') + '</button>'
+      + '<button type="button" class="jp-btn' + (canCheck ? ' jp-btn--primary' : '') + '" data-jp-list-done' + (canCheck ? '' : ' disabled aria-disabled="true" title="Hoàn tất flashcard Ghi nhớ để mở kiểm tra"') + '>Làm bài kiểm tra</button>'
       + '</div></section>';
   }
 
@@ -1267,7 +1292,7 @@
 
   function endHtml(st) {
     var back = function (primary) {
-      return '<a class="jp-btn' + (primary ? ' jp-btn--primary' : '') + '" href="' + esc(st.backUrl) + '">Về Lộ trình học</a>';
+      return '<a class="' + (primary ? 'jp-btn jp-btn--primary' : 'jp-link-btn') + '" href="' + esc(st.backUrl) + '">Về Lộ trình học</a>';
     };
     var retry = '<button type="button" class="jp-btn jp-btn--primary" data-jp-retry-end>Thử lại</button>';
     // owner 23/11: the end of the loaded cards always says what comes next and offers it, never a dead end
@@ -1288,7 +1313,7 @@
       text = st.pending > 0 ? 'Đang gửi ' + st.pending + ' thẻ vừa chấm lên máy chủ, chờ một chút.' : 'Đang hoàn tất lượt học, chờ một chút.';
     } else if (st.finished && !st.next) {
       title = 'Đã học xong lượt này';
-      text = 'Kết quả đã được lưu. Phần tiếp theo của hôm nay ở trang Lộ trình học.';
+      text = 'Kết quả đã được lưu.';
       actions = back(true);
     } else {
       title = st.next ? 'Tiếp theo: ' + st.next : 'Đang tải thẻ tiếp theo';
@@ -1332,12 +1357,17 @@
       if (fresh) page.notice = '';
       return;
     }
-    if (isCheck(c) && page.checkFailed) {
+    if (isCheck(c) && page.heldCheck) {
+      body = '<div class="jp-study-card jp-study-card--check"><p class="jp-study-muted">Bài luyện đang chờ bạn.</p>'
+        + '<button type="button" class="jp-btn jp-btn--primary" data-jp-resume-check>Làm bài luyện</button></div>';
+    } else if (isCheck(c) && page.checkFailed) {
       body = '<div class="jp-study-card jp-study-card--check"><p class="jp-alert" role="alert">'
         + esc(CHECK_NEEDS_NETWORK_TEXT) + '</p><button type="button" class="jp-btn jp-btn--primary" data-jp-retry-check>'
         + 'Thử lại</button></div>';
     } else if (unavailable(c)) {
       body = '<article class="jp-study-card"><p class="jp-study-muted">Mục này đang được cập nhật nội dung.</p></article>';
+    } else if (isBook(page, c) && page.bookAt != null && page.bookSeen[page.bookAt]) {
+      body = cardHtml(page.bookSeen[page.bookAt], page.display, false, {});
     } else {
       body = cardHtml(c, page.display, f.flipped, { retype: f.retype, flippedOnce: f.flippedOnce, flipCount: f.flipCount, justFlipped: !!page.justFlipped });
       page.justFlipped = false;
@@ -1348,7 +1378,8 @@
     el.innerHTML = banner + stepsHtml(live.steps, live.minutesLeft, s.tab)
       + '<div class="jp-study-main">' + body + '<div class="jp-study-inline-check"'
       + ' data-jp-inline-check hidden></div></div>' + hint
-      + ratingButtonsHtml(c, f.flipped, { retype: f.retype, flippedOnce: f.flippedOnce, flipCount: f.flipCount })
+      + (isBook(page, c) ? bookNavHtml(page.bookSeen.length, grammarRun(f.cards), page.bookAt)
+        : ratingButtonsHtml(c, f.flipped, { retype: f.retype, flippedOnce: f.flippedOnce, flipCount: f.flipCount }))
       + (page.waiting && page.saveFailed ? endHtml(endState(page)) : '')
       + '<p class="jp-study-status" role="status" aria-live="polite" data-jp-status>' + esc(page.notice) + '</p>';
     if (page.blocked) {
@@ -1377,6 +1408,25 @@
       var effect = newCardEffect(c, page.display);
       if (effect) runEffect(page, effect);
     }
+  }
+
+  function isBook(page, c) { return !!(c && c.itemType === 'GRAMMAR' && c.kind === 'NEW' && page.bookSeen); }
+
+  function bookPrev(page) {
+    if (!page.bookSeen.length) return;
+    page.bookAt = page.bookAt == null ? page.bookSeen.length - 1 : Math.max(0, page.bookAt - 1);
+    draw(page);
+  }
+
+  function bookNext(page) {
+    if (page.bookAt != null) {
+      page.bookAt = page.bookAt + 1 >= page.bookSeen.length ? null : page.bookAt + 1;
+      draw(page);
+      return;
+    }
+    var c = current(page);
+    if (c && page.bookSeen.indexOf(c) < 0) page.bookSeen.push(c);
+    next(page);
   }
 
   function elapsed(page) { return Math.max(0, Date.now() - page.shownAt); }
@@ -1439,6 +1489,15 @@
     if (t.closest('[data-jp-next]')) { next(page); return; }
     if (t.closest('[data-jp-skip]')) { skip(page); return; }
     if (t.closest('[data-jp-retry-end]')) { retryEnd(page); return; }
+    if (t.closest('[data-jp-book-prev]')) { bookPrev(page); return; }
+    if (t.closest('[data-jp-book-next]')) { bookNext(page); return; }
+    if (t.closest('[data-jp-resume-check]')) {
+      var held = page.heldCheck;
+      page.heldCheck = null;
+      page.paused = false;
+      if (held) runEffect(page, held);
+      return;
+    }
     if (t.closest('[data-jp-retry-check]')) {
       var req = page.checkFailed;
       page.offline = root.navigator && root.navigator.onLine === false;
@@ -1485,7 +1544,13 @@
     var sel = '';
     try { sel = String(page.doc.getSelection ? page.doc.getSelection() : ''); } catch (e) { sel = ''; }
     if (!swipeAllowed({ selectionText: sel, pointerType: ev.pointerType })) return;
-    var r = swipeRating(current(page), classifySwipe(ev.clientX - s.x, ev.clientY - s.y, Date.now() - s.t));
+    var gesture = classifySwipe(ev.clientX - s.x, ev.clientY - s.y, Date.now() - s.t);
+    if (isBook(page, current(page))) {
+      // grammar book: swipe left = next page, right = previous page
+      if (gesture === 'LEFT') bookNext(page); else if (gesture === 'RIGHT') bookPrev(page);
+      return;
+    }
+    var r = swipeRating(current(page), gesture);
     if (r) rate(page, r);
   }
 
@@ -1493,6 +1558,10 @@
     if (ev.repeat) return;
     if (root.JpathDialog && root.JpathDialog.isOpen && root.JpathDialog.isOpen()) return;
     var f = page.flow;
+    if (isBook(page, current(page)) && !isTyping(page.doc) && !(ev.ctrlKey || ev.metaKey || ev.altKey)) {
+      if (ev.key === 'ArrowRight' || ev.key === 'Enter') { ev.preventDefault(); bookNext(page); return; }
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); bookPrev(page); return; }
+    }
     var act = keyAction(ev.key, { card: current(page), flipped: !!(f && f.flipped), flippedOnce: !!(f && f.flippedOnce),
       inputFocused: isTyping(page.doc), modifier: !!(ev.ctrlKey || ev.metaKey || ev.altKey),
       retypeDone: !!(f && f.retype && f.retype.done) });
@@ -1509,7 +1578,7 @@
     endState: endState, endHtml: endHtml, rejectedIds: rejectedIds, whenSaved: whenSaved, RATINGS: RATINGS, RATING_LABEL: RATING_LABEL, RATE_NOTE: RATE_NOTE, STEP_LABEL: STEP_LABEL, intervalLabel: intervalLabel,
     cardHtml: cardHtml, ratingButtonsHtml: ratingButtonsHtml, stepsHtml: stepsHtml, liveSteps: liveSteps, viewSteps: viewSteps,
     minutesText: minutesText, keyAction: keyAction,
-    controlPatch: controlPatch, bindControls: bindControls, cardStepKey: cardStepKey, bumpSteps: bumpSteps, initFlow: initFlow, reduce: reduce, stepEffect: stepEffect,
+    controlPatch: controlPatch, bindControls: bindControls, holdsCheck: holdsCheck, grammarRun: grammarRun, bookNavHtml: bookNavHtml, cardStepKey: cardStepKey, bumpSteps: bumpSteps, initFlow: initFlow, reduce: reduce, stepEffect: stepEffect,
     classifySwipe: classifySwipe, swipeAllowed: swipeAllowed, swipeRating: swipeRating, newCardEffect: newCardEffect,
     retypeMessage: retypeMessage, skipMessage: skipMessage, shouldShowSwipeHint: shouldShowSwipeHint,
     swipeHintHtml: swipeHintHtml, OFFLINE_TEXT: OFFLINE_TEXT, NEED_NETWORK_TEXT: NEED_NETWORK_TEXT,

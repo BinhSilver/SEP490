@@ -381,10 +381,7 @@
     var t = totals || {};
     var total = has(t.total) ? num(t.total) : items.reduce(function (s, u) { return s + num(u.total); }, 0);
     var done = has(t.done) ? num(t.done) : items.reduce(function (s, u) { return s + num(u.done); }, 0);
-    var html = showSummary === false ? '' : '<p class="jp-grammar-sum">' + esc(done + '/' + total + ' mẫu đã xong') + ' · <span class="jp-legend">'
-      + '<span class="jp-dot jp-dot-known" aria-hidden="true"></span> đã xong '
-      + '<span class="jp-dot jp-dot-learning" aria-hidden="true"></span> đang học '
-      + '<span class="jp-dot jp-dot-new" aria-hidden="true"></span> chưa học</span></p>';
+    var html = showSummary === false ? '' : '<p class="jp-grammar-sum">' + esc(done + '/' + total + ' mẫu đã xong') + '</p>';
     if (!items.length) return html + '<p class="jp-muted jp-list-empty">Không có mẫu nào khớp bộ lọc.</p>';
     return html + items.map(function (u) {
       return '<section class="jp-gunit"><h3 class="jp-gunit__title">' + esc(unitTitle(u))

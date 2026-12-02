@@ -143,9 +143,9 @@
     var out = block && block.querySelector('[data-example-result]');
     if (out) {
       // the server sends the example's answer only once the lesson is passed: before that the walkthrough is the key
-      out.innerHTML = !right ? 'Bạn đã chọn một đáp án. Đối chiếu với cách giải bên dưới xem có khớp không.'
-        : (chosen === right ? '<span class="jp-side-ok">' + icon('circle-check') + ' Chính xác!</span> Xem cách giải để chắc vì sao.'
-          : '<span class="jp-side-miss">' + icon('circle-x') + ' Chưa đúng.</span> Đáp án đúng đã được tô xanh, xem cách giải bên dưới.');
+      out.innerHTML = !right ? 'Đối chiếu với cách giải bên dưới.'
+        : (chosen === right ? '<span class="jp-side-ok">' + icon('circle-check') + ' Chính xác!</span>'
+          : '<span class="jp-side-miss">' + icon('circle-x') + ' Chưa đúng.</span> Xem cách giải bên dưới.');
     }
     var walk = block && block.querySelector('[data-example-walk]');
     if (walk) walk.open = true;
@@ -295,9 +295,9 @@
       + (ctx.split ? '' : btn('translate', '', 'Dịch nghĩa', !ctx.graded, ctx.viOn))
       // QA 27/11 B2: say how many are still missing; nothing once every question has a pick
       + '</div>' + (!ctx.graded && !allPicked ? '<p class="jp-muted">Chọn đáp án cho cả '
-        + list(set.questionIds).length + ' câu rồi bấm Kết quả (đã chọn '
+        + list(set.questionIds).length + ' câu ('
         + list(set.questionIds).filter(function (id) { return !!ctx.answered[id] || !!ctx.picks[id]; }).length
-        + '/' + list(set.questionIds).length + ')</p>' : '');
+        + '/' + list(set.questionIds).length + ').</p>' : '');
   }
 
   /** One exam-style question (問1 …) with its four choices. */
@@ -496,6 +496,7 @@
             : '/learning?view=jlpt&mode=free&tab=skills');
           var backLabel = back.querySelector('span');
           if (backLabel) backLabel.textContent = s.kind === 'DAY' ? 'Quay về Học hôm nay' : 'Quay về Đọc · Nghe';
+          if (root.LearningBack) root.LearningBack.apply(doc);
         }
         steps.innerHTML = stepsHtml(s);
         main.querySelector('[data-role="title"]').textContent = 'Buổi ' + (s.skill === 'LISTENING' ? 'Nghe' : 'Đọc');

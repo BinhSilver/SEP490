@@ -104,10 +104,11 @@
     }
     return '<div class="jp-warmup" role="region" aria-label="Khởi động">'
       + '<div class="jp-warmup__text"><p class="jp-warmup__title">Khởi động · nền ' + esc(v.level) + '</p>'
-      + '<p class="jp-warmup__sub">Mỗi kỹ năng 20 câu, cần đúng 16 câu. Mỗi ngày 1 lượt, trong tuần đầu (đến '
-      + esc(dayVi(v.weekEnd)) + '). Thi thử ' + esc(v.targetLevel) + ' mở khi đạt hết; lúc này bạn học '
-      + esc(v.pacePct) + '% số mục mới mỗi ngày.</p>'
-      + '<ul class="jp-warmup__skills">' + chips + '</ul></div>'
+      + '<p class="jp-warmup__sub">Đạt hết đến ' + esc(dayVi(v.weekEnd)) + ' mở thi thử ' + esc(v.targetLevel)
+      + ' · ' + esc(v.pacePct) + '% số mục mới.</p>'
+      + '<details class="jp-warmup__more"><summary>Chi tiết</summary>'
+      + '<p class="jp-warmup__detail">Mỗi kỹ năng 20 câu, cần đúng 16 câu (mỗi ngày 1 lượt).</p>'
+      + '<ul class="jp-warmup__skills">' + chips + '</ul></details></div>'
       + (actions ? '<div class="jp-warmup__actions">' + actions + '</div>' : '')
       + '<p class="jp-warmup__err" role="status" aria-live="polite" data-warmup-err hidden></p></div>';
   }
