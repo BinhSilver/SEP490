@@ -3,6 +3,7 @@ package com.jlas.kaiwa.controller.api;
 import com.jlas.auth.security.CurrentUser;
 import com.jlas.kaiwa.config.AiCallTurnLimits;
 import com.jlas.kaiwa.config.FishAudioConfig;
+import com.jlas.kaiwa.service.ai.AzureVoiceClient;
 import com.jlas.kaiwa.service.ai.FishAudioClient;
 import com.jlas.auth.security.UserPrincipal;
 import com.jlas.moderation.service.UserSanctionService;
@@ -32,16 +33,18 @@ public class TtsApiController {
     private final ConversationSpeakerService speakers;
     private final ConversationSessionRepository sessions;
     private final AiCallTurnLimits limits;
+    private final AzureVoiceClient azureVoices;
 
     public TtsApiController(FishAudioClient fishAudioClient, FishAudioConfig fishAudioConfig,
             UserSanctionService sanctions, ConversationMessageRepository messages, ConversationSpeakerService speakers,
-            ConversationSessionRepository sessions, AiCallTurnLimits limits) {
+            ConversationSessionRepository sessions, AiCallTurnLimits limits, AzureVoiceClient azureVoices) {
         this.fishAudioClient = fishAudioClient;
         this.fishAudioConfig = fishAudioConfig;
         this.sanctions = sanctions;
         this.messages = messages; this.speakers = speakers;
         this.sessions = sessions;
         this.limits = limits;
+        this.azureVoices = azureVoices;
     }
 
     @GetMapping("/status")
@@ -64,7 +67,9 @@ public class TtsApiController {
         }
 
         try {
-            byte[] audio = input.voiceId() == null
+            byte[] audio = input.azureVoice() != null
+                    ? azureVoices.synthesize(input.text(), input.azureVoice(), input.speed())
+                    : input.voiceId() == null
                     ? fishAudioClient.synthesize(input.text(), input.gender(), input.speed())
                     : fishAudioClient.synthesizeVoice(input.text(), input.voiceId(), input.speed());
             HttpHeaders headers = audioHeaders();
@@ -88,6 +93,16 @@ public class TtsApiController {
             return streamedError(input.error());
         }
 
+        if (input.azureVoice() != null) {
+            // Azure answers with the whole line at once; made before the response starts, so a failure is still a clear error.
+            try {
+                byte[] audio = azureVoices.synthesize(input.text(), input.azureVoice(), input.speed());
+                return new ResponseEntity<>(output -> output.write(audio), audioHeaders(), HttpStatus.OK);
+            } catch (IllegalStateException e) {
+                return streamedError(badGateway(e.getMessage()));
+            }
+        }
+
         StreamingResponseBody stream = output -> {
             if (input.voiceId() == null) fishAudioClient.synthesizeStreaming(input.text(), input.gender(), input.speed(), output);
             else fishAudioClient.synthesizeVoiceStreaming(input.text(), input.voiceId(), input.speed(), output);
@@ -98,7 +113,7 @@ public class TtsApiController {
     private TtsInput parseInput(Map<String, Object> body) {
         String text = body.get("text") == null ? "" : String.valueOf(body.get("text")).trim();
         if (text.isEmpty()) {
-            return new TtsInput("", "female", 1.0, null, badRequest("text is required"));
+            return new TtsInput("", "female", 1.0, null, null, badRequest("text is required"));
         }
         // Chặn user mute dùng AI Call
         UserPrincipal current = CurrentUser.current().orElse(null);
@@ -106,7 +121,7 @@ public class TtsApiController {
             sanctions.assertCanAct(current.userId());
         }
         if (text.length() > 2000) {
-            return new TtsInput("", "female", 1.0, null, badRequest("text too long (max 2000 chars)"));
+            return new TtsInput("", "female", 1.0, null, null, badRequest("text too long (max 2000 chars)"));
         }
 
         String gender = body.get("gender") == null ? "female" : String.valueOf(body.get("gender"));
@@ -155,8 +170,11 @@ public class TtsApiController {
                 voiceId = actor.voiceVariants().getOrDefault(gender.toLowerCase(java.util.Locale.ROOT), voiceId);
             }
         }
+        // Free chat has no cast: the learner's chosen voice. A character always keeps its own.
+        String azureVoice = voiceId == null && azureVoices.supports(body.get("voice")) ? String.valueOf(body.get("voice")) : null;
+        if (voiceId == null) voiceId = fishAudioConfig.freeChatVoiceId(body.get("voice"));
         // Giọng đọc tối đa K ký tự mỗi câu (kế hoạch Pro/CP): giữ chi phí một lượt dưới giá CP đã tính.
-        return new TtsInput(limits.clipForVoice(text), gender, speed, voiceId, null);
+        return new TtsInput(limits.clipForVoice(text), gender, speed, voiceId, azureVoice, null);
     }
 
     private static HttpHeaders audioHeaders() {
@@ -195,6 +213,7 @@ public class TtsApiController {
                 .body(Map.of("error", message));
     }
 
-    private record TtsInput(String text, String gender, double speed, String voiceId, ResponseEntity<?> error) {
+    private record TtsInput(String text, String gender, double speed, String voiceId, String azureVoice,
+                            ResponseEntity<?> error) {
     }
 }
