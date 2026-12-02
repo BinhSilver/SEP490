@@ -10,7 +10,7 @@
     <link rel="stylesheet" th:href="@{/css/tokens.css(v=20261128-vi-font2)}"/>
     <link rel="stylesheet" th:href="@{/css/theme-bridge.css}"/>
     <link rel="stylesheet" th:href="@{/css/base.css(v=20261125-largescreen)}"/>
-    <link rel="stylesheet" th:href="@{/css/conversation.css(v='20261201-popup')}"/>
+    <link rel="stylesheet" th:href="@{/css/conversation.css(v='20261202-mic-tail')}"/>
     <link rel="stylesheet" th:href="@{/css/components/buttons.css(v=20261125-largescreen)}"/>
     <link rel="stylesheet" th:href="@{/css/components/cards.css(v=20261125-largescreen)}"/>
     <link rel="stylesheet" th:href="@{/css/components/inputs.css(v=20261125-largescreen)}"/>
@@ -140,6 +140,19 @@
         </div>
 
         <div class="cv-compose">
+            <!-- Suggested replies stay out of sight until the learner asks: answering on one's own comes first.
+                 On phones the next mission to do sits on the right, so nobody has to open the settings to check it. -->
+            <div class="cv-compose-head" th:unless="${freeChat}">
+                <button type="button" class="suggest-reveal" id="btnSuggestReveal"
+                        aria-expanded="false" aria-controls="suggestRow" hidden>
+                    <i class="fa-regular fa-lightbulb" aria-hidden="true"></i> <span>Gợi ý</span>
+                </button>
+                <p class="next-mission" id="nextMission" aria-live="polite" hidden>
+                    <i class="fa-regular fa-flag" aria-hidden="true"></i>
+                    <span class="next-mission__label">Tiếp theo:</span>
+                    <strong class="next-mission__text" id="nextMissionText"></strong>
+                </p>
+            </div>
             <div class="suggest-row" id="suggestRow" aria-label="Gợi ý trả lời" th:unless="${freeChat}">
                 <button type="button" class="suggest-chip" th:each="s : ${suggestedReplies}" th:text="${s}">gợi ý</button>
             </div>
@@ -155,8 +168,14 @@
               <div class="vis-bar" style="--h:.7"></div>
               <span class="vis-label" id="visLabel">AI đang nói…</span>
             </div>
+            <!-- While the mic listens: what is heard so far and the time used. Press the mic again to stop. -->
+            <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
+                <span class="voice-live__dot" aria-hidden="true"></span>
+                <span class="voice-live__text" id="voiceLiveText" lang="ja">Đang nghe…</span>
+                <span class="voice-live__time" id="voiceLiveTime"></span>
+            </div>
             <div class="compose-row">
-                <button type="button" class="btn-mic" id="btnMic" title="Micro" aria-label="Nhập bằng giọng nói">
+                <button type="button" class="btn-mic" id="btnMic" title="Bấm để nói, bấm lần nữa để dừng" aria-label="Nhập bằng giọng nói">
                     <i class="fa-solid fa-microphone"></i>
                 </button>
                 <input type="text" id="messageInput"
@@ -454,10 +473,10 @@
 <script th:src="@{/js/components/cp-auto-pay.js(v=20261116-minutes)}"></script>
 <script defer th:src="@{/js/inline-dictionary.js(v=20261103-auto)}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
-<script src="/js/audio-visualizer.js"></script>
+<script src="/js/audio-visualizer.js?v=20261202-mic-live"></script>
 <script src="/js/pages/aicall-scene-image.js?v=20261002"></script>
 <script src="/js/components/quota-meter.js?v=20261123-remaining"></script>
-<script th:src="@{/js/conversation.js(v='20261124-ui-standard')}"></script>
+<script th:src="@{/js/conversation.js(v='20261202-mic-tail')}"></script>
 <script defer src="/js/pages/aicall-standard-ui.js?v=20261124-ui-standard"></script>
 <script src="/js/conversation-settings.js?v=20261201-popup"></script>
 <script src="/js/pages/aicall-guide.js?v=20261112-guide"></script>
