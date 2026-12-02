@@ -69,8 +69,8 @@
     var lv = String(level).toUpperCase();
     return '<section class="jp-card jp-verbs" aria-label="Luyện chia động từ">'
       + '<div class="jp-verbs__text"><h2 class="jp-verbs__title">Luyện chia động từ</h2>'
-      + '<p class="jp-verbs__sub">Bài này dùng ' + esc(label(forms)) + '. Luyện thêm cho quen tay, không bắt buộc.</p></div>'
-      + '<a class="jp-btn jp-btn--primary" href="' + esc(practiceUrl(lv, forms, back, lv + ' · Bài ' + unitNo)) + '">Luyện '
+      + '<p class="jp-verbs__sub">Bài này dùng ' + esc(label(forms)) + ' (tùy chọn).</p></div>'
+      + '<a class="jp-btn" href="' + esc(practiceUrl(lv, forms, back, lv + ' · Bài ' + unitNo)) + '">Luyện '
       + esc(forms.length > 2 ? 'trộn các thể' : label(forms)) + '</a></section>';
   }
 

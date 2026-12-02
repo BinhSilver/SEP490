@@ -109,12 +109,34 @@
   const btnSend = document.getElementById('btnSend');
   const composeError = document.getElementById('composeError');
   const btnMic = document.getElementById('btnMic');
+  // Set by the mic code: ends a listening when the turn is sent.
+  let cancelVoice = null;
   const suggestRow = document.getElementById('suggestRow');
+  const suggestReveal = document.getElementById('btnSuggestReveal');
+  // Suggested replies are folded behind "Gợi ý" and fold again on every new AI turn.
+  function revealSuggestions(open) {
+    if (!suggestRow || !suggestReveal) return;
+    suggestRow.classList.toggle('is-revealed', open);
+    suggestReveal.setAttribute('aria-expanded', String(open));
+    suggestReveal.classList.toggle('is-open', open);
+  }
+  function syncSuggestReveal() {
+    if (!suggestRow || !suggestReveal) return;
+    suggestReveal.hidden = suggestRow.children.length === 0;
+    revealSuggestions(false);
+  }
+  if (suggestReveal) {
+    suggestReveal.addEventListener('click', function () {
+      revealSuggestions(!suggestRow.classList.contains('is-revealed'));
+    });
+    syncSuggestReveal();
+  }
   const typing = document.getElementById('typingIndicator');
   const progressFill = document.getElementById('progressFill');
   const progressText = document.getElementById('progressText');
   const missionList = document.getElementById('missionList');
   const stateBadge = document.getElementById('stateBadge');
+  renderNextMission();
   const completeOverlay = document.getElementById('completeOverlay');
   const btnResult = document.getElementById('btnResult');
 
@@ -192,132 +214,55 @@
       feedback: true,
       suggestions: true,
       autoplay: false,
-      autoscroll: true,
       ttsGender: 'female', // female = Google 日本語, male = Microsoft Ichiro
       ttsRate: 1
     };
   }
 
-  function defaultFreeChatPrefs() {
-    return {
-      conversationActive: true,
-      personality: 'friendly',
-      level: 'n3',
-      style: 'casual',
-      emotion: 'friendly',
-      initiative: 'medium',
-      responseLength: 'medium',
-      conversationMode: 'free-talk',
-      favoriteTopics: []
-    };
-  }
-
+  // Free chat keeps two choices: how the AI answers ('casual' or 'polite') and the voice that reads it. Choices saved
+  // by older versions (personality, level, topics…) are dropped; the server sets the level from the learner's own.
   function loadFreeChatPrefs() {
     try {
-      var prefs = Object.assign(defaultFreeChatPrefs(), JSON.parse(localStorage.getItem('jlas_freechat_prefs') || '{}'));
-      // migrate old chip "Programming"  "Technology"
-      if (Array.isArray(prefs.favoriteTopics)) {
-        prefs.favoriteTopics = prefs.favoriteTopics.map(function (t) {
-          return t === 'Programming' || t === 'Lập trình' ? 'Technology' : t;
-        });
-      } else {
-        prefs.favoriteTopics = [];
-      }
-      return prefs;
+      const saved = JSON.parse(localStorage.getItem('jlas_freechat_prefs') || '{}') || {};
+      return {
+        style: saved.style === 'polite' || saved.style === 'keigo' ? 'polite' : 'casual',
+        voice: String(saved.voice || normalizeGender(settings.ttsGender))
+      };
     } catch (e) {
-      return defaultFreeChatPrefs();
+      return { style: 'casual', voice: normalizeGender(settings.ttsGender) };
     }
   }
 
   function saveFreeChatPrefs() {
     if (!freeChatPrefs) return;
-    localStorage.setItem('jlas_freechat_prefs', JSON.stringify(freeChatPrefs));
+    try { localStorage.setItem('jlas_freechat_prefs', JSON.stringify(freeChatPrefs)); } catch (e) {}
   }
 
   function bindFreeChatPrefs() {
-    if (!freeChatPrefs) return;
-    const btnDrive = document.getElementById('btnConversationActive');
-    const topicsCard = document.getElementById('favoriteTopicsCard');
-    const personality = document.getElementById('fcPersonality');
-    const level = document.getElementById('fcLevel');
     const style = document.getElementById('fcStyle');
-    const initiative = document.getElementById('fcInitiative');
-    const topicInputs = [...document.querySelectorAll('#favoriteTopicsCard input[data-topic]')];
-    const topicSummary = document.getElementById('fcTopicSummary');
-
-    function applyDriveUi() {
-      if (btnDrive) {
-        btnDrive.classList.toggle('on', !!freeChatPrefs.conversationActive);
-        btnDrive.setAttribute('aria-pressed', freeChatPrefs.conversationActive ? 'true' : 'false');
-      }
-      if (topicsCard) {
-        topicsCard.style.opacity = freeChatPrefs.conversationActive ? '1' : '0.45';
-        topicInputs.forEach(function (input) { input.disabled = !freeChatPrefs.conversationActive; });
-      }
-    }
-
-    if (btnDrive) {
-      btnDrive.addEventListener('click', function () {
-        freeChatPrefs.conversationActive = !freeChatPrefs.conversationActive;
-        saveFreeChatPrefs();
-        applyDriveUi();
-      });
-    }
-
-    function applyTopicSummary() {
-      if (topicSummary) topicSummary.textContent = freeChatPrefs.favoriteTopics.length
-        ? freeChatPrefs.favoriteTopics.length + ' đã chọn' : 'Chưa chọn';
-    }
-    topicInputs.forEach(function (input) {
-      input.checked = (freeChatPrefs.favoriteTopics || []).includes(input.dataset.topic);
-      input.addEventListener('change', function () {
-        freeChatPrefs.favoriteTopics = topicInputs.filter(function (item) { return item.checked; })
-          .map(function (item) { return item.dataset.topic; });
-        saveFreeChatPrefs();
-        applyTopicSummary();
-      });
+    if (!freeChatPrefs || !style) return;
+    saveFreeChatPrefs();
+    style.value = freeChatPrefs.style;
+    style.addEventListener('change', function () {
+      freeChatPrefs.style = style.value;
+      saveFreeChatPrefs();
     });
-    applyTopicSummary();
-    if (topicsCard) {
-      document.addEventListener('click', function (event) {
-        if (!topicsCard.contains(event.target)) topicsCard.open = false;
-      });
-      topicsCard.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') {
-          topicsCard.open = false;
-          topicsCard.querySelector('summary').focus();
-        }
-      });
-    }
-
-    function bindSelect(el, key) {
-      if (!el) return;
-      if (freeChatPrefs[key]) el.value = freeChatPrefs[key];
-      el.addEventListener('change', function () {
-        freeChatPrefs[key] = el.value;
-        saveFreeChatPrefs();
-      });
-    }
-    bindSelect(personality, 'personality');
-    bindSelect(level, 'level');
-    bindSelect(style, 'style');
-    bindSelect(initiative, 'initiative');
-    applyDriveUi();
+    const voice = document.getElementById('fcVoice');
+    if (!voice) return;
+    voice.value = freeChatPrefs.voice;
+    if (!voice.value) voice.value = normalizeGender(settings.ttsGender); // a voice no longer offered
+    const applyVoice = function () {
+      freeChatPrefs.voice = voice.value;
+      saveFreeChatPrefs();
+      settings.ttsGender = /(^|-)male$/.test(voice.value) ? 'male' : 'female';
+      saveSettings();
+    };
+    applyVoice();
+    voice.addEventListener('change', applyVoice);
   }
 
   function buildFreeChatSettingsPayload() {
-    if (!freeChat || !freeChatPrefs) return undefined;
-    return {
-      conversationActive: !!freeChatPrefs.conversationActive,
-      personality: freeChatPrefs.personality || 'friendly',
-      level: freeChatPrefs.level || 'n3',
-      style: freeChatPrefs.style || 'casual',
-      emotion: freeChatPrefs.emotion || 'friendly',
-      initiative: freeChatPrefs.initiative || 'medium',
-      responseLength: freeChatPrefs.responseLength || 'medium',
-      conversationMode: freeChatPrefs.conversationMode || 'free-talk',
-      favoriteTopics: freeChatPrefs.favoriteTopics || []
-    };
+    return freeChat && freeChatPrefs ? { style: freeChatPrefs.style } : undefined;
   }
 
   function normalizeGender(g) {
@@ -756,32 +701,129 @@
       });
     }
     if (btnMic && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+      // Press the mic to talk, press it again to stop. The browser ends a recognition session on its own after a pause,
+      // so while the learner has not stopped it is started again, up to voiceMaxSeconds (5 minutes by default).
+      // What is heard shows live in the bar above the input and fills the input; the learner still sends it.
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const rec = new SR();
       rec.lang = 'ja-JP';
-      rec.interimResults = false;
-      // Một lần nói tối đa voiceMaxSeconds giây và chữ nhận được không vượt maxlength của ô nhập (kế hoạch Pro/CP).
-      const voiceMaxMs = (Number(input.dataset.voiceMaxSeconds) || 30) * 1000;
+      rec.continuous = true;
+      rec.interimResults = true;
+      const voiceMaxMs = (Number(input.dataset.voiceMaxSeconds) || 300) * 1000;
       const maxChars = Number(input.getAttribute('maxlength')) || 0;
-      let voiceTimer = null;
-      const stopVoiceTimer = function () {
-        if (voiceTimer) clearTimeout(voiceTimer);
-        voiceTimer = null;
-        btnMic.classList.remove('recording');
+      const live = document.getElementById('voiceLive');
+      const liveText = document.getElementById('voiceLiveText');
+      const liveTime = document.getElementById('voiceLiveTime');
+      let wanted = false;     // the learner wants the mic on: restart after the browser's own stop
+      let accepting = false;  // results still go into the input (false once the turn was sent)
+      let running = false;    // a recognition session is open
+      let before = '';        // what was typed before the mic was turned on
+      let heard = '';         // final text of this listening
+      let startedAt = 0;
+      let clock = null;
+      const clip = function (text) { return maxChars > 0 ? Array.from(text).slice(0, maxChars).join('') : text; };
+      const clockText = function (ms) {
+        const seconds = Math.max(0, Math.floor(ms / 1000));
+        return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
       };
+      // The bar is one line that follows the end of what is said. Swiping it back shows the start; while the learner
+      // looks back it stays put, and it follows the end again once they swipe to the end.
+      let followEnd = true;
+      if (liveText) {
+        liveText.addEventListener('scroll', function () {
+          followEnd = liveText.scrollLeft + liveText.clientWidth >= liveText.scrollWidth - 8;
+          live.classList.toggle('has-start', liveText.scrollLeft > 4);
+        }, { passive: true });
+      }
+      const show = function (pending) {
+        const all = heard + (pending || '');
+        if (liveText) {
+          liveText.textContent = all || 'Đang nghe… hãy nói tiếng Nhật';
+          if (followEnd) liveText.scrollLeft = liveText.scrollWidth;
+          live.classList.toggle('has-start', liveText.scrollLeft > 4);
+        }
+        if (accepting) {
+          input.value = clip(before + all);
+          // A long sentence: the input shows its end, where the new words arrive.
+          input.scrollLeft = input.scrollWidth;
+        }
+        if (live) live.classList.toggle('is-over', maxChars > 0 && Array.from(before + all).length > maxChars);
+      };
+      const open = function () {
+        try { rec.start(); running = true; } catch (e) { /* already running */ }
+      };
+      const finish = function () {
+        wanted = false;
+        accepting = false;
+        if (clock) clearInterval(clock);
+        clock = null;
+        btnMic.classList.remove('recording');
+        btnMic.setAttribute('aria-pressed', 'false');
+        btnMic.setAttribute('aria-label', 'Nhập bằng giọng nói');
+        if (live) live.hidden = true;
+      };
+      const stopListening = function () {
+        wanted = false;
+        if (running) { try { rec.stop(); } catch (e) { finish(); } } else finish();
+      };
+      const tick = function () {
+        const used = Date.now() - startedAt;
+        if (liveTime) liveTime.textContent = clockText(used) + ' / ' + clockText(voiceMaxMs);
+        if (used >= voiceMaxMs) stopListening();
+      };
+      // Sending the turn ends the listening and keeps later results out of the emptied input.
+      cancelVoice = function () {
+        if (!wanted && !running) return;
+        accepting = false;
+        wanted = false;
+        try { rec.abort(); } catch (e) {}
+        finish();
+      };
+      btnMic.setAttribute('aria-pressed', 'false');
       btnMic.addEventListener('click', function () {
-        try {
-          rec.start();
-          btnMic.classList.add('recording');
-          voiceTimer = setTimeout(function () { try { rec.stop(); } catch (e) {} }, voiceMaxMs);
-        } catch (e) {}
+        if (wanted) { stopListening(); return; }
+        if (input.disabled) return;
+        before = input.value;
+        heard = '';
+        wanted = true;
+        accepting = true;
+        startedAt = Date.now();
+        btnMic.classList.add('recording');
+        btnMic.setAttribute('aria-pressed', 'true');
+        btnMic.setAttribute('aria-label', 'Dừng nghe');
+        if (live) live.hidden = false;
+        followEnd = true;
+        show('');
+        tick();
+        clock = setInterval(tick, 1000);
+        open();
       });
       rec.onresult = function (ev) {
-        const heard = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || input.value;
-        input.value = maxChars > 0 ? Array.from(heard).slice(0, maxChars).join('') : heard;
+        if (!accepting) return;
+        let pending = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const result = ev.results[i];
+          if (result.isFinal) heard += result[0].transcript;
+          else pending += result[0].transcript;
+        }
+        show(pending);
       };
-      rec.onend = stopVoiceTimer;
-      rec.onerror = stopVoiceTimer;
+      rec.onend = function () {
+        running = false;
+        if (wanted && Date.now() - startedAt < voiceMaxMs) { open(); return; }
+        if (accepting) show('');
+        finish();
+      };
+      rec.onerror = function (ev) {
+        // A pause with no speech only ends this session; onend opens the next one.
+        if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+        wanted = false;
+        if (window.JlasUI && typeof window.JlasUI.toast === 'function') {
+          window.JlasUI.toast(ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+            ? 'Trình duyệt chưa cho dùng micro. Hãy cho phép micro rồi thử lại.'
+            : 'Không nghe được, hãy thử lại.', 'error');
+        }
+      };
     } else if (btnMic) {
       btnMic.title = 'Trình duyệt không hỗ trợ nhận giọng nói';
       btnMic.disabled = true;
@@ -866,6 +908,7 @@
       return;
     }
     showComposeError('');
+    if (cancelVoice) cancelVoice();
     busy = true;
     btnSend.disabled = true;
     const learnerRow = addMessageRow('user', text);
@@ -1154,6 +1197,21 @@
         if (icon) icon.className = done ? 'fa-solid fa-circle-check' : 'fa-regular fa-square';
       });
     }
+    renderNextMission();
+  }
+
+  /** Phones: the first mission not done yet, beside "Gợi ý" above the input. */
+  function renderNextMission() {
+    const box = document.getElementById('nextMission');
+    const text = document.getElementById('nextMissionText');
+    if (!box || !text || !missionList) return;
+    const items = Array.from(missionList.querySelectorAll('li'));
+    if (!items.length) { box.hidden = true; return; }
+    const next = items.find(function (li) { return !li.classList.contains('done'); });
+    box.hidden = false;
+    box.classList.toggle('is-done', !next);
+    text.textContent = next ? (next.querySelector('span') || next).textContent.trim() : 'Đã xong mọi nhiệm vụ';
+    box.title = text.textContent;
   }
 
   function renderSuggestions(items) {
@@ -1166,6 +1224,7 @@
       b.textContent = s;
       suggestRow.appendChild(b);
     });
+    syncSuggestReveal();
   }
 
   function showTyping(on) {
@@ -1173,8 +1232,7 @@
     if (on) scrollBottom();
   }
 
-  function scrollBottom(force) {
-    if (!settings.autoscroll && !force) return;
+  function scrollBottom() {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
@@ -1184,6 +1242,7 @@
       gender: normalizeGender(settings.ttsGender),
       speed: clampTtsRate(settings.ttsRate)
     };
+    if (freeChat && freeChatPrefs) payload.voice = freeChatPrefs.voice;
     const row = btn && btn.closest('.msg-row');
     if (row && row.dataset.messageId) payload.messageId = Number(row.dataset.messageId);
     else if (btn && btn.dataset.speakerCode) {

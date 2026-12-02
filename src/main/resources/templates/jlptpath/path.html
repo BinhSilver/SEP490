@@ -29,9 +29,10 @@
             <div class="jp-path__hero" data-region="hero">
                 <p class="jp-path__loading jp-skel jp-skel--map" role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải lộ trình…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
             </div>
+            <!-- owner 29/11: the first-week warm-up comes before today's card so it is seen without scrolling -->
+            <section class="jp-path__warmup" data-slot="warmup" data-mode-part="today" hidden></section>
             <section class="jp-path__today" data-slot="today" data-mode-part="today"></section>
             <section class="jp-band" data-learning-pace="JLPT" aria-live="polite" hidden></section>
-            <section class="jp-path__warmup" data-slot="warmup" data-mode-part="today" hidden></section>
             <!-- F227 (owner 22/11): pace and week-skip live in Cài đặt lộ trình; only a nudge with a reason shows here -->
             <section class="jp-path__nudge" data-slot="tools-nudge" data-mode-part="today" aria-live="polite" hidden></section>
             <div class="jp-path__stage" data-region="stage" data-mode-part="free"></div>
@@ -48,6 +49,7 @@
 <!-- F220: the team's shared site footer -->
 <th:block th:replace="~{fragments/site-footer :: footer}"></th:block>
 <th:block th:replace="~{jlptpath/fragments/jpath :: scripts}"></th:block>
+<script th:src="@{/js/learning/learning-run.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-display.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-path-controls.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-mode.js(v=${jpathAssetVersion})}"></script>

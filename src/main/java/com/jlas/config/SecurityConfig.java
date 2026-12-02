@@ -71,8 +71,6 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .requestMatchers("/admin/avatar-frames", "/api/admin/avatar-frames", "/api/admin/avatar-frames/**")
                         .hasRole("ADMIN")
-                        .requestMatchers("/games/sphinx/**", "/games/picture-rebus/**", "/games/draw-guess/**",
-                                "/api/games/puzzles/**").hasRole("ADMIN")
                         // [JLAS2-270] Learners submit; only content creators/admins review learning error reports.
                         .requestMatchers("/admin/learning-content-reports", "/api/admin/learning-content-reports", "/api/admin/learning-content-reports/**")
                         .hasAnyRole("CONTENT_CREATOR", "ADMIN")
@@ -94,6 +92,7 @@ public class SecurityConfig {
                         .requestMatchers("/", "/premium", "/credits", "/login", "/register", "/forgot-password", "/verify-email",
                                 "/profile", "/profile/security/**", "/goals", "/learning/goals", "/streak", "/kana-connect", "/credit-history", "/retention-demo", "/practice/verbs", "/error", "/about", "/policy").permitAll()
                         .requestMatchers("/dictionary/kanji-map", "/dictionary/kanji-map.html").permitAll()
+                        .requestMatchers("/api/kanji-map/heartbeat", "/api/kanji-map/kanji/**").permitAll()
                         .requestMatchers("/search", "/search/**", "/dictionary/index.html",
                                 "/dictionary/css/**", "/dictionary/js/**").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/assets/**", "/fonts/**",

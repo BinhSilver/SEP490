@@ -220,8 +220,8 @@ aicall:
   # Giới hạn một lượt (kế hoạch mục 2): tin nhắn N ký tự, nói vào micro tối đa vài giây, giọng đọc K ký tự mỗi câu.
   # Câu trả lời của AI tối đa 900 token (M, trong OpenRouterClient).
   turn-limits:
-    message-max-chars: ${AICALL_MESSAGE_MAX_CHARS:150}
-    voice-max-seconds: ${AICALL_VOICE_MAX_SECONDS:30}
+    message-max-chars: ${AICALL_MESSAGE_MAX_CHARS:300}
+    voice-max-seconds: ${AICALL_VOICE_MAX_SECONDS:300}
     tts-max-chars: ${AICALL_TTS_MAX_CHARS:200}
 
 # Gia sư AI: tìm nội dung giáo trình (RAG). Embedding bge-m3 qua OpenRouter (key chung hoặc
@@ -242,6 +242,7 @@ tutor:
   max-concurrent: ${TUTOR_MAX_CONCURRENT:10}
   wait-seconds: ${TUTOR_WAIT_SECONDS:30}
   questions-per-hour: ${TUTOR_QUESTIONS_PER_HOUR:60}
+  questions-per-day: ${TUTOR_QUESTIONS_PER_DAY:5}
   max-question-chars: 500
   history-messages: 6
   # Tầng 2: J-LAS không có nội dung cho một câu hỏi có chữ Nhật thì AI tổng hợp câu trả lời có nhãn "chưa có trong tài liệu

@@ -50,6 +50,44 @@ public class MyPathsService {
 
     /** The dashboard: all paths (ACTIVE first), totals and the over-free-time warning. Sends idle / finished notices. */
     public Map<String, Object> overview(Long userId) {
+        Map<String, Object> first = overviewOnce(userId);
+        // owner 01/12 (cách 1): with JLPT + a communication path, the communication path takes the free time left
+        return shareFreeTime(userId, first) ? overviewOnce(userId) : first;
+    }
+
+    /**
+     * Owner 01/12: JLPT keeps its own pace; one ACTIVE communication path studies {@code (free − JLPT) / 15} situations
+     * a day (1–4, at least 1). Returns true when the communication pace was changed.
+     */
+    boolean shareFreeTime(Long userId, Map<String, Object> view) {
+        Object freeObj = view.get("freeMinutes");
+        if (!(freeObj instanceof Number free) || free.intValue() <= 0) return false;
+        Map<String, Object> jlpt = null;
+        List<Map<String, Object>> comms = new ArrayList<>();
+        for (Object o : (List<?>) view.get("paths")) {
+            @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) o;
+            if (!"ACTIVE".equals(p.get("status"))) continue;
+            if ("JLPT".equals(p.get("kind"))) jlpt = p; else if ("COMM".equals(p.get("kind"))) comms.add(p);
+        }
+        if (jlpt == null || comms.size() != 1) return false;
+        int want = commShare(free.intValue(), ((Number) jlpt.get("minutesPerDay")).intValue());
+        int now = ((Number) comms.get(0).get("minutesPerDay")).intValue() / CpathService.MINUTES_PER_SITUATION;
+        if (want == now) return false;
+        try {
+            comm.setDaily(userId, Map.of("dailySituations", want));
+            return true;
+        } catch (RuntimeException e) {
+            return false; // the dashboard still shows the old pace
+        }
+    }
+
+    /** Situations a day for the communication path from the minutes JLPT leaves (15 min each, 1–4). */
+    static int commShare(int freeMinutes, int jlptMinutes) {
+        int left = Math.max(0, freeMinutes - Math.max(0, jlptMinutes));
+        return Math.max(1, Math.min(4, left / CpathService.MINUTES_PER_SITUATION));
+    }
+
+    private Map<String, Object> overviewOnce(Long userId) {
         List<Map<String, Object>> paths = new ArrayList<>();
         // the JLPT card and the communication cards read separate tables: fetch them side by side (remote DB latency)
         java.util.concurrent.CompletableFuture<Map<String, Object>> jlpt =
@@ -65,7 +103,7 @@ public class MyPathsService {
             if (!"ACTIVE".equals(p.get("status"))) continue;
             active++;
             total += ((Number) p.get("minutesPerDay")).intValue();
-            if (!Boolean.TRUE.equals(p.get("todayDone"))) allDone = false;
+            if (!Boolean.TRUE.equals(p.get("todayDone")) && !Boolean.TRUE.equals(p.get("restDay"))) allDone = false;
         }
         Integer free = comm.surveyFreeMinutes(userId);
         notices(userId, paths);
@@ -200,9 +238,7 @@ public class MyPathsService {
             try {
                 JpathPathView v = jpath.paused(userId);
                 if (v != null) {
-                    int learned = 0, total = 0;
-                    for (JpathLevelCell c : v.levels()) { learned += c.learned(); total += c.total(); }
-                    m.put("percent", total == 0 ? 0 : (int) Math.round(100.0 * learned / total));
+                    m.put("percent", openLevelPercent(v));
                 }
             } catch (RuntimeException e) {
                 // the dashboard still lists the path
@@ -213,10 +249,11 @@ public class MyPathsService {
                     .supplyAsync(() -> { try { return jpathDay.today(userId); } catch (RuntimeException e) { return null; } });
             try {
                 JpathPathView v = jpath.current(userId);
-                int learned = 0, total = 0;
-                for (JpathLevelCell c : v.levels()) { learned += c.learned(); total += c.total(); }
-                m.put("percent", total == 0 ? 0 : (int) Math.round(100.0 * learned / total));
-                m.put("finishDate", v.levelFinish() == null ? null : v.levelFinish().toString());
+                int pct = openLevelPercent(v);
+                m.put("percent", pct);
+                boolean targetPassedComplete = v.stage() == com.jlas.jlptpath.enums.JpathStage.PASSED
+                        && java.util.Objects.equals(v.openLevel(), v.targetLevel()) && pct >= 100;
+                m.put("finishDate", targetPassedComplete || v.levelFinish() == null ? null : v.levelFinish().toString());
                 m.put("focusTopic", v.kanaTab() && !v.kanaCompleted() ? "Nhập môn" : v.openLevel());
                 if (v.sliders() != null) m.put("minutesPerDay", v.sliders().estimatedMinutes());
             } catch (RuntimeException e) {
@@ -227,7 +264,7 @@ public class MyPathsService {
                 if (t == null) throw new IllegalStateException("no plan today");
                 boolean rest = t.kind() != null && "REST".equals(t.kind().name());
                 m.put("restDay", rest);
-                m.put("todayDone", t.allDone() || rest);
+                m.put("todayDone", t.allDone() && !rest); // owner 28/11: a rest day is not "done"
                 m.put("todayMinutesLeft", t.allDone() || rest ? 0 : t.estimatedMinutes());
             } catch (RuntimeException e) {
                 // no plan built yet today: the day is still ahead, so count the daily minutes
@@ -291,5 +328,18 @@ public class MyPathsService {
             goal = rows.isEmpty() ? null : rows.get(0);
         }
         return goal == null ? null : "COMM:" + goal;
+    }
+
+    /**
+     * QA 27/11 M1: the card summed every level N5–N1 (38/7 500 = 0%) while the JLPT page shows the open level
+     * (4%); both now show the level being studied.
+     */
+    private static int openLevelPercent(JpathPathView v) {
+        for (JpathLevelCell c : v.levels()) {
+            if (c.level() != null && c.level().equals(v.openLevel())) {
+                return c.percent();
+            }
+        }
+        return 0;
     }
 }

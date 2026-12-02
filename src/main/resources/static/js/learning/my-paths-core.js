@@ -44,13 +44,13 @@
   /** The path "Học hết hôm nay" opens next, or null when every ACTIVE path is done today. */
   function nextToday(view) {
     var list = active(view);
-    for (var i = 0; i < list.length; i++) if (!list[i].todayDone) return list[i];
+    for (var i = 0; i < list.length; i++) if (!list[i].todayDone && !list[i].restDay) return list[i];
     return null;
   }
 
   /** {done, total} of ACTIVE paths finished today. */
   function todayProgress(view) {
-    var list = active(view);
+    var list = active(view).filter(function (p) { return !p.restDay; });
     return { done: list.filter(function (p) { return !!p.todayDone; }).length, total: list.length };
   }
 
@@ -69,10 +69,13 @@
   function todayLine(p) {
     if (p.status !== 'ACTIVE') return p.status === 'PAUSED' && p.pausedSince
       ? 'Tạm dừng từ ' + esc(dateVi(p.pausedSince)) + '. Tiến độ được giữ.' : (p.status === 'FINISHED' ? 'Đã học xong lộ trình này.' : 'Tiến độ được giữ.');
+    if (p.awaitingFinalTest) return p.role === 'SECONDARY'
+      ? 'Đã học hết · Nâng chính để kiểm tra cuối'
+      : 'Đã học hết · Còn bài kiểm tra cuối';
+    if (p.restDay) return 'Hôm nay: ngày nghỉ'; // owner 28/11: a rest day is not "done"
     if (p.todayDone) return 'Hôm nay: đã xong';
     var left = num(p.todayMinutesLeft);
-    // a missed day carries over (up to twice a normal day): say so instead of a figure that contradicts "phút/ngày"
-    var carry = left > num(p.minutesPerDay) && num(p.minutesPerDay) > 0 ? ' (gồm phần còn lại của ngày trước)' : '';
+    var carry = left > num(p.minutesPerDay) && num(p.minutesPerDay) > 0 ? ' (gồm phần bù)' : '';
     return left > 0 ? 'Hôm nay: còn khoảng ' + left + ' phút' + carry : 'Hôm nay: chưa học';
   }
 
@@ -107,16 +110,25 @@
     var key = esc(p.key);
     var meta = [];
     if (num(p.minutesPerDay) > 0) meta.push(num(p.minutesPerDay) + ' phút/ngày');
-    if (p.finishDate && p.status !== 'FINISHED') meta.push('dự kiến xong ' + esc(dateVi(p.finishDate)));
-    if (p.focusTopic) meta.push('tuần này: ' + esc(p.focusTopic));
+    if (p.finishDate && p.status !== 'FINISHED' && !p.awaitingFinalTest) meta.push('xong ' + esc(dateVi(p.finishDate)));
+    var extra = [];
+    if (p.focusTopic) extra.push('<p class="mp-card__topic">Tuần này: ' + esc(p.focusTopic) + '</p>');
+    if (p.io && ioCore()) extra.push(ioCore().lineHtml(p.io));
     var actions = [];
     if (p.status === 'ACTIVE') {
-      if (!p.todayDone && !single) actions.push('<a class="jp-btn jp-btn--primary" href="' + esc(safeUrl(p.todayUrl, safeUrl(p.url))) + '" data-mp-today="' + key + '">Học hôm nay</a>');
-      actions.push('<a class="jp-btn" href="' + esc(safeUrl(p.url)) + '">Vào lộ trình</a>');
+      var todayHref = safeUrl(p.todayUrl, safeUrl(p.url));
+      var showToday = !p.todayDone && !p.restDay && !single;
+      var hasPrimary = showToday || p.awaitingFinalTest;
+      if (showToday) actions.push('<a class="jp-btn jp-btn--primary" href="' + esc(todayHref) + '" data-mp-today="' + key + '">Học hôm nay</a>');
+      if (p.awaitingFinalTest) actions.push(p.role === 'SECONDARY'
+        ? '<a class="jp-btn jp-btn--primary" href="' + esc(safeUrl(p.url)) + '">Nâng lên lộ trình chính</a>'
+        : '<a class="jp-btn jp-btn--primary" href="/learning/comm/final-test?goal=' + encodeURIComponent(p.goal || '') + '">Đến bài kiểm tra cuối</a>');
+      // QA 27/11 C5: "Học hôm nay" and "Vào lộ trình" side by side went to the same page; keep one
+      if (!showToday || todayHref !== safeUrl(p.url)) actions.push('<a class="' + (hasPrimary ? 'mp-link' : 'jp-btn') + '" href="' + esc(safeUrl(p.url)) + '">Vào lộ trình</a>');
       actions.push('<button type="button" class="mp-link mp-card__pause" data-mp-pause="' + key + '">Tạm dừng</button>');
     } else if (p.status === 'PAUSED') {
       actions.push('<button type="button" class="jp-btn jp-btn--primary" data-mp-resume="' + key + '">Học tiếp</button>');
-      actions.push('<a class="jp-btn" href="' + esc(safeUrl(p.url)) + '">Xem lộ trình</a>');
+      actions.push('<a class="mp-link" href="' + esc(safeUrl(p.url)) + '">Xem lộ trình</a>');
     } else {
       actions.push('<a class="jp-btn" href="' + esc(safeUrl(p.url)) + '">Xem lại</a>');
     }
@@ -128,7 +140,7 @@
       + bar(p.percent)
       + '<p class="mp-card__today' + (p.todayDone ? ' is-done' : '') + '">' + todayLine(p) + '</p>'
       + (meta.length ? '<p class="mp-card__meta">' + meta.join(' · ') + '</p>' : '')
-      + (p.io && ioCore() ? ioCore().lineHtml(p.io) : '')
+      + (extra.length ? '<details class="mp-card__more"><summary>Chi tiết</summary><div class="mp-card__more-body">' + extra.join('') + '</div></details>' : '')
       + '<div class="mp-card__actions">' + actions.join('') + '</div>'
       + '</article>';
   }
@@ -164,25 +176,24 @@
     }
     var pr = todayProgress(view);
     var next = nextToday(view);
-    var minutesLeft = list.reduce(function (sum, p) { return sum + (p.todayDone ? 0 : num(p.todayMinutesLeft)); }, 0);
+    var minutesLeft = list.reduce(function (sum, p) { return sum + (p.todayDone || p.restDay ? 0 : num(p.todayMinutesLeft)); }, 0);
     var sub = [];
-    if (total) sub.push('Mỗi ngày khoảng ' + total + ' phút' + (free ? ', bạn rảnh ' + free + ' phút' : ''));
-    if (pr.total > 1) sub.push('đã xong ' + pr.done + '/' + pr.total + ' lộ trình');
-    var left = list.filter(function (p) { return !p.todayDone; }).map(function (p) { return esc(p.title); });
-    var remind = left.length && pr.total > 1 && pr.done > 0 ? '<p class="mp-today__remind" role="status">Hôm nay còn ' + left.join(', ') + ' chưa học.</p>' : '';
+    // owner 01/12 (1-1-1): one short status line; the cards below already name each path and what is left
+    if (pr.total > 1) sub.push('Đã xong ' + pr.done + '/' + pr.total + ' lộ trình');
+    if (total) sub.push('mỗi ngày ~' + total + ' phút');
     var headline = next
       ? (minutesLeft > 0 ? 'Còn khoảng <strong>' + minutesLeft + ' phút</strong> cho hôm nay' : 'Phần hôm nay đang chờ bạn')
       : 'Hôm nay đã xong. Hẹn gặp lại ngày mai.';
     var cta = !next ? '' :
       '<a class="jp-btn jp-btn--primary" href="' + esc(safeUrl(next.todayUrl, safeUrl(next.url))) + '" data-mp-all>'
       + (pr.total > 1 ? 'Học hết hôm nay' : 'Học hôm nay') + '</a>'
-      + (pr.total > 1 ? '<span class="mp-today__next">Tiếp theo: ' + esc(next.title) + '</span>' : '');
+      ;
     var fox = next ? 'kitsu-encouraging-128.webp' : 'kitsu-celebrate-30-128.webp';
     return '<section class="mp-today' + (next ? '' : ' is-done') + (over ? ' mp-today--over' : '') + '">'
       + '<img class="mp-today__fox" src="' + FOX + fox + '" alt="" width="96" height="96">'
       + '<div class="mp-today__text">' + date + '<h2>' + headline + '</h2>'
-      + (sub.length ? '<p>' + sub.join(' · ') + '</p>' : '') + remind
-      + (over ? '<p class="mp-today__warn" role="alert">Tổng thời gian đang vượt thời gian rảnh. Giảm nhịp ở Cài đặt của một lộ trình, hoặc tạm dừng bớt.</p>' : '')
+      + (sub.length ? '<p>' + sub.join(' · ') + '</p>' : '')
+      + (over ? '<p class="mp-today__warn" role="alert">Tổng thời gian đang vượt thời gian rảnh — giảm ở Cài đặt hoặc tạm dừng bớt.</p>' : '')
       + '</div>' + (cta ? '<div class="mp-today__cta">' + cta + '</div>' : '') + '</section>';
   }
 
@@ -194,18 +205,16 @@
     var rest = list.filter(function (p) { return p && p.status === 'PAUSED'; })
       .concat(list.filter(function (p) { return p && p.status === 'FINISHED'; }));
     var add = studying.length < max
-      ? '<a class="mp-add" href="/survey?edit=goal" data-mp-add title="Thêm lộ trình JLPT hoặc giao tiếp (Du lịch, Đời sống, Công việc)">'
+      ? '<a class="mp-add" href="/survey?edit=goal" data-mp-add title="Thêm lộ trình JLPT hoặc giao tiếp">'
         + '<span class="mp-add__plus" aria-hidden="true">+</span>Thêm lộ trình</a>'
       : '';
     return todayHtml(view)
       + '<section class="mp-list" aria-label="Đang học"><div class="mp-list__head"><h2>Đang học <span class="mp-count">'
-      + studying.length + '/' + max + '</span></h2>'
-      + '<span class="mp-list__hint">Học cùng lúc tối đa ' + max + ' lộ trình.</span>' + add + '</div>'
+      + studying.length + '/' + max + '</span></h2>' + add + '</div>'
       + '<div class="mp-grid">' + studying.map(function (p) { return cardHtml(p, studying.length === 1); }).join('') + '</div></section>'
-      + (rest.length ? '<section class="mp-list" aria-label="Tạm dừng và đã xong"><div class="mp-list__head"><h2>Tạm dừng và đã xong</h2>'
-        + '<span class="mp-list__hint">Tiến độ được giữ nguyên.</span></div>'
+      + (rest.length ? '<section class="mp-list" aria-label="Tạm dừng và đã xong"><div class="mp-list__head"><h2>Tạm dừng và đã xong</h2></div>'
         + '<ul class="mp-rows">' + rest.map(rowHtml).join('') + '</ul></section>' : '')
-      + (add ? '' : '<p class="mp-full">Đang học đủ ' + max + ' lộ trình. Muốn thêm lộ trình mới, hãy tạm dừng một lộ trình trước.</p>');
+      + (add ? '' : '<p class="mp-full">Đang học đủ ' + max + ' lộ trình. Tạm dừng bớt nếu muốn thêm.</p>');
   }
 
   /** Switcher bar for a path page; '' with fewer than 2 ACTIVE paths. */

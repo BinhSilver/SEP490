@@ -399,7 +399,9 @@ html.dark .jp-confirm {
 #smartTestSurveyForm:has(.survey-slide.is-active[data-survey-step="level"]) .survey-shared-mascot .survey-fox--level,
 #smartTestSurveyForm:has(.survey-slide.is-active[data-survey-step="target"]) .survey-shared-mascot .survey-fox--target,
 #smartTestSurveyForm:has(.survey-slide.is-active[data-survey-step="minutes"]) .survey-shared-mascot .survey-fox--minutes,
-#smartTestSurveyForm:has(.survey-slide.is-active[data-survey-step="days"]) .survey-shared-mascot .survey-fox--days {
+#smartTestSurveyForm:has(.survey-slide.is-active[data-survey-step="days"]) .survey-shared-mascot .survey-fox--days,
+#smartTestSurveyForm:has(.survey-slide.is-active[data-survey-step="review"]) .survey-shared-mascot .survey-fox--level,
+#smartTestSurveyForm:has(.survey-slide.is-active[data-survey-step="commOffer"]) .survey-shared-mascot .survey-fox--days {
   display: block;
 }
 
@@ -698,3 +700,14 @@ html.dark .jp-confirm {
 .survey-entry-summary dt { font-size: .8rem; font-weight: 500; color: var(--color-outline); }
 .survey-entry-summary dd { margin: 2px 0 0; font-size: .95rem; font-weight: 500; color: var(--color-on-surface); }
 @media (max-width: 600px) { .survey-entry-summary { grid-template-columns: 1fr; } }
+
+/* [JLAS-W0108] owner 01/12: survey "Gợi ý" mark on the level step and the tools list after "vững rồi" */
+.survey-option__suggest { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+  background: var(--jp-primary-soft, #ede7fb); color: var(--jp-primary, #5b2bb5); font-size: 12px; font-weight: 600; vertical-align: middle; }
+.survey-tools > p { margin: 0 0 12px; }
+.survey-tools__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.survey-tools__list li { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--jp-line, #ddd6f3); border-radius: 12px; }
+.survey-tools__list a { font-weight: 600; color: var(--jp-primary, #5b2bb5); text-decoration: none; }
+.survey-tools__list small { color: var(--jp-muted, #6b6880); }
+/* owner 01/12 (1-1-1): the question title says it; the small label above it and the step chip are hidden */
+.smart-test-body .survey-eyebrow, .smart-test-body .survey-step-counter { display: none; }

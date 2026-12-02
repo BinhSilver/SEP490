@@ -29,8 +29,7 @@
     READY: function (target) { return 'Bạn đã sẵn sàng cho mục tiêu ' + target + ' — hãy chuyển sang lộ trình học để chinh phục cấp độ này.'; },
     NEAR: function (target) { return 'Bạn đang tiến rất gần mục tiêu ' + target + ' — cần củng cố thêm một số điểm yếu là đạt.'; },
     BUILDING: function (target) { return 'Bạn đang xây dựng nền tảng để đạt mục tiêu ' + target + ' — lộ trình sẽ bắt đầu từ phần ôn tập.'; },
-    STABLE: function () { return 'Trình độ hiện tại của bạn đã ổn định — tiếp tục duy trì và mở rộng vùng kiến thức.'; },
-    PROVISIONAL: function () { return 'Đây là kết quả tạm tính — hãy hoàn thành đủ kỹ năng để nhận đánh giá chính xác hơn.'; }
+    STABLE: function () { return 'Trình độ hiện tại đã ổn định — tiếp tục mở rộng kiến thức.'; }
   };
   var state = { attemptId: null, currentQuestion: null, goal: null, result: null };
   var existingPathUrl = null;
@@ -51,7 +50,12 @@
   function show(view, anchor) {
     [questionView, resultView, emptyView].forEach(function (item) { item.hidden = item !== view; });
     notice.hidden = true;
-    if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (anchor) {
+      // QA 27/11 ST7: keep the card below the site header so the sticky timer bar never covers the passage
+      var head = document.getElementById('jlabBaseHeader') || document.querySelector('header');
+      var gap = (head ? head.getBoundingClientRect().height : 64) + 12;
+      window.scrollTo({ top: Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - gap), behavior: 'smooth' });
+    }
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -298,7 +302,7 @@
       box.innerHTML = '<h2 id="pathIoTitle" class="result-io__title">Lộ trình JLPT với kết quả này</h2>'
         + window.PathIoCore.lineHtml(Object.assign({}, p, { retestUrl: null }))
         + (steps ? '<div class="result-io__steps" aria-label="Các chặng">' + steps + '</div>' : '')
-        + (p.hasPath ? '<p class="result-io__note">Bạn đã có lộ trình JLPT. Kết quả mới chỉ đổi lộ trình khi bạn chọn cập nhật.</p>' : '');
+        + (p.hasPath ? '<p class="result-io__note">Đã có lộ trình JLPT. Kết quả mới chỉ đổi khi bạn chọn cập nhật.</p>' : '');
       box.hidden = false;
       box.addEventListener('click', function (e) {
         var lv = e.target.closest('[data-io-level]');
@@ -316,8 +320,8 @@
     (result.skills || []).forEach(function (skill) { skillsByName[skill.skill] = skill; });
     var testedSkills = skillOrder.map(function (name) { return skillsByName[name]; }).filter(Boolean);
     document.getElementById('resultSummary').textContent = result.partial
-      ? 'Kết quả tạm tính của ' + testedSkills.length + ' kỹ năng đã làm.'
-      : 'Bạn đã hoàn thành ' + testedSkills.length + ' kỹ năng. Đây là trình độ hiện tại của từng kỹ năng.';
+      ? 'Kết quả tạm tính (' + testedSkills.length + '/5 kỹ năng).'
+      : '';
     var positions = testedSkills.map(skillPosition);
     var overallPosition = positions.length
       ? positions.reduce(function (sum, value) { return sum + value; }, 0) / positions.length
@@ -325,11 +329,19 @@
     document.getElementById('overallLevel').textContent = result.estimatedOverallLevel || '—';
     renderPathIo();
     var overallBand = document.getElementById('overallBand');
-    overallBand.textContent = masteryStage(result.estimatedOverallLevel, overallPosition);
+    // QA 27/11 ST3: an early submit is a provisional guess — never call it "Thành thạo"
+    overallBand.textContent = result.partial || result.readinessLevel === 'PROVISIONAL'
+      ? 'Tạm tính' : masteryStage(result.estimatedOverallLevel, overallPosition);
     overallBand.hidden = false;
     document.getElementById('overallScope').textContent = testedSkills.length === 5
-      ? 'Tổng hợp từ đầy đủ 5 kỹ năng.'
-      : 'Tổng hợp từ ' + testedSkills.length + '/5 kỹ năng bạn đã chọn.';
+      ? 'Tổng hợp đủ 5 kỹ năng.'
+      : 'Từ ' + testedSkills.length + '/5 kỹ năng đã làm.';
+    var noteText = document.querySelector('#resultNote p');
+    if (noteText) {
+      noteText.textContent = (result.partial || result.readinessLevel === 'PROVISIONAL')
+        ? 'Kết quả tạm tính — làm đủ kỹ năng để chính xác hơn.'
+        : 'Mức JLPT là ước lượng từ bài làm; chưa phải chứng chỉ chính thức.';
+    }
     renderSpiderChart(testedSkills, positions, overallPosition);
 
     var target = document.getElementById('skillResults'); target.innerHTML = '';
@@ -354,6 +366,9 @@
     renderReview(result.review);
     show(resultView);
     refreshPathActions();
+    // QA 27/11 ST3: the fresh result shows the same restart label as a reloaded one
+    var restartSpan = document.querySelector('#restartButton span');
+    if (restartSpan) restartSpan.textContent = 'Làm lại Smart Test';
   }
 
   function smartTestConfirmUrl() {
@@ -458,26 +473,23 @@
     existingPathUrl = null;
     pathLookupState = 'unknown';
     updatePathActions();
-    Promise.all([
-      fetch('/api/learning/jlpt/path', { headers: window.JlasAuth.authHeaders() }),
-      fetch('/api/learning/comm/path', { headers: window.JlasAuth.authHeaders() })
-    ]).then(function (responses) {
-      if (version !== pathLookupVersion) return;
-      if (responses[0].ok) existingPathUrl = '/learning';
-      else if (responses[1].ok) existingPathUrl = '/learning/comm/path';
-      else if (responses[0].status === 404 && responses[1].status === 404) {
-        return fetch('/api/learning/jlpt/entry-status', { headers: window.JlasAuth.authHeaders() })
-          .then(function (statusResponse) { return statusResponse.ok ? statusResponse.json() : null; })
-          .then(function (payload) {
-            if (version !== pathLookupVersion) return;
-            var status = payload && payload.data && payload.data.pathStatus;
-            if (status === 'ACTIVE' || status === 'PAUSED') existingPathUrl = '/learning';
-            else if (payload) pathLookupState = 'none';
-            updatePathActions();
-          });
-      }
-      updatePathActions();
-    }).catch(function () { /* Keep the current action until path state can be checked. */ });
+    fetch('/api/learning/jlpt/path', { headers: window.JlasAuth.authHeaders() })
+      .then(function (jlptRes) {
+        if (version !== pathLookupVersion) return;
+        if (jlptRes.ok) { existingPathUrl = '/learning'; updatePathActions(); return; }
+        if (jlptRes.status === 404) {
+          return fetch('/api/learning/jlpt/entry-status', { headers: window.JlasAuth.authHeaders() })
+            .then(function (statusResponse) { return statusResponse.ok ? statusResponse.json() : null; })
+            .then(function (payload) {
+              if (version !== pathLookupVersion) return;
+              var status = payload && payload.data && payload.data.pathStatus;
+              if (status === 'ACTIVE' || status === 'PAUSED') existingPathUrl = '/learning';
+              else if (payload) pathLookupState = 'none';
+              updatePathActions();
+            });
+        }
+        updatePathActions();
+      }).catch(function () { /* Keep the current action until path state can be checked. */ });
   }
 
   function renderFeedback(result) {
@@ -640,10 +652,16 @@
 
   function renderSpiderChart(skills, positions, overallPosition) {
     var radar = document.getElementById('skillRadar');
+    var panel = radar && radar.closest('.result-chart-panel');
+    var dash = radar && radar.closest('.result-dashboard');
     if (skills.length < 3) {
-      radar.innerHTML = '<p class="spider-fallback">Cần ít nhất 3 kỹ năng để tạo biểu đồ mạng nhện.</p>';
+      radar.innerHTML = '';
+      if (panel) panel.hidden = true;
+      if (dash) dash.classList.remove('result-dashboard--spider');
       return;
     }
+    if (panel) panel.hidden = false;
+    if (dash) dash.classList.add('result-dashboard--spider');
     var width = 390, height = 335, cx = 195, cy = 158, radius = 112;
     var axes = skills.map(function (skill, index) {
       var angle = -Math.PI / 2 + index * Math.PI * 2 / skills.length;

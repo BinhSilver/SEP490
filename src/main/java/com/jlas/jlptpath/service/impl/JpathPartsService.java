@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -65,12 +66,6 @@ public class JpathPartsService {
     private static final int MAX_QUEUE = 5000;
     private static final List<String> LEVEL_ORDER = List.of("N5", "N4", "N3", "N2", "N1");
 
-    /** Owner 06/11 warm-up: offered in the first days of a newly opened level above N5, on the level below. */
-    public record Warmup(boolean offer, String level, String lowerLevel, LocalDate openedOn) {
-    }
-
-    static final int WARMUP_DAYS = 3;
-
     /** Owner 06/11: the Smart Test result the path was made from, for the "Đầu vào" block of the Stats page. */
     public record EntryResult(boolean fromSmartTest, String abilityBand, String estimatedLevel, Integer vocabScore,
                               Integer kanjiScore, Integer grammarScore, boolean partial, LocalDate pathCreatedOn,
@@ -100,19 +95,6 @@ public class JpathPartsService {
         } catch (RuntimeException e) {
             return new EntryResult(false, null, null, null, null, null, false, created, path.getOpenLevel());
         }
-    }
-
-    @Transactional(readOnly = true)
-    public Warmup warmup(Long userId) {
-        JpathUserPath path = paths.findFirstByUserIdAndStatusOrderByIdDesc(userId, JpathPathStatus.ACTIVE).orElse(null);
-        if (path == null) return new Warmup(false, null, null, null);
-        String level = path.getOpenLevel();
-        int at = LEVEL_ORDER.indexOf(level);
-        JpathUserLevel row = levels.findById(new JpathUserLevelId(path.getId(), level)).orElse(null);
-        if (at <= 0 || row == null || row.getOpenedAt() == null) return new Warmup(false, level, null, null);
-        LocalDate opened = row.getOpenedAt().toLocalDate();
-        boolean recent = !clock.today(userId).isAfter(opened.plusDays(WARMUP_DAYS - 1));
-        return new Warmup(recent, level, LEVEL_ORDER.get(at - 1), opened);
     }
 
     /**
@@ -310,8 +292,16 @@ public class JpathPartsService {
         learned.sort(Comparator.comparing(JpathPartsService::learnedAt,
                 Comparator.nullsFirst(Comparator.naturalOrder())));
         Set<String> placed = new LinkedHashSet<>();
+        Set<String> uncountedCodes = new LinkedHashSet<>();
+        int learnedCount = 0;
         for (JpathUserItem u : learned) {
             placed.add(u.getItemCode());
+            boolean counted = u.getCountedAt() != null || u.getState() == JpathItemState.KNOWN;
+            if (!counted) {
+                uncountedCodes.add(u.getItemCode());
+                continue;
+            }
+            learnedCount++;
             LocalDateTime at = learnedAt(u);
             if (at == null) {
                 undatedKnown.add(u.getItemCode());
@@ -321,10 +311,17 @@ public class JpathPartsService {
         }
         List<String> todayCodes = new ArrayList<>(byDay.getOrDefault(today, List.of()));
         byDay.remove(today);
-        boolean todayLeft = false;
+        boolean todayLeft = !uncountedCodes.isEmpty();
+        for (String code : uncountedCodes) {
+            if (!todayCodes.contains(code)) {
+                todayCodes.add(code);
+            }
+        }
         for (JpathItemRef ref : dailyPlan.plannedNewItems(userId, tab)) {
             if (placed.add(ref.code())) {
                 todayCodes.add(ref.code());
+                todayLeft = true;
+            } else if (uncountedCodes.contains(ref.code())) {
                 todayLeft = true;
             }
         }
@@ -351,9 +348,11 @@ public class JpathPartsService {
         for (int i = 0; i < queue.size(); i += per) {
             parts.add(new Part(index++, "NEXT", null, items(queue.subList(i, Math.min(queue.size(), i + per)), labels)));
         }
-        int learnedCount = learned.size();
-        return new Parts(tab.name(), level, per, learnedCount + (todayCodes.size() - countToday(learned, today))
-                + queue.size(), learnedCount, parts);
+        int totalItems = undatedKnown.size()
+                + byDay.values().stream().mapToInt(List::size).sum()
+                + todayCodes.size()
+                + queue.size();
+        return new Parts(tab.name(), level, per, totalItems, learnedCount, parts);
     }
 
     private static LocalDateTime learnedAt(JpathUserItem u) {
@@ -364,13 +363,6 @@ public class JpathPartsService {
             return u.getCountedAt();
         }
         return u.getState() == JpathItemState.KNOWN ? u.getKnownAt() : null;
-    }
-
-    private static int countToday(List<JpathUserItem> learned, LocalDate today) {
-        return (int) learned.stream().filter(u -> {
-            LocalDateTime at = learnedAt(u);
-            return at != null && at.toLocalDate().equals(today);
-        }).count();
     }
 
     private static List<String> union(java.util.Collection<List<String>> a, List<String> b, List<String> c) {
