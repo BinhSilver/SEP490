@@ -10,7 +10,7 @@
     <link rel="stylesheet" th:href="@{/css/tokens.css(v=20261128-vi-font2)}"/>
     <link rel="stylesheet" th:href="@{/css/theme-bridge.css}"/>
     <link rel="stylesheet" th:href="@{/css/base.css(v=20261125-largescreen)}"/>
-    <link rel="stylesheet" th:href="@{/css/conversation.css(v='20261201-popup')}"/>
+    <link rel="stylesheet" th:href="@{/css/conversation.css(v='20261202-wide')}"/>
     <link rel="stylesheet" th:href="@{/css/components/buttons.css(v=20261125-largescreen)}"/>
     <link rel="stylesheet" th:href="@{/css/components/cards.css(v=20261125-largescreen)}"/>
     <link rel="stylesheet" th:href="@{/css/components/inputs.css(v=20261125-largescreen)}"/>
@@ -140,6 +140,19 @@
         </div>
 
         <div class="cv-compose">
+            <!-- Suggested replies stay out of sight until the learner asks: answering on one's own comes first.
+                 On phones the next mission to do sits on the right, so nobody has to open the settings to check it. -->
+            <div class="cv-compose-head" th:unless="${freeChat}">
+                <button type="button" class="suggest-reveal" id="btnSuggestReveal"
+                        aria-expanded="false" aria-controls="suggestRow" hidden>
+                    <i class="fa-regular fa-lightbulb" aria-hidden="true"></i> <span>Gợi ý</span>
+                </button>
+                <p class="next-mission" id="nextMission" aria-live="polite" hidden>
+                    <i class="fa-regular fa-flag" aria-hidden="true"></i>
+                    <span class="next-mission__label">Tiếp theo:</span>
+                    <strong class="next-mission__text" id="nextMissionText"></strong>
+                </p>
+            </div>
             <div class="suggest-row" id="suggestRow" aria-label="Gợi ý trả lời" th:unless="${freeChat}">
                 <button type="button" class="suggest-chip" th:each="s : ${suggestedReplies}" th:text="${s}">gợi ý</button>
             </div>
@@ -155,8 +168,14 @@
               <div class="vis-bar" style="--h:.7"></div>
               <span class="vis-label" id="visLabel">AI đang nói…</span>
             </div>
+            <!-- While the mic listens: what is heard so far and the time used. Press the mic again to stop. -->
+            <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
+                <span class="voice-live__dot" aria-hidden="true"></span>
+                <span class="voice-live__text" id="voiceLiveText" lang="ja">Đang nghe…</span>
+                <span class="voice-live__time" id="voiceLiveTime"></span>
+            </div>
             <div class="compose-row">
-                <button type="button" class="btn-mic" id="btnMic" title="Micro" aria-label="Nhập bằng giọng nói">
+                <button type="button" class="btn-mic" id="btnMic" title="Bấm để nói, bấm lần nữa để dừng" aria-label="Nhập bằng giọng nói">
                     <i class="fa-solid fa-microphone"></i>
                 </button>
                 <input type="text" id="messageInput"
@@ -210,7 +229,6 @@
                 <div class="toggle-row"><span>Hiện phản hồi AI</span><button type="button" class="switch on" data-toggle="feedback" aria-pressed="true" aria-label="Hiện phản hồi sửa lỗi"></button></div>
                 <div class="toggle-row"><span>Gợi ý trả lời</span><button type="button" class="switch on" data-toggle="suggestions" aria-pressed="true"></button></div>
                 <div class="toggle-row"><span>Tự phát âm AI</span><button type="button" class="switch" data-toggle="autoplay" aria-pressed="false" aria-label="Tự phát âm AI"></button></div>
-                <div class="toggle-row"><span>Tự cuộn chat</span><button type="button" class="switch on" data-toggle="autoscroll" aria-pressed="true" aria-label="Tự cuộn chat"></button></div>
             </div>
             <div class="tts-settings" id="ttsSettings">
                 <div class="tts-field">
@@ -272,107 +290,52 @@
         </button>
     </div>
     <div class="cv-settings-dialog__body" id="conversationSettingsContent"><th:block th:if="${freeChat}">
-        <!-- Trò chuyện tự do: cài đặt prompt và công cụ giọng nói, cả hai thu gọn; mở từ nút bánh răng. -->
-            <div class="side-card side-card--fold" data-conversation-settings data-fold>
-                <h3><button type="button" class="side-card__fold" aria-expanded="false" aria-controls="freechatStyleBody">
-                    <i class="fa-solid fa-user-gear" aria-hidden="true"></i> Phong cách AI
-                    <i class="fa-solid fa-chevron-down side-card__fold-icon" aria-hidden="true"></i>
-                </button></h3>
-                <div class="side-card__fold-body" id="freechatStyleBody" hidden>
-                <div class="freechat-settings-grid">
-                <label class="freechat-field" for="fcPersonality">Tính cách
-                    <select id="fcPersonality" data-jl-select>
-                        <option value="friendly">Thân thiện</option>
-                        <option value="friend">Bạn bè</option>
-                        <option value="teacher">Giáo viên</option>
-                        <option value="senpai">Senpai</option>
-                        <option value="coworker">Đồng nghiệp</option>
-                        <option value="funny">Hài hước</option>
-                        <option value="assistant">Trợ lý</option>
-                    </select>
-                </label>
-                <label class="freechat-field" for="fcLevel">Trình độ
-                    <select id="fcLevel" data-jl-select>
-                        <option value="n5">N5</option>
-                        <option value="n4">N4</option>
-                        <option value="n3" selected>N3</option>
-                        <option value="n2">N2</option>
-                        <option value="n1">N1</option>
-                        <option value="native">Người bản xứ</option>
-                    </select>
-                </label>
-                <label class="freechat-field" for="fcStyle">Giọng nói
-                    <select id="fcStyle" data-jl-select>
-                        <option value="casual" selected>Thân mật</option>
-                        <option value="polite">Lịch sự</option>
-                        <option value="keigo">Kính ngữ (Keigo)</option>
-                        <option value="osaka">Giọng Osaka</option>
-                        <option value="anime">Kiểu anime</option>
-                    </select>
-                </label>
-                <label class="freechat-field" for="fcInitiative">Mức chủ động
-                    <select id="fcInitiative" data-jl-select>
-                        <option value="low">Thấp</option>
-                        <option value="medium" selected>Vừa</option>
-                        <option value="high">Cao</option>
-                    </select>
-                </label>
-                </div>
-                <details class="freechat-topic-dropdown" id="favoriteTopicsCard">
-                    <summary><span>Chủ đề yêu thích</span><span id="fcTopicSummary">Chưa chọn</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
-                    <div class="freechat-topic-options" role="group" aria-label="Chủ đề yêu thích">
-                        <label><input type="checkbox" data-topic="Anime"/><span>Anime</span></label>
-                        <label><input type="checkbox" data-topic="Travel"/><span>Du lịch</span></label>
-                        <label><input type="checkbox" data-topic="Technology"/><span>Công nghệ</span></label>
-                        <label><input type="checkbox" data-topic="Music"/><span>Âm nhạc</span></label>
-                        <label><input type="checkbox" data-topic="Food"/><span>Ẩm thực</span></label>
-                        <label><input type="checkbox" data-topic="Sports"/><span>Thể thao</span></label>
-                        <label><input type="checkbox" data-topic="Movies"/><span>Phim</span></label>
-                        <label><input type="checkbox" data-topic="Games"/><span>Game</span></label>
-                    </div>
-                </details>
-                </div>
-            </div>
-
-            <div class="side-card side-card--fold" data-conversation-settings data-fold>
-                <h3><button type="button" class="side-card__fold" aria-expanded="false" aria-controls="freechatToolsBody">
-                    <i class="fa-solid fa-sliders" aria-hidden="true"></i> Công cụ
-                    <i class="fa-solid fa-chevron-down side-card__fold-icon" aria-hidden="true"></i>
-                </button></h3>
-                <div class="side-card__fold-body" id="freechatToolsBody" hidden>
-                <div class="toggle-list">
-                    <div class="toggle-row"><span>AI chủ động</span><button type="button" class="switch on" id="btnConversationActive" data-freechat-toggle="conversationActive" aria-pressed="true" aria-label="AI chủ động dẫn dắt"></button></div>
-                    <div class="toggle-row"><span>Hiện Furigana</span><button type="button" class="switch on" data-toggle="furigana" aria-pressed="true" aria-label="Hiện Furigana"></button></div>
-                    <div class="toggle-row"><span>Hiện bản dịch Việt</span><button type="button" class="switch" data-toggle="translation" aria-pressed="false" aria-label="Hiện bản dịch Việt"></button></div>
-                    <div class="toggle-row"><span>Hiện phản hồi sửa lỗi</span><button type="button" class="switch on" data-toggle="feedback" aria-pressed="true" aria-label="Hiện phản hồi sửa lỗi"></button></div>
-                    <div class="toggle-row"><span>Tự phát âm AI</span><button type="button" class="switch" data-toggle="autoplay" aria-pressed="false" aria-label="Tự phát âm AI"></button></div>
-                    <div class="toggle-row"><span>Tự cuộn chat</span><button type="button" class="switch on" data-toggle="autoscroll" aria-pressed="true" aria-label="Tự cuộn chat"></button></div>
-                </div>
-                <div class="tts-settings tts-settings--compact" id="ttsSettings">
-                    <label class="freechat-field" for="ttsGenderSelect">Giọng đọc
-                        <select id="ttsGenderSelect" data-jl-select><option value="female">Nữ</option><option value="male">Nam</option></select>
-                    </label>
-                    <label class="freechat-field" for="ttsRateRange">Tốc độ
-                        <select id="ttsRateRange" data-jl-select aria-label="Tốc độ đọc">
-                            <option value="0.5">0.5×</option>
-                            <option value="0.6">0.6×</option>
-                            <option value="0.7">0.7×</option>
-                            <option value="0.8">0.8×</option>
-                            <option value="0.9">0.9×</option>
-                            <option value="1" selected>1.0×</option>
-                            <option value="1.1">1.1×</option>
-                            <option value="1.2">1.2×</option>
-                            <option value="1.3">1.3×</option>
-                            <option value="1.4">1.4×</option>
-                            <option value="1.5">1.5×</option>
-                        </select>
-                    </label>
-                    <button type="button" class="btn-tts-test" id="btnTtsTest" title="Thử giọng đang chọn">
-                        <i class="fa-solid fa-volume-high"></i> Thử giọng
-                    </button>
-                </div>
-                </div>
-            </div>
+        <!-- Trò chuyện tự do: chỉ chọn cách trả lời; trình độ theo người học, AI luôn chủ động (FreeChatProfileService). -->
+            <div class="side-card" data-conversation-settings>
+                <label class="freechat-field freechat-style" for="fcStyle">Cách trả lời
+                    <select id="fcStyle" data-jl-select>
+                        <option value="casual" selected data-hint="Nói như bạn bè (だ, だね)">Thân mật</option>
+                        <option value="polite" data-hint="Dùng です, ます">Lịch sự</option>
+                    </select>
+                </label>
+                <div class="toggle-list">
+                    <div class="toggle-row"><span>Hiện Furigana</span><button type="button" class="switch on" data-toggle="furigana" aria-pressed="true" aria-label="Hiện Furigana"></button></div>
+                    <div class="toggle-row"><span>Hiện bản dịch Việt</span><button type="button" class="switch" data-toggle="translation" aria-pressed="false" aria-label="Hiện bản dịch Việt"></button></div>
+                    <div class="toggle-row"><span>Hiện phản hồi sửa lỗi</span><button type="button" class="switch on" data-toggle="feedback" aria-pressed="true" aria-label="Hiện phản hồi sửa lỗi"></button></div>
+                    <div class="toggle-row"><span>Tự phát âm AI</span><button type="button" class="switch" data-toggle="autoplay" aria-pressed="false" aria-label="Tự phát âm AI"></button></div>
+                </div>
+                <div class="tts-settings tts-settings--compact" id="ttsSettings">
+                    <!-- Mã giọng khớp FishAudioConfig.FREE_CHAT_VOICES và AzureVoiceClient.VOICES; female/male là hai giọng mặc định. -->
+                    <label class="freechat-field freechat-voice" for="fcVoice">Giọng đọc
+                        <select id="fcVoice" data-jl-select>
+                            <option value="female" data-hint="Sáng, thân thiện">Nữ trẻ, vui vẻ</option>
+                            <option value="playful-female" data-hint="Cao, rộn ràng">Nữ trẻ, tinh nghịch</option>
+                            <option value="gentle-female" data-hint="Mềm, lịch sự">Nữ trung niên, dịu dàng</option>
+                            <option value="male" data-hint="Giàu cảm xúc">Nam trẻ, sôi nổi</option>
+                            <option value="calm-male" data-hint="Rõ ràng, chắc chắn">Nam trẻ, điềm tĩnh</option>
+                            <option value="middle-aged-male" data-hint="Thấp, từ tốn">Nam trung niên</option>
+                        </select>
+                    </label>
+                    <label class="freechat-field" for="ttsRateRange">Tốc độ
+                        <select id="ttsRateRange" data-jl-select aria-label="Tốc độ đọc">
+                            <option value="0.5">0.5×</option>
+                            <option value="0.6">0.6×</option>
+                            <option value="0.7">0.7×</option>
+                            <option value="0.8">0.8×</option>
+                            <option value="0.9">0.9×</option>
+                            <option value="1" selected>1.0×</option>
+                            <option value="1.1">1.1×</option>
+                            <option value="1.2">1.2×</option>
+                            <option value="1.3">1.3×</option>
+                            <option value="1.4">1.4×</option>
+                            <option value="1.5">1.5×</option>
+                        </select>
+                    </label>
+                    <button type="button" class="btn-tts-test" id="btnTtsTest" title="Thử giọng đang chọn">
+                        <i class="fa-solid fa-volume-high"></i> Thử giọng
+                    </button>
+                </div>
+            </div>
     </th:block></div>
 </dialog>
 
@@ -454,12 +417,12 @@
 <script th:src="@{/js/components/cp-auto-pay.js(v=20261116-minutes)}"></script>
 <script defer th:src="@{/js/inline-dictionary.js(v=20261103-auto)}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
-<script src="/js/audio-visualizer.js"></script>
+<script src="/js/audio-visualizer.js?v=20261202-mic-live"></script>
 <script src="/js/pages/aicall-scene-image.js?v=20261002"></script>
 <script src="/js/components/quota-meter.js?v=20261123-remaining"></script>
-<script th:src="@{/js/conversation.js(v='20261124-ui-standard')}"></script>
+<script th:src="@{/js/conversation.js(v='20261202-voices')}"></script>
 <script defer src="/js/pages/aicall-standard-ui.js?v=20261124-ui-standard"></script>
-<script src="/js/conversation-settings.js?v=20261201-popup"></script>
-<script src="/js/pages/aicall-guide.js?v=20261112-guide"></script>
+<script src="/js/conversation-settings.js?v=20261202-reply-style"></script>
+<script src="/js/pages/aicall-guide.js?v=20261202-reply-style"></script>
 </body>
 </html>

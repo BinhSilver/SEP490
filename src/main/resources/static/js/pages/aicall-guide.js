@@ -27,12 +27,8 @@
       'Bấm micro rồi nói tiếng Nhật. Câu nhận được hiện trong ô nhập để bạn xem lại trước khi gửi.'],
     [() => canType() && document.querySelector('.compose-row'), 'Hoặc gõ rồi gửi',
       'Gõ tiếng Nhật rồi nhấn Enter hoặc nút gửi. Nếu câu có lỗi, thẻ “Sửa lỗi” hiện ngay dưới câu của bạn.'],
-    [card('#fcPersonality'), 'Chọn kiểu AI bạn muốn nói chuyện',
-      'Đổi tính cách, trình độ, giọng nói và mức chủ động của AI. Chọn chủ đề yêu thích để AI gợi chuyện theo sở thích của bạn.'],
-    [card('#btnConversationActive'), 'Công cụ khi trò chuyện',
-      'Bật “AI chủ động” để AI dẫn dắt câu chuyện. Bật hoặc tắt furigana, bản dịch tiếng Việt, phản hồi sửa lỗi, tự phát âm; chọn giọng, tốc độ đọc và bấm “Thử giọng” để nghe.'],
-    [() => document.getElementById('btnConversationSettings'), 'Kiểu AI và công cụ ở Cài đặt',
-      'Trên điện thoại, phần chọn kiểu AI, chủ đề và các công cụ nằm trong nút “Cài đặt”.']
+    [() => document.getElementById('btnConversationSettings'), 'Cách trả lời và công cụ ở Cài đặt',
+      'Chọn AI trả lời thân mật hay lịch sự; AI tự nói theo cấp độ bạn đang học. Ở đây cũng có furigana, bản dịch tiếng Việt, phản hồi sửa lỗi, tự phát âm, giọng và tốc độ đọc.']
   ] : [
     [card('#missionList'), 'Mục tiêu của cuộc gọi',
       'Đây là các nhiệm vụ cần làm trong hội thoại. Mỗi khi bạn nói được ý đó, ô được đánh dấu và thanh tiến độ tăng. Xong hết thì bạn xem được kết quả.'],
