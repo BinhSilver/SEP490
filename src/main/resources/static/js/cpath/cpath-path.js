@@ -317,8 +317,7 @@
     var disp = (pathData && pathData.display) || {};
     if (!disp.fullRomaji || (state && state.kanaTipHidden)) return '';
     return '<div class="cp-kana-tip" role="note" data-cp-kana-tip>'
-      + '<p><strong>Bạn chưa học chữ cái?</strong> Học Hiragana và Katakana khoảng 1–2 tuần sẽ giúp đọc câu thoại '
-      + 'dễ hơn và bớt phụ thuộc romaji.</p>'
+      + '<p><strong>Chưa học chữ cái?</strong> Học Hiragana/Katakana để bớt phụ thuộc romaji.</p>'
       + '<div class="cp-kana-tip__actions">'
       + '<a class="jp-btn jp-btn--sm jp-btn--primary" href="/kana-connect">Học chữ cái</a>'
       + '<button type="button" class="jp-btn jp-btn--sm" data-cp-kana-tip-hide>Để sau</button>'
@@ -421,14 +420,14 @@
     var coreDone = !!(coreToday && coreToday.count > 0 && coreToday.done >= coreToday.count);
     var coreItem = coreToday && coreToday.count > 0
       ? pill(coreDone, 'Bài nền · ' + coreToday.count + ' từ và mẫu câu',
-        (coreDone ? 'Đã thuộc ' + coreToday.done + '/' + coreToday.count : 'Học trước để dùng trong tình huống hôm nay')
-          + ' · ' + esc(core.depthLabel || '') + ' ' + Number(core.done || 0) + '/' + Number(core.total || 0),
+        (coreDone ? 'Đã thuộc ' + coreToday.done + '/' + coreToday.count : 'Học trước tình huống hôm nay')
+          + (core.depthLabel ? ' · ' + esc(core.depthLabel) + ' ' + Number(core.done || 0) + '/' + Number(core.total || 0) : ''),
         pageUrl('core'), ' cp-today__item--core')
       : '';
     if (coreItem && !coreDone) firstActive = { coreLesson: true };
     var check = core && core.knownCheck && core.knownCheck.open > 0
-      ? '<p class="cp-today__check">Bạn đã có trình độ ' + esc(core.knownCheck.level) + ': ' + Number(core.knownCheck.open)
-        + ' mục dễ hơn được để riêng. <a class="cp-link-btn" href="' + esc(pageUrl('core', { check: 1 })) + '">Ôn nhanh phần này</a></p>'
+      ? '<p class="cp-today__check">Đã có trình độ ' + esc(core.knownCheck.level) + ' · ' + Number(core.knownCheck.open)
+        + ' mục cơ bản: <a class="cp-link-btn" href="' + esc(pageUrl('core', { check: 1 })) + '">Ôn nhanh</a></p>'
       : '';
 
     var body;
@@ -436,12 +435,11 @@
       body = '<ol class="jp-today__pills jp-todo cp-today__list" aria-label="Tiến độ từng phần hôm nay">' + coreItem + items + '</ol>' + check;
     } else if (finished) {
       // F125: a finished path gets no new day; any situation stays open on the map for review
-      body = '<p class="cp-today__empty">Lộ trình đã hoàn thành nên không giao bài mới mỗi ngày. '
-        + 'Bấm vào tình huống trên bản đồ để ôn lại, hoặc ôn từ và mẫu câu đến lượt.</p>';
+      body = '<p class="cp-today__empty">Lộ trình đã xong nên không giao bài mới. Bấm bản đồ để ôn lại.</p>';
     } else {
       body = '<p class="cp-today__empty">' + (todayObj.restDay
-        ? 'Hôm nay là ngày nghỉ của bạn. Muốn học thêm thì bấm "Học thêm 1 tình huống".'
-        : 'Hôm nay chưa có tình huống mới. Bạn có thể học thêm 1 tình huống hoặc ôn lại bài cũ.') + '</p>';
+        ? 'Hôm nay là ngày nghỉ — bấm thêm tình huống nếu muốn học.'
+        : 'Hôm nay chưa có tình huống mới.') + '</p>';
     }
 
     var extra = '';
@@ -513,7 +511,7 @@
       // F119: the goal name is already the map banner's title; the subtitle keeps the date (no stamp) and the count
       + ((cal ? '' : dateLine) || lead ? '<p class="jp-today__subtitle">' + esc(cal ? '' : dateLine) + (!cal && dateLine && lead ? ' · ' : '')
         + esc(lead) + '</p>' : '') + '</div>'
-      + '<div class="jp-today__kitsu" aria-hidden="true"><span class="jp-today__kitsu-bubble">' + esc(kitsuSay) + '</span>'
+      + '<div class="jp-today__kitsu" aria-hidden="true">'
       + '<img class="jp-today__kitsu-img" src="' + esc(kitsuSrc(kitsuFile)) + '" width="76" height="76" alt="" /></div>'
       + '</div>'
       + '<div class="jp-today__body"><div class="jp-today__main">'
@@ -568,20 +566,17 @@
     var actionLabel = isDone ? 'Ôn lại tình huống' : (item.missed ? 'Học bù (4 bước)' : 'Bắt đầu học (4 bước)');
 
     if (item.type === 'SITUATION') {
-      stepsSummary = '<ul class="jp-parts__pills-grid">'
+      stepsSummary = '<p class="jp-parts__pop-desc">'
         + (mapGoal === 'TRAVEL'
-          ? '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 1</span><strong class="jp-parts__pill-ja">Nghe & chọn nghĩa</strong><span class="jp-parts__pill-mean">Nghe câu, chọn nghĩa đúng</span></li>'
-          : '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 1</span><strong class="jp-parts__pill-ja">Từ & mẫu câu</strong><span class="jp-parts__pill-mean">Thẻ lật + phát âm</span></li>')
-        + '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 2</span><strong class="jp-parts__pill-ja">Nghe hội thoại</strong><span class="jp-parts__pill-mean">Nghe từng câu thoại</span></li>'
-        + '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 3</span><strong class="jp-parts__pill-ja">Nhập vai</strong><span class="jp-parts__pill-mean">Chọn câu đáp hợp tình huống</span></li>'
-        + '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 4</span><strong class="jp-parts__pill-ja">Luyện nói</strong><span class="jp-parts__pill-mean">Chấm phát âm từng câu</span></li>'
-        + '</ul>';
+          ? '4 bước: Nghe nghĩa · Nghe thoại · Nhập vai · Nói'
+          : '4 bước: Từ vựng · Nghe · Nhập vai · Nói')
+        + '</p>';
     } else if (item.type === 'TOPIC_TEST') {
       actionHref = pageUrl('weekly', { mode: 'topic', code: item.topicCode });
       actionLabel = isDone ? 'Luyện lại chủ đề' : 'Làm bài nhập vai chủ đề';
-      stepsSummary = '<p class="jp-parts__pop-desc">Chủ đề đạt khi bài nhập vai từ <strong>80%</strong> và điểm nói trung bình của mọi tình huống từ <strong>70</strong>.</p>'
-        + (item.missingRoleplay ? '<p class="jp-parts__pop-desc">Còn thiếu: bài nhập vai chủ đề từ 80%.</p>' : '')
-        + (item.missingSpeak ? '<p class="jp-parts__pop-desc">Còn thiếu: điểm nói trung bình từ 70; hãy luyện nói các tình huống trong chủ đề.</p>' : '')
+      stepsSummary = '<p class="jp-parts__pop-desc">Cần nhập vai ≥ <strong>80%</strong> và nói TB ≥ <strong>70</strong>.</p>'
+        + (item.missingRoleplay ? '<p class="jp-parts__pop-desc">Còn thiếu: bài nhập vai ≥ 80%.</p>' : '')
+        + (item.missingSpeak ? '<p class="jp-parts__pop-desc">Còn thiếu: nói TB ≥ 70.</p>' : '')
         + (item.missingSpeak && item.targetSituation ? '<p><a href="' + esc(pageUrl('situation', { id: item.targetSituation })) + '">Đến tình huống cần luyện nói</a></p>' : '');
     } else {
       var retryLater = item.retryAt && String(item.retryAt) > new Date().toISOString().slice(0, 19);
@@ -593,8 +588,7 @@
         actionLabel = retryLater ? 'Xem kết quả bài kiểm tra cuối' : 'Đến bài kiểm tra cuối';
       }
       var weak = (item.weakTopics || []).filter(Boolean);
-      stepsSummary = '<p class="jp-parts__pop-desc">Cuộc gọi theo kịch bản tổng hợp của toàn bộ mục tiêu. Đạt từ <strong>70 điểm</strong> để nhận chứng nhận hoàn thành lộ trình.</p>'
-        + (item.certificateUrl ? '<p class="jp-parts__pop-desc">Bạn đã đạt. Có thể thêm mục tiêu phụ khác hoặc quay lại Lộ trình JLPT.</p>' : '')
+      stepsSummary = '<p class="jp-parts__pop-desc">Gọi AI tổng hợp · cần ≥ <strong>70 điểm</strong> để nhận chứng nhận.</p>'
         + (!item.certificateUrl && item.score != null ? '<p class="jp-parts__pop-desc">Lần trước: <strong>' + esc(item.score) + '</strong> điểm.'
           + (item.retryAt ? ' Thử lại từ ' + esc(String(item.retryAt).slice(11, 16) + ' ' + fmtShortDate(String(item.retryAt).slice(0, 10))) + '.' : '') + '</p>' : '')
         + (!item.certificateUrl && weak.length ? '<p class="jp-parts__pop-desc">Nên ôn trước: ' + esc(weak.join(', ')) + '.</p>' : '');
@@ -606,7 +600,7 @@
     }
 
     if (mapReadOnly && !isDone) {
-      stepsSummary = '<p class="jp-parts__pop-desc">Lộ trình này đang tạm dừng. Tiến độ được giữ nguyên; mở Lộ trình của tôi để học tiếp hoặc chọn lộ trình khác.</p>';
+      stepsSummary = '<p class="jp-parts__pop-desc">Lộ trình đang tạm dừng (tiến độ giữ nguyên).</p>';
       actionHref = '/learning/my';
       actionLabel = 'Mở Lộ trình của tôi';
     }
@@ -786,15 +780,6 @@
       + '</div>'
       + '</div>'
       + '</div>'
-      + '<div class="jp-parts__banner-sub">'
-      + (p.finished || m.finished ? '' : '<div class="jp-parts__legend" aria-label="Chú giải bản đồ">'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--done"><span class="jp-parts__legend-ic">' + svgMedal('jp-parts__legend-svg') + '</span>Đã học</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--today"><span class="jp-parts__legend-ic">' + svgStar() + '</span>Hôm nay</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--next"><span class="jp-parts__legend-ic">' + svgMicRoleplay() + '</span>Bài nhập vai chủ đề</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--chest"><span class="jp-parts__legend-ic">' + svgLock() + '</span>Bài test với AI</span>'
-      + '</div>')
-      // F119: 'Xem chi tiết ngày học' dropped - the 'Chi tiết ngày' tab is the one way in
-      + '</div>'
       + '</header>';
 
     // F74: situations are numbered 1, 2, 3… on their own; the topic check and the AI test nodes carry no number
@@ -839,7 +824,7 @@
       && currentItems.every(function (item) { return item.status === 'DONE' || item.status === 'TODAY_DONE'; });
     var aheadHtml = weekDone
       ? '<div class="jp-card" role="note"><strong>Học trước tuần sau</strong>'
-        + '<p>Bạn đã học xong tuần này. Có thể học thêm tình huống tiếp theo; nếu cần, hãy làm kiểm tra tuần trước.</p>'
+        + '<p>Tuần này đã xong, bạn có thể học thêm tình huống mới.</p>'
         + '<button type="button" class="jp-btn" data-cp-add-extra>Học thêm 1 tình huống</button></div>'
       : '';
     return '<div class="jp-parts__container" data-tab-scene="' + sceneKey + '">'
@@ -881,7 +866,7 @@
           + (sec.totalSituations ? '<span class="cp-goal-card__meta">' + esc(sec.doneSituations || 0) + '/' + esc(sec.totalSituations) + ' tình huống</span>' : '')
           + (sec.next ? '<a class="cp-goal-card__link" href="' + esc(pageUrl('situation', { id: sec.next.id })) + '">Học tiếp: ' + esc(sec.next.titleVi) + '</a>' : '')
           // F125: a secondary takes no final test; every situation learned → offer to make it the main path
-          + (sec.allDone && !fin ? '<span class="cp-goal-card__meta">Đã học hết tình huống. Bài test cuối và chứng nhận làm khi đây là lộ trình chính.</span>'
+          + (sec.allDone && !fin ? '<span class="cp-goal-card__meta">Đã học hết tình huống · nâng chính để thi cuối.</span>'
             + '<button type="button" class="cp-goal-card__link cp-goal-card__promote" data-cp-promote>Nâng lên làm chính để làm bài test cuối</button>' : '')
           + '</div>'
         : '')

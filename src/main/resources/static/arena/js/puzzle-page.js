@@ -189,14 +189,16 @@ function renderDots(view) {
     }));
 }
 
-/** Draw & Guess: every guess shows up like a chat line, so the drawer sees what the other player is thinking. */
+/** Draw & Guess: the latest guesses show up like chat lines, so the drawer sees what the other player is thinking.
+ *  Only the last two stay, which keeps the side column short enough for the answer under it. */
+const VISIBLE_GUESSES = 2;
 function renderGuesses(view) {
     const panel = find('guess-panel');
     panel.hidden = view.gameType !== 'DRAW_GUESS' || ['FINISHED', 'ABORTED'].includes(view.phase);
     if (panel.hidden) return;
     const names = new Map(view.players.map(player => [player.userId, player.userId === userId ? 'Bạn' : player.displayName]));
     const log = find('guess-log');
-    log.replaceChildren(...view.guesses.map(guess => {
+    log.replaceChildren(...view.guesses.slice(-VISIBLE_GUESSES).map(guess => {
         const line = document.createElement('li');
         line.className = guess.correct ? 'is-correct' : '';
         const who = document.createElement('strong');
@@ -368,7 +370,7 @@ function render(view) {
     // Draw & Guess: only the player who just drew moves on to the next round.
     const waitsForDrawer = drawingGame && view.phase === 'REVEALED' && view.drawerUserId !== userId;
     find('next').hidden = view.phase !== 'REVEALED' || waitsForDrawer;
-    find('actions').hidden = !view.canSkip && (view.phase !== 'REVEALED' || waitsForDrawer);
+    find('actions').hidden = !view.canSkip;
     find('next').disabled = view.readyForNext || busy;
     find('skip').disabled = busy;
     find('next').textContent = view.readyForNext ? 'Đang chờ bạn chơi'

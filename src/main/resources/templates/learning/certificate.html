@@ -30,24 +30,21 @@
                     </p>
                     <span class="cert-seal" aria-hidden="true" lang="ja">合格</span>
                 </div>
-                <p class="cert-disclaimer">
-                    Thành tựu học tập nội bộ của KotsuKotsu, ghi nhận hoàn thành lộ trình và bài thi thử nội bộ — không phải chứng chỉ JLPT chính thức.
-                </p>
+                <p class="cert-disclaimer">Thành tựu học tập nội bộ của KotsuKotsu — không phải chứng chỉ JLPT chính thức.</p>
             </div>
         </div>
         <div class="cert-actions">
             <button class="cert-print-button" type="button" onclick="window.print()">In / Lưu PDF</button>
-            <a class="cert-back" th:href="@{/learning/jlpt/levels/{lvl}/summary(lvl=${targetLevel})}">Xem tổng kết cấp</a>
-            <a class="cert-back" th:href="@{/learning(view='jlpt')}">Về lộ trình JLPT</a>
+            <a class="cert-back" th:href="@{/learning(view='jlpt')}" th:text="${nextLevel != null ? 'Học tiếp cấp ' + nextLevel : 'Về lộ trình JLPT'}">Về lộ trình JLPT</a>
         </div>
-        <nav class="cp-next-steps" aria-label="Bước học tiếp">
-            <h2>Gợi ý bước tiếp</h2>
+        <details class="cp-next-steps">
+            <summary>Chi tiết &amp; bước tiếp theo</summary>
             <div class="cp-next-steps__list">
-                <a th:if="${nextLevel != null}" th:href="@{/learning(view='jlpt')}" th:text="${'Học tiếp cấp ' + nextLevel}">Học tiếp cấp tiếp theo</a>
-                <a th:href="@{/learning/jlpt/settings}">Đổi cấp mục tiêu trong Cài đặt</a>
+                <a th:href="@{/learning/jlpt/levels/{lvl}/summary(lvl=${targetLevel})}">Xem tổng kết cấp</a>
+                <a th:href="@{/learning/jlpt/settings}">Đổi cấp mục tiêu</a>
                 <a th:href="@{/learning/comm/survey}">Khám phá lộ trình Giao tiếp</a>
             </div>
-        </nav>
+        </details>
     </section>
 </main>
 <!-- F220: the team's shared site footer -->

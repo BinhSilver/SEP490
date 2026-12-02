@@ -149,13 +149,10 @@
       : '';
 
     var kitsuImg = allDone ? 'kitsu-celebrate-30.webp' : (situations.length ? 'kitsu-cheer-30.webp' : 'kitsu-resting-30.webp');
-    var kitsuSpeech = allDone
-      ? 'Bạn đã hoàn thành đầy đủ các tình huống giao tiếp của ngày này!'
-      : (situations.length ? 'Cùng hoàn thành nốt các bước hội thoại trong ngày nhé!'
-        : (restEmpty ? (day === today ? 'Hôm nay là ngày nghỉ của bạn. Muốn học thêm thì về lộ trình bấm "Học thêm 1 tình huống".' : 'Đây là ngày nghỉ của bạn.') : 'Ngày này chưa có lịch học.'));
 
     var sitItemsHtml = situations.map(function (s) {
       var st = s.steps || {};
+      var doneSteps = (st.words ? 1 : 0) + (st.listen ? 1 : 0) + (st.roleplay ? 1 : 0) + (st.speak ? 1 : 0);
       var isSitDone = s.status === 'DONE' || s.status === 'TODAY_DONE';
       var sitHref = pageUrl('situation', { id: s.id });
       return '<li class="jp-today__pill jp-todo__item' + (isSitDone ? ' is-done' : '') + '">'
@@ -164,12 +161,7 @@
         + '<strong class="jp-today__pill-title">' + esc(s.titleVi || s.id) + '</strong>'
         + '<span class="jp-today__pill-count">' + esc(s.topicNameVi || s.topicCode || '') + (s.score != null ? (' · ' + s.score + ' điểm') : '') + '</span>'
         + '</div>'
-        + '<div class="cp-survey__sub">'
-        + (data && data.goal === 'TRAVEL' ? 'Nghe & chọn nghĩa' : 'Từ & mẫu câu') + ': <strong>' + (st.words ? 'Xong' : 'Chưa') + '</strong> · '
-        + 'Nghe: <strong>' + (st.listen ? 'Xong' : 'Chưa') + '</strong> · '
-        + 'Nhập vai: <strong>' + (st.roleplay ? 'Xong' : 'Chưa') + '</strong> · '
-        + 'Nói: <strong>' + (st.speak ? 'Xong' : 'Chưa') + '</strong>'
-        + '</div>'
+        + '<div class="cp-survey__sub">' + doneSteps + '/4 bước</div>'
         + '</div>'
         + '<a class="cp-btn-primary" href="' + esc(sitHref) + '">' + (isSitDone ? 'Ôn lại' : 'Tiếp tục học') + '</a>'
         + '</li>';
@@ -188,15 +180,11 @@
     }).join('');
 
     return strip
-      + '<header class="jp-dayd__head"><h1 class="jp-page-head__title">' + title(day) + ' · Lộ trình Giao tiếp</h1>' + nav + '</header>'
+      + '<header class="jp-dayd__head"><h1 class="jp-page-head__title">' + title(day) + '</h1>' + nav + '</header>'
       + '<div class="jp-dayd__hero-row">'
       + '<div class="jp-dayd__hero-info">'
       + '<p class="jp-dayd__sum"><span class="' + statusCls + '">' + (allDone ? SVG_CHECK + ' ' : '') + statusText + '</span>' + cpBadge + '</p>'
       + '</div>'
-      + '<aside class="jp-dayd__mascot" aria-label="Bạn đồng hành">'
-      + '<img class="jp-dayd__mascot-img" src="' + esc(kitsuSrc(kitsuImg)) + '" width="64" height="64" alt="" />'
-      + '<div class="jp-dayd__speech"><p class="jp-dayd__speech-main">' + esc(kitsuSpeech) + '</p></div>'
-      + '</aside>'
       + '</div>'
       + '<section class="jp-dayd__sec">'
       + '<h2 class="jp-dayd__h"><span>Tình huống trong ngày</span><span class="jp-dayd__meta"> · ' + situations.length + ' tình huống</span></h2>'
@@ -209,7 +197,7 @@
           + '</section>'
         : '')
       + '<div class="jp-dayd__actions cp-dayd__back">'
-      + '<a class="cp-btn-primary" href="' + esc(pageUrl('path')) + '">Về lộ trình giao tiếp</a>'
+      + '<a class="jp-btn" data-back-auto href="' + esc(pageUrl('path')) + '">Về lộ trình giao tiếp</a>'
       + '</div>';
   }
 
@@ -255,6 +243,7 @@
         }
         if (el.setAttribute) el.setAttribute('aria-busy', 'false'); if (el.classList) el.classList.remove('is-swapping');
         el.innerHTML = (notice ? '<p class="jp-day-notice" role="status">' + esc(notice) + '</p>' : '') + dayHtml(data, day, today);
+        if (root.LearningBack) root.LearningBack.apply(root.document);
         if (notice && root.history && root.history.replaceState) {
           try { root.history.replaceState(null, '', '?d=' + encodeURIComponent(day)); } catch (e) { /* ignore */ }
         }

@@ -38,7 +38,8 @@
         recommended: allowed && named[option.targetLevel] === true,
         reason: allowed ? (option.reasonCode === 'PENDING_RELEASE' ? PENDING_RELEASE_NOTE : '')
           : (REASON_TEXT[option.reasonCode] || NEUTRAL_REASON),
-        stageLabel: stageLabel(option.stageLevels)
+        stageLabel: stageLabel(option.stageLevels),
+        reasonCode: option.reasonCode || null
       };
     });
   }

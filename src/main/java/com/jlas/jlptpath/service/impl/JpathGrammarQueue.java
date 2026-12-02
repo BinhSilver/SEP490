@@ -114,8 +114,9 @@ public class JpathGrammarQueue {
             return true;
         }
         JpathStudySession s = open.get();
+        // owner 01/12: no per-pattern practice step in a study round (one grammar check at the end)
         List<JpathQueueStep> q = swap(JpathStudyServiceImpl.parse(s.getQueueJson()), s.getPosition(), code,
-                practice);
+                false);
         s.setQueueJson(JpathStudyServiceImpl.write(q));
         s.setTotal(q.size());
         return true;
