@@ -897,15 +897,8 @@
       + '<span>Chứng nhận</span><span>' + passed + '/' + total + ' tình huống</span>'
       + '<span class="cp-goal-card__bar" aria-hidden="true"><span style="width:' + pct + '%"></span></span></a>'
       + (archivedFinished ? '<a class="cp-goal-card__link" href="/learning/my">Quản lý lộ trình</a>'
-        : '<div class="cp-goal-card__pace" data-tour="cp-pace" role="group" aria-label="Số tình huống mỗi ngày">'
-        + '<span class="cp-goal-card__pace-label">Tình huống mỗi ngày</span>'
-        + '<span class="cp-goal-card__pace-options">'
-        + [1, 2, 3, 4].map(function (n) {
-          return '<button type="button" class="cp-seg" data-cp-daily="' + n + '" aria-pressed="'
-            + (Number(p.dailySituations) === n ? 'true' : 'false') + '">' + n + '</button>';
-        }).join('')
-        + '</span></div>'
-        + '<a class="cp-goal-card__link" data-tour="cp-goal" href="' + esc(pageUrl('settings')) + '">Cài đặt lộ trình</a>')
+        // owner 04/12: the pace and the settings link live in the settings page and the side menu only
+        : '')
       + '</div>'
       + related
       + '</div>';
@@ -1079,8 +1072,7 @@
     var TOUR_STEPS = [
       { target: '[data-tour="cp-today"]', text: 'Mỗi ngày có 1–4 tình huống giao tiếp (theo thời gian rảnh bạn chọn). Bấm Học tiếp để vào tình huống kế tiếp.' },
       { target: '[data-tour="cp-map"]', text: 'Bản đồ theo tuần: mỗi tình huống có 4 bước, cuối tuần có bài kiểm tra để mở tuần sau.' },
-      { target: '[data-tour="cp-pace"]', text: 'Chọn học 1–4 tình huống mỗi ngày (mỗi tình huống khoảng 15 phút); đổi lúc nào cũng được.' },
-      { target: '[data-tour="cp-goal"]', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
+      { target: '.cp-side a[href$="/learning/comm/settings"], a[href$="/learning/comm/settings"]', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
     ];
     function startTour() {
       var tour = root.JpathTour;
