@@ -361,6 +361,7 @@
       part('smart-notebook').textContent = st.notebookCount + ' mục vào sổ tay điểm yếu';
     }
 
+    var entryOpen = false;
     function drawEntry(view) {
       var box = part('entry-proposals');
       if (!box) return;
@@ -378,6 +379,21 @@
       }
       box.appendChild(make('h2', 'jp-confirm-card__title', 'Đề xuất'));
       box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · học từ ' + d.studyStartLevel + ' · đích ' + d.targetLevel + '.'));
+      // owner 02/12: chosen in the Smart Test dialog → one line here, the full choices only after "Đổi"
+      var rlWeak = view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50;
+      var answered = (!d.keepTargetOffered || view.reinforcementConsent != null) && (!rlWeak || view.extraSkillDayConsent != null);
+      if (answered && (d.keepTargetOffered || rlWeak) && !entryOpen) {
+        var bits = [];
+        if (d.keepTargetOffered) bits.push(view.reinforcementConsent ? 'Vẫn học ' + d.targetLevel : 'Học ' + d.reinforcementLevel + ' trước');
+        if (rlWeak) bits.push(view.extraSkillDayConsent ? 'thêm 1 buổi Đọc·Nghe' : 'không thêm buổi Đọc·Nghe');
+        var line = make('p', '', 'Bạn đã chọn: ' + bits.join(' · ') + '. ');
+        var edit = make('button', 'jp-link-btn', 'Đổi');
+        edit.type = 'button';
+        edit.addEventListener('click', function () { entryOpen = true; drawEntry(view); });
+        line.appendChild(edit);
+        box.appendChild(line);
+        return;
+      }
       var labels = {VOCAB:'Từ vựng', KANJI:'Kanji', GRAMMAR:'Ngữ pháp'};
       var weak = d.weakSkills || [];
       var warm = d.warmupSkills || [];
