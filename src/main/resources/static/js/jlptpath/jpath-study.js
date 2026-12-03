@@ -1285,6 +1285,7 @@
     return '<section class="jp-card jp-wlist" aria-label="Thẻ cần ôn">'
       + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + rv.set.total + ' thẻ cần ôn</h2>'
       + '<span class="jp-wlist__progress">Ôn xong sẽ sang phần tiếp theo</span></div>'
+      + '<p class="jp-study-muted">Gồm mục đã học đến lúc ôn và mục bạn làm sai. Mỗi ngày ôn tối đa khoảng 20 thẻ.</p>'
       + '<div class="jp-wlist__actions"><button type="button" class="jp-btn jp-btn--primary" data-jp-review-fc'
       + (rv.opening ? ' aria-busy="true" disabled' : '') + '>' + (rv.opening ? 'Đang mở' : 'Ôn bằng flashcard') + '</button></div>'
       // folded: the meanings are the answers of the review

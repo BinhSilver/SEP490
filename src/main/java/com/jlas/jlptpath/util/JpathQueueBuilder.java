@@ -37,7 +37,8 @@ public final class JpathQueueBuilder {
     }
 
     private static final Comparator<Card> REVIEW_ORDER = Comparator
-            .comparing((Card c) -> !c.card().notebook())
+            .comparing((Card c) -> !c.card().hard())
+            .thenComparing(c -> !c.card().notebook())
             .thenComparing(c -> c.card().nextReviewAt(), Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder()))
             .thenComparing(c -> c.tab().ordinal())
             .thenComparing(c -> c.card().code());
@@ -99,6 +100,17 @@ public final class JpathQueueBuilder {
         if (!notebookOnly && !in.grammarDue().isEmpty() && reviewTabs(in.tab()).contains(JpathTab.GRAMMAR)) {
             q.add(check(JpathTab.GRAMMAR, JpathCheckKind.GRAMMAR_REVIEW, null));
         }
+    }
+
+    /** Keeps the first {@code max} review cards (often forgotten first, then oldest due); checks and new items stay. */
+    public static List<JpathQueueStep> limitReviews(List<JpathQueueStep> q, int max) {
+        List<JpathQueueStep> out = new ArrayList<>(q.size());
+        int cards = 0;
+        for (JpathQueueStep s : q) {
+            if (s.kind() == JpathStepKind.REVIEW && ++cards > max) continue;
+            out.add(s);
+        }
+        return renumber(out);
     }
 
     private static List<JpathTab> newTabs(JpathQueueInput in) {
