@@ -142,6 +142,14 @@
     }, 0);
   }
 
+  /** "35 thẻ · 6 ngữ pháp": grammar is asked as questions, not cards, so it is counted apart. */
+  function reviewText(today) {
+    var g = todayTab(today, 'GRAMMAR');
+    var grammar = g ? reviewDue({ tabs: [g] }) : 0;
+    var cards = reviewDue(today) - grammar;
+    return [cards > 0 ? cards + ' thẻ' : '', grammar > 0 ? grammar + ' ngữ pháp' : ''].filter(Boolean).join(' · ');
+  }
+
   function quizRequired(today) {
     var s = todayTab(today, 'SKILL');
     return !!(s && !s.checkPassed);
@@ -364,7 +372,7 @@
    * Three daily progress pills (Từ vựng / Kanji / Ngữ pháp) with circular x/y ring + review chip.
    * Each pill carries data-pill-tab="vocab|kanji|grammar|review" so it gets its harmonious tab color.
    */
-  function studyPillsHtml(t) {
+  function studyPillsHtml(t, split) {
     var due = reviewDue(t);
     var pills = STUDY_ROWS.map(function (r) {
       var tab = todayTab(t, r[0]);
@@ -386,9 +394,11 @@
       + progressRingSvg(due === 0 ? 1 : 0, 1, due === 0)
       + '<span class="jp-today__pill-body jp-todo__text">'
       + '<strong>Ôn thẻ</strong>'
-      + '<span class="jp-today__pill-sub jp-todo__sub">' + esc(due ? due + ' thẻ đến hạn' : 'Không có') + '</span>'
+      + '<span class="jp-today__pill-sub jp-todo__sub">' + esc(due ? reviewText(t) + ' đến hạn' : 'Không có') + '</span>'
       + '</span>'
-      + (due === 0 ? '<span class="jp-todo__done">' + medalMiniSvg() + ' Xong</span>' : '')
+      + (due === 0 ? '<span class="jp-todo__done">' + medalMiniSvg() + ' Xong</span>'
+        : t.resume && !split && !t.allDone
+          ? '<button type="button" class="jp-link-btn" data-action="start-mode" data-mode="COMBINED">Tiếp tục</button>' : '')
       + '</li>';
     return '<ol class="jp-today__pills jp-todo" aria-label="Tiến độ từng phần hôm nay">' + pills + reviewPill + '</ol>';
   }
@@ -405,7 +415,7 @@
     return '<div class="jp-today__go">'
       + '<button type="button" class="jp-btn jp-btn--primary jp-btn--lg" ' + attrs + ' data-tip="' + esc(tip) + '">Học hôm nay</button>'
       + '</div>'
-      + studyPillsHtml(t);
+      + studyPillsHtml(t, split);
   }
 
   var SKILL_NAME = { READING: 'Đọc', LISTENING: 'Nghe' };
@@ -437,7 +447,7 @@
 
   /**
    * Owner 22/11 (F229): the steps of a skill day (make-up days too) still to do, in the order one "Học hôm nay"
-   * runs them: Đọc → Nghe → Ôn (và quiz). A card not loaded yet counts as to do; a card with no exercise is skipped.
+   * runs them: Đọc → Nghe → Ôn (và quiz), but a part already started comes first. A card not loaded yet counts as to do; a card with no exercise is skipped.
    */
   function skillDaySteps(t, extra) {
     var o = (extra && extra.skills) || {};
@@ -449,14 +459,15 @@
     });
     var quiz = quizRequired(t);
     if (reviewDue(t) > 0 || quiz) out.push({ key: 'REVIEW', label: quiz ? 'Ôn và quiz' : 'Ôn thẻ' });
-    return out;
+    var open = out.filter(function (s) { return s.openSessionId != null || (s.key === 'REVIEW' && t.resume); })[0];
+    return open ? [open].concat(out.filter(function (s) { return s !== open; })) : out;
   }
 
   function skillGoHtml(t, extra) {
     var steps = skillDaySteps(t, extra);
     if (!steps.length) return '';
     var order = steps.map(function (s) { return s.label; }).join(' → ');
-    var started = steps.length < 3 || steps.some(function (s) { return s.openSessionId != null; });
+    var started = steps.length < 3 || steps.some(function (s) { return s.openSessionId != null; }) || !!t.resume;
     var tip = 'Học lần lượt ' + order + '; xong phần nào tự sang phần sau';
     return '<div class="jp-today__go">'
       + '<button type="button" class="jp-btn jp-btn--primary jp-btn--lg" data-action="run-day" data-tip="' + esc(tip) + '">'
@@ -470,16 +481,16 @@
     var due = reviewDue(t);
     var quiz = quizRequired(t);
     var reviewDone = due === 0 && !quiz;
-    var reviewText = (due ? 'Ôn ' + due + ' thẻ đến hạn' : 'Không có thẻ đến hạn') + (quiz ? ' · quiz 10 câu' : '');
+    var reviewLine = (due ? 'Ôn ' + reviewText(t) + ' đến hạn' : 'Không có thẻ đến hạn') + (quiz ? ' · quiz 10 câu' : '');
     return (t.skillMakeup ? '<p class="jp-today__summary">Hôm nay bù ngày kỹ năng đã lỡ.</p>' : '')
       + skillGoHtml(t, extra)
       + '<ol class="jp-today__pills jp-todo">' + skillTask(o && o.reading, 'READING') + skillTask(o && o.listening, 'LISTENING')
       + '<li class="jp-today__pill jp-todo__item' + (reviewDone ? ' is-done' : '') + '" data-pill-tab="review">'
       + progressRingSvg(reviewDone ? 1 : 0, 1, reviewDone)
       + '<span class="jp-today__pill-body jp-todo__text"><strong>' + (quiz ? 'Ôn và quiz' : 'Ôn thẻ') + '</strong>'
-      + '<span class="jp-today__pill-sub jp-todo__sub">' + esc(reviewText) + '</span></span>'
+      + '<span class="jp-today__pill-sub jp-todo__sub">' + esc(reviewLine) + '</span></span>'
       + (reviewDone ? '<span class="jp-todo__done">' + medalMiniSvg() + ' Xong</span>'
-        : '<button type="button" class="jp-link-btn" data-action="start-skill-review">Bắt đầu ôn</button>') + '</li></ol>';
+        : '<button type="button" class="jp-link-btn" data-action="start-skill-review">' + (t.resume ? 'Tiếp tục' : 'Bắt đầu ôn') + '</button>') + '</li></ol>';
   }
 
   var JA_WEEKDAY = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
@@ -565,7 +576,7 @@
         + '<p class="jp-alert" role="alert" data-part="today-error" hidden></p>' + end;
     }
     if (t.kind === 'REVIEW_ONLY') {
-      var revTip = 'Hôm nay là ngày ôn: chỉ ôn ' + reviewDue(t) + ' thẻ, không học mới.';
+      var revTip = 'Hôm nay là ngày ôn: chỉ ôn ' + reviewText(t) + ', không học mới.';
       return html + '<div class="jp-today__go">'
         + '<button type="button" class="jp-btn jp-btn--primary jp-btn--lg" data-action="start-mode" data-mode="COMBINED" data-tip="' + esc(revTip) + '" title="' + esc(revTip) + '">Bắt đầu ôn</button>'
         + '</div>' + missed + end;
@@ -667,5 +678,5 @@
       sliders: sliderBody(draft), kanaTab: !!p.kanaTab, mode: p.mode || 'COMBINED' };
   }
 
-  return { splitTabFor: splitTabFor, UNIT: UNIT, CODE_LABEL: CODE_LABEL, newDraft: newDraft, changeDraft: changeDraft, sliderBody: sliderBody, valueText: valueText, minutesLine: minutesLine, appliesNote: appliesNote, sliderHtml: sliderHtml, reasonText: reasonText, todayHtml: todayHtml, calendarStampHtml: calendarStampHtml, progressRingSvg: progressRingSvg, medalMiniSvg: medalMiniSvg, chestMiniSvg: chestMiniSvg, skillDayHtml: skillDayHtml, skillDaySteps: skillDaySteps, studyDayHtml: studyDayHtml, jaWeekday: jaWeekday, reviewDue: reviewDue, quizRequired: quizRequired, kanaRows: kanaRows, levelPreviewHtml: levelPreviewHtml, comingSoonHtml: comingSoonHtml, warningsHtml: warningsHtml, startRequest: startRequest, onStart: onStart, localIso: localIso, isStale: isStale, estimateBody: estimateBody };
+  return { splitTabFor: splitTabFor, UNIT: UNIT, CODE_LABEL: CODE_LABEL, newDraft: newDraft, changeDraft: changeDraft, sliderBody: sliderBody, valueText: valueText, minutesLine: minutesLine, appliesNote: appliesNote, sliderHtml: sliderHtml, reasonText: reasonText, todayHtml: todayHtml, calendarStampHtml: calendarStampHtml, progressRingSvg: progressRingSvg, medalMiniSvg: medalMiniSvg, chestMiniSvg: chestMiniSvg, skillDayHtml: skillDayHtml, skillDaySteps: skillDaySteps, studyDayHtml: studyDayHtml, jaWeekday: jaWeekday, reviewDue: reviewDue, reviewText: reviewText, quizRequired: quizRequired, kanaRows: kanaRows, levelPreviewHtml: levelPreviewHtml, comingSoonHtml: comingSoonHtml, warningsHtml: warningsHtml, startRequest: startRequest, onStart: onStart, localIso: localIso, isStale: isStale, estimateBody: estimateBody };
 });

@@ -85,12 +85,16 @@ public class JpathSmartTestImporterImpl implements JpathSmartTestImporter {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public int importWrongItems(Long userId, Long attemptId) {
+    public int importWrongItems(Long userId, Long attemptId, String openLevel) {
         int added = 0;
         for (Map.Entry<JpathItemType, Map<String, String>> byType : newItems(userId, attemptId).entrySet()) {
             for (Map.Entry<String, String> item : byType.getValue().entrySet()) {
                 JpathUserItem row = stateMachine.ensureRow(userId, byType.getKey(), item.getKey(), item.getValue());
                 stateMachine.toNotebook(row, JpathNotebookSource.SMART_TEST);
+                // levels compare as text: N1 < N5. An easier level than the open one is not taught again: reviewed.
+                if (openLevel != null && item.getValue() != null && item.getValue().compareTo(openLevel) <= 0) {
+                    stateMachine.waitToBeTaught(row);
+                }
                 added++;
             }
         }

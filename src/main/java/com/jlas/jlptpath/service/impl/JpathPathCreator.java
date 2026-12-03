@@ -246,7 +246,7 @@ public class JpathPathCreator {
         if (withResult) {
             JpathSmartTestImporter wrongItems = importer.getIfAvailable();
             if (wrongItems != null) {
-                wrongItems.importWrongItems(userId, snapshot.attemptId());
+                wrongItems.importWrongItems(userId, snapshot.attemptId(), openLevel);
             }
         } else if (source == JpathEntrySource.ABANDONED_TEST && snapshot != null
                 && IN_PROGRESS.equals(snapshot.status()) && smartTests.hasSession(snapshot.attemptId())) {

@@ -212,9 +212,21 @@ public class JpathTodayViewAssembler {
         Set<JpathTab> required = requiredTabs(plan);
         int kanaRemaining = path.getStudyMode() == JpathStudyMode.COMBINED ? plannedKanaRows(plan, rows) : 0;
         Map<JpathTab, JpathTodayTab> tabs = new EnumMap<>(JpathTab.class);
+        int limit = JpathDayRules.reviewLimit(plan.getDayKind());
+        boolean split = plan.getDayKind() == JpathDayKind.STUDY && path.getStudyMode() == JpathStudyMode.SPLIT;
+        int cardRoom = limit - rows.stream().filter(t -> t.getTab() != JpathTab.SKILL && t.getTab() != JpathTab.GRAMMAR)
+                .mapToInt(JpathDailyTab::getReviewDone).sum();
+        boolean reviewDayHint = false;
         for (JpathDailyTab t : rows) {
             int due = t.getTab() == JpathTab.SKILL ? 0
                     : (int) userItems.countDue(userId, JpathItemType.valueOf(t.getTab().name()), localNow);
+            reviewDayHint |= t.getReviewCap() > 0 && due > 3 * t.getReviewCap();
+            if (t.getTab() != JpathTab.SKILL && t.getTab() != JpathTab.GRAMMAR) {
+                // what today still asks: the day's review cards are shared by the tabs (each tab its own when Tách)
+                int room = Math.max(0, split ? limit - t.getReviewDone() : cardRoom);
+                due = Math.min(due, Math.min(room, Math.max(0, t.getReviewCap() - t.getReviewDone())));
+                cardRoom -= due;
+            }
             tabs.put(t.getTab(), new JpathTodayTab(t.getTab(), effectiveTarget(plan, t, priority, kanaRemaining),
                     t.getNewDone(), due, t.getReviewCap(), t.getReviewDone(), t.getCheckPassedAt() != null,
                     t.getDoneAt() != null, required.contains(t.getTab())));
@@ -223,10 +235,11 @@ public class JpathTodayViewAssembler {
         int minutes = study ? minutesLeft(tabs.values()) : 0;
         JpathTodayTab skillLeft = tabs.get(JpathTab.SKILL);
         if (plan.getDayKind() == JpathDayKind.SKILL && skillLeft != null && skillLeft.required() && !skillLeft.done()) {
-            minutes = Math.max(minutes, SKILL_QUIZ_MINUTES);
+            // the skill sessions left (required minimum each), then reviews and the quiz
+            int sessionsLeft = Math.max(0, skillLeft.newTarget() - skillLeft.newDone());
+            minutes = sessionsLeft * SKILL_SESSION_MINUTES + minutesLeft(tabs.values()) + SKILL_QUIZ_MINUTES;
         }
-        boolean reviewDayHint = study && tabs.values().stream()
-                .anyMatch(t -> t.reviewCap() > 0 && t.reviewDue() > 3 * t.reviewCap());
+        reviewDayHint &= study;
         List<JpathStudySession> open = openTodaySessions(userId, plan);
         return new JpathTodayView(plan.getStudyDay(), plan.getDayKind(), plan.isKanaPhase(), plan.isSkillMakeup(),
                 List.copyOf(tabs.values()), combinedSteps(plan, path, tabs), minutes,
@@ -244,6 +257,8 @@ public class JpathTodayViewAssembler {
      */
     /** A 10-question skill quiz still to pass: about 3 minutes. */
     static final int SKILL_QUIZ_MINUTES = 3;
+    /** One skill session at its required minimum (2 passages with 6 questions, or 10 listening questions). */
+    static final int SKILL_SESSION_MINUTES = 12;
 
     static int minutesLeft(java.util.Collection<JpathTodayTab> tabs) {
         double total = 0;
