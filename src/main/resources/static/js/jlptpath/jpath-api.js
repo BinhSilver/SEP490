@@ -19,18 +19,11 @@
   // owner 04/12: navigation never leaves the learner in a finished quiz. A page shown again by Back comes from the
   // browser cache with old progress, so it loads fresh; leaving a check goes back to the page that opened it
   // (one Back entry less) or replaces the check, so Back never lands in it again.
-  if (root && !root.JpathNav) {
-    var same = function (a, b) {
-      try {
-        var x = new URL(a, root.location.href), y = new URL(b, root.location.href);
-        return x.origin === y.origin && x.pathname === y.pathname && x.search === y.search;
-      } catch (e) { return false; }
-    };
-    root.JpathNav = {
-      leaveTo: function (url, doc) {
-        var d = doc || root.document;
-        var ref = (d && d.referrer) || '';
-        if (ref && same(ref, url) && root.history && root.history.length > 1) { root.history.back(); return 'back'; }
+  // owner 04/12: navigation never leaves the learner in a finished quiz. Leaving a check replaces it, so Back never
+  // lands in it again; a page shown again by Back comes from the browser cache with old progress, so it loads fresh.
+  if (root && !root.JpathLeave) {
+    root.JpathLeave = {
+      leaveTo: function (url) {
         if (root.location && typeof root.location.replace === 'function') { root.location.replace(url); return 'replace'; }
         if (root.location) root.location.href = url;
         return 'href';
