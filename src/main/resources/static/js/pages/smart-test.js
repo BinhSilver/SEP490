@@ -299,9 +299,11 @@
       if (!p || !p.entry || !p.exit) return;
       var esc = window.PathIoCore.esc;
       var steps = (p.steps || []).map(function (s) { return '<span class="result-io__step">' + esc(s) + '</span>'; }).join('');
-      box.innerHTML = '<h2 id="pathIoTitle" class="result-io__title">Lộ trình JLPT với kết quả này</h2>'
-        + window.PathIoCore.lineHtml(Object.assign({}, p, { retestUrl: null }))
-        + (steps ? '<div class="result-io__steps" aria-label="Các chặng">' + steps + '</div>' : '')
+      // owner 02/12: "Bắt đầu N5 … Kết thúc N4" read like the test reached N4; say result and goal apart
+      var resultLv = state.result && state.result.estimatedOverallLevel ? String(state.result.estimatedOverallLevel).toUpperCase() : (p.entry.level || '');
+      box.innerHTML = '<h2 id="pathIoTitle" class="result-io__title">Lộ trình gợi ý</h2>'
+        + '<p class="mp-io__row">Kết quả của bạn: <b>' + esc(resultLv) + '</b> · Mục tiêu bạn chọn: <b>' + esc(p.exit.level || p.exit.label) + '</b></p>'
+        + (steps ? '<div class="result-io__steps" aria-label="Các chặng">Học lần lượt: ' + steps + '</div>' : '')
         + (p.hasPath ? '<p class="result-io__note">Đã có lộ trình JLPT. Kết quả mới chỉ đổi khi bạn chọn cập nhật.</p>' : '');
       box.hidden = false;
       box.addEventListener('click', function (e) {
@@ -1039,6 +1041,30 @@
       // [JLAS-W0108] Decision 34: a JLPT learner with the path on goes straight to the confirmation page, never
       // through the old entry questions below.
       var jpathUrl = window.JpathSurveyFlow && window.JpathSurveyFlow.smartTestHandoffUrl(jpathConfig, state.goal, state.attemptId);
+      // [JLAS-W0108] owner 02/12: a weak result first shows the short suggestion dialog (agree / commit)
+      if (jpathUrl && window.JpathEntryOffer && state.attemptId) {
+        var label = createPathButton.querySelector('span');
+        var labelText = label ? label.textContent : '';
+        if (label) label.textContent = 'Đang mở…';
+        try {
+          var view = await api('/api/learning/jlpt/confirmation?source=SMART_TEST&assessmentAttemptId='
+            + encodeURIComponent(state.attemptId));
+          var offer = window.JpathEntryOffer.offerOf(view);
+          if (label) label.textContent = labelText;
+          if (offer && !offer.answered) {
+            window.JpathEntryOffer.show(document, {
+              offer: offer, attemptId: state.attemptId,
+              send: function (body) {
+                return api('/api/learning/jlpt/entry-consent', { method: 'PUT',
+                  headers: Object.assign({ 'Content-Type': 'application/json' }, window.JlasAuth.authHeaders()),
+                  body: JSON.stringify(body) });
+              },
+              done: function () { window.location.assign(jpathUrl); }
+            });
+            return;
+          }
+        } catch (ignore) { /* the confirm page still asks */ }
+      }
       if (jpathUrl) return window.location.assign(jpathUrl);
       // [JLAS-W0108] Owner 07/11: only the new paths remain; /learning/path hands a Smart Test to the JLPT confirmation.
       if (state.attemptId) return window.location.assign('/learning/path?assessmentAttemptId=' + encodeURIComponent(state.attemptId));
@@ -1058,7 +1084,7 @@
 
   document.getElementById('restartButton').addEventListener('click', function () {
     if (pastResultShown) { window.location.assign('/survey?retake=1'); return; }
-    state = { attemptId: null, currentQuestion: null, goal: null, result: null }; localStorage.removeItem(ACTIVE_ATTEMPT_KEY); window.location.assign('/survey');
+    state = { attemptId: null, currentQuestion: null, goal: null, result: null }; localStorage.removeItem(ACTIVE_ATTEMPT_KEY); window.location.assign('/survey?retake=1');
   });
 
   // [JLAS-W0108] JLPT path flag for the "Tạo lộ trình" hand-off; any failure keeps the old flow.
