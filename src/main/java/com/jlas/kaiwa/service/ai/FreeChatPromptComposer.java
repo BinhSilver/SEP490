@@ -166,7 +166,8 @@ public class FreeChatPromptComposer {
         return """
                 # Profile
                 personality=%s | level=%s | style=%s | emotion=%s | initiative=%s | length=%s | mode=%s
-                Match JP difficulty to level. Answer questions with useful content; at most one follow-up question.
+                Match JP difficulty to level: use words and grammar of that JLPT level or easier (n5/n4: short, simple sentences).
+                Answer questions with useful content; at most one follow-up question.
                 Empathize first if user is tired/sad/happy/worried. 100%% Japanese in reply field only.
                 """.formatted(personality, level, style, emotion, initiative, length, mode);
     }
@@ -211,7 +212,9 @@ public class FreeChatPromptComposer {
         String role = "teacher".equals(personality)
                 ? "As a teacher, provide reassuring guidance. When a learner describes a learning difficulty or requests advice, include one concrete, achievable practice action in this reply; encouragement and a diagnostic question alone are insufficient. Keep it conversational, not a lecture."
                 : "friend".equals(personality) ? "As a friend, empathize and share personal encouragement naturally." : "Be warm and attentive.";
-        return "# Selected behavior (overrides conflicting example styles and one-move hints)\n" + speech + "\n" + size + "\n" + role;
+        String onRequest = "If the learner asks for another speech style (e.g. 敬語で話してください, タメ口でいいよ), switch to it and keep it until they ask again.";
+        return "# Selected behavior (overrides conflicting example styles and one-move hints)\n" + speech + "\n" + onRequest
+                + "\n" + size + "\n" + role;
     }
 
     private static String truncate(String s, int max) {
