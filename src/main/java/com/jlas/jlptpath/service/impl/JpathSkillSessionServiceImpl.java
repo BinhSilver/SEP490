@@ -160,7 +160,7 @@ public class JpathSkillSessionServiceImpl implements JpathSkillSessionService {
             type = freeType(path, r);
             sets = reader.visibleSets(type);
         }
-        Pick pick = picker.pick(userId, type, sets, path.getDailyMinutes(), plan.getStudyDay());
+        Pick pick = picker.pick(userId, type, sets, plan.getStudyDay());
         if (pick.codes().isEmpty()) {
             throw new ApiException(ErrorCode.JPATH_SKILL_NO_SETS);
         }
