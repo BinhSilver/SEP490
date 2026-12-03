@@ -836,7 +836,10 @@
       + '<h2 class="cp-survey__title">Hoàn thành: ' + esc(sit.titleVi) + '</h2>'
       + '<p class="cp-survey__sub">' + summaryParts.join(' · ') + '</p>'
       + '<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;">'
-      + '<a class="cp-btn-primary" href="' + esc(pathHref) + '">Về lộ trình</a>'
+      + (state.nextPart
+        ? '<a class="cp-btn-primary" href="' + esc(pageUrl('situation', { id: state.nextPart.id })) + '">Học tiếp: ' + esc(state.nextPart.titleVi || '') + '</a>'
+          + '<a class="cp-btn-ghost" href="' + esc(pathHref) + '">Về lộ trình</a>'
+        : '<a class="cp-btn-primary" href="' + esc(pathHref) + '">Về lộ trình</a>')
       + (aiHref ? '<a class="cp-btn-ghost" href="' + esc(aiHref) + '">' + (isTravel(sit) ? 'Gọi AI (thêm)' : 'Nói tự do với AI') + '</a>' : '')
       + '<a class="cp-btn-ghost" href="/learning/comm/weekly?mode=quick&amp;code=' + encodeURIComponent(sit.id) + '">Luyện nhanh</a>'
       + '</div>'
@@ -1204,6 +1207,13 @@
           if (missing.length === 0 && (stepKey === 'SPEAK' || (res && res.situationDone))) {
             state.missingNote = '';
             state.showDoneScreen = true;
+            // owner 02/12: the main button goes to the next situation of today, else back to the path
+            Promise.resolve(root.JpathApi.get('/api/learning/comm/day')).then(function (d) {
+              state.nextPart = ((d && d.situations) || []).filter(function (x) {
+                return x && x.id !== sitId && x.status !== 'DONE';
+              })[0] || null;
+              if (state.nextPart && state.showDoneScreen) render();
+            }).catch(function () { /* the path link stays */ });
           } else if (stepKey === 'SPEAK') {
             // a step was left out: go back to it instead of a "done" screen
             state.missingNote = 'Còn bước chưa xong. Làm nốt bước này để hoàn thành tình huống.';
