@@ -1078,7 +1078,9 @@
     page.leaving = url;
     whenSaved(page, function () {
       draw(page);
-      root.location.assign(url);
+      // owner 04/12: a check opened from the round replaces it, so Back never reopens the round into the check again
+      if (/^\/learning\/jlpt\/check\//.test(String(url))) root.location.replace(url);
+      else root.location.assign(url);
     });
   }
 

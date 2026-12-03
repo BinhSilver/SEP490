@@ -977,7 +977,7 @@
       storage: e.storage !== undefined ? e.storage : (function () { try { return w.sessionStorage; } catch (x) { return null; } })(),
       uuid: e.uuid || null,
       location: e.location || w.location,
-      navigate: e.navigate || function (url) { w.location.href = url; },
+      navigate: e.navigate || function (url) { if (w.JpathNav) w.JpathNav.leaveTo(url); else w.location.replace(url); },
       playAudio: e.playAudio || function (url) { return D() ? D().playAudio(url) : Promise.resolve(false); },
       tone: e.tone || function (kind, display) { return D() ? D().tone(kind, display) : false; },
       onDone: e.onDone || null,
@@ -1440,6 +1440,15 @@
     var backUrl = nextHref(null, search);
     var exitLink = d.querySelector('[data-check-exit]');
     if (exitLink) exitLink.hidden = true;
+    var topCrumb = d.querySelector('.jp-check-topBar .jp-back');
+    // owner 04/12: every way out of a check leaves no check page behind in the browser history
+    if (topCrumb && topCrumb.addEventListener && root) topCrumb.addEventListener('click', function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.defaultPrevented) return;
+      var href = topCrumb.getAttribute('href');
+      if (!href) return;
+      ev.preventDefault();
+      if (root.JpathNav) root.JpathNav.leaveTo(href, d); else root.location.replace(href);
+    });
     if (!/\/learning\/jlpt\/study/.test(backUrl)) return;
     // owner 01/12: the study page would open this check again at once; ?paused=1 keeps it waiting there
     if (!/[?&]paused=1/.test(backUrl)) backUrl += (backUrl.indexOf('?') < 0 ? '?' : '&') + 'paused=1';
@@ -1447,11 +1456,6 @@
     if (crumb) {
       crumb.setAttribute('href', backUrl);
       crumb.setAttribute('data-back-fixed', '');
-      // owner 04/12: going back replaces this page, so the browser's Back never lands in the quiz again
-      if (crumb.addEventListener && root && root.location) crumb.addEventListener('click', function (ev) {
-        if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
-        ev.preventDefault(); root.location.replace(backUrl);
-      });
       var label = crumb.querySelector('span');
       if (label) label.textContent = 'Quay lại buổi học';
     } else if (exitLink) {
