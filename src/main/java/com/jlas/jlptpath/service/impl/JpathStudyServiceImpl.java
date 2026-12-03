@@ -1007,7 +1007,9 @@ public class JpathStudyServiceImpl implements JpathStudyService {
     JpathSessionView view(Long userId, JpathStudySession s) {
         List<JpathQueueStep> q = parse(s.getQueueJson());
         int position = Math.max(0, Math.min(s.getPosition(), q.size()));
-        int end = Math.min(q.size(), position + 1 + UPCOMING);
+        // a long review run is drawn from /flashcards/review: only the next card is built, in case it is done one by one
+        int ahead = JpathReviewFlashcardService.reviewRun(q, position).size() <= 5 ? UPCOMING : 1;
+        int end = Math.min(q.size(), position + 1 + ahead);
         List<JpathQueueStep> shown = q.subList(position, end);
         Map<String, JpathUserItem> rows = rowsOf(userId, shown);
         LocalDateTime localNow = clock.localNow(userId);

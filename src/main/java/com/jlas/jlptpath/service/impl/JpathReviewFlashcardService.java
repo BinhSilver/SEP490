@@ -65,7 +65,7 @@ public class JpathReviewFlashcardService {
     }
 
     /** One card of the set with its progress (null = not graded) and whether it was ever marked "Chưa nhớ". */
-    private record Graded(Integer quality, boolean forgotten) {
+    private record Graded(Integer quality, int times, boolean forgotten) {
     }
 
     private final JdbcTemplate db;
@@ -204,28 +204,23 @@ public class JpathReviewFlashcardService {
     }
 
     /**
-     * Every card remembered and a Recall session finished on these cards: the set is reused, so a session finished
-     * before the first grade of the current cards is of an older day.
+     * Recall asks every card until it was remembered at least twice. The cards are new in each run, so their progress
+     * alone tells it, without the flashcard session row (which the learner may fail to save).
      */
     private boolean complete(Long userId, Long setId) {
         List<Graded> graded = graded(userId, setId);
-        if (graded.isEmpty() || graded.stream().anyMatch(g -> g.quality() == null || g.quality() < 3)) return false;
-        Integer n = db.queryForObject("SELECT COUNT(*) FROM flashcard_study_session WHERE user_id = ? AND set_id = ?"
-                + " AND session_type = 'FLASHCARD' AND mode = 'RECALL' AND status = 'COMPLETED' AND finished_at >="
-                + " (SELECT MIN(p.last_reviewed_at) FROM flashcard_card_progress p JOIN flashcard_card c ON c.id = p.card_id"
-                + " WHERE p.user_id = ? AND c.set_id = ?)", Integer.class, userId, setId, userId, setId);
-        return n != null && n > 0;
+        return !graded.isEmpty() && graded.stream().allMatch(g -> g.quality() != null && g.quality() >= 5 && g.times() >= 2);
     }
 
     private List<Graded> graded(Long userId, Long setId) {
         return db.query("SELECT p.last_quality, (SELECT COUNT(*) FROM flashcard_review_log l WHERE l.user_id = ?"
-                        + " AND l.card_id = c.id AND l.quality < 3) AS missed"
+                        + " AND l.card_id = c.id AND l.quality < 3) AS missed, p.review_count"
                         + " FROM flashcard_card c LEFT JOIN flashcard_card_progress p ON p.card_id = c.id AND p.user_id = ?"
                         + " WHERE c.set_id = ? ORDER BY c.position, c.id",
                 (rs, n) -> {
                     int q = rs.getInt(1);
                     Integer quality = rs.wasNull() ? null : q;
-                    return new Graded(quality, rs.getInt(2) > 0);
+                    return new Graded(quality, rs.getInt(3), rs.getInt(2) > 0);
                 }, userId, userId, setId);
     }
 
