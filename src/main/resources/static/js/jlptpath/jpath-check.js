@@ -53,7 +53,7 @@
   var BOARD_DONE_MS = 450;
   var KIND_TITLE = Object.freeze({
     MICRO_CHECK: 'Micro-check', GROUP_EXERCISE: 'Bài tập nhóm', SKIP_ONE: 'Kiểm 1 câu',
-    TOPIC_KNOWN: 'Tôi biết chủ đề này', FREE_QUIZ: 'Quiz tự do', CONFUSABLE: 'Phân biệt dễ nhầm',
+    TOPIC_KNOWN: 'Tôi biết chủ đề này', FREE_QUIZ: 'Quiz ôn', CONFUSABLE: 'Phân biệt dễ nhầm',
     KANA_ROW: 'Kiểm hàng chữ', GRAMMAR_PRACTICE: 'Luyện ngay', GRAMMAR_EXTRA: 'Luyện thêm', GRAMMAR_REVIEW: 'Ôn ngữ pháp',
     WEEK_KNOWN: 'Tôi biết tuần này'
   });
@@ -737,7 +737,7 @@
     if (kind !== 'GROUP_EXERCISE' && kind !== 'TOPIC_KNOWN' && kind !== 'WEEK_KNOWN') {
       var vk = items.some(function (w) { return w.itemType === 'VOCAB' || w.itemType === 'KANJI'; });
       var review = items.some(function (w) { return w.itemType !== 'KANA'; });
-      if (vk) suffix = ' · đã vào Ôn lại và Sổ tay';
+      if (vk) suffix = ' · sẽ tự quay lại trong phần Ôn';
       else if (review) suffix = ' · đã vào Ôn lại';
     }
     // probe L9: misses are items (a word missed both ways counts once), not questions
@@ -780,13 +780,13 @@
     var tabName = TAB_VI[check.tab || (check.issue && check.issue.tab)] || '';
     var strong = pct >= PASS_PERCENT;
     var tip = !wrong ? 'Tuần này bạn nắm chắc hết. Cứ giữ nhịp học như hiện tại nhé.'
-      : strong ? 'Tuần này khá vững. Ôn nhanh ' + wrong + ' mục sai trong Sổ tay là đủ.'
-      : 'Nên ôn lại ' + wrong + ' mục sai trong Sổ tay trước khi học mục mới.';
+      : strong ? 'Tuần này khá vững. ' + wrong + ' mục sai sẽ tự quay lại trong phần Ôn.'
+      : wrong + ' mục sai sẽ tự quay lại trong phần Ôn. Ôn xong rồi hãy học mục mới.';
     return '<div class="jp-result__score' + (strong ? ' jp-ok' : ' jp-bad') + '">' + esc(pct) + '%</div>'
       + '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Tổng kết tuần' + (tabName ? ' · ' + esc(tabName) : '')
       + ': đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu</h2>'
       + '<p class="jp-result__note" data-part="week-tip">' + esc(tip)
-      + (wrong ? ' <a href="/learning/jlpt/notebook">Mở Sổ tay</a>' : '') + '</p>';
+      + (wrong ? ' <a href="/learning/jlpt/notebook">Xem Sổ tay</a>' : '') + '</p>';
   }
 
   /** Note for a failed warm-up attempt from the warm-up view after it was recorded; null keeps "mai làm lại". */
