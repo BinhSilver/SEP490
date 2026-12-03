@@ -1105,7 +1105,7 @@
     }).then(function (check) {
       page.busy = false;
       if (!check || !check.token) throw new Error(CHECK_NEEDS_NETWORK_TEXT);
-      root.location.assign('/learning/jlpt/check/' + encodeURIComponent(check.token) + '?session=' + page.sessionId);
+      root.location.replace('/learning/jlpt/check/' + encodeURIComponent(check.token) + '?session=' + page.sessionId);
     }).catch(function () {
       page.busy = false;
       page.checkFailed = req;
@@ -1133,7 +1133,7 @@
       }
       var slot = page.el.querySelector('[data-jp-inline-check]');
       if (!slot || !root.JpathCheck || typeof root.JpathCheck.mountInline !== 'function') {
-        root.location.assign('/learning/jlpt/check/' + encodeURIComponent(res.checkToken) + '?session=' + page.sessionId);
+        root.location.replace('/learning/jlpt/check/' + encodeURIComponent(res.checkToken) + '?session=' + page.sessionId);
         return null;
       }
       slot.hidden = false;
