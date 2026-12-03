@@ -93,8 +93,8 @@ public final class JpathQueueBuilder {
                 room.put(c.tab(), left - 1);
             }
             taken++;
-            JpathStepKind kind = !notebookOnly && c.card().retype() ? JpathStepKind.RETYPE : JpathStepKind.REVIEW;
-            q.add(new JpathQueueStep(0, kind, c.tab(), c.card().type(), c.card().code(), null, null, false));
+            // Owner 03/12: reviews are done with the shared flashcard, no typed-reading cards any more
+            q.add(new JpathQueueStep(0, JpathStepKind.REVIEW, c.tab(), c.card().type(), c.card().code(), null, null, false));
         }
         if (!notebookOnly && !in.grammarDue().isEmpty() && reviewTabs(in.tab()).contains(JpathTab.GRAMMAR)) {
             q.add(check(JpathTab.GRAMMAR, JpathCheckKind.GRAMMAR_REVIEW, null));
