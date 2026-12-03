@@ -1225,6 +1225,23 @@
       if (!matched.setId) { if (isBrowse) draw(page); return; } // made on the first click (openListSet)
       fc.remembered = matched.remembered; fc.total = matched.total; fc.url = matched.url;
       fc.recallComplete = !!matched.recallComplete;
+      // owner 04/12: back from a finished Recall round the save can land a moment after this page asks; ask again
+      // a few times for that set, so "Làm bài kiểm tra" opens without a reload
+      var back = null;
+      try { back = root.sessionStorage && root.sessionStorage.getItem('jlas.path.fcBackSet'); } catch (e) { back = null; }
+      if (back && String(matched.setId) === back) {
+        if (fc.recallComplete || (fc.backTries || 0) >= 4) {
+          try { root.sessionStorage.removeItem('jlas.path.fcBackSet'); } catch (e) { /* session storage unavailable */ }
+        } else {
+          var tries = (fc.backTries || 0) + 1;
+          root.setTimeout(function () {
+            if (page.fc !== fc) return;
+            page.fc = null;
+            loadListSet(page, tab, firstCode);
+            if (page.fc) page.fc.backTries = tries;
+          }, 1200);
+        }
+      }
       draw(page);
     }, function () { fc.ready = true; /* the list still works without flashcards */ });
   }
