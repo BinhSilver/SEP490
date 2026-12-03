@@ -782,9 +782,15 @@ public class JpathCheckServiceImpl implements JpathCheckService {
     // ---- read ----------------------------------------------------------------------------------------------
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public JpathCheckView get(Long userId, String token) {
-        return view(owned(userId, token));
+        JpathCheckSet set = owned(userId, token);
+        // owner 04/12: the open question's clock starts when the check is shown again. Time away from the page
+        // (another page, a closed tab) no longer makes every later answer "too late", which kept a learner stuck.
+        if (set.isTimerOn() && ISSUED.equals(set.getStatus())) {
+            set.setLastAnswerAt(clock.now());
+        }
+        return view(set);
     }
 
     private JpathCheckSet owned(Long userId, String token) {
@@ -965,8 +971,9 @@ public class JpathCheckServiceImpl implements JpathCheckService {
         long serverElapsed = since == null ? 0L : Math.max(0L, Duration.between(since, now).toMillis());
         long floor = r.elapsedMs() == null ? serverElapsed : Math.max(0L, serverElapsed - TIMER_GRACE_MS);
         long elapsed = r.elapsedMs() == null ? floor : Math.max(r.elapsedMs(), floor);
+        // a retry after a miss is not timed (the page does not time it either): only a blank answer is late
         boolean timedOut = r.value() == null || r.value().isBlank()
-                || (qv.timerSec() != null && elapsed > qv.timerSec() * 1000L + TIMER_GRACE_MS);
+                || (!retry && qv.timerSec() != null && elapsed > qv.timerSec() * 1000L + TIMER_GRACE_MS);
         boolean correct = !timedOut && correct(qv, key, r.value());
         set.setLastAnswerAt(now);
         if (retry) {
