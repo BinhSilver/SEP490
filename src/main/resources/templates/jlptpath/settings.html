@@ -16,7 +16,7 @@
     <div class="jp-ws__main">
         <header class="jp-page-head jp-settings__header">
             <h1 class="jp-page-head__title jp-settings__title">Cài đặt lộ trình JLPT</h1>
-            <p class="jp-page-head__lede jp-settings__lead">Hiển thị & âm thanh lưu ngay; đích & lịch có nút Lưu riêng.</p>
+            <p class="jp-page-head__lede jp-settings__lead">Hiển thị & âm thanh tự lưu; đích & lịch có nút Lưu riêng.</p>
         </header>
 
         <p class="jp-settings__alert" role="alert" data-role="error" hidden></p>
@@ -101,7 +101,7 @@
 
             <section class="jp-card" data-block="display" aria-labelledby="jp-settings-display-title">
                 <h2 class="jp-settings-card__title" id="jp-settings-display-title">Hiển thị và cách học</h2>
-                <p class="jp-settings-muted">Cách hiện chữ Nhật ở mọi trang JLPT. Lưu ngay khi bạn bấm.</p>
+                <p class="jp-settings-muted">Cách hiện chữ Nhật ở mọi trang JLPT. Tự lưu khi bạn bấm.</p>
                 <fieldset class="jp-settings-group">
                     <legend class="jp-settings-field__label">Cách học mặc định</legend>
                     <div class="jp-settings-radios">
@@ -139,7 +139,7 @@
 
             <section class="jp-card" data-block="sound" aria-labelledby="jp-settings-sound-title">
                 <h2 class="jp-settings-card__title" id="jp-settings-sound-title">Âm thanh và nhắc học</h2>
-                <p class="jp-settings-muted">Âm báo, audio, đồng hồ và giờ nhắc học hằng ngày.</p>
+                <p class="jp-settings-muted">Âm báo, audio, đồng hồ và giờ nhắc học hằng ngày. Tự lưu khi bạn bấm.</p>
                 <label class="jp-settings-field">
                     <span class="jp-settings-field__label">Giờ nhắc học</span>
                     <input class="jp-settings-input" type="time" step="300" data-field="reminderTime" />
@@ -159,7 +159,8 @@
 
             <div data-jpath-goals></div>
             <section class="jp-card jp-settings-change" data-block="change" aria-labelledby="jp-settings-change-title">
-                <h2 class="jp-settings-card__title" id="jp-settings-change-title">Mục tiêu và quản lý lộ trình</h2>
+                <details class="jp-settings-detail">
+                <summary><h2 class="jp-settings-card__title" id="jp-settings-change-title" style="display:inline">Mục tiêu và quản lý lộ trình</h2></summary>
                 <div class="jp-settings-options">
                     <div class="jp-settings-option" data-role="lower" hidden>
                         <h3 class="jp-settings-subtitle">Học cấp thấp hơn</h3>
@@ -190,6 +191,7 @@
                         <button type="button" class="jp-settings-btn jp-settings-btn--danger" data-role="restart" disabled>Bắt đầu lại từ đầu</button>
                     </div>
                 </div>
+                </details>
                 <p class="jp-settings-error" role="alert" data-role="block-error" hidden></p>
             </section>
         </div>
