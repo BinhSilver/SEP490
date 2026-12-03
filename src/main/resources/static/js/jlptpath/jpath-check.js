@@ -174,7 +174,9 @@
     var q = current(state);
     // F138: a question whose TIMEOUT could not be sent is not timed any more — the learner retries by hand.
     return !!(state.timerOn && q && !isBoard(q) && q.timerSec && !state.answers[q.id]
-      && !(state.stalled && state.stalled[q.id]));
+      && !(state.stalled && state.stalled[q.id])
+      // choosing again after a wrong answer is not timed: an idle page timed out on the same question for ever
+      && !(state.firstWrong && Object.prototype.hasOwnProperty.call(state.firstWrong, q.id)));
   }
 
   var START_PREFIX = 'jpath.qstart.';
@@ -381,6 +383,7 @@
         s.retryFlash = copy(state.retryFlash);
         s.retryFlash[qid] = true;
         delete s.pending[qid];
+        if (state.stalled && state.stalled[qid]) { s.stalled = copy(state.stalled); delete s.stalled[qid]; }
         s.placed = copy(state.placed);
         delete s.placed[qid];
         s.qStartedMs = e.nowMs || state.qStartedMs;
@@ -1107,7 +1110,8 @@
       var q = current(state);
       var left = timerRemaining(q.timerSec, state.qStartedMs, env.now());
       var t = el.querySelector && el.querySelector('[data-part="timer"]');
-      if (t) t.innerHTML = icon('timer') + ' ' + left + ' giây';
+      var label = ' ' + left + ' giây';
+      if (t && t.textContent !== label) t.innerHTML = icon('timer') + label; // 4 ticks a second: only a new second is drawn
       if (left <= 0) sendAnswer({ type: 'TIMEOUT', questionId: q.id, nowMs: env.now() });
     }
 
