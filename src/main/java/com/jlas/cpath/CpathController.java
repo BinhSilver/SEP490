@@ -67,6 +67,9 @@ public class CpathController {
     @Autowired
     private CpathFlashcardService flashcardService;
 
+    @Autowired
+    private CpathReviewFlashcardService reviewFlashcardService;
+
     /** Owner 24/11 "Lộ trình của tôi" notices (added / pace changed), sent after the service transaction. */
     @Autowired(required = false)
     private com.jlas.mypaths.MyPathsService myPaths;
@@ -326,6 +329,22 @@ public class CpathController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> submitReview(@AuthenticationPrincipal UserPrincipal user,
             @RequestBody(required = false) Map<String, Object> body) {
         return ResponseEntity.ok(ApiResponse.ok("OK", service.submitReview(user.userId(), body)));
+    }
+
+    /** Owner 02/12: today's review as a flashcard set, like the JLPT path. */
+    @GetMapping("/review/flashcards")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> reviewFlashcards(@AuthenticationPrincipal UserPrincipal user) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviewFlashcardService.set(user.userId(), false)));
+    }
+
+    @PostMapping("/review/flashcards/open")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> openReviewFlashcards(@AuthenticationPrincipal UserPrincipal user) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviewFlashcardService.set(user.userId(), true)));
+    }
+
+    @PostMapping("/review/flashcards/finish")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> finishReviewFlashcards(@AuthenticationPrincipal UserPrincipal user) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviewFlashcardService.finish(user.userId())));
     }
 
     @PostMapping("/review/pick")
