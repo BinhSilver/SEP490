@@ -61,6 +61,8 @@
                         <select class="jp-settings-input" data-field="vocabPerDay"></select>
                     </label>
                 </div>
+                <p class="jp-settings-muted" data-role="adjustments"></p>
+                <p data-role="slider-values" hidden></p>
                 <p class="jp-settings-load" role="status" data-role="day-load"></p>
                 <div class="jp-settings-days" data-role="days"></div>
                 <p class="jp-settings-muted" role="status" data-role="schedule-preview">Đổi nhịp hoặc ngày nghỉ để xem trước ngày hoàn thành.</p>
@@ -81,25 +83,23 @@
                     <button type="button" class="jp-settings-btn" data-role="undo-schedule" hidden>Hoàn tác lần đổi vừa rồi</button>
                     <span class="jp-settings-saved" role="status" data-role="saved" hidden></span>
                 </div>
-            </section>
-
-            <section class="jp-card" data-block="skip" aria-labelledby="jp-settings-skip-title">
-                <h2 class="jp-settings-card__title" id="jp-settings-skip-title">Đã biết trước? Kiểm tra để bỏ qua</h2>
-                <p class="jp-settings-muted">Đúng ≥ 90% bài kiểm tra để bỏ qua tuần tới.</p>
-                <div data-slot="week-skip" aria-live="polite"><p class="jp-settings-muted">Đang tìm tuần có thể bỏ qua…</p></div>
-            </section>
-
-            <section class="jp-card" data-block="sliders" aria-labelledby="jp-settings-sliders-title">
-                <h2 class="jp-settings-card__title" id="jp-settings-sliders-title">Mỗi ngày học</h2>
-                <p class="jp-settings-strong" data-role="slider-values"></p>
-                <p data-role="adjustments"></p>
                 <details class="jp-settings-detail">
                     <summary>Lịch sử chỉnh</summary>
                     <ul class="jp-settings-history" data-role="history"></ul>
                 </details>
             </section>
 
-            <section class="jp-card" data-block="display" aria-labelledby="jp-settings-display-title">
+            <section class="jp-card" data-block="skip" aria-labelledby="jp-settings-skip-title">
+                <details class="jp-settings-detail">
+                <summary><h2 class="jp-settings-card__title" id="jp-settings-skip-title" style="display:inline">Đã biết trước? Kiểm tra để bỏ qua</h2></summary>
+                <p class="jp-settings-muted">Đúng ≥ 90% bài kiểm tra để bỏ qua tuần tới.</p>
+                <div data-slot="week-skip" aria-live="polite"><p class="jp-settings-muted">Đang tìm tuần có thể bỏ qua…</p></div>
+                </details>
+            </section>
+
+
+            <div class="jp-card">
+            <section data-block="display" aria-labelledby="jp-settings-display-title">
                 <h2 class="jp-settings-card__title" id="jp-settings-display-title">Hiển thị và cách học</h2>
                 <p class="jp-settings-muted">Cách hiện chữ Nhật ở mọi trang JLPT. Tự lưu khi bạn bấm.</p>
                 <fieldset class="jp-settings-group">
@@ -137,9 +137,9 @@
                 </div>
             </section>
 
-            <section class="jp-card" data-block="sound" aria-labelledby="jp-settings-sound-title">
-                <h2 class="jp-settings-card__title" id="jp-settings-sound-title">Âm thanh và nhắc học</h2>
-                <p class="jp-settings-muted">Âm báo, audio, đồng hồ và giờ nhắc học hằng ngày. Tự lưu khi bạn bấm.</p>
+            <section class="jp-settings-subblock" data-block="sound" aria-labelledby="jp-settings-sound-title">
+                <h3 class="jp-settings-subtitle" id="jp-settings-sound-title">Âm thanh và nhắc học</h3>
+                <p class="jp-settings-muted">Tự lưu khi bạn bấm.</p>
                 <label class="jp-settings-field">
                     <span class="jp-settings-field__label">Giờ nhắc học</span>
                     <input class="jp-settings-input" type="time" step="300" data-field="reminderTime" />
@@ -156,11 +156,13 @@
                     <span class="jp-settings-saved" role="status" data-role="saved" hidden></span>
                 </div>
             </section>
+            </div>
 
-            <div data-jpath-goals></div>
+
             <section class="jp-card jp-settings-change" data-block="change" aria-labelledby="jp-settings-change-title">
                 <details class="jp-settings-detail">
                 <summary><h2 class="jp-settings-card__title" id="jp-settings-change-title" style="display:inline">Mục tiêu và quản lý lộ trình</h2></summary>
+                <div data-jpath-goals></div>
                 <div class="jp-settings-options">
                     <div class="jp-settings-option" data-role="lower" hidden>
                         <h3 class="jp-settings-subtitle">Học cấp thấp hơn</h3>

@@ -182,7 +182,8 @@
   function manageSection(path, notices) {
     var name = esc(path.nameVi || 'Giao tiếp');
     return '<section class="jp-card cp-settings" id="cpSetManage" aria-labelledby="cpManageTitle">'
-      + '<details' + (notices.manage ? ' open' : '') + '><summary><h2 id="cpManageTitle" style="display:inline">Tạm dừng hoặc đặt lại lộ trình</h2></summary>'
+      + '<details' + (notices.manage ? ' open' : '') + '><summary><h2 id="cpManageTitle" style="display:inline">Mục tiêu và quản lý lộ trình</h2></summary>'
+      + goalSection()
       + '<div class="cp-settings__option">'
       + '<h3>Tạm dừng</h3>'
       + '<p class="cp-settings__desc">Ngừng ' + name + ', tiến độ được giữ nguyên.</p>'
@@ -219,12 +220,11 @@
       + '<nav class="cp-settings__toc" aria-label="Mục lục cài đặt">'
       + '<a href="#cpSetPace">Nhịp học</a>' + (core && core.enabled ? '<a href="#cpSetDepth">Độ sâu</a>' : '')
       + '<a href="#cpSetDisplay">Hiển thị chữ</a><a href="#cpSetListen">Nghe</a>'
-      + '<a href="#cpSetGoal">Mục tiêu</a><a href="#cpSetManage">Tạm dừng / đặt lại</a></nav></header>'
+      + '<a href="#cpSetManage">Mục tiêu và quản lý</a></nav></header>'
       + paceSection(path, draft, n, canUndo)
       + depthSection(core, n)
       + displaySection(path, n)
       + listenSection(path, n)
-      + goalSection(path)
       + manageSection(path, n);
   }
 

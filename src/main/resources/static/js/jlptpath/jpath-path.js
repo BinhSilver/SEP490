@@ -627,7 +627,7 @@
       if (p.display && rootEl.classList) D().applyDisplay(displayTarget(rootEl), p.display);
       setHtml(rootEl, 'hero', heroHtml(p, state.today)); // owner 18/11: the … menu repeated the side links
       // the stage and the week sit in the today panel's footer; this region keeps the week guide
-      setHtml(rootEl, 'stage', weekGuideHtml(p, state.today));
+      setHtml(rootEl, 'stage', ''); // owner 04/12: the map stays plain; what each day holds is in the today panel
       setHtml(rootEl, 'levels', levelBand() + levelBarHtml(p));
       paintTab(false);
     }
