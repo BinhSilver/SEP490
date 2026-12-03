@@ -8,6 +8,7 @@ import com.jlas.kaiwa.dto.FeedbackCardDto;
 import com.jlas.kaiwa.dto.FreeChatSettings;
 import com.jlas.kaiwa.model.*;
 import com.jlas.kaiwa.repository.*;
+import com.jlas.kaiwa.service.FreeChatProfileService;
 import com.jlas.kaiwa.service.FreeChatScenarioService;
 import com.jlas.kaiwa.service.learning.AnnotationService;
 import com.jlas.kaiwa.service.learning.SuggestedReplyService;
@@ -65,6 +66,7 @@ public class AIConversationService {
     private final StageProgressService stages;
     private final ConversationSpeakerService speakers;
     private final ConversationMemoryBridge conversationMemory;
+    private final FreeChatProfileService freeChatProfile;
 
     public AIConversationService(
             ConversationSessionRepository sessionRepository,
@@ -87,7 +89,7 @@ public class AIConversationService {
             DialogueEngineService dialogueEngine,
             ObjectMapper objectMapper,
             ConversationRuntimeStore runtimeStore, StageProgressService stages, ConversationSpeakerService speakers,
-            ConversationMemoryBridge conversationMemory) {
+            ConversationMemoryBridge conversationMemory, FreeChatProfileService freeChatProfile) {
         this.sessionRepository = sessionRepository;
         this.messageRepository = messageRepository;
         this.feedbackRepository = feedbackRepository;
@@ -111,6 +113,7 @@ public class AIConversationService {
         this.stages = stages;
         this.speakers = speakers;
         this.conversationMemory = conversationMemory;
+        this.freeChatProfile = freeChatProfile;
     }
 
     /**
@@ -525,7 +528,7 @@ public class AIConversationService {
             String userMessage,
             ChatTurnResponse response,
             FreeChatSettings freeChatSettings) {
-        FreeChatSettings settings = freeChatSettings != null ? freeChatSettings : FreeChatSettings.defaults();
+        FreeChatSettings settings = freeChatProfile.resolve(session.getUserId(), freeChatSettings);
         var memory = conversationMemory.context(session, userMessage);
 
         // --- Conversation Understanding (pre-LLM) ---
