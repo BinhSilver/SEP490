@@ -73,7 +73,7 @@ class JpathPolicyUtilsTest {
         assertThat(JpathGrammarMatcher.alternatives("～場合(ばあい)は")).containsExactly(List.of("場合は"), List.of("ばあいは"));
         assertThat(JpathGrammarMatcher.score("雨の場合は中止です", "～場合(ばあい)は")).isEqualTo(3);
         assertThat(JpathGrammarMatcher.score("あめのばあいは", "～場合(ばあい)は")).isEqualTo(4);
-        assertThat(JpathGrammarMatcher.score("行くつもりです", "Vる + つもり")).isEqualTo(3);
+        assertThat(JpathGrammarMatcher.score("行くつもりです", "V + つもり")).isEqualTo(3);
         assertThat(JpathGrammarMatcher.score("ばかり", "～ば～ほど")).isZero();
         assertThat(JpathGrammarMatcher.score("行くつもり", "x", List.of("つもり"))).isEqualTo(3);
         assertThat(JpathGrammarMatcher.alternatives(" ")).isEmpty();
