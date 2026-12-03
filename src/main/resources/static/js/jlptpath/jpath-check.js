@@ -977,7 +977,7 @@
       storage: e.storage !== undefined ? e.storage : (function () { try { return w.sessionStorage; } catch (x) { return null; } })(),
       uuid: e.uuid || null,
       location: e.location || w.location,
-      navigate: e.navigate || function (url) { if (w.JpathNav) w.JpathNav.leaveTo(url); else w.location.replace(url); },
+      navigate: e.navigate || function (url) { if (w.JpathLeave) w.JpathLeave.leaveTo(url); else w.location.replace(url); },
       playAudio: e.playAudio || function (url) { return D() ? D().playAudio(url) : Promise.resolve(false); },
       tone: e.tone || function (kind, display) { return D() ? D().tone(kind, display) : false; },
       onDone: e.onDone || null,
@@ -1447,7 +1447,7 @@
       var href = topCrumb.getAttribute('href');
       if (!href) return;
       ev.preventDefault();
-      if (root.JpathNav) root.JpathNav.leaveTo(href, d); else root.location.replace(href);
+      if (root.JpathLeave) root.JpathLeave.leaveTo(href); else root.location.replace(href);
     });
     if (!/\/learning\/jlpt\/study/.test(backUrl)) return;
     // owner 01/12: the study page would open this check again at once; ?paused=1 keeps it waiting there
