@@ -1081,10 +1081,17 @@
       if (env.doc && env.doc.removeEventListener) env.doc.removeEventListener('keydown', onKey);
     }
 
+    var loadSeen = false;
     function draw() {
       if (state.index >= state.questions.length) { stopTicker(); submit(); return; }
       var q = current(state);
       if (q && !finished(state, q)) state.qStartedMs = questionStart(env.storage, token, q.id, state.qStartedMs);
+      // owner 04/12: back on the page after leaving it, a clock that ran out while away starts again (no instant 'Hết giờ')
+      if (q && !finished(state, q) && !loadSeen && q.timerSec && timerRemaining(q.timerSec, state.qStartedMs, env.now()) <= 0) {
+        restartQuestionTimer(env.storage, token, q.id, env.now());
+        state.qStartedMs = questionStart(env.storage, token, q.id, env.now());
+      }
+      loadSeen = true;
       var stalledHtml = q && state.stalled && state.stalled[q.id] && !state.answers[q.id]
         && !Object.prototype.hasOwnProperty.call(state.pending, q.id)
         ? '<div class="jp-check__error" role="alert" data-part="timeout-failed"><p>' + esc(MSG_TIMEOUT_FAILED) + '</p>'
@@ -1440,6 +1447,11 @@
     if (crumb) {
       crumb.setAttribute('href', backUrl);
       crumb.setAttribute('data-back-fixed', '');
+      // owner 04/12: going back replaces this page, so the browser's Back never lands in the quiz again
+      if (crumb.addEventListener && root && root.location) crumb.addEventListener('click', function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+        ev.preventDefault(); root.location.replace(backUrl);
+      });
       var label = crumb.querySelector('span');
       if (label) label.textContent = 'Quay lại buổi học';
     } else if (exitLink) {
