@@ -1,9 +1,13 @@
 package com.jlas.kaiwa.service.turn;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jlas.allowance.service.AiAllowanceService;
+import com.jlas.allowance.service.AiAllowanceService.Reference;
+import com.jlas.allowance.service.AllowanceFeature;
 import com.jlas.auth.security.UserPrincipal;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
+import com.jlas.common.security.ContentReviewAccess;
 import com.jlas.kaiwa.config.AiCallTurnProperties;
 import com.jlas.kaiwa.dto.ChatTurnRequest;
 import com.jlas.kaiwa.dto.ChatTurnResponse;
@@ -49,6 +53,8 @@ public class AiCallTurnService {
     private static final Logger log = LoggerFactory.getLogger(AiCallTurnService.class);
     static final String CREDIT_REFERENCE = "AI_CALL_TURN";
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiAllowanceService allowance;
     private final AiCallTurnRepository turns;
     private final AiCallQuotaService quota;
     private final UserCreditService credits;
@@ -103,12 +109,13 @@ public class AiCallTurnService {
             ChatTurnResponse response = conversationService.chat(
                     request.getSessionId(), request.getMessage().trim(), request.getFreeChatSettings());
             response.setChargeType(turn.getChargeType().name());
-            response.setCreditPerTurn(quota.creditPerTurn());
-            try {
-                response.setQuotaTurnsLeft(quota.turnsLeft(user));
-            } catch (RuntimeException unavailable) {
-                // Only the "turns left" hint: never fail (and refund) a turn the AI already answered over it.
-                log.warn("AI Call turns left not computed for user {}: {}", user.userId(), unavailable.getMessage());
+            if (turn.getChargeType() != ChargeType.FREE || allowance == null || !allowance.enabled()) {
+                response.setCreditPerTurn(quota.creditPerTurn());
+                try {
+                    response.setQuotaTurnsLeft(quota.turnsLeft(user));
+                } catch (RuntimeException unavailable) {
+                    log.warn("AI Call turns left not computed for user {}: {}", user.userId(), unavailable.getMessage());
+                }
             }
             if (StringUtils.hasText(response.getError())) {
                 // AI/mạng lỗi: câu trả lời dự phòng vẫn hiện, nhưng lượt này không bị tính.
@@ -117,7 +124,10 @@ public class AiCallTurnService {
                 response.setCreditCharged(0);
                 storeResponse(turn.getId(), response);
             } else {
-                response.setCreditCharged(turn.getCreditAmount());
+                int paid = turn.getChargeType() == ChargeType.FREE && allowance != null && allowance.enabled()
+                        ? allowance.creditPaid(user.userId(), AllowanceFeature.AI_CALL_TURN, reference(turn))
+                        : turn.getCreditAmount();
+                response.setCreditCharged(paid);
                 finish(turn.getId(), Status.COMPLETED, null, json(response));
             }
             return response;
@@ -163,9 +173,20 @@ public class AiCallTurnService {
         turn.setSessionId(request.getSessionId());
         turn.setClientRequestId(requestId);
 
-        if (quota.isUnlimited(user)) {
+        if (quota.isUnlimited(user) || (allowance != null && allowance.enabled()
+                && ContentReviewAccess.allowed(user.userId()))) {
             turn.setChargeType(ChargeType.FREE);
             return turns.save(turn);
+        }
+        if (allowance != null && allowance.usesShared(user.userId())) {
+            // Kiểm lại sau khi đã khóa người dùng, phòng hai lượt cùng vào một phiên.
+            if (turns.existsBySessionIdAndStatus(request.getSessionId(), Status.PENDING)) {
+                throw new ApiException(ErrorCode.CONFLICT, "AI đang trả lời lượt trước, bạn đợi một chút nhé.");
+            }
+            turn.setChargeType(ChargeType.FREE);
+            turns.saveAndFlush(turn);
+            allowance.charge(user.userId(), AllowanceFeature.AI_CALL_TURN, 1, reference(turn), request.getMaxCp(), request.isAutoPay());
+            return turn;
         }
         double minutes = quota.minutesPerTurn();
         Optional<LocalDate> reservedOn = quota.tryReserve(user.userId(), minutes);
@@ -224,8 +245,16 @@ public class AiCallTurnService {
             case QUOTA -> quota.release(turn.getUserId(), turn.getUsageDate(), turn.getQuotaMinutes());
             case CREDIT -> credits.earn(turn.getUserId(), turn.getCreditAmount(), CreditReason.REFUND,
                     CREDIT_REFERENCE, turn.getId(), "Hoàn CP: lượt AI Call bị lỗi");
-            default -> { }
+            case FREE -> {
+                if (allowance != null && allowance.enabled()) {
+                    allowance.refund(turn.getUserId(), AllowanceFeature.AI_CALL_TURN, reference(turn));
+                }
+            }
         }
+    }
+
+    private static Reference reference(AiCallTurn turn) {
+        return Reference.of(CREDIT_REFERENCE, turn.getId());
     }
 
     private void storeResponse(Long turnId, ChatTurnResponse response) {
