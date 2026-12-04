@@ -842,16 +842,22 @@
     }
     setStatus(card, 'Kitsu-chan đang chấm câu #' + state.context.sentenceNumber + '…');
     const controller = new AbortController();
-    const requestTimeout = setTimeout(() => controller.abort(), 60000);
+    let requestTimeout;
     try {
       if (!state.upload) state.upload = await wavForAssessment(state.blob).catch(() => state.blob);
       const upload = state.upload;
-      const send = function (useCredit) {
+      const requestId = window.crypto?.randomUUID?.();
+      const send = function (useCredit, maxCp, autoPay) {
+        clearTimeout(requestTimeout);
+        requestTimeout = setTimeout(() => controller.abort(), 60000);
         const form = new FormData();
         const extension = upload.type.includes('wav') ? 'wav' : upload.type.includes('ogg') ? 'ogg' : upload.type.includes('mp4') ? 'm4a' : 'webm';
         form.append('subtitleId', String(state.context.subtitleId));
         form.append('audio', upload, 'shadowing-recording.' + extension);
         if (useCredit) form.append('useCredit', 'true');
+        if (requestId) form.append('clientRequestId', requestId);
+        if (maxCp != null) form.append('maxCp', String(maxCp));
+        if (autoPay != null) form.append('autoPay', String(autoPay));
         return fetch('/api/pronunciation/assess', {
           method: 'POST',
           headers: authHeaders(),
@@ -861,6 +867,27 @@
       };
       let response = await send(autoPayCovers());
       let result = await response.json().catch(() => ({}));
+      clearTimeout(requestTimeout);
+      const popup = window.JlasCpConfirm;
+      const shared = popup && popup.isAllowance({ res: response, data: result });
+      if (shared) {
+        const checked = await popup.retryAllowance({ res: response, data: result }, async (maxCp, autoPay) => {
+          const res = await send(false, maxCp, autoPay);
+          const data = await res.json().catch(() => ({}));
+          clearTimeout(requestTimeout);
+          return { res, data };
+        }, { title: 'Dung lượng không đủ để chấm bản thu này', verb: 'chấm' });
+        if (!checked) {
+          if (scoreButton) {
+            scoreButton.disabled = false;
+            scoreButton.textContent = 'Chấm';
+          }
+          setStatus(card, 'Bản thu đã sẵn sàng để chấm');
+          return { status: 'cancelled' };
+        }
+        response = checked.res;
+        result = checked.data;
+      }
       // Hết lượt chấm miễn phí hôm nay: báo trước số CP rồi mới chấm bằng CP.
       if (response.status === 402 && result.code === 'PRONUNCIATION_QUOTA_EXCEEDED') {
         const choice = await confirmCreditCheck();
@@ -892,7 +919,7 @@
         throw new Error(result.message || result.error || ('Chấm phát âm thất bại (HTTP ' + response.status + ')'));
       }
       renderAttempt(card, result);
-      if (result.creditCharged > 0 && window.JlasCpAutoPay) window.JlasCpAutoPay.add(AUTO_PAY, result.creditCharged);
+      if (!shared && result.creditCharged > 0 && window.JlasCpAutoPay) window.JlasCpAutoPay.add(AUTO_PAY, result.creditCharged);
       setStatus(card, 'Đã chấm xong câu #' + state.context.sentenceNumber
         + (result.creditCharged > 0 ? ' · −' + result.creditCharged + ' CP' : ''));
       return { status: 'completed', attempt: result };

@@ -36,9 +36,14 @@ public class SubtitleController {
     @PostMapping("/subtitles/{id}/regenerate")
     public ResponseEntity<Subtitle> regenerate(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, String> body) {
-        String text = body != null ? body.get("text") : null;
-        return ResponseEntity.ok(subtitleService.regenerate(id, text));
+            @RequestBody(required = false) SubtitleRegenerationRequest request) {
+        SubtitleRegenerationRequest input = request == null ? SubtitleRegenerationRequest.EMPTY : request;
+        if (!subtitleService.sharedRegenerationEnabled()) {
+            return ResponseEntity.ok(subtitleService.regenerate(id, input.text()));
+        }
+        SubtitleService.RegeneratedLine result = subtitleService.regenerateLine(id, input);
+        return ResponseEntity.ok().header("X-Credit-Charged", Integer.toString(result.creditCharged()))
+                .body(result.subtitle());
     }
 
     @PostMapping("/subtitles/{id}/split")
@@ -76,9 +81,13 @@ public class SubtitleController {
     }
 
     @PostMapping("/videos/{videoId}/regenerate-subtitles")
-    public ResponseEntity<Map<String, String>> regenerateAll(@PathVariable Long videoId) {
-        subtitleService.regenerateAllSubtitles(videoId);
-        return ResponseEntity.accepted().body(Map.of("message", "Regenerating subtitles"));
+    public ResponseEntity<Map<String, Object>> regenerateAll(@PathVariable Long videoId,
+            @RequestBody(required = false) SubtitleRegenerationRequest request) {
+        int paid = subtitleService.regenerateAllSubtitles(videoId,
+                request == null ? SubtitleRegenerationRequest.EMPTY : request);
+        return ResponseEntity.accepted().body(paid > 0
+                ? Map.of("message", "Regenerating subtitles", "creditCharged", paid)
+                : Map.of("message", "Regenerating subtitles"));
     }
 
     @GetMapping("/videos/{videoId}/subtitle-quality")

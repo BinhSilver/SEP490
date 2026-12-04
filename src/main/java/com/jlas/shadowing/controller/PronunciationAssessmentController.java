@@ -1,6 +1,7 @@
 package com.jlas.shadowing.controller;
 
 import com.jlas.auth.security.CurrentUser;
+import java.util.UUID;
 import com.jlas.shadowing.dto.PronunciationAssessmentDto;
 import com.jlas.shadowing.service.AzurePronunciationAssessmentService;
 import com.jlas.shadowing.service.PronunciationAttemptService;
@@ -40,8 +41,15 @@ public class PronunciationAssessmentController {
     public PronunciationAssessmentDto assess(
             @RequestParam Long subtitleId,
             @RequestParam("audio") MultipartFile audio,
-            @RequestParam(value = "useCredit", defaultValue = "false") boolean useCredit) {
-        PronunciationQuotaService.Charge charge = quotaService.reserve(CurrentUser.requireUserId(), useCredit);
+            @RequestParam(value = "useCredit", defaultValue = "false") boolean useCredit,
+            @RequestParam(required = false) Integer maxCp,
+            @RequestParam(required = false) UUID clientRequestId,
+            @RequestParam(defaultValue = "false") boolean autoPay) {
+        long userId = CurrentUser.requireUserId();
+        if (quotaService.usesShared(userId)) {
+            return assessmentService.assessShared(subtitleId, audio, clientRequestId, maxCp, autoPay);
+        }
+        PronunciationQuotaService.Charge charge = quotaService.reserve(userId, useCredit);
         try {
             PronunciationAssessmentDto result = assessmentService.assess(subtitleId, audio);
             result.setCreditCharged(charge.creditCharged());
@@ -53,8 +61,10 @@ public class PronunciationAssessmentController {
     }
 
     @GetMapping("/quota")
-    public PronunciationQuotaService.Status quota() {
-        return quotaService.status(CurrentUser.requireUserId());
+    public Object quota() {
+        long userId = CurrentUser.requireUserId();
+        var shared = quotaService.sharedStatus(userId);
+        return shared == null ? quotaService.status(userId) : shared;
     }
 
     @GetMapping("/attempts/latest")

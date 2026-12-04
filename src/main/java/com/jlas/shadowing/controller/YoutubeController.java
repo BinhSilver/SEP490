@@ -55,7 +55,7 @@ public class YoutubeController {
                     request.getGenerateFurigana(),
                     request.getGenres(),
                     request.getMinAge(),
-                    request.isUseCredit());
+                    request.isUseCredit(), request.getMaxCp(), request.isAutoPay(), request.getClientRequestId());
             return ResponseEntity.accepted().body(result);
         } catch (com.jlas.common.exception.ApiException e) {
             throw e;
@@ -70,8 +70,10 @@ public class YoutubeController {
 
     /** Phút tạo video tuần này, giá CP mỗi phút vượt và số dư, cho dòng hạn mức và popup báo giá. */
     @GetMapping("/create-quota")
-    public ShadowingCreateQuotaService.Status createQuota() {
-        return createQuota.status(CurrentUser.requireUserId());
+    public Object createQuota() {
+        long userId = CurrentUser.requireUserId();
+        var shared = createQuota.sharedStatus(userId);
+        return shared == null ? createQuota.status(userId) : shared;
     }
 
     @GetMapping("/import/{jobId}")

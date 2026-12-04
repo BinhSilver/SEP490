@@ -100,6 +100,9 @@
     });
     faceFitter = window.FlashStudyFitText.attach(document.getElementById('flip-card'),
       [document.getElementById('face-front'), document.getElementById('face-back')], window);
+    var faceImage = document.getElementById('face-image');
+    faceImage.addEventListener('load', updateFaceLayout);
+    faceImage.addEventListener('error', updateFaceLayout);
     document.getElementById('btn-speak').addEventListener('click', function (event) {
       event.stopPropagation();
       speakJapanese();
@@ -247,15 +250,13 @@
     // so an existing card never renders as a blank face.
     document.getElementById('face-front').textContent = cardFace(c, faceFields.front);
     document.getElementById('face-back').textContent = cardFace(c, faceFields.back);
-    if (faceFitter) faceFitter.refit();
     var img = document.getElementById('face-image');
     if (c.image) {
-      img.src = c.image;
-      img.hidden = false;
+      if (img.getAttribute('src') !== c.image) img.src = c.image;
     } else {
-      img.hidden = true;
       img.removeAttribute('src');
     }
+    updateFaceLayout();
     var studyProgress = document.getElementById('study-progress');
     if (studyProgress) studyProgress.textContent = (index + 1) + ' / ' + cards.length;
     var progressFill = document.getElementById('study-progress-fill');
@@ -264,6 +265,12 @@
     document.getElementById('study-browse-position').textContent = (index + 1) + ' / ' + cards.length;
     if (progressFill) progressFill.style.width = progressPercent + '%';
     paintFocus();
+  }
+
+  function updateFaceLayout() {
+    var img = document.getElementById('face-image');
+    img.hidden = !(img.hasAttribute('src') && img.complete && img.naturalWidth > 0);
+    if (faceFitter) faceFitter.refit();
   }
 
   /* One line per chosen field (Kanji → Hiragana → Hán Việt → Nghĩa); `separator` joins them inline. */

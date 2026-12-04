@@ -854,6 +854,14 @@
   let creditRetry = null;
   // "Không hỏi lại hôm nay" (js/components/cp-auto-pay.js): các lượt sau tự trả CP, không hỏi lại trong ngày.
   const AUTO_PAY = 'aiCall';
+  const allowanceElement = document.getElementById('conversation-allowance');
+  function refreshAllowance() {
+    if (!allowanceElement || !window.JlasQuotaMeter) return;
+    window.JlasQuotaMeter.loadAllowance(jsonHeaders()).then(function (data) {
+      window.JlasQuotaMeter.showAllowance(allowanceElement, data);
+    }).catch(function () {});
+  }
+  refreshAllowance();
   function autoCreditCovers() {
     return !!window.JlasCpAutoPay && window.JlasCpAutoPay.covers(AUTO_PAY);
   }
@@ -923,13 +931,29 @@
       const payload = { sessionId: Number(sessionId), message: text, clientRequestId: requestId, useCredit: !!useCredit };
       const fc = buildFreeChatSettingsPayload();
       if (fc) payload.freeChatSettings = fc;
-      const res = await fetch('/api/conversation/chat', {
-        method: 'POST',
-        headers: jsonHeaders(),
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json().catch(function () { return {}; });
+      const sendRequest = async function (maxCp, autoPay) {
+        const res = await fetch('/api/conversation/chat', {
+          method: 'POST',
+          headers: jsonHeaders(),
+          body: JSON.stringify({ ...payload, maxCp, autoPay })
+        });
+        return { res, data: await res.json().catch(function () { return {}; }) };
+      };
+      let result = await sendRequest();
       showTyping(false);
+      const shared = window.JlasCpConfirm && window.JlasCpConfirm.isAllowance(result);
+      if (shared) {
+        refreshAllowance();
+        result = await window.JlasCpConfirm.retryAllowance(result, sendRequest, {
+          title: 'Dung lượng không đủ để gửi tin nhắn này', verb: 'gửi'
+        });
+        if (!result) {
+          if (learnerRow) learnerRow.remove();
+          if (!input.value) input.value = text;
+          return;
+        }
+      }
+      const { res, data } = result;
 
       // A tab left open overnight: yesterday's chat is closed, so carry the sentence to today's.
       if (!res.ok && data.code === 'AICALL_FREE_CHAT_NEW_DAY') {
@@ -992,9 +1016,10 @@
         if (settings.autoplay) speak(audibleRow.dataset.text || '', audibleRow.querySelector('.btn-tts'));
         if (settings.furigana || settings.translation) ensureAnnotations(row, settings.furigana);
       }
+      refreshAllowance();
       if (data.chargeRefunded) {
         addChargeNote(learnerRow, 'AI gặp lỗi nên lượt này không bị tính.', false);
-      } else if (data.creditCharged > 0) {
+      } else if (data.creditCharged > 0 && !shared) {
         let autoNote = '';
         if (window.JlasCpAutoPay && window.JlasCpAutoPay.state(AUTO_PAY).on) {
           window.JlasCpAutoPay.add(AUTO_PAY, data.creditCharged);

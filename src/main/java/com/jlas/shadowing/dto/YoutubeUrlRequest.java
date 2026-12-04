@@ -15,4 +15,7 @@ public class YoutubeUrlRequest {
     private Integer minAge;
     /** The user confirmed paying CP for a video past this week's free allowance. */
     private boolean useCredit;
+    private Integer maxCp;
+    private boolean autoPay;
+    private java.util.UUID clientRequestId;
 }
