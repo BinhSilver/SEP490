@@ -107,7 +107,7 @@ public class AiCallTurnService {
         }
         try {
             ChatTurnResponse response = conversationService.chat(
-                    request.getSessionId(), request.getMessage().trim(), request.getFreeChatSettings());
+                    request.getSessionId(), request.getMessage(), request.getFreeChatSettings());
             response.setChargeType(turn.getChargeType().name());
             if (turn.getChargeType() != ChargeType.FREE || allowance == null || !allowance.enabled()) {
                 response.setCreditPerTurn(quota.creditPerTurn());

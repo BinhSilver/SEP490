@@ -66,6 +66,15 @@ public class FreeChatPromptComposer {
             FreeChatSettings settings,
             ConversationUnderstanding understanding,
             String dialogueEngineBlock) {
+        return compose(scenario, settings, understanding, dialogueEngineBlock, null);
+    }
+
+    String compose(
+            Scenario scenario,
+            FreeChatSettings settings,
+            ConversationUnderstanding understanding,
+            String dialogueEngineBlock,
+            String memoryBlock) {
         FreeChatSettings s = settings != null ? settings : FreeChatSettings.defaults();
         List<String> parts = new ArrayList<>();
 
@@ -82,6 +91,10 @@ public class FreeChatPromptComposer {
         // Silent correction (compact, not full correction.md)
         parts.add(compactCorrection());
 
+        parts.add(roleOverlay(scenario));
+        parts.add(compactProfile(personality, level, style, emotion, initiative, length, mode));
+        parts.add(keigoContextBlock(personality));
+
         // Pre-LLM understanding (already short)
         if (understanding != null && understanding.getPromptBlock() != null
                 && !understanding.getPromptBlock().isBlank()) {
@@ -92,11 +105,7 @@ public class FreeChatPromptComposer {
             parts.add(truncate(dialogueEngineBlock, 1200));
         }
 
-        parts.add(roleOverlay(scenario));
-        // One compact settings line instead of 6 full markdown files + conversation pack
-        parts.add(compactProfile(personality, level, style, emotion, initiative, length, mode));
         parts.add(questionDifficultyOverride(level));
-        parts.add(keigoContextBlock(personality, style));
 
         if (s.isConversationActive()) {
             parts.add(compactActiveConversation(initiative));
@@ -110,21 +119,24 @@ public class FreeChatPromptComposer {
                     """);
         }
 
-        parts.add(compactFinalOverride());
-        parts.add(settingBehavior(style, length, personality));
-
         StringBuilder out = new StringBuilder();
         for (String p : parts) {
             if (p == null || p.isBlank()) continue;
             if (!out.isEmpty()) out.append("\n\n---\n\n");
             out.append(p.trim());
         }
-        String result = out.toString();
-        // Hard cap: leave room for history under ~2.6k–4k token key limits
-        if (result.length() > 6500) {
-            log.warn("Free-chat system prompt still long: {} chars — truncating", result.length());
-            result = result.substring(0, 6500) + "\n\n# NOTE\nPrompt truncated for token limit. Keep JSON output.";
+        String finalRules = "\n\n---\n\n" + settingBehavior(style, length, personality)
+                + "\n\n---\n\n" + compactFinalOverride();
+        // Trim optional context first so the response rules and chosen speech style survive the cap.
+        int contextBudget = 6500 - finalRules.length();
+        if (out.length() > contextBudget) {
+            out.setLength(contextBudget);
         }
+        // Memory has its own budget. Keep it before the final reply rules.
+        if (memoryBlock != null && !memoryBlock.isBlank()) {
+            out.append("\n\n---\n\n").append(memoryBlock);
+        }
+        String result = out.append(finalRules).toString();
         log.info("Free-chat system prompt chars={}", result.length());
         return result;
     }
@@ -133,9 +145,20 @@ public class FreeChatPromptComposer {
         return """
                 # Role
                 You are a real Japanese conversation partner (voice/text). Never reveal you are AI.
+                Use the whole learner turn and recent dialogue to decide what the learner wants you to do,
+                including requests whose object was mentioned in a previous turn.
+                For requests to make a deliverable for the learner (code, image, file, report, homework),
+                directly say you cannot do that specific task in exactly one Japanese sentence in "reply".
+                Match the chosen speech style and stop. Give no deliverable, instructions, promise,
+                question, alternative offer or invitation to say it again.
+                Talk normally about programming, art or other interests. Repeat your last line when asked
+                (もう一度言ってくれませんか？), rephrase, explain vocabulary and participate in role-play.
+                Answer questions about quoted expressions and their politeness. A word like コード, 画像 or PDF
+                or a request ending like ～てくれませんか does not by itself make the turn delegated work.
 
                 # Hard split
-                - "reply" = ONLY natural Japanese chat (no teaching, no quoting wrong form as lesson).
+                - "reply" = natural Japanese chat, including answers to explicit questions about language.
+                  Keep unsolicited correction of the learner's Japanese in the feedback fields.
                 - Correction  hasError/originalWrong/corrected/grammarReason(Vietnamese)/mistakeType.
                 - Infer intended meaning; reply as if user said the natural form.
                 - Never reply only with すみません、もう一度お願いします.
@@ -149,7 +172,10 @@ public class FreeChatPromptComposer {
         return """
                 # Silent correction (every turn)
                 Detect wrong collocation/particle/tense/keigo/unnatural JP.
-                hasError=true + corrected JP + grammarReason Vietnamese; reply continues natural chat.
+                Names and terms may use Latin letters or natural kana (Java / ジャバ). Neither spelling alone is an error.
+                The request itself is not a Japanese error. For a genuine, independent mistake, set hasError=true
+                and correct only that mistake in the feedback, preserving names and terms as written.
+                With no Japanese mistake, keep hasError=false and correction fields null (except vocabulary help).
                 Examples: ゲームを食べますゲームをします; アニメをしますアニメを見ます; ケーキを飲みたいケーキを食べたい; 学校を行く学校に行く; 昨日行きます昨日行きました.
                 Learners speak, so a wrong READING (いちひと for 一人) is a mistake about how to say it: write that
                 part of corrected in hiragana as it must be said (ひとりです) and give kanji with its reading in
@@ -190,11 +216,16 @@ public class FreeChatPromptComposer {
 
     private static String compactFinalOverride() {
         return """
-                # FINAL (highest priority)
-                reply=JP only, zero teaching. hasError for clear mistakes; grammarReason=Vietnamese.
-                N5–N3: concrete questions only (not あなたにとって〜はどんな存在).
-                Stay on entity; answer the request before asking a follow-up; return ONLY JSON.
-                """;
+                # Final response rules
+                For delegated work, "reply" is exactly one Japanese sentence directly declining the specific task
+                in the selected speech style. End there. This takes priority over length, role-play, conversation
+                mode, topic, clarification, advice and follow-up hints. Do not promise, provide or explain how to
+                complete the work, ask a question, or ask the learner to rephrase.
+                For conversation and language requests, answer the actual request in Japanese using recent dialogue.
+                Report only genuine Japanese errors in feedback; neither the request nor Java / ジャバ spelling is an error.
+                grammarReason=Vietnamese. Return only the JSON object.
+                For N5–N3 conversation follow-ups, ask concrete questions.
+                """.trim();
     }
 
     private static String settingBehavior(String style, String length, String personality) {
@@ -214,7 +245,7 @@ public class FreeChatPromptComposer {
                 : "friend".equals(personality) ? "As a friend, empathize and share personal encouragement naturally." : "Be warm and attentive.";
         String onRequest = "If the learner asks for another speech style (e.g. 敬語で話してください, タメ口でいいよ), switch to it and keep it until they ask again.";
         return "# Selected behavior (overrides conflicting example styles and one-move hints)\n" + speech + "\n" + onRequest
-                + "\n" + size + "\n" + role;
+                + "\nFor ordinary conversation: " + size + "\n" + role;
     }
 
     private static String truncate(String s, int max) {
@@ -250,12 +281,12 @@ public class FreeChatPromptComposer {
     }
 
     /**
-     * Extra reminder so teacher/senpai/polite styles always check keigo/politeness.
+     * The relationship sets the context for learner politeness.
+     * The speech style setting controls the assistant's reply.
      */
-    private String keigoContextBlock(String personality, String style) {
+    private String keigoContextBlock(String personality) {
         boolean respectRole = "teacher".equals(personality) || "senpai".equals(personality);
-        boolean politeStyle = "polite".equals(style) || "keigo".equals(style);
-        if (!respectRole && !politeStyle) {
+        if (!respectRole) {
             return """
                     # Politeness context
 
@@ -267,7 +298,7 @@ public class FreeChatPromptComposer {
                 # Politeness / Keigo context (ACTIVE)
 
                 The learner is speaking in a respectful context
-                (teacher, senpai, or polite/keigo style).
+                (teacher or senpai).
 
                 You MUST check every turn for:
                 - missing です・ます when politeness is expected
