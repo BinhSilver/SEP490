@@ -52,6 +52,11 @@
     :is([class*='text-emerald'],[class*='text-green']) { color: var(--color-success) !important; }
     :is([class*='text-rose'],[class*='text-red']) { color: var(--color-error) !important; }
     :is([class*='bg-white/'],[class*='bg-amber'],[class*='bg-rose'],[class*='bg-emerald'],[class*='bg-sky']) { background: transparent !important; box-shadow: none !important; border-color: var(--color-outline-variant) !important; }
+    /* Text here follows the page theme, so a fixed night background under it must follow too (result rows). */
+    [class*='bg-slate-900/'] { background: var(--color-surface-low) !important; box-shadow: none !important; border-color: var(--color-outline-variant) !important; }
+    [class*='bg-slate-900/'][class*='border-l-4'] { border-left-color: var(--color-error) !important; }
+    /* Labels lying on the cat's night picture keep their dark plate, so their text stays light in both themes. */
+    [class*='bg-slate-950/8']:is(p,div), [class*='bg-slate-950/8'] :is(p,span,small,strong,b) { color: #f5eef8 !important; }
     button { min-height: 44px; border-radius: var(--radius-control) !important; color: var(--color-primary) !important; background: var(--color-surface-lowest) !important; border-color: var(--color-outline-variant) !important; box-shadow: none !important; text-shadow: none !important; }
     button:hover { background: var(--color-primary-fixed) !important; transform: none !important; box-shadow: none !important; }
     button :is(span,svg,i) { color: inherit !important; }
