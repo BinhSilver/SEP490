@@ -8,7 +8,7 @@ public enum ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "Unauthorized"),
     EMAIL_UNVERIFIED(HttpStatus.UNAUTHORIZED, "Email is not verified"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "Access denied"),
-    AICALL_JAPANESE_REQUIRED(HttpStatus.BAD_REQUEST, "AI Call chỉ nhận tiếng Nhật. Vui lòng nhập bằng Hiragana/Katakana hoặc viết câu Kanji kèm kana."),
+    AICALL_JAPANESE_REQUIRED(HttpStatus.BAD_REQUEST, "Hãy viết câu bằng tiếng Nhật. Bạn có thể dùng tên như Java trong câu, ví dụ “Javaを勉強しています。”"),
     AICALL_STAGE_LOCKED(HttpStatus.FORBIDDEN, "Bạn cần hoàn thành các màn trước để mở màn này."),
     AICALL_FREE_CHAT_NEW_DAY(HttpStatus.CONFLICT, "Đã sang ngày mới, chuyển sang cuộc trò chuyện hôm nay."),
     AICALL_MESSAGE_TOO_LONG(HttpStatus.BAD_REQUEST, "Tin nhắn quá dài."),
