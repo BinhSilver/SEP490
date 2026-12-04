@@ -10,6 +10,10 @@ import java.util.List;
 
 @Repository
 public interface VideoRepository extends JpaRepository<Video, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Video v where v.id = :id")
+    java.util.Optional<Video> findForRemoval(@Param("id") Long id);
+
     List<Video> findByStatusOrderByCreatedAtDesc(VideoStatus status);
     List<Video> findBySourceUrlContaining(String fragment);
     List<Video> findByModerationStatus(String moderationStatus);

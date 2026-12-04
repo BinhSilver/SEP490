@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/shadowing/css/creator-standard.css?v=20261123-gold-modes">
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold">
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
+    <link rel="stylesheet" href="/css/components/cp-confirm.css?v=20261203-aibar"/>
 </head>
 <body data-mobile-adapt="owned" id="jlabBasePage" class="shadowing-creator-standard jl-ui-kit page-shadowing page-shadowing-editor">
     <div id="jlabBaseShellMount"></div>
@@ -194,7 +195,7 @@
             </div>
         </div>
         <footer class="editor-ai-dialog__footer">
-            <a class="button-secondary" id="editor-regen-leave" href="/shadowing">Về thư viện</a>
+            <a class="button-secondary" id="editor-regen-leave" href="/shadowing">Xem tiến trình</a>
             <button type="button" class="button-secondary" id="editor-regen-close" hidden>Đóng</button>
             <button type="button" class="button-primary" id="editor-regen-primary" disabled>Đang xử lý…</button>
         </footer>
@@ -207,7 +208,9 @@
     <script src="/flashcard/js/prevalidation.js"></script>
     <script src="/shadowing/js/editor-operations.js?v=20261017-add-subtitle"></script>
     <script src="/shadowing/js/youtube-media.js?v=20261109-file-first"></script>
-    <script src="/shadowing/js/editor.js?v=20261117-no-focus"></script>
+    <script src="/js/components/cp-auto-pay.js?v=20261203-aibar"></script>
+    <script src="/js/components/cp-confirm.js?v=20261204-aibar05"></script>
+    <script src="/shadowing/js/editor.js?v=20261203-aibar02"></script>
     <script>
       // BR-11 — Pre-validation cho tiêu đề video Shadowing
       document.addEventListener('DOMContentLoaded', function () {

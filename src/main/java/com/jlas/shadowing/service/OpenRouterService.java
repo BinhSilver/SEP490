@@ -5,6 +5,7 @@ import com.jlas.shadowing.repository.FuriganaCacheRepository;
 import com.jlas.shadowing.util.SubtitleText;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.nio.charset.StandardCharsets;
@@ -192,7 +194,7 @@ public class OpenRouterService {
             throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "AI chưa được cấu hình. Hãy thử lại sau.");
         }
         String lang = targetLanguage == null ? "vi" : targetLanguage;
-        FetchOutcome outcome = fetchBatchWithJsonRetry(List.of(clean), lang, true);
+        FetchOutcome outcome = fetchBatchWithJsonRetry(List.of(clean), lang, true, BatchOptions.LEGACY);
         if (outcome.array == null || !outcome.array.isArray() || outcome.array.size() != 1 || outcome.lengthHit) {
             throw regenerationFailure();
         }
@@ -219,6 +221,11 @@ public class OpenRouterService {
      */
     public List<Map<String, String>> processJapaneseBatch(List<String> texts, String targetLanguage,
                                                           boolean generateFurigana) {
+        return processJapaneseBatch(texts, targetLanguage, generateFurigana, BatchOptions.LEGACY);
+    }
+
+    List<Map<String, String>> processJapaneseBatch(List<String> texts, String targetLanguage,
+            boolean generateFurigana, BatchOptions options) {
         String lang = targetLanguage != null ? targetLanguage : "vi";
 
         List<Map<String, String>> results = new ArrayList<>();
@@ -252,7 +259,8 @@ public class OpenRouterService {
         }
 
         if (!uncachedTexts.isEmpty()) {
-            processUncachedWithRecovery(uncachedTexts, uncachedIndices, lang, results, generateFurigana);
+            processUncachedWithRecovery(uncachedTexts, uncachedIndices, lang, results, generateFurigana,
+                    options);
         }
         return results;
     }
@@ -260,6 +268,11 @@ public class OpenRouterService {
     /** Used when YouTube already supplied a translation: request readings only. */
     public List<Map<String, String>> processFuriganaOnlyBatch(List<String> texts,
             List<String> translations, String language) {
+        return processFuriganaOnlyBatch(texts, translations, language, BatchOptions.LEGACY);
+    }
+
+    List<Map<String, String>> processFuriganaOnlyBatch(List<String> texts, List<String> translations,
+            String language, BatchOptions options) {
         String lang = language == null ? "vi" : language;
         List<Map<String, String>> results = new ArrayList<>();
         List<String> missing = new ArrayList<>();
@@ -278,7 +291,7 @@ public class OpenRouterService {
             results.add(new HashMap<>(Map.of("furigana", furi, "translation", translated)));
         }
         if (!missing.isEmpty()) {
-            List<String> generated = fetchFuriganaOnly(missing, 0);
+            List<String> generated = fetchFuriganaOnly(missing, 0, options);
             for (int index = 0; index < missing.size(); index++) {
                 int position = missingPositions.get(index);
                 String clean = missing.get(index);
@@ -292,7 +305,17 @@ public class OpenRouterService {
         return results;
     }
 
-    private List<String> fetchFuriganaOnly(List<String> texts, int depth) {
+    record BatchOptions(boolean allowanceEnabled, Runnable onProviderResult) {
+        private static final BatchOptions LEGACY = new BatchOptions(false, null);
+    }
+
+    private static class ProviderResponseException extends RestClientException {
+        ProviderResponseException() {
+            super("OpenRouter returned an error in the response body");
+        }
+    }
+
+    private List<String> fetchFuriganaOnly(List<String> texts, int depth, BatchOptions options) {
         try {
             StringBuilder input = new StringBuilder();
             for (int index = 0; index < texts.size(); index++) {
@@ -313,16 +336,8 @@ public class OpenRouterService {
             headers.setBearerAuth(com.jlas.common.ai.AiFeature.SHADOWING_SUBTITLES.apiKey(apiKey));
             headers.setContentType(MediaType.APPLICATION_JSON);
             String endpoint = "https://openrouter.ai/api/v1/chat/completions";
-            ResponseEntity<String> response;
-            try {
-                response = postWithRetry(endpoint, new HttpEntity<>(body, headers), 2);
-            } catch (HttpClientErrorException exception) {
-                if (exception.getStatusCode().value() != 400) throw exception;
-                body.remove("reasoning");
-                response = postWithRetry(endpoint, new HttpEntity<>(body, headers), 2);
-            }
-            JsonNode root = objectMapper.readTree(response.getBody());
-            JsonNode array = extractResultArray(extractMessageContent(root));
+            CallResult result = requestFurigana(endpoint, body, headers, options);
+            JsonNode array = extractResultArray(result.content());
             if (array != null && array.size() == texts.size()) {
                 List<String> output = new ArrayList<>();
                 for (int index = 0; index < texts.size(); index++) {
@@ -332,22 +347,52 @@ public class OpenRouterService {
                 }
                 return output;
             }
-        } catch (Exception exception) {
+        } catch (RestClientException exception) {
+            if (options.allowanceEnabled()) throw providerFailure(exception);
+            System.err.println("Furigana-only batch failed: " + exception.getClass().getSimpleName());
+        } catch (JsonProcessingException exception) {
+            System.err.println("Furigana-only batch failed: " + exception.getClass().getSimpleName());
+        } catch (RuntimeException exception) {
+            if (options.allowanceEnabled()) throw exception;
             System.err.println("Furigana-only batch failed: " + exception.getClass().getSimpleName());
         }
         if (texts.size() > 1 && depth < 3) {
             int half = texts.size() / 2;
-            List<String> output = new ArrayList<>(fetchFuriganaOnly(texts.subList(0, half), depth + 1));
-            output.addAll(fetchFuriganaOnly(texts.subList(half, texts.size()), depth + 1));
+            List<String> output = new ArrayList<>(fetchFuriganaOnly(texts.subList(0, half), depth + 1,
+                    options));
+            output.addAll(fetchFuriganaOnly(texts.subList(half, texts.size()), depth + 1, options));
             return output;
         }
         return new ArrayList<>(texts);
     }
 
-    private void processUncachedWithRecovery(List<String> texts, List<Integer> indices,
-            String lang, List<Map<String, String>> results, boolean generateFurigana) {
-        FetchOutcome outcome = fetchBatchWithJsonRetry(texts, lang, generateFurigana);
+    private CallResult requestFurigana(String endpoint, Map<String, Object> body, HttpHeaders headers,
+            BatchOptions options) throws JsonProcessingException {
+        int attempts = options.allowanceEnabled() ? Math.max(1, jsonMaxRetries) : 1;
+        for (int attempt = 1; ; attempt++) {
+            try {
+                ResponseEntity<String> response;
+                try {
+                    response = postWithRetry(endpoint, new HttpEntity<>(body, headers), 2);
+                } catch (HttpClientErrorException exception) {
+                    if (exception.getStatusCode().value() != 400 || body.remove("reasoning") == null) throw exception;
+                    response = postWithRetry(endpoint, new HttpEntity<>(body, headers), 2);
+                }
+                return readCompletion(response.getBody(), options);
+            } catch (RestClientException exception) {
+                if (attempt >= attempts) throw exception;
+            }
+        }
+    }
 
+    private void processUncachedWithRecovery(List<String> texts, List<Integer> indices,
+            String lang, List<Map<String, String>> results, boolean generateFurigana, BatchOptions options) {
+        FetchOutcome outcome = fetchBatchWithJsonRetry(texts, lang, generateFurigana, options);
+
+        if (options.allowanceEnabled() && outcome.array != null && outcome.array.isArray()) {
+            applyIdentifiedResults(texts, indices, lang, results, outcome.array, generateFurigana);
+            return;
+        }
         if (outcome.array != null && outcome.array.isArray() && outcome.array.size() == texts.size()) {
             applyBatchResults(texts, indices, lang, results, outcome.array, generateFurigana, outcome.softFurigana);
             return;
@@ -356,7 +401,7 @@ public class OpenRouterService {
         // Hit max_tokens / truncated  split once (half), not into dozens of micro-batches
         if (outcome.lengthHit && texts.size() > 1) {
             System.err.println("AI length hit on " + texts.size() + " lines — split batch in half");
-            splitAndRetry(texts, indices, lang, results, generateFurigana);
+            splitAndRetry(texts, indices, lang, results, generateFurigana, options);
             return;
         }
 
@@ -376,36 +421,40 @@ public class OpenRouterService {
         }
 
         System.err.println("AI JSON invalid for batch of " + texts.size() + ", splitting in half...");
-        splitAndRetry(texts, indices, lang, results, generateFurigana);
+        splitAndRetry(texts, indices, lang, results, generateFurigana, options);
     }
 
     /** On failure only: split in half (or 1-by-1 if size==2). Not used for normal multi-pass. */
     private void splitAndRetry(List<String> texts, List<Integer> indices,
-            String lang, List<Map<String, String>> results, boolean generateFurigana) {
+            String lang, List<Map<String, String>> results, boolean generateFurigana, BatchOptions options) {
         if (texts.size() <= 2) {
             for (int i = 0; i < texts.size(); i++) {
                 processUncachedWithRecovery(
-                        List.of(texts.get(i)), List.of(indices.get(i)), lang, results, generateFurigana);
+                        List.of(texts.get(i)), List.of(indices.get(i)), lang, results,
+                        generateFurigana, options);
             }
             return;
         }
         int mid = texts.size() / 2;
-        processUncachedWithRecovery(texts.subList(0, mid), indices.subList(0, mid), lang, results, generateFurigana);
+        processUncachedWithRecovery(texts.subList(0, mid), indices.subList(0, mid), lang, results,
+                generateFurigana, options);
         processUncachedWithRecovery(texts.subList(mid, texts.size()), indices.subList(mid, indices.size()), lang,
-                results, generateFurigana);
+                results, generateFurigana, options);
     }
 
     private record FetchOutcome(JsonNode array, boolean softFurigana, boolean lengthHit) { }
 
     private record CallResult(String content, boolean lengthHit) { }
 
-    private FetchOutcome fetchBatchWithJsonRetry(List<String> texts, String lang, boolean generateFurigana) {
+    private FetchOutcome fetchBatchWithJsonRetry(List<String> texts, String lang, boolean generateFurigana,
+            BatchOptions options) {
         JsonNode lastArray = null;
         boolean anyLengthHit = false;
+        RestClientException lastProviderFailure = null;
         for (int attempt = 1; attempt <= jsonMaxRetries; attempt++) {
             try {
                 // attempt>1: strict JSON-only prompt (DeepSeek often burns tokens on chain-of-thought)
-                CallResult call = callOpenRouter(texts, lang, generateFurigana, attempt > 1);
+                CallResult call = callOpenRouter(texts, lang, generateFurigana, attempt > 1, options);
                 if (call.lengthHit) {
                     anyLengthHit = true;
                 }
@@ -415,6 +464,7 @@ public class OpenRouterService {
 
                 JsonNode array = extractResultArray(content);
                 if (array != null && array.isArray()) {
+                    if (options.allowanceEnabled()) return new FetchOutcome(array, false, call.lengthHit);
                     lastArray = array;
                 }
                 if (array != null && array.isArray() && array.size() == texts.size()) {
@@ -438,9 +488,19 @@ public class OpenRouterService {
                 System.err.println("AI JSON parse mismatch (attempt " + attempt + "): expected "
                         + texts.size() + ", got " + (array != null && array.isArray() ? array.size() : "invalid")
                         + " — raw dumped under uploads/ai-debug/");
-            } catch (Exception e) {
-                System.err.println("AI batch attempt " + attempt + " error: " + e.getMessage());
+            } catch (RestClientException exception) {
+                lastProviderFailure = exception;
+                System.err.println("AI batch attempt " + attempt + " error: " + exception.getMessage());
+            } catch (JsonProcessingException exception) {
+                System.err.println("AI batch attempt " + attempt + " error: " + exception.getMessage());
+            } catch (RuntimeException exception) {
+                if (options.allowanceEnabled()) throw exception;
+                System.err.println("AI batch attempt " + attempt + " error: " + exception.getMessage());
             }
+        }
+        if (options.allowanceEnabled() && lastProviderFailure != null
+                && (lastArray == null || lastArray.isEmpty())) {
+            throw providerFailure(lastProviderFailure);
         }
         // Return last partial array so caller can soft-align instead of hard-fail
         return new FetchOutcome(lastArray, true, anyLengthHit);
@@ -484,7 +544,7 @@ public class OpenRouterService {
     }
 
     private CallResult callOpenRouter(List<String> texts, String lang, boolean generateFurigana,
-            boolean forceJsonOnly) throws Exception {
+            boolean forceJsonOnly, BatchOptions options) throws JsonProcessingException {
         String langLabel = "vi".equals(lang) ? "Vietnamese" : "English";
 
         StringBuilder numbered = new StringBuilder();
@@ -563,6 +623,14 @@ public class OpenRouterService {
                     langLabel, texts.size(), texts.size(), langLabel, numbered.toString().stripTrailing());
         }
 
+        if (options.allowanceEnabled()) {
+            userPrompt += """
+
+                    Include "line" in every object, with the exact 1-based input number for that sentence.
+                    If a sentence is omitted, keep the original input numbers for the remaining sentences.
+                    """;
+        }
+
         // Reserve for actual subtitle length instead of a fixed 2k tokens per line.
         int characters = texts.stream().mapToInt(text -> Math.min(500,
                 text.codePointCount(0, text.length()))).sum();
@@ -602,16 +670,29 @@ public class OpenRouterService {
         }
 
         if (response.getStatusCode() == HttpStatus.OK) {
-            JsonNode root = objectMapper.readTree(response.getBody());
-            String finish = root.path("choices").path(0).path("finish_reason").asText("");
-            boolean lengthHit = "length".equalsIgnoreCase(finish);
-            if (lengthHit) {
+            CallResult result = readCompletion(response.getBody(), options);
+            if (result.lengthHit()) {
                 System.err.println("AI finish_reason=length (max_tokens hit, budget=" + completionBudget
                         + ", n=" + texts.size() + ")");
             }
-            return new CallResult(extractMessageContent(root), lengthHit);
+            return result;
         }
         return new CallResult(null, false);
+    }
+
+    private CallResult readCompletion(String body, BatchOptions options) throws JsonProcessingException {
+        JsonNode root = objectMapper.readTree(body);
+        String finish = root.path("choices").path(0).path("finish_reason").asText("");
+        if (options.allowanceEnabled() && (root.hasNonNull("error") || "error".equalsIgnoreCase(finish))) {
+            throw new ProviderResponseException();
+        }
+        String content = extractMessageContent(root);
+        if (content != null && options.onProviderResult() != null) options.onProviderResult().run();
+        return new CallResult(content, "length".equalsIgnoreCase(finish));
+    }
+
+    private IllegalStateException providerFailure(RestClientException cause) {
+        return new IllegalStateException("Không thể kết nối với dịch vụ AI.", cause);
     }
 
     /**
@@ -697,6 +778,50 @@ public class OpenRouterService {
                 saveCache(text, lang, processed);
             }
         }
+    }
+
+    private void applyIdentifiedResults(List<String> texts, List<Integer> indices, String lang,
+            List<Map<String, String>> results, JsonNode array, boolean generateFurigana) {
+        Map<Integer, JsonNode> matches = new HashMap<>();
+        Set<Integer> duplicates = new HashSet<>();
+        boolean ordered = array.size() == texts.size()
+                && java.util.stream.StreamSupport.stream(array.spliterator(), false).noneMatch(item -> item.has("line"));
+        for (int row = 0; row < array.size(); row++) {
+            JsonNode item = array.get(row);
+            int position = findResultPosition(item, texts, ordered ? row : -1);
+            if (position >= 0 && matches.putIfAbsent(position, item) != null) duplicates.add(position);
+        }
+
+        matches.forEach((position, item) -> {
+            if (duplicates.contains(position)) return;
+            String text = texts.get(position);
+            String translation = SubtitleText.sanitizeAiField(item.path("translation").asText(""));
+            if (translation == null || translation.isBlank()) return;
+            String furigana = SubtitleText.sanitizeAiField(item.path("furigana").asText(""));
+            Map<String, String> processed = new HashMap<>();
+            processed.put("furigana", generateFurigana && !furigana.isBlank() && isValidFurigana(text, furigana)
+                    ? furigana : text);
+            processed.put("translation", translation);
+            results.set(indices.get(position), processed);
+            saveCache(text, lang, processed);
+        });
+    }
+
+    private int findResultPosition(JsonNode item, List<String> texts, int orderedPosition) {
+        if (!item.isObject()) return -1;
+        String furigana = SubtitleText.sanitizeAiField(item.path("furigana").asText(""));
+        String source = SubtitleText.normalizeJapanese(furiganaSurface(furigana));
+        if (item.has("line")) {
+            JsonNode line = item.path("line");
+            if (!line.isIntegralNumber() || !line.canConvertToInt()) return -1;
+            int position = line.asInt() - 1;
+            return position >= 0 && position < texts.size() && (source.isBlank() || source.equals(texts.get(position)))
+                    ? position : -1;
+        }
+        if (source.isBlank()) return orderedPosition;
+        if (orderedPosition >= 0 && source.equals(texts.get(orderedPosition))) return orderedPosition;
+        int position = texts.indexOf(source);
+        return position == texts.lastIndexOf(source) ? position : -1;
     }
 
     /** Map shorter/longer AI arrays onto expected size (pad empty translations). */
@@ -786,10 +911,13 @@ public class OpenRouterService {
 
     private boolean isValidFurigana(String original, String furigana) {
         if (furigana == null || furigana.isBlank()) return !containsKanji(original);
-        String surface = furigana.replaceAll(
-                "([\\p{IsHan}々〆ヵヶ]+)[（(][ぁ-んァ-ヶー]+[）)]", "$1");
+        String surface = furiganaSurface(furigana);
         return original.equals(surface)
                 && (!containsKanji(original) || !surface.equals(furigana));
+    }
+
+    private String furiganaSurface(String furigana) {
+        return furigana.replaceAll("([\\p{IsHan}々〆ヵヶ]+)[（(][ぁ-んァ-ヶー]+[）)]", "$1");
     }
 
     private boolean containsKanji(String text) {
