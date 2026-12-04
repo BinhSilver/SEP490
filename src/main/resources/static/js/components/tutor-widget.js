@@ -1,6 +1,6 @@
 /*
  * Chatbot gia sư J-LAS: nút nổi ở góc các trang học, trả lời câu hỏi tiếng Nhật bằng nội dung giáo trình có trích nguồn.
- * Tách khỏi AI Call. Lịch sử chỉ lưu trong tab hiện tại (sessionStorage); máy chủ không lưu cuộc trò chuyện.
+ * Tách khỏi AI Call. Lịch sử lưu theo tài khoản trong tab hiện tại (sessionStorage); máy chủ không lưu cuộc trò chuyện.
  */
 (function (root, factory) {
   'use strict';
@@ -91,9 +91,15 @@
       .slice(-HISTORY_SENT).map(function (m) { return { role: m.role, content: m.content }; });
   }
 
+  function storageKey() {
+    var user = typeof window !== 'undefined' && window.JlasAuth && window.JlasAuth.getUser ? window.JlasAuth.getUser() : null;
+    var identity = user && (user.id || user.userId || user.email);
+    return STORAGE_KEY + ':' + (identity || 'guest');
+  }
+
   function load() {
     try {
-      var raw = sessionStorage.getItem(STORAGE_KEY);
+      var raw = sessionStorage.getItem(storageKey());
       var parsed = raw ? JSON.parse(raw) : null;
       state.messages = parsed && Array.isArray(parsed.messages) ? parsed.messages.slice(-MAX_STORED) : [];
     } catch (e) {
@@ -103,7 +109,7 @@
 
   function save() {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ messages: state.messages.slice(-MAX_STORED) }));
+      sessionStorage.setItem(storageKey(), JSON.stringify({ messages: state.messages.slice(-MAX_STORED) }));
     } catch (e) { /* trình duyệt chặn lưu thì vẫn chat được trong trang này */ }
   }
 
