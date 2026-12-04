@@ -21,6 +21,8 @@ import java.util.Comparator;
 import java.util.List;
 @Service
 public class DeepgramService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.common.ai.AiUsageRecorder usageLog;
 
     private static final String LISTEN_URL =
             "https://api.deepgram.com/v1/listen?model=nova-2&language=ja&punctuate=true&utterances=true";
@@ -179,7 +181,9 @@ public class DeepgramService {
                 ResponseEntity<String> response = restTemplate.postForEntity(LISTEN_URL, entity, String.class);
 
                 if (response.getStatusCode() == HttpStatus.OK) {
-                    return response.getBody();
+                    String body = response.getBody();
+                    recordUsage(body);
+                    return body;
                 }
                 throw new RuntimeException("Deepgram API failed: " + response.getBody());
             } catch (ResourceAccessException e) {
@@ -209,6 +213,18 @@ public class DeepgramService {
                         + "Kiểm tra internet, VPN, firewall/antivirus chặn Java. Chi tiết: "
                         + (lastError != null ? lastError.getMessage() : "unknown"),
                 lastError);
+    }
+
+    private void recordUsage(String body) {
+        if (usageLog == null || body == null) return;
+        try {
+            JsonNode duration = objectMapper.readTree(body).path("metadata").path("duration");
+            usageLog.record(new com.jlas.common.ai.AiUsageRecorder.Usage(null,
+                    com.jlas.common.ai.AiFeature.SHADOWING_STT.name(), "deepgram", "nova-2",
+                    null, null, null, null, null, duration.isNumber() ? duration.decimalValue() : null, null));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ignored) {
+            // Một phản hồi thiếu metadata vẫn được xử lý như trước.
+        }
     }
 
     private String formatDeepgramHttpError(int code, String body) {

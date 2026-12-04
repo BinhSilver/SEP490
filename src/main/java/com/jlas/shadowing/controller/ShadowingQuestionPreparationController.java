@@ -51,7 +51,8 @@ public class ShadowingQuestionPreparationController {
 
     @PostMapping
     public Map<String, Object> prepare(@PathVariable long videoId, @RequestBody PrepareRequest request) {
-        return service.queue(CurrentUser.requireUserId(), videoId, request.levels(), request.amounts());
+        return service.queue(CurrentUser.requireUserId(), videoId, request.levels(), request.amounts(),
+                request.clientRequestId(), request.maxCp(), request.autoPay());
     }
 
     @DeleteMapping("/questions/{questionId}")
@@ -89,7 +90,8 @@ public class ShadowingQuestionPreparationController {
         return service.rejectSelected(CurrentUser.requireUserId(), videoId, request.ids());
     }
 
-    public record PrepareRequest(Set<String> levels, Map<String, Integer> amounts) {
+    public record PrepareRequest(Set<String> levels, Map<String, Integer> amounts,
+                                 java.util.UUID clientRequestId, Integer maxCp, boolean autoPay) {
     }
 
     public record VideoLevelRequest(String level) {

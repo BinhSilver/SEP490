@@ -216,7 +216,10 @@ public class ShadowingQuestionAiClient {
             for (int attempt = 0; attempt < 5; attempt++) {
                 try {
                     raw = http.postForObject(endpoint, new HttpEntity<>(body, headers), String.class);
-                    if (usageLog != null) usageLog.recordOpenRouter(com.jlas.common.ai.AiFeature.SHADOWING_QUESTIONS, model, raw);
+                    if (usageLog != null) usageLog.recordOpenRouter(
+                            "shadowing_evidence_analysis".equals(schemaName)
+                                    ? com.jlas.common.ai.AiFeature.SHADOWING_QUESTION_SUGGESTIONS
+                                    : com.jlas.common.ai.AiFeature.SHADOWING_QUESTIONS, model, raw);
                     break;
                 } catch (HttpClientErrorException exception) {
                     int code = exception.getStatusCode().value();
