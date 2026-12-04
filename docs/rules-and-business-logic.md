@@ -33,19 +33,27 @@ Bằng chứng chạy và tồn đọng nằm trong execution ledger, không dù
 - Owner 2026-10-21 (OD-34): `UNKNOWN` + target N2/N1 được lưu survey và làm Smart Test; path chỉ tạo khi dữ liệu cấp đó qua cổng phát hành.
 - Nhóm 2026-11-10 (F21): khảo sát lộ trình JLPT hỏi lại trình độ hiện tại khi đã học (N5…N1 hoặc "Mới bắt đầu"); Smart Test
   phát batch đầu của mọi kỹ năng ở đúng cấp đó để làm nhanh, rồi lên/xuống theo §1.3. "Mới bắt đầu" = `UNKNOWN` → bắt đầu N5.
+- Owner 2026-11-19: cấp tự khai là **trần trên** của mọi kỹ năng. Smart Test chỉ giữ hoặc hạ, không bao giờ lên cao hơn
+  cấp tự khai (`UNKNOWN`/"Mới bắt đầu" = trần N5); xem §1.3.
 - Owner 2026-10-21 (OD-38): câu thời gian 10/20/30 phút của BA/Travel/Daily Life quyết định `minutes_per_day` của path.
 
 ### 1.2 Chọn câu và tính hợp lệ ngân hàng
 
 - Chọn `assessment_question` active đúng skill/level; câu JLPT khớp tag chính hoặc `context_json.additional_tags` có `JLPT`. Không lấy câu goal khác chỉ để lấp thiếu.
 - Randomize trong từng tier ưu tiên; loại ID đã phát. Kanji khử trùng theo lexeme/word canonical, không chỉ question ID.
-- Mỗi batch cần 5 câu Kanji khác từ; cần đủ dữ liệu cho batch tiếp theo trước khi gọi readiness đạt. Thiếu câu báo coverage rõ, không lặp câu để đủ số.
+- Mỗi batch cần 5 câu Kanji khác từ; không lặp câu để đủ số.
+- QA 2026-11-27 (ST1): khi cấp yêu cầu không đủ 5 câu hợp lệ:
+  - **Batch đầu** của kỹ năng: tự hạ xuống cấp liền dưới, lặp lại tới khi có cấp đủ câu (ngân hàng N2/N1 còn mỏng).
+    Hạ tới N5 vẫn thiếu thì trả `409 CONFLICT` "Ngân hàng câu hỏi chưa đủ 5 câu khác từ nhau …".
+  - **Batch sau**: không phát thêm; kỹ năng chốt ở cấp của câu vừa trả lời với độ tin cậy `LOW`.
 - Đáp án/distractors/source phải hợp lệ. Kiểm trùng lựa chọn bằng đối chiếu Unicode thích hợp; collation MySQL có thể coi kana hữu thanh/vô thanh bằng nhau, không được tự sửa đáp án vì false positive collation.
 
 ### 1.3 Adaptive policy — giữ hằng số hiện có
 
 - `BATCH_SIZE=5`, `MAX_QUESTIONS_PER_SKILL=25`; thang đánh giá `N5→N4→N3→N2→N1`.
 - Batch đúng ≤2: hạ; đúng 3: giữ và xác nhận; đúng ≥4: tăng.
+- Owner 2026-11-19: không tăng quá cấp tự khai (§1.1). Đúng ≥4 ở đúng cấp trần thì kết thúc kỹ năng tại cấp đó với
+  `LEVEL_BOUNDARY_REACHED`. Nếu batch đầu đã bị hạ do thiếu câu (§1.2), kỹ năng vẫn có thể tăng lại tới trần.
 - Kết thúc theo trạng thái policy: `CONFIRMED_SAME_LEVEL`, `POST_CONFIRMATION_PROBE_PASSED`, `POST_CONFIRMATION_PROBE_FELL_BACK`, `POST_CONFIRMATION_DOWNWARD_PROBE_FINISHED`, `ABILITY_RANGE_STABLE`, `LEVEL_BOUNDARY_REACHED`, `MAX_QUESTIONS_REACHED`.
 - Không trao cấp chưa test. Không tự thêm ngưỡng điểm phân loại mức thành thạo vì đặc tả mới không đặt ngưỡng mới.
 
