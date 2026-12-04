@@ -10,6 +10,9 @@ import java.util.List;
 
 @Repository
 public interface SubtitleRepository extends JpaRepository<Subtitle, Long> {
+    @org.springframework.data.jpa.repository.Query("select s.video.id from Subtitle s where s.id = :id")
+    java.util.Optional<Long> findVideoId(@org.springframework.data.repository.query.Param("id") Long id);
+
     List<Subtitle> findByVideoIdOrderByStartTimeAsc(Long videoId);
     List<Subtitle> findByVideoIdOrderBySortOrderAscStartTimeAsc(Long videoId);
 

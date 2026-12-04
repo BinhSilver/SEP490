@@ -94,6 +94,54 @@
     element._quotaMeter = meter;
     return meter;
   }
-  root.JlasQuotaMeter = { mount, remaining };
+  function allowanceText(data) {
+    return data.lowerThanOne ? 'Còn dưới 1%' : 'Còn ' + data.percentLeft + '%';
+  }
+
+  function refillText(data) {
+    const match = /^\d{4}-(\d{2})-(\d{2})/.exec(data.refillAt || '');
+    return match ? 'Đầy lại ngày ' + match[2] + '/' + match[1] : '';
+  }
+
+  function showAllowance(element, data) {
+    if (!element) return;
+    element.hidden = !data || !data.enabled || data.legacy;
+    if (element.hidden) return;
+    const percent = Math.max(0, Math.min(100, Number(data.percentLeft) || 0));
+    if (!element._allowanceBar) {
+      const doc = element.ownerDocument;
+      const line = doc.createElement('span');
+      line.className = 'jl-allowance__line';
+      const label = doc.createElement('strong');
+      const date = doc.createElement('span');
+      line.append(label, date);
+      const bar = doc.createElement('span');
+      bar.className = 'jl-allowance__track';
+      bar.setAttribute('role', 'meter');
+      bar.setAttribute('aria-label', 'Dung lượng AI');
+      bar.setAttribute('aria-valuemin', '0');
+      bar.setAttribute('aria-valuemax', '100');
+      const fill = doc.createElement('span');
+      fill.className = 'jl-allowance__fill';
+      bar.append(fill);
+      element.classList.add('jl-allowance');
+      element.replaceChildren(line, bar);
+      element._allowanceBar = { label, date, bar, fill };
+    }
+    const { label, date, bar, fill } = element._allowanceBar;
+    label.textContent = allowanceText(data);
+    date.textContent = refillText(data);
+    bar.setAttribute('aria-valuenow', String(percent));
+    bar.setAttribute('aria-valuetext', label.textContent);
+    fill.style.width = (data.lowerThanOne ? 0.5 : percent) + '%';
+  }
+
+  async function loadAllowance(headers) {
+    const response = await root.fetch('/api/allowance', { headers, credentials: 'same-origin' });
+    if (!response.ok) throw new Error('Không tải được dung lượng AI.');
+    return (await response.json()).data;
+  }
+
+  root.JlasQuotaMeter = { mount, remaining, showAllowance, allowanceText, refillText, loadAllowance };
   if (typeof module === 'object' && module.exports) module.exports = root.JlasQuotaMeter;
 })(typeof window !== 'undefined' ? window : globalThis);

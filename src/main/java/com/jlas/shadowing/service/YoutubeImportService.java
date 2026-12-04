@@ -1,5 +1,6 @@
 package com.jlas.shadowing.service;
 
+import com.jlas.auth.security.CurrentUser;
 import com.jlas.shadowing.dto.VideoStatusDto;
 import com.jlas.shadowing.dto.YoutubeAnalyzeResultDto;
 import com.jlas.shadowing.dto.YoutubeImportResultDto;
@@ -17,6 +18,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class YoutubeImportService {
@@ -28,6 +30,7 @@ public class YoutubeImportService {
     @Autowired private TagRepository tagRepository;
     @Autowired private ShadowingVideoTags videoTags;
     @Autowired private ShadowingCreateQuotaService createQuota;
+    @Autowired private SubtitleRegenerationService regeneration;
 
     public YoutubeAnalyzeResultDto analyze(String url) throws Exception {
         return youtubeAnalyzeService.analyze(url);
@@ -54,6 +57,14 @@ public class YoutubeImportService {
     public YoutubeImportResultDto startImport(String url, String category, String targetLanguage,
                                               Boolean generateFurigana, List<String> genres,
                                               Integer minAge, boolean useCredit) throws Exception {
+        return startImport(url, category, targetLanguage, generateFurigana, genres, minAge, useCredit, null, false, null);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public YoutubeImportResultDto startImport(String url, String category, String targetLanguage,
+                                              Boolean generateFurigana, List<String> genres,
+                                              Integer minAge, boolean useCredit, Integer maxCp, boolean autoPay,
+                                              UUID requestId) throws Exception {
         List<Tag> genreTags = videoTags.genreTags(genres);
         Integer requestedRating = VideoAgeRatings.parse(minAge);
         YoutubeAnalyzeResultDto meta = youtubeAnalyzeService.analyze(url);
@@ -72,8 +83,19 @@ public class YoutubeImportService {
         requireEmbeddable(meta);
         // Minutes with AI (furigana/translation, or speech to text when the video has no subtitles) count against the
         // weekly allowance; taken in this transaction, so a video that fails to start gives them back.
-        ShadowingCreateQuotaService.Charge charge = createQuota.reserve(
-                com.jlas.auth.security.CurrentUser.currentUserId().orElse(null),
+        Long ownerId = CurrentUser.currentUserId().orElse(null);
+        boolean shared = createQuota.usesShared(ownerId);
+        if (shared) {
+            Long existing = createQuota.existingVideo(ownerId, requestId);
+            if (existing != null) {
+                if (!videoRepository.existsById(existing)) {
+                    throw new com.jlas.common.exception.ApiException(com.jlas.common.exception.ErrorCode.CONFLICT,
+                            "Video từ lần gửi này đã bị xóa.");
+                }
+                return importResult(existing, createQuota.creditPaid(existing, ownerId));
+            }
+        }
+        ShadowingCreateQuotaService.Charge charge = shared ? null : createQuota.reserve(ownerId,
                 ShadowingCreateQuotaService.billableMinutes(meta.getDuration(), wantAi, meta.isRequiresAiStt()), useCredit);
 
         Video video = new Video();
@@ -91,16 +113,51 @@ public class YoutubeImportService {
         // Default false = faster (skip furigana AI). User can opt-in on upload form.
         video.setGenerateFurigana(wantAi);
         video.setTags(ShadowingVideoTags.withGenres(resolveCategory(category), genreTags));
-        try {
-            video.setOwnerId(com.jlas.auth.security.CurrentUser.currentUserId().orElse(null));
-        } catch (Exception ignored) {
-            video.setOwnerId(null);
-        }
+        video.setOwnerId(ownerId);
         video.setVisibility(VideoVisibility.PRIVATE);
         video.setMinAge(VideoAgeRatings.stricter(requestedRating, meta.getYoutubeMinAge()));
         // New lessons are always played through the YouTube embed; the video file is no longer downloaded.
         video.setPlaybackMode(Video.PLAYBACK_EMBED);
 
+        if (!shared) saveThumbnail(meta, video);
+        video = videoRepository.save(video);
+        Long videoId = video.getId();
+        int creditCharged;
+        if (shared) {
+            creditCharged = createQuota.chargeVideo(ownerId, videoId, meta.getDuration(), wantAi,
+                    meta.isRequiresAiStt(), maxCp, autoPay, requestId);
+            saveThumbnail(meta, video);
+        } else {
+            createQuota.attach(charge, videoId);
+            creditCharged = charge.creditPaid();
+        }
+        String normalizedUrl = meta.getUrl();
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    youtubeImportJobService.processImport(videoId, normalizedUrl, meta);
+                } catch (org.springframework.core.task.TaskRejectedException rejected) {
+                    if (!regeneration.enabled()) throw rejected;
+                    regeneration.failInitial(videoId, () -> true, "Chưa thể bắt đầu nhập video. Hãy thử lại.");
+                }
+            }
+        });
+
+        return importResult(videoId, creditCharged);
+    }
+
+    private static YoutubeImportResultDto importResult(Long videoId, int creditCharged) {
+        YoutubeImportResultDto result = new YoutubeImportResultDto();
+        result.setLessonId(videoId);
+        result.setJobId(videoId);
+        result.setMessage("Đang tạo bài shadowing...");
+        result.setCreditCharged(creditCharged);
+        return result;
+    }
+
+    private void saveThumbnail(YoutubeAnalyzeResultDto meta, Video video) {
         try {
             String thumbPath = meta.getThumbnail() != null && !meta.getThumbnail().isBlank()
                     ? youtubeService.downloadThumbnailFromUrl(meta.getThumbnail())
@@ -110,24 +167,6 @@ public class YoutubeImportService {
             System.err.println("Preview thumbnail save failed: " + e.getMessage());
         }
 
-        video = videoRepository.save(video);
-        Long videoId = video.getId();
-        createQuota.attach(charge, videoId);
-        String normalizedUrl = meta.getUrl();
-
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                youtubeImportJobService.processImport(videoId, normalizedUrl, meta);
-            }
-        });
-
-        YoutubeImportResultDto result = new YoutubeImportResultDto();
-        result.setLessonId(videoId);
-        result.setJobId(videoId);
-        result.setMessage("Đang tạo bài shadowing...");
-        result.setCreditCharged(charge.creditPaid());
-        return result;
     }
 
     /**
@@ -155,15 +194,11 @@ public class YoutubeImportService {
     }
 
     public void retryImport(Long videoId) {
-        Video video = videoRepository.findById(NullSafe.longId(videoId)).orElse(null);
-        if (video == null || video.getSourceUrl() == null) return;
+        retryClaimedImport(regeneration.claimRetry(videoId, true));
+    }
 
-        video.setStatus(VideoStatus.PROCESSING);
-        video.setErrorMessage(null);
-        video.setProgressPercent(5);
-        video.setProcessingStep(ProcessingStep.UPLOADED);
-        videoRepository.save(video);
-
+    void retryClaimedImport(Video video) {
+        Long videoId = video.getId();
         try {
             YoutubeAnalyzeResultDto meta = youtubeAnalyzeService.analyze(video.getSourceUrl());
             // The owner may have turned embedding off since the first import; such a video can no longer play here.
@@ -172,9 +207,13 @@ public class YoutubeImportService {
             videoRepository.save(video);
             youtubeImportJobService.processImport(NullSafe.longId(videoId), video.getSourceUrl(), meta);
         } catch (Exception e) {
-            video.setStatus(VideoStatus.FAILED);
-            video.setErrorMessage(e.getMessage());
-            videoRepository.save(video);
+            if (regeneration.enabled()) {
+                regeneration.failInitial(videoId, () -> true, e.getMessage());
+            } else {
+                video.setStatus(VideoStatus.FAILED);
+                video.setErrorMessage(e.getMessage());
+                videoRepository.save(video);
+            }
         }
     }
 
@@ -189,9 +228,13 @@ public class YoutubeImportService {
             YoutubeAnalyzeResultDto meta = youtubeAnalyzeService.analyze(video.getSourceUrl());
             youtubeImportJobService.resumeImport(videoId, video.getSourceUrl(), meta);
         } catch (Exception e) {
-            video.setStatus(VideoStatus.FAILED);
-            video.setErrorMessage(e.getMessage());
-            videoRepository.save(video);
+            if (regeneration.enabled()) {
+                regeneration.failInitial(videoId, () -> true, e.getMessage());
+            } else {
+                video.setStatus(VideoStatus.FAILED);
+                video.setErrorMessage(e.getMessage());
+                videoRepository.save(video);
+            }
         }
     }
 
