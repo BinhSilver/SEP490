@@ -105,8 +105,10 @@ public class ConversationApiController {
 
     /** Quota hiện tại để giao diện hiển thị hạn mức còn lại. */
     @GetMapping("/quota")
-    public ResponseEntity<AiCallQuotaService.UsageSnapshot> quota() {
-        return ResponseEntity.ok(quotaService.snapshot(currentUser()));
+    public ResponseEntity<?> quota() {
+        UserPrincipal user = currentUser();
+        var shared = quotaService.sharedStatus(user.userId());
+        return ResponseEntity.ok(shared == null ? quotaService.snapshot(user) : shared);
     }
 
     @PostMapping("/{sessionId}/furigana")

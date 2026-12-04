@@ -95,7 +95,18 @@ public class SystemConfigService {
     // ── Reading ──────────────────────────────────────────────────────────────
 
     public String value(SystemConfigKey key) {
-        return cache.computeIfAbsent(key, this::loadOverride).orElse(key.defaultValue());
+        return value(key, defaultValue(key));
+    }
+
+    public String value(SystemConfigKey key, String fallback) {
+        return cache.computeIfAbsent(key, this::loadOverride).orElse(fallback);
+    }
+
+    private String defaultValue(SystemConfigKey key) {
+        if (key.key().startsWith("ai-allowance.")) {
+            return environment.getProperty(key.key(), key.defaultValue());
+        }
+        return key.defaultValue();
     }
 
     public int intValue(SystemConfigKey key) {
@@ -170,7 +181,7 @@ public class SystemConfigService {
             // A concurrent save shows up as a stale version here, or at flush/commit as an optimistic lock failure
             // (update) or a duplicate key (two first overrides). Logged after the rollback released the chain head.
             audit.recordRejected(actorId, action, TARGET, key.key(), reason,
-                    rejection(key, STALE, value == null ? key.defaultValue() : value));
+                    rejection(key, STALE, value == null ? defaultValue(key) : value));
             throw new ApiException(ErrorCode.CONFLICT, STALE);
         }
     }
@@ -180,8 +191,8 @@ public class SystemConfigService {
         SystemConfig row = configs.findById(key.key()).orElse(null);
         if (clientVersion(row) != version) throw new StaleVersion();
         String stored = row == null ? null : row.getConfigValue();
-        String before = stored == null ? key.defaultValue() : stored;
-        String after = value == null ? key.defaultValue() : value;
+        String before = stored == null ? defaultValue(key) : stored;
+        String after = value == null ? defaultValue(key) : value;
         boolean unchanged = value == null ? stored == null : before.equals(after);
         if (unchanged) {
             throw new ApiException(ErrorCode.BAD_REQUEST, "Không có thay đổi nào để lưu.");
@@ -208,7 +219,7 @@ public class SystemConfigService {
     private ConfigView view(SystemConfigKey key, SystemConfig row) {
         String stored = row == null ? null : row.getConfigValue();
         return new ConfigView(key.key(), key.group(), key.label(), key.description(), key.type().name(),
-                shown(key, stored == null ? key.defaultValue() : stored), shown(key, key.defaultValue()),
+                shown(key, stored == null ? defaultValue(key) : stored), shown(key, defaultValue(key)),
                 key.min(), key.max(), key.allowedValues(), key.secret(), stored != null, clientVersion(row),
                 row == null || row.getUpdatedBy() == null ? null : row.getUpdatedBy().getEmail(),
                 row == null ? null : row.getUpdatedAt());

@@ -21,6 +21,8 @@ import java.util.List;
 @RequestMapping("/api/premium")
 @RequiredArgsConstructor
 public class PremiumController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.allowance.service.AiAllowanceService allowance;
     private final PremiumCheckoutService checkout;
 
     @Getter
@@ -39,8 +41,18 @@ public class PremiumController {
     }
 
     @GetMapping("/plans")
-    public ApiResponse<PremiumCheckoutService.Pricing> plans(@AuthenticationPrincipal UserPrincipal user) {
-        return ApiResponse.ok("Bảng giá Premium", checkout.pricing(user == null ? null : user.userId()));
+    public ApiResponse<Object> plans(@AuthenticationPrincipal UserPrincipal user) {
+        PremiumCheckoutService.Pricing pricing = checkout.pricing(user == null ? null : user.userId());
+        if (allowance != null && allowance.enabled()) {
+            return ApiResponse.ok("Bảng giá Premium", new SharedPricing(pricing.plans(), pricing.current(),
+                    pricing.paymentsEnabled(), allowance.proMultiple()));
+        }
+        return ApiResponse.ok("Bảng giá Premium", pricing);
+    }
+
+    private record SharedPricing(List<PremiumCheckoutService.PlanView> plans,
+                                 PremiumCheckoutService.CurrentPlan current,
+                                 boolean paymentsEnabled, double aiAllowanceProMultiple) {
     }
 
     @PostMapping("/checkout")

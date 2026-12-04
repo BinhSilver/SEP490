@@ -45,6 +45,8 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class JpathSpeakService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.common.ai.AiUsageRecorder usageLog;
 
     static final int DAILY_LIMIT = 30;
     static final int MAX_TEXT = 120;
@@ -149,7 +151,11 @@ public class JpathSpeakService {
                 throw new ApiException(ErrorCode.BAD_REQUEST, "Bản thu phải có tiếng và không dài quá "
                         + config.getMaxAudioSeconds() + " giây.");
             }
-            return parse(json.readTree(callAzure(wav, reference)), left(userId));
+            String result = callAzure(wav, reference);
+            if (usageLog != null) usageLog.record(new com.jlas.common.ai.AiUsageRecorder.Usage(userId,
+                    com.jlas.common.ai.AiFeature.JPATH_SPEAK.name(), "azure", "pronunciation-assessment",
+                    null, null, null, null, null, java.math.BigDecimal.valueOf(seconds), null));
+            return parse(json.readTree(result), left(userId));
         } catch (ApiException e) {
             throw e;
         } catch (InterruptedException e) {
