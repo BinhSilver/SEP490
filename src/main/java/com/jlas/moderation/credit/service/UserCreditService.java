@@ -45,6 +45,18 @@ public class UserCreditService implements UserCreditPort {
         earn(userId, amount, CreditReason.CREATOR_REWARD, referenceType, referenceId, note);
     }
 
+    @Override
+    public void spendJlptExplanation(Long userId, Long usageId) {
+        spend(userId, 5, CreditReason.JLPT_AI_EXPLANATION, "JLPT_AI_EXPLANATION", usageId,
+                "Giải thích AI cho câu hỏi JLPT");
+    }
+
+    @Override
+    public void refundJlptExplanation(Long userId, Long usageId) {
+        earn(userId, 5, CreditReason.REFUND, "JLPT_AI_EXPLANATION", usageId,
+                "Hoàn 5 CP do giải thích AI JLPT không thành công");
+    }
+
     @Transactional(readOnly = true)
     @Override
     public long balance(Long userId) {
