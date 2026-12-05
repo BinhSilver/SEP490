@@ -87,8 +87,9 @@ về `/learning`. Bảng DB cũ giữ nguyên để không mất dữ liệu ng�
 - JLPT, ba nhánh theo kana: chưa học → không Smart Test, bắt đầu từ kana; đã học nhưng không nhớ kana và chưa có bài Smart
   Test → không Smart Test (không đọc được đề), bắt đầu N5 kèm ôn kana; nhớ kana → Smart Test, màn kết quả không hỏi lại kana.
   Bài Smart Test đã có luôn được dùng.
-- Một lộ trình chính theo mục tiêu khảo sát; thêm được một lộ trình phụ học tự do trong Cài đặt. Đổi mục tiêu chính: lộ
-  trình cũ tạm dừng, giữ tiến độ; chỉ hỏi phần của mục tiêu mới.
+- Tối đa hai lộ trình ACTIVE cùng lúc, kể cả hai JLPT độc lập. Thêm lộ trình qua khảo sát tạo bản nháp; chỉ lưu lộ trình
+  mới sau khi người học xác nhận. Mỗi JLPT có `pathId` và tiến độ riêng. Khi có nhiều JLPT, thao tác đổi cấp, tạm dừng
+  hoặc khởi động lại phải chọn đúng `pathId`; yêu cầu mơ hồ bị từ chối để không sửa nhầm lộ trình.
 
 ### 2.2 Lộ trình JLPT
 
