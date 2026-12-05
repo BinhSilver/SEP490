@@ -48,7 +48,7 @@
     var s = summary || {};
     if (!s.allDone) {
       return '<section class="jp-done jp-card" aria-labelledby="jp-done-title"><h1 class="jp-done__title" id="jp-done-title">'
-        + 'Phần hôm nay chưa xong</h1><p>Học nốt các phần còn lại trong lộ trình để hoàn thành ngày hôm nay.</p>'
+        + 'Phần hôm nay chưa xong</h1><p>Hoàn thành các phần còn lại trong lộ trình.</p>'
         + '<a class="jp-btn jp-btn--primary" href="/learning?view=jlpt">Về lộ trình học</a></section>';
     }
     // Owner 05/11 (approved mock-up): everything visible, a clear "what next" row, a way back and the day's detail.
@@ -73,15 +73,14 @@
           return '<li lang="ja">' + esc(w.expression || w.code) + '</li>';
         }).join('') + '</ul></div>';
     }
-    // owner 17/11: learn the day again / redo a check / history, right here (jpath-revisit.js)
-    if (s.day && s.kind !== 'SKILL') html += '<div data-jpath-revisit="' + esc(s.day) + '"></div>';
-    html += '<p class="jp-done__label">Tiếp theo</p><div class="jp-done__actions">'
+    html += '<div class="jp-done__actions">'
       + '<a class="jp-btn jp-btn--primary" href="/learning?view=jlpt">Về lộ trình</a>'
-      + '<a class="jp-btn" href="/learning/jlpt/day' + (s.day ? '?d=' + esc(s.day) : '') + '">Xem chi tiết ngày</a>'
-      + (wrong.length ? '<a class="jp-btn" href="/learning/jlpt/notebook">Ôn lại ' + wrong.length + ' mục sai</a>' : '')
-      + '<button type="button" class="jp-btn" data-jpath-writing="' + dataJson({ today: 'KANJI' }) + '">Luyện viết kanji</button>'
-      + '<button type="button" class="jp-btn" data-jpath-print="' + dataJson({ scope: 'TODAY', tab: 'VOCAB' }) + '">In bảng</button>'
+      + '<a class="jp-link-btn" href="/learning/jlpt/day' + (s.day ? '?d=' + esc(s.day) : '') + '">Xem chi tiết ngày</a>'
       + '</div>';
+    html += '<details class="jp-done__more"><summary>Chi tiết &amp; luyện thêm</summary><div class="jp-done__more-body">'
+      + (wrong.length ? '<a class="jp-link-btn" href="/learning/jlpt/notebook">Ôn lại ' + wrong.length + ' mục sai</a>' : '')
+      + '<button type="button" class="jp-link-btn" data-jpath-writing="' + dataJson({ today: 'KANJI' }) + '">Luyện viết kanji</button>'
+      + '<button type="button" class="jp-link-btn" data-jpath-print="' + dataJson({ scope: 'TODAY', tab: 'VOCAB' }) + '">In bảng</button>';
     // A skill day has no new learning, so it offers no extra rounds.
     if (s.kind !== 'SKILL') {
       html += '<p class="jp-done__label">Còn sức? Học thêm 5 mục</p><div class="jp-done__extra" role="group" aria-label="Học thêm 5 mục">'
@@ -89,7 +88,8 @@
           return '<button type="button" class="jp-chip jp-done__chip" data-extra-tab="' + t[0] + '">' + esc(t[1]) + '</button>';
         }).join('') + '</div><p class="jp-done__hint">Học vượt nhiều sẽ làm tăng số thẻ ôn ngày mai.</p>';
     }
-    html += '<div data-jpath-extra-links></div><p class="jp-status" role="status" data-part="status"></p>';
+    if (s.day && s.kind !== 'SKILL') html += '<div data-jpath-revisit="' + esc(s.day) + '"></div>';
+    html += '<div data-jpath-extra-links></div></div></details><p class="jp-status" role="status" data-part="status"></p>';
     return html + '</section>';
   }
 

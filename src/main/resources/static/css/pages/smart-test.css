@@ -260,3 +260,15 @@ html[data-theme="dark"] .survey-goal-change { background: #3a2a10; color: #ffd9a
 /* [JLAS-W0108] owner 27/11: the goal-change note sits under the shared fox, keep its text clear of it */
 .survey-goal-change{padding-right:8.5rem!important}
 @media(max-width:42.5rem){.survey-goal-change{padding-right:7rem!important}}
+
+/* [JLAS-W0108] 01/12 1-1-1: ẩn nhãn phụ lặp lại & thu gọn phần xem lại đáp án */
+.smart-test-body :is(.assessment-kicker, .result-eyebrow, .result-section-heading > span) { display: none; }
+.smart-test-body .result-summary:empty { display: none; }
+.smart-test-body .result-review__summary {
+  cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 0.5rem;
+  font-weight: 600; color: var(--jp-primary); padding: 0.5rem 0;
+}
+.smart-test-body .result-review__summary::-webkit-details-marker { display: none; }
+.smart-test-body .result-review__summary::after { content: '▾'; font-size: 0.9em; }
+.smart-test-body .result-review__details[open] .result-review__summary::after { content: '▴'; }
+.smart-test-body .result-review__details[open] .review-list { margin-top: 0.75rem; }

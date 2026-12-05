@@ -5,7 +5,7 @@
 <link rel="stylesheet" th:href="@{/arena/css/arena-standard.css(v='20261126-search')}">
 <link rel="stylesheet" th:href="@{/arena/css/voice.css}">
 <link rel="stylesheet" th:href="@{/flashcard/typing-slots.css(v='1')}">
-<link rel="stylesheet" th:href="@{/arena/css/puzzle.css(v='8')}">
+<link rel="stylesheet" th:href="@{/arena/css/puzzle.css(v='9')}">
 <link rel="stylesheet" href="/css/components/page-guide.css?v=20261117-bullets">
 
 <main id="jlabBaseContent" class="ar-page puzzle-page" th:attr="data-session-id=${sessionId},data-room-id=${puzzleSession.roomId},
@@ -78,15 +78,9 @@
                         </div>
                         <canvas width="1200" height="800" data-canvas aria-label="Bảng vẽ"></canvas>
                     </div>
-                    <section class="puzzle-reveal" data-reveal aria-label="Đáp án" hidden>
-                        <div><strong data-reveal-word lang="ja"></strong> <span data-reveal-reading lang="ja"></span></div>
-                        <p data-reveal-meaning></p>
-                        <p data-reveal-explanation hidden></p>
-                    </section>
                     <p class="puzzle-feedback" id="puzzle-feedback" data-feedback role="status" hidden></p>
                     <div class="puzzle-actions" data-actions hidden>
                         <button class="ar-btn ar-btn--sm" type="button" data-skip hidden>Bỏ qua lượt</button>
-                        <button class="ar-btn ar-btn--primary" type="button" data-next hidden>Lượt tiếp theo</button>
                     </div>
                     <!-- On phones this bar stays at the bottom of the screen while the clue scrolls. -->
                     <form class="puzzle-answer" data-answer-form hidden>
@@ -125,6 +119,13 @@
                         <ol data-guess-log aria-live="polite"></ol>
                         <p class="puzzle-guesses__empty" data-guess-empty>Chưa có lượt đoán nào.</p>
                     </section>
+                    <!-- The answer and the way on sit in the side column, under the guesses, where there is room. -->
+                    <section class="puzzle-reveal" data-reveal aria-label="Đáp án" hidden>
+                        <div><strong data-reveal-word lang="ja"></strong> <span data-reveal-reading lang="ja"></span></div>
+                        <p data-reveal-meaning></p>
+                        <p data-reveal-explanation hidden></p>
+                    </section>
+                    <button class="ar-btn ar-btn--primary puzzle-next" type="button" data-next hidden>Lượt tiếp theo</button>
                 </aside>
             </div>
             <section class="puzzle-finish" data-finish aria-labelledby="puzzle-finish-title" hidden>
@@ -155,9 +156,9 @@
 </main>
 
 <script th:src="@{/arena/js/arena-client.js(v='20261125-puzzle-games')}"></script>
-<script th:src="@{/arena/js/voice-client.js(v='20261127-voice-on')}"></script>
+<script th:src="@{/arena/js/voice-client.js(v='20261201-no-leave')}"></script>
 <script src="/js/components/page-guide.js?v=20261117-bullets"></script>
 <script src="/arena/js/puzzle-guide.js?v=1"></script>
-<script type="module" th:src="@{/arena/js/puzzle-page.js(v='7')}"></script>
+<script type="module" th:src="@{/arena/js/puzzle-page.js(v='8')}"></script>
 </body>
 </html>

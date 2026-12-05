@@ -70,8 +70,10 @@
         </section>
         <div id="resultNote" class="result-note"><span class="material-symbols-outlined">info</span><p>Mức JLPT là ước lượng từ các câu đã làm; đây chưa phải chứng chỉ JLPT chính thức.</p></div>
         <section id="questionReview" class="result-review" aria-labelledby="reviewTitle" hidden>
-            <div class="result-section-heading"><span>Xem lại bài làm</span><h3 id="reviewTitle">Đáp án & giải thích từng câu</h3></div>
-            <div id="reviewList" class="review-list"></div>
+            <details class="result-review__details">
+                <summary class="result-review__summary"><span id="reviewTitle">Xem lại đáp án từng câu</span></summary>
+                <div id="reviewList" class="review-list"></div>
+            </details>
         </section>
         <div class="result-actions"><a id="createPathButton" class="smart-test-primary" href="#"><span>Tạo lộ trình học</span><span class="material-symbols-outlined">route</span></a><a id="updatePathButton" class="smart-test-secondary" href="#" hidden>Cập nhật lộ trình theo kết quả này</a><button id="restartButton" class="smart-test-secondary" type="button"><span>Thực hiện khảo sát mới</span><span class="material-symbols-outlined">refresh</span></button></div>
     </section>

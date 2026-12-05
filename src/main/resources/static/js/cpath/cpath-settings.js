@@ -23,9 +23,9 @@
   var RESTART_TEXT = 'BẮT ĐẦU LẠI';
   var LEVEL_NAMES = { BEGINNER: 'Mới bắt đầu', ELEMENTARY: 'Sơ cấp', INTERMEDIATE: 'Trung cấp' };
   var DISPLAY_FIELDS = [
-    ['furigana', 'Furigana', 'Hiện cách đọc hiragana nhỏ phía trên chữ Hán trong hội thoại, thẻ từ và câu luyện nói.'],
-    ['romaji', 'Romaji', 'Hiện phiên âm chữ Latinh gần đúng dưới từ vựng và câu thoại đã có cách đọc.'],
-    ['translation', 'Bản dịch tiếng Việt', 'Hiện nghĩa tiếng Việt dưới mỗi câu. Ở bước nhập vai, bản dịch đáp án vẫn ẩn tới khi bạn chọn.']
+    ['furigana', 'Furigana', 'Hiện cách đọc hiragana phía trên chữ Hán.'],
+    ['romaji', 'Romaji', 'Hiện phiên âm chữ Latinh dưới từ và câu thoại.'],
+    ['translation', 'Bản dịch tiếng Việt', 'Hiện nghĩa tiếng Việt dưới mỗi câu.']
   ];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -85,8 +85,7 @@
     var calc = estimate(path, draft);
     return '<section class="jp-card cp-settings" id="cpSetPace" aria-labelledby="cpPaceTitle">'
       + '<h2 id="cpPaceTitle">Nhịp học</h2>'
-      + '<p class="cp-settings__desc">Chỉnh số tình huống, ngày nghỉ và ngày muốn hoàn thành. Bài đã học được giữ nguyên; '
-      + 'lịch hôm nay chỉ đổi phần bạn chưa bắt đầu.</p>'
+      + '<p class="cp-settings__desc">Chỉnh số tình huống, ngày nghỉ và ngày xong dự kiến.</p>'
       + '<fieldset><legend>Tình huống mỗi ngày</legend><div class="cp-settings__options">'
       + [1, 2, 3, 4].map(function (n) { return '<label><input type="radio" name="cp-daily" value="' + n + '"'
         + (draft.dailySituations === n ? ' checked' : '') + '> ' + n + ' tình huống (khoảng ' + (n * 15) + ' phút)</label>'; }).join('')
@@ -97,10 +96,10 @@
       + '</div></fieldset>'
       + '<label class="cp-settings__date">Muốn hoàn thành trước ngày <input type="date" data-cp-finish min="' + (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })() + '" value="' + esc(draft.finishDate) + '"></label>'
       + (calc.remaining > 0
-        ? '<p class="cp-settings__preview" role="status">Còn ' + calc.remaining + ' tình huống. Với nhịp này, dự kiến học xong các tình huống '
-          + shortDate(calc.date) + ' (' + draft.dailySituations + ' tình huống/ngày học).</p>'
-        : '<p class="cp-settings__preview" role="status">Bạn đã học hết các tình huống của lộ trình này. Nhịp học chỉ còn dùng cho phần ôn tập.</p>')
-      + (calc.late ? '<p class="jp-alert" role="alert">Nhịp hiện chọn có thể không kịp ngày hoàn thành. Hãy tăng số tình huống hoặc giảm ngày nghỉ.</p>' : '')
+        ? '<p class="cp-settings__preview" role="status">Còn ' + calc.remaining + ' tình huống · dự kiến xong '
+          + shortDate(calc.date) + '.</p>'
+        : '<p class="cp-settings__preview" role="status">Đã học hết tình huống — nhịp học dùng cho phần ôn tập.</p>')
+      + (calc.late ? '<p class="jp-alert" role="alert">Nhịp hiện tại có thể không kịp hạn — hãy tăng tốc.</p>' : '')
       + note(notices.pace, notices.paceError)
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-primary" data-cp-save-pace>Lưu nhịp học</button>'
       + (canUndo ? '<button type="button" class="cp-btn-ghost" data-cp-undo-pace>Hoàn tác lần đổi vừa rồi</button>' : '')
@@ -112,13 +111,13 @@
     var level = LEVEL_NAMES[path.selfLevel] || 'trình độ đã chọn';
     return '<section class="jp-card cp-settings" id="cpSetDisplay" aria-labelledby="cpDisplayTitle">'
       + '<h2 id="cpDisplayTitle">Hiển thị chữ</h2>'
-      + '<p class="cp-settings__desc">Lưu ngay khi bạn bấm và áp dụng cho mọi tình huống. Trong bài học vẫn có nút bật/tắt nhanh cho riêng lần học đó.</p>'
+      + '<p class="cp-settings__desc">Lưu ngay và áp dụng cho mọi tình huống.</p>'
       + '<div class="cp-settings__switches">'
       + DISPLAY_FIELDS.map(function (f) {
         var key = f[0];
         var full = key === 'romaji' && d.fullRomaji;
         var label = full ? 'Romaji đầy đủ' : f[1];
-        var desc = full ? 'Đang bật vì bạn chưa học chữ cái. Tắt khi đã đọc được Hiragana và Katakana.' : f[2];
+        var desc = full ? 'Đang bật sẵn khi chưa học chữ cái.' : f[2];
         return '<label class="cp-settings__switch"><input type="checkbox" data-cp-display="' + key + '"'
           + (d[key] ? ' checked' : '') + '><span><strong>' + esc(label) + '</strong><small>' + esc(desc) + '</small></span></label>';
       }).join('')
@@ -143,8 +142,7 @@
     if (!core || !core.enabled || !Array.isArray(core.depths)) return '';
     return '<section class="jp-card cp-settings" id="cpSetDepth" aria-labelledby="cpDepthTitle">'
       + '<h2 id="cpDepthTitle">Độ sâu</h2>'
-      + '<p class="cp-settings__desc">Quyết định học bao nhiêu từ, mẫu câu và tình huống. Lên mức: phần mới được thêm vào các ngày sau, '
-      + 'tiến độ giữ nguyên. Xuống mức: phần chưa học được ẩn, phần đã học vẫn được ôn.</p>'
+      + '<p class="cp-settings__desc">Chọn lượng từ, mẫu câu và tình huống; tiến độ đã học giữ nguyên.</p>'
       + '<fieldset><legend>Chọn độ sâu</legend><div class="cp-settings__depths">'
       + core.depths.map(function (x) {
         var on = x.code === core.depth;
@@ -170,8 +168,7 @@
     A.fromDisplay(path.display);
     return '<section class="jp-card cp-settings" id="cpSetListen" aria-labelledby="cpListenTitle">'
       + '<h2 id="cpListenTitle">Nghe</h2>'
-      + '<p class="cp-settings__desc">Áp dụng cho mọi âm thanh của Giao tiếp: câu thoại, từ, mẫu câu, kiểm tra tuần và bài nền. '
-      + 'Tăng dần khi đã nghe quen để bắt kịp tốc độ người Nhật nói ngoài đời.</p>'
+      + '<p class="cp-settings__desc">Áp dụng tốc độ cho mọi âm thanh trong Giao tiếp.</p>'
       + A.sliderHtml()
       + note(notices.listen, notices.listenError)
       + '</section>';
@@ -188,13 +185,12 @@
       + '<h2 id="cpManageTitle">Tạm dừng hoặc đặt lại lộ trình</h2>'
       + '<div class="cp-settings__option">'
       + '<h3>Tạm dừng</h3>'
-      + '<p class="cp-settings__desc">Ngừng lộ trình ' + name + ', tiến độ được giữ nguyên. Muốn học tiếp, vào khảo sát Giao tiếp và chọn lại mục tiêu này.</p>'
+      + '<p class="cp-settings__desc">Ngừng ' + name + ', tiến độ được giữ nguyên.</p>'
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-ghost" data-cp-pause>Tạm dừng lộ trình</button></div>'
       + '</div>'
       + '<div class="cp-settings__option cp-settings__option--danger">'
       + '<h3>Đặt lại từ đầu</h3>'
-      + '<p class="cp-settings__desc">Xoá tiến độ tình huống, chủ đề, kiểm tra và câu nói yếu của ' + name
-      + '. Sổ tay và nhịp học được giữ; CP đã nhận không cộng lại lần nữa. Không hoàn tác được.</p>'
+      + '<p class="cp-settings__desc">Xoá toàn bộ tiến độ ' + name + ' (không hoàn tác).</p>'
       + '<label class="cp-settings__date">Gõ “' + RESTART_TEXT + '” để mở nút'
       + '<input type="text" autocomplete="off" spellcheck="false" data-cp-restart-text></label>'
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-danger" data-cp-restart disabled>Đặt lại từ đầu</button></div>'
@@ -211,7 +207,7 @@
         + '<section class="cp-state-card" role="status">'
         + '<img class="cp-state-card__pic" src="/images/mascots/fox/kitsu-thinking-30-128.webp" alt="" width="112" height="112" loading="lazy">'
         + '<h2 class="cp-state-card__title">Lộ trình đang tạm dừng</h2>'
-        + '<p class="cp-state-card__text">Tiến độ của ' + esc(path.nameVi || 'lộ trình này') + ' vẫn được giữ nguyên. Mở Lộ trình của tôi để học tiếp trước khi thay đổi cài đặt.</p>'
+        + '<p class="cp-state-card__text">Tiến độ vẫn giữ nguyên. Mở Lộ trình của tôi để học tiếp.</p>'
         + '<div class="cp-settings__actions"><a class="cp-btn-primary" href="/learning/my">Mở Lộ trình của tôi</a>'
         + '<a class="cp-btn-ghost" href="' + esc(pathHref()) + '">Về bản đồ</a></div></section>';
     }

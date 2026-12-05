@@ -22,9 +22,9 @@
   var NO_PAIR = 'Bạn cần học cả hai mục của một cặp trước';
   // an empty tab says why: a pair shows once both of its sides are learned
   var EMPTY = {
-    VOCAB: 'Chưa có cặp nào: một cặp từ dễ nhầm hiện ở đây khi bạn đã học cả hai từ.',
-    KANJI: 'Chưa có cặp nào: một cặp Kanji dễ nhầm hiện ở đây khi bạn đã học cả hai chữ.',
-    GRAMMAR: 'Chưa có cặp nào: một cặp mẫu ngữ pháp dễ nhầm (kèm giải thích, ví dụ và câu luyện) hiện ở đây khi bạn đã học cả hai mẫu.'
+    VOCAB: 'Chưa có cặp nào — hiện khi đã học cả hai từ.',
+    KANJI: 'Chưa có cặp nào — hiện khi đã học cả hai chữ.',
+    GRAMMAR: 'Chưa có cặp nào — hiện khi đã học cả hai mẫu.'
   };
 
   function esc(s) {
@@ -63,9 +63,15 @@
   function pairMarkup(p, i) {
     if (!p) return '';
     var kanji = p.itemType === 'KANJI';
-    return '<li class="jp-pair">' + side(p.a, kanji) + '<span class="jp-pair__vs" aria-hidden="true">≠</span>'
-      + side(p.b, kanji) + (Number(p.wrongCount) > 0 ? '<span class="jp-pair__wrong">' + esc(p.wrongCount)
-        + ' lần nhầm</span>' : '') + details(p, i) + '</li>';
+    return '<li class="jp-pair">'
+      + '<div class="jp-pair__vs-row">'
+      + side(p.a, kanji)
+      + '<span class="jp-pair__vs" aria-hidden="true">≠</span>'
+      + side(p.b, kanji)
+      + '</div>'
+      + (Number(p.wrongCount) > 0 ? '<span class="jp-pair__wrong">' + esc(p.wrongCount) + ' lần nhầm</span>' : '')
+      + details(p, i)
+      + '</li>';
   }
 
   var mounted = false;
@@ -111,8 +117,8 @@
       pager.querySelector('[data-page="prev"]').disabled = page === 0;
       pager.querySelector('[data-page="next"]').disabled = page + 1 >= pages;
       pager.querySelector('[data-role="page"]').textContent = 'Trang ' + (page + 1) + '/' + pages;
-      status.textContent = filtered.length ? (mode === 'preview' ? 'Xem trước · ' : '') + filtered.length + ' cặp'
-        : (pairs.length ? 'Không tìm thấy cặp phù hợp.' : (EMPTY[tab] || NO_PAIR) + (mode === 'mine' ? ' Bấm "Xem trước tất cả" để xem các cặp sẽ gặp.' : ''));
+      status.textContent = filtered.length ? (mode === 'preview' ? 'Tất cả · ' : '') + filtered.length + ' cặp'
+        : (pairs.length ? 'Không tìm thấy cặp phù hợp.' : (EMPTY[tab] || NO_PAIR));
     }
 
     function load() {

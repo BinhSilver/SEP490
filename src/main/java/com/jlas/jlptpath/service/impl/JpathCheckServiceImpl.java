@@ -43,6 +43,7 @@ import com.jlas.jlptpath.enums.JpathDayKind;
 import com.jlas.jlptpath.enums.JpathItemState;
 import com.jlas.jlptpath.enums.JpathItemType;
 import com.jlas.jlptpath.enums.JpathRating;
+import com.jlas.jlptpath.enums.JpathSessionMode;
 import com.jlas.jlptpath.enums.JpathStepKind;
 import com.jlas.jlptpath.enums.JpathTab;
 import com.jlas.jlptpath.repository.JpathCheckSetRepository;
@@ -1160,10 +1161,21 @@ public class JpathCheckServiceImpl implements JpathCheckService {
         JpathDailyPlan today = null;
         List<JpathDailyTab> tabs = List.of();
         boolean planBound = JpathCheckEffects.todayRound(session) || (session == null && skillDayQuiz);
+        boolean browseMicroCheck = set.getKind() == JpathCheckKind.MICRO_CHECK
+                && session != null && JpathSessionMode.BROWSE.name().equals(session.getMode())
+                && Boolean.TRUE.equals(passed);
         if (planBound && set.getPlanId() != null) {
             today = plans.findForUpdate(userId, clock.today(userId))
                     .filter(plan -> plan.getId().equals(set.getPlanId()))
                     .filter(plan -> session != null || plan.getDayKind() == JpathDayKind.SKILL)
+                    .orElse(null);
+            if (today != null) {
+                tabs = dailyTabs.findForUpdateByPlanId(today.getId());
+            }
+        } else if (browseMicroCheck) {
+            today = plans.findForUpdate(userId, clock.today(userId))
+                    .filter(plan -> plan.getDayKind() == JpathDayKind.STUDY
+                            && Objects.equals(plan.getLevel(), set.getLevel()))
                     .orElse(null);
             if (today != null) {
                 tabs = dailyTabs.findForUpdateByPlanId(today.getId());
@@ -1318,6 +1330,27 @@ public class JpathCheckServiceImpl implements JpathCheckService {
             throw new ApiException(ErrorCode.NOT_FOUND);
         }
         return file;
+    }
+
+    // ---- "Chưa nhớ" ----------------------------------------------------------------------------------------
+
+    /** Practice checks of a study round where opening the pattern again is allowed (never a mock or level test). */
+    private static final Set<JpathCheckKind> FORGOT_KINDS = EnumSet.of(JpathCheckKind.MICRO_CHECK,
+            JpathCheckKind.GRAMMAR_PRACTICE, JpathCheckKind.GRAMMAR_EXTRA, JpathCheckKind.GRAMMAR_REVIEW);
+
+    @Override
+    @Transactional(readOnly = true)
+    public String forgotPattern(Long userId, String token, String questionId) {
+        JpathCheckSet set = owned(userId, token);
+        requireOpen(set);
+        if (!FORGOT_KINDS.contains(set.getKind())) {
+            throw new ApiException(ErrorCode.NOT_FOUND);
+        }
+        AnswerKey key = readKeys(set).keys().get(questionId);
+        if (key == null || key.itemType() != JpathItemType.GRAMMAR || key.itemCode() == null) {
+            throw new ApiException(ErrorCode.NOT_FOUND);
+        }
+        return key.itemCode();
     }
 
     // ---- helpers -------------------------------------------------------------------------------------------

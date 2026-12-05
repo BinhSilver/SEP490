@@ -36,7 +36,7 @@
     if (!items.length) {
       return '<p class="jp-gm-empty">Chưa có mẫu ngữ pháp nào làm sai trong các bài kiểm tra của lộ trình.</p>';
     }
-    return '<p class="jp-gm-note">Chỉ để xem lại. Mẫu làm sai đã tự quay về lượt ôn trong lộ trình.</p>'
+    return '<p class="jp-gm-note">Mẫu làm sai tự quay về lượt ôn.</p>'
       + '<ul class="jp-gm-list">' + items.map(function (it) {
         var last = it.lastPrompt
           ? '<p class="jp-gm-last"><span>Câu sai gần nhất' + (it.lastWrongAt ? ' (' + esc(ddmm(it.lastWrongAt)) + ')' : '') + ':</span> '

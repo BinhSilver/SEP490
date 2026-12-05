@@ -1,5 +1,10 @@
 package com.jlas.shadowing.service;
 
+import com.jlas.allowance.service.AiAllowanceService;
+import com.jlas.allowance.service.AiAllowanceService.Reference;
+import com.jlas.allowance.service.AllowanceFeature;
+import java.util.UUID;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
 import com.jlas.shadowing.dto.ManualQuestionRequest;
@@ -39,6 +44,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class ShadowingQuestionPreparationService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiAllowanceService allowance;
+    private TransactionTemplate jobTransaction;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void jobTransaction(org.springframework.transaction.PlatformTransactionManager manager) {
+        this.jobTransaction = new TransactionTemplate(manager);
+    }
     private static final Logger log = LoggerFactory.getLogger(ShadowingQuestionPreparationService.class);
     public static final Set<String> LEVELS = Set.of("EASY", "MEDIUM", "HARD");
     public static final Set<String> COMPREHENSION_KINDS = Set.of("ACTION_SEQUENCE", "DETAIL",
@@ -260,6 +273,12 @@ public class ShadowingQuestionPreparationService {
     @Transactional
     public Map<String, Object> queue(long userId, long videoId, Set<String> levels,
                                      Map<String, Integer> requested) {
+        return queue(userId, videoId, levels, requested, null, null, false);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Map<String, Object> queue(long userId, long videoId, Set<String> levels,
+                                    Map<String, Integer> requested, UUID requestId, Integer maxCp, boolean autoPay) {
         Video video = requireCanPrepare(userId, videoId);
         boolean owner = video.getOwnerId() != null && video.getOwnerId() == userId;
         if (video.getStatus() != VideoStatus.READY && video.getStatus() != VideoStatus.DRAFT) {
@@ -307,8 +326,16 @@ public class ShadowingQuestionPreparationService {
                 ShadowingQuestionBankRepository.PreparationJob.serialize(totals))) {
             throw new ApiException(ErrorCode.CONFLICT, "Bài tập đang được chuẩn bị");
         }
+        AiAllowanceService.Charge charge = allowance == null ? null : allowance.charge(userId,
+                AllowanceFeature.VIDEO_QUESTION, requested.values().stream().mapToInt(Integer::intValue).sum(),
+                Reference.operation("VIDEO_QUESTION", requestId), maxCp, autoPay);
+        if (charge != null) {
+            charge.requireNew();
+            allowance.attachQuestionJob(charge, videoId);
+        }
         bank.clearGenerationIssues(videoId);
-        return Map.of("status", "QUEUED");
+        return charge == null ? Map.of("status", "QUEUED")
+                : Map.of("status", "QUEUED", "creditCharged", charge.cpPaid());
     }
 
     public void reject(long userId, long videoId, long questionId) {
@@ -459,7 +486,7 @@ public class ShadowingQuestionPreparationService {
         try {
             List<Subtitle> all = source(job.videoId());
             if (!analysisCurrent(job, all)) {
-                bank.finish(job.videoId(), "FAILED", "Phụ đề hoặc cách phân tích đã thay đổi. Hãy lấy lại gợi ý.");
+                finish(job, "FAILED", "Phụ đề hoặc cách phân tích đã thay đổi. Hãy lấy lại gợi ý.");
                 return;
             }
             Map<Long, Integer> originalPositions = positions(all);
@@ -499,7 +526,7 @@ public class ShadowingQuestionPreparationService {
                         evidence.forEach(s -> marked.put(s.getId(), s));
                         List<ShadowingQuestionAiClient.AiQuestion> generated = futures.get(index).join();
                         if (!job.suggestionHash().equals(hashSources(source(job.videoId())))) {
-                            bank.finish(job.videoId(), "PARTIAL", "Phụ đề đã thay đổi. Hãy phân tích lại trước khi tạo tiếp.");
+                            finish(job, "PARTIAL", "Phụ đề đã thay đổi. Hãy phân tích lại trước khi tạo tiếp.");
                             return;
                         }
                         if (generated == null || generated.isEmpty()) {
@@ -524,7 +551,7 @@ public class ShadowingQuestionPreparationService {
                                     originalPositions, job.levels(), job.kinds(), pairs);
                             if (reason == null && isDuplicate(question, accepted, rejected))
                                 reason = "Trùng ý, đáp án hoặc đoạn dẫn chứng với câu đã có.";
-                            if (reason == null && !bank.save(question)) reason = "Câu này đã được lưu ở lượt tạo trước.";
+                            if (reason == null && !saveGenerated(job, question)) reason = "Câu này đã được lưu ở lượt tạo trước.";
                             if (reason != null) {
                                 repairs.put(plan, List.of("INVALID sourceIds=" + candidate.subtitleIds()
                                         + ": " + candidate.question() + "→" + candidate.answer() + " choices="
@@ -551,7 +578,7 @@ public class ShadowingQuestionPreparationService {
                             "Sau lượt tạo và sửa vẫn thiếu " + entry.getValue()
                                     + " câu đạt yêu cầu. Ước tính có dẫn chứng chưa bảo đảm AI tạo được câu hợp lệ.", null, 2);
             }
-            bank.finish(job.videoId(), missingTotal == 0 ? "READY" : saved > 0 ? "PARTIAL" : "FAILED",
+            finish(job, missingTotal == 0 ? "READY" : saved > 0 ? "PARTIAL" : "FAILED",
                     missingTotal == 0 ? "Đã tạo đủ câu hỏi để xem lại."
                             : "Còn thiếu " + missingTotal + " câu sau khi đã thử sửa. "
                             + (failedBatches > 0 ? "Một số lần gọi AI không có kết quả. " : "")
@@ -561,10 +588,37 @@ public class ShadowingQuestionPreparationService {
         } catch (Exception exception) {
             log.warn("Shadowing question preparation failed for video {}: {}",
                     job.videoId(), exception.getClass().getSimpleName());
-            bank.finish(job.videoId(), saved > 0 ? "PARTIAL" : "FAILED",
+            finish(job, saved > 0 ? "PARTIAL" : "FAILED",
                     saved > 0 ? "Một số câu đã lưu; thử tạo lại phần còn thiếu."
                             : "Không chuẩn bị được bài tập. Hãy thử lại.");
         }
+    }
+
+    private boolean tracked(ShadowingQuestionBankRepository.PreparationJob job) {
+        return allowance != null && allowance.enabled() && job.claimToken() != null;
+    }
+
+    private boolean saveGenerated(ShadowingQuestionBankRepository.PreparationJob job, PreparedQuestion question) {
+        if (!tracked(job)) return bank.save(question);
+        return Boolean.TRUE.equals(jobTransaction.execute(tx -> {
+            bank.lockVideo(job.videoId());
+            if (!bank.lockClaim(job) || !bank.save(question)) return false;
+            allowance.questionSaved(job.videoId());
+            return true;
+        }));
+    }
+
+    private void finish(ShadowingQuestionBankRepository.PreparationJob job, String status, String message) {
+        if (!tracked(job)) {
+            bank.finish(job.videoId(), status, message);
+            return;
+        }
+        jobTransaction.executeWithoutResult(tx -> {
+            bank.lockVideo(job.videoId());
+            if (!bank.lockClaim(job)) return;
+            allowance.finishQuestionJob(job.videoId());
+            bank.finish(job.videoId(), status, message);
+        });
     }
 
     PreparedQuestion validated(long videoId, ShadowingQuestionAiClient.AiQuestion aiQuestion,

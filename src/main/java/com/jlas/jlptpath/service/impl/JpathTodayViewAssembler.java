@@ -256,6 +256,9 @@ public class JpathTodayViewAssembler {
                 case KANA -> JpathStudyServiceImpl.MIN_KANA_ROW;
                 case SKILL -> 0.0;
             };
+            if (left == 0 && t.newTarget() > 0 && !t.done() && !t.checkPassed() && t.tab() != JpathTab.SKILL) {
+                total += 2.0;
+            }
             if (t.tab() != JpathTab.SKILL) {
                 int room = t.reviewCap() > 0 ? Math.max(0, t.reviewCap() - t.reviewDone()) : t.reviewDue();
                 total += Math.min(t.reviewDue(), room) * JpathStudyServiceImpl.MIN_REVIEW;
@@ -310,7 +313,7 @@ public class JpathTodayViewAssembler {
                 JpathTodayTab t = tabs.get(JpathTab.valueOf(key));
                 done = t == null ? 0 : t.newDone();
                 total = t == null ? 0 : t.newTarget();
-                complete = t == null || t.done() || done >= total;
+                complete = t == null || t.done() || (done >= total && !t.required());
             }
             boolean active = !complete && !activeGiven;
             activeGiven |= active;

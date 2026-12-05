@@ -68,8 +68,7 @@
     }).join('');
     return '<div class="jp-warmup jp-week-skip" role="region" aria-label="Bỏ qua tuần đã biết">'
       + '<div class="jp-warmup__text"><p class="jp-warmup__title">Đã biết tuần tới của ' + esc(level) + '?</p>'
-      + '<p class="jp-warmup__sub">Làm bài kiểm tra ngắn (tối đa 20 câu) '
-      + 'cho tuần tới; đúng từ 90% thì tuần đó được bỏ qua trên lộ trình.</p></div>'
+      + '<p class="jp-warmup__sub">Làm tối đa 20 câu; đạt ≥ 90% để bỏ qua tuần tới.</p></div>'
       + '<div class="jp-warmup__actions">' + buttons
       + '<button type="button" class="jp-link-btn" data-week-skip-later>Để sau</button></div>'
       + '<p class="jp-warmup__err" role="status" aria-live="polite" data-week-skip-err hidden></p></div>';
@@ -97,7 +96,7 @@
     return offers(client).then(function (list) {
       var html = cardHtml(list).replace('<button type="button" class="jp-link-btn" data-week-skip-later>Để sau</button>', '');
       el.hidden = false;
-      el.innerHTML = html || '<p class="jp-settings-muted">Chưa có tuần nào để kiểm tra bỏ qua. Gợi ý hiện ở đây khi tuần tới của một phần có mục mới.</p>';
+      el.innerHTML = html || '<p class="jp-settings-muted">Chưa có tuần nào mở kiểm tra bỏ qua.</p>';
       el.onclick = function (ev) {
         var t = ev.target;
         var b = t.closest && t.closest('[data-week-skip-tab]');

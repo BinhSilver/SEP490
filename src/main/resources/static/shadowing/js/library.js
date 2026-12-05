@@ -375,9 +375,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (delBtn && canManage) {
                 delBtn.addEventListener('click', async e => {
                     e.stopPropagation();
+                    const refundNotice = document.body.dataset.aiAllowanceEnabled === 'true'
+                        ? ' Dung lượng AI và CP sẽ không được hoàn nếu đã chép lời xong hoặc AI đã trả kết quả cho phụ đề YouTube.'
+                        : '';
                     const confirmed = await showConfirm({
                         title: `Xóa "${v.title}"?`,
-                        message: 'Hành động này không thể hoàn tác. Video và toàn bộ phụ đề sẽ bị xóa vĩnh viễn.',
+                        message: 'Hành động này không thể hoàn tác. Video và toàn bộ phụ đề sẽ bị xóa vĩnh viễn.' + refundNotice,
                         confirmText: 'Xóa',
                         cancelText: 'Hủy',
                         variant: 'danger'
