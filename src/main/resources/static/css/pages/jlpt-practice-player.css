@@ -1,7 +1,7 @@
 /* Same visual language as the JLPT exam player; setup styles are unaffected. */
 #practiceRunner.jp-player { max-width:none; margin:0; }
 #practiceRunner[hidden] { display:none; }
-#practiceRunner > .jp-player-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; margin:0 0 1.25rem; padding:1.0625rem 1.25rem; border:0.0625rem solid var(--color-outline-variant); border-radius:var(--radius-lg); background:var(--color-surface-lowest); box-shadow:var(--shadow-1); }
+#practiceRunner > .jp-player-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; margin:0; padding:1.0625rem 1.25rem; border:0.0625rem solid var(--color-outline-variant); border-radius:var(--radius-lg); background:var(--color-surface-lowest); box-shadow:var(--shadow-1); }
 #practiceRunner .jp-player-header > div:first-child { display:block; min-width:0; }
 #practiceRunner .jp-player-header #practiceTypeLabel { color:var(--color-primary); font-size:var(--text-sm); font-weight:600; }
 #practiceRunner .jp-player-header h1 { margin:0.25rem 0 0; font-size:var(--text-3xl); line-height:1.25; font-weight:600; }
@@ -35,29 +35,11 @@
 #practiceRunner .jlpt-practice-choice.is-wrong { border-color:var(--color-error); background:var(--color-error-container); }
 #practiceRunner .jlpt-practice-actions { margin-top:1.125rem; gap:0.75rem; }
 #practiceRunner :is(#practiceCheck,#practiceExplain) { display:inline-flex; justify-content:center; align-items:center; min-height:2.4375rem; padding:0 0.875rem; border:0.0625rem solid var(--color-outline-variant); border-radius:var(--radius-input); background:var(--color-surface-lowest); color:var(--color-success); font-size:var(--text-sm); font-weight:500; }
-#practiceRunner :is(#practiceCheck,#practiceExplain) { gap:.4rem; color:var(--color-primary); }
-#practiceRunner :is(#practiceCheck,#practiceExplain) .material-symbols-outlined { font-size:1.15rem; }
-#practiceRunner #practiceCheck[aria-pressed="true"] { background:var(--color-primary-fixed); border-color:var(--color-primary); }
-#practiceRunner #practiceExplain:disabled { opacity:.65; cursor:wait; }
+#practiceRunner #practiceExplain { color:var(--color-on-surface-variant); }
 #practiceRunner .jlpt-practice-explanation { padding:1.25rem; border:0.0625rem solid var(--color-outline-variant); border-radius:var(--radius-md); background:var(--color-background); font-size:var(--text-sm); line-height:1.75; }
 #practiceRunner .jlpt-practice-question > footer { display:flex; justify-content:space-between; gap:0.75rem; margin-top:1.75rem; padding-top:1.125rem; border-top:0.0625rem solid var(--color-outline-variant); }
 #practiceRunner :is(#practicePrevious,#practiceNext) { display:flex; justify-content:center; align-items:center; min-height:2.625rem; padding:0 1rem; border:0.0625rem solid var(--color-outline-variant); border-radius:var(--radius-control); background:var(--color-surface-lowest); color:var(--color-on-surface); font-size:var(--text-sm); font-weight:500; }
 #practiceRunner #practiceNext { border-color:var(--color-primary); background:var(--color-primary); color:var(--color-on-primary); }
-#practiceRunner .jlpt-practice-question > footer > div { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.6rem; }
-#practiceRunner :is(#practiceSubmit,#practiceSubmitBottom) { display:inline-flex; justify-content:center; align-items:center; min-height:2.75rem; padding:.6rem .8rem; border:1px solid var(--color-primary); border-radius:var(--radius-control); background:var(--color-primary); color:var(--color-on-primary); font:600 var(--text-sm)/1.4 var(--font-body); cursor:pointer; }
-#practiceRunner #practiceSubmit { width:100%; margin-top:1rem; }
-#practiceRunner #practiceSubmitBottom { font-size:var(--text-xs); }
-#practiceRunner #practiceNext { border-color:var(--color-outline-variant); background:var(--color-surface-lowest); color:var(--color-on-surface); }
-#practiceRunner [hidden] { display:none!important; }
-.jp-submit-dialog { width:min(27rem,calc(100% - 2rem)); padding:1.5rem; border:1px solid var(--color-outline-variant); border-radius:1.25rem; background:var(--color-surface-lowest); color:var(--color-on-surface); font-family:var(--font-body); box-shadow:var(--shadow-1); }
-.jp-submit-dialog::backdrop { background:#21183399; backdrop-filter:blur(3px); }
-.jp-submit-dialog h2 { margin:0 0 .8rem; font-size:1.2rem; }
-.jp-submit-dialog p { margin:0; color:var(--color-on-surface-variant); line-height:1.7; }
-.jp-submit-dialog footer { display:flex; justify-content:flex-end; gap:.6rem; margin-top:1.25rem; }
-.jp-submit-dialog button { min-height:2.75rem; padding:.5rem .9rem; border:1px solid var(--color-outline-variant); border-radius:.75rem; background:var(--color-surface-lowest); color:var(--color-primary); font:600 .85rem var(--font-body); cursor:pointer; }
-.jp-submit-dialog #practiceSubmitConfirm { border-color:var(--color-primary); background:var(--color-primary); color:var(--color-on-primary); }
-.jp-submit-dialog button:focus-visible { outline:2px solid var(--color-primary); outline-offset:3px; }
-@media(max-width:37.5rem) { #practiceRunner .jlpt-practice-question > footer { flex-wrap:wrap; } #practiceRunner .jlpt-practice-question > footer > div { margin-left:auto; } }
 @media(max-width:53.125rem) {
   #practiceRunner .jp-player-workspace { grid-template-columns:1fr; }
   #practiceRunner .jp-player-sidebar { position:static; }
@@ -89,7 +71,3 @@ html[data-theme="dark"] #practiceRunner #practiceMark[aria-pressed="true"] { bac
   #practiceRunner .jp-player-workspace { grid-template-columns:1fr; }
   #practiceRunner .jp-player-filters { max-width:16.25rem; }
 }
-
-#practiceFuriganaStatus { flex-basis:100%; max-width:20rem; color:var(--color-on-surface-variant); font-size:var(--text-xs); line-height:1.5; text-align:right; }
-#practiceFuriganaStatus:empty { display:none; }
-#practiceRunner #practiceFurigana:focus-visible { outline:2px solid var(--color-primary); outline-offset:4px; border-radius:var(--radius-control); }

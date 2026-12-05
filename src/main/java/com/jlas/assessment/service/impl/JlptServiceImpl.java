@@ -5,7 +5,6 @@ import com.jlas.assessment.dto.JlptExamSummaryResponse;
 import com.jlas.assessment.dto.JlptPracticeQuestionResponse;
 import com.jlas.assessment.dto.JlptPracticeTypeResponse;
 import com.jlas.assessment.service.JlptService;
-import com.jlas.assessment.service.JlptAccessService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,9 +37,9 @@ public class JlptServiceImpl implements JlptService {
                 LEFT JOIN jlpt_part p ON p.exam_id=e.id
                 LEFT JOIN jlpt_mondai m ON m.part_id=p.id
                 LEFT JOIN jlpt_question q ON q.mondai_id=m.id
-                WHERE e.jlpt_level=? AND e.status = 'PUBLISHED'
+                WHERE e.jlpt_level=? AND e.status IN ('DRAFT','PUBLISHED')
                 GROUP BY e.id,e.exam_code,e.title,e.jlpt_level,e.exam_year,e.exam_month,e.status
-                ORDER BY e.exam_year DESC,e.exam_month DESC,e.exam_code DESC
+                ORDER BY e.exam_year DESC,e.exam_month DESC
                 """, (rs, row) -> new JlptExamSummaryResponse(
                 rs.getString("exam_code"),
                 rs.getString("title"),
@@ -49,11 +48,11 @@ public class JlptServiceImpl implements JlptService {
                 nullableInt(rs.getObject("exam_month")),
                 rs.getString("status"),
                 rs.getInt("question_count"),
-                rs.getInt("duration_minutes"), false), level);
+                rs.getInt("duration_minutes")), level);
     }
 
     @Override
-    public List<JlptPracticeTypeResponse> listPracticeTypes(String level, boolean unrestricted) {
+    public List<JlptPracticeTypeResponse> listPracticeTypes(String level) {
         return jdbc.query("""
                 SELECT inventory.type_code, inventory.question_count,
                        config.name_vi, config.name_ja, config.order_index
@@ -68,7 +67,7 @@ public class JlptServiceImpl implements JlptService {
                     JOIN jlpt_part p ON p.id=m.part_id
                     JOIN jlpt_exam e ON e.id=p.exam_id
                     LEFT JOIN jlpt_question_type qt ON qt.id=q.question_type_id
-                    WHERE e.jlpt_level=? AND %s
+                    WHERE e.jlpt_level=? AND e.status IN ('DRAFT','PUBLISHED')
                       AND NOT (p.part_code = 'listening' AND
                           REPLACE(REPLACE(TRIM(q.question_text),' ',''),'　','') IN
                           ('れい','例','(れい)','（れい）','(例)','（例）','(例(れい))','（例（れい））'))
@@ -80,7 +79,7 @@ public class JlptServiceImpl implements JlptService {
                 WHERE COALESCE(config.is_enabled, TRUE)=TRUE
                 ORDER BY COALESCE(config.order_index, inventory.part_order * 1000 + inventory.mondai_order),
                          inventory.part_order,inventory.mondai_order,inventory.type_code
-                """.formatted(JlptAccessService.publishedExamFilter(unrestricted)), (rs, row) -> {
+                """, (rs, row) -> {
             String code = rs.getString("type_code");
             String nameVi = rs.getString("name_vi");
             String nameJa = rs.getString("name_ja");
@@ -93,7 +92,7 @@ public class JlptServiceImpl implements JlptService {
 
     @Override
     public List<JlptPracticeQuestionResponse> practiceQuestions(
-            String level, String section, String typeCode, int limit, boolean unrestricted) {
+            String level, String section, String typeCode, int limit) {
         if (!section.equals(sectionForType(typeCode))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dạng câu hỏi không thuộc phần đã chọn.");
         }
@@ -118,7 +117,7 @@ public class JlptServiceImpl implements JlptService {
                 JOIN jlpt_exam e ON e.id=p.exam_id
                 LEFT JOIN jlpt_question_type qt ON qt.id=q.question_type_id
                 LEFT JOIN jlpt_passage ps ON ps.id=q.passage_id
-                WHERE e.jlpt_level=? AND %s
+                WHERE e.jlpt_level=? AND e.status IN ('DRAFT','PUBLISHED')
                   AND COALESCE(qt.type_code, NULLIF(UPPER(m.format_code), ''),
                                CONCAT(UPPER(p.part_code), '_OTHER'))=?
                   AND NOT (p.part_code = 'listening' AND
@@ -126,7 +125,7 @@ public class JlptServiceImpl implements JlptService {
                       ('れい','例','(れい)','（れい）','(例)','（例）','(例(れい))','（例（れい））'))
                 ORDER BY RAND()
                 LIMIT ?
-                """.formatted(JlptAccessService.publishedExamFilter(unrestricted)), level, typeCode, limit);
+                """, level, typeCode, limit);
 
         List<JlptPracticeQuestionResponse> result = new ArrayList<>();
         for (Map<String, Object> row : rows) {
@@ -287,7 +286,7 @@ public class JlptServiceImpl implements JlptService {
                 SELECT id, exam_code, title, jlpt_level, exam_year, exam_month, review_status
                 FROM jlpt_exam
                 WHERE exam_code = ?
-                """ + (includeArchived ? "" : " AND status = 'PUBLISHED'");
+                """ + (includeArchived ? "" : " AND status IN ('DRAFT', 'PUBLISHED')");
         List<Map<String, Object>> exams = jdbc.queryForList(examSql, code);
         if (exams.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đề JLPT.");

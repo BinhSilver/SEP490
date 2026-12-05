@@ -5,9 +5,6 @@
   var activeLevel = 'N3';
   var page = 1;
   var PAGE_SIZE = 10;
-  var catalogMetadata = {};
-  var metadataRequest;
-  var loadNumber = 0;
   var grid = document.getElementById('jlptExamGrid');
   var title = document.getElementById('examListTitle');
   var count = document.getElementById('examCount');
@@ -22,18 +19,15 @@
   }
 
   function card(exam) {
-    var displayTitle = window.JlptCatalogOrder.title(exam, catalogMetadata);
-    var locked = exam.locked === true;
-    return '<article class="jlpt-exam-card' + (locked ? ' is-locked' : '') + '"><div class="jlpt-exam-card__top"><span class="jlpt-level">' + esc(exam.level) + '</span>' +
-      (locked ? '<span class="jlpt-exam-card__lock"><i class="material-symbols-outlined">lock</i> Dành cho Pro</span>' : '') + '</div>' +
-      '<div class="jlpt-exam-card__body"><h3>' + esc(displayTitle) + '</h3></div>' +
+    var period = exam.year == null || exam.month == null ? 'Đề thi thử' : 'Tháng ' + exam.month + ' · ' + exam.year;
+    return '<article class="jlpt-exam-card"><div class="jlpt-exam-card__top"><span class="jlpt-level">' + esc(exam.level) + '</span></div>' +
+      '<div class="jlpt-exam-card__body"><h3>' + esc(period) + '</h3></div>' +
       '<div class="jlpt-exam-card__stats"><span><i class="material-symbols-outlined">format_list_numbered</i>' + exam.questionCount + ' câu</span><span><i class="material-symbols-outlined">timer</i>' + exam.durationMinutes + ' phút</span></div>' +
-      (locked ? '<a class="jlpt-exam-card__start" href="/premium">Nâng cấp Pro <i class="material-symbols-outlined">lock</i></a>' :
-        '<button class="jlpt-exam-card__start" type="button" data-exam-code="' + esc(exam.code) + '">Bắt đầu làm đề <i class="material-symbols-outlined">arrow_forward</i></button>') + '</article>';
+      '<button class="jlpt-exam-card__start" type="button" data-exam-code="' + esc(exam.code) + '">Bắt đầu làm đề <i class="material-symbols-outlined">arrow_forward</i></button></article>';
   }
 
   function render() {
-    var visible = window.JlptCatalogOrder.sort(exams.filter(function (exam) { return exam.level === activeLevel; }), catalogMetadata);
+    var visible = exams.filter(function (exam) { return exam.level === activeLevel; });
     var pages = Math.ceil(visible.length / PAGE_SIZE) || 1;
     page = Math.min(page, pages);
     title.textContent = 'Đề thi JLPT ' + activeLevel;
@@ -54,18 +48,11 @@
   }
 
   function load() {
-    var requestNumber = ++loadNumber;
-    if (!metadataRequest) metadataRequest = fetch('/JLPT/catalog-presentation.json?v=20261204-all-numbered')
-      .then(function(response){ if(!response.ok)throw new Error('metadata'); return response.json(); })
-      .then(function(data){ return data.exams || {}; }).catch(function(){ return {}; });
     grid.innerHTML = '<p>Đang tải danh sách đề…</p>';
-    var examRequest = fetch('/api/jlpt/exams?level=' + encodeURIComponent(activeLevel))
-      .then(function (response) { return response.json().then(function (body) { if (!response.ok || body.success === false) throw new Error(body.message || 'Không tải được danh sách đề.'); return body.data; }); });
-    Promise.all([examRequest, metadataRequest]).then(function(results){
-      if(requestNumber !== loadNumber)return;
-      exams = Array.isArray(results[0]) ? results[0] : [];
-      catalogMetadata = results[1]; render();
-    }).catch(function (error) { if(requestNumber !== loadNumber)return; exams = []; grid.innerHTML = '<p>' + esc(error.message) + '</p>'; count.textContent = '0 đề'; empty.hidden = true; pagination.hidden = true; });
+    fetch('/api/jlpt/exams?level=' + encodeURIComponent(activeLevel))
+      .then(function (response) { return response.json().then(function (body) { if (!response.ok || body.success === false) throw new Error(body.message || 'Không tải được danh sách đề.'); return body.data; }); })
+      .then(function (data) { exams = Array.isArray(data) ? data : []; render(); })
+      .catch(function (error) { exams = []; grid.innerHTML = '<p>' + esc(error.message) + '</p>'; count.textContent = '0 đề'; empty.hidden = true; pagination.hidden = true; });
   }
 
   grid.addEventListener('click', function (event) {

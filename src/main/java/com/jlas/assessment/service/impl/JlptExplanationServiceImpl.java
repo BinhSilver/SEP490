@@ -3,7 +3,6 @@ package com.jlas.assessment.service.impl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jlas.assessment.dto.JlptExplanationRequest;
 import com.jlas.assessment.dto.JlptExplanationResponse;
-import com.jlas.assessment.service.JlptAiUsageService;
 import com.jlas.assessment.service.JlptExplanationService;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -56,7 +55,6 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
             """;
 
     private final JdbcTemplate jdbc;
-    private final JlptAiUsageService usage;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -77,30 +75,14 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
     @Value("${openrouter.model:openai/gpt-4o-mini}")
     private String model;
 
-    public JlptExplanationServiceImpl(JdbcTemplate jdbc, JlptAiUsageService usage) {
+    public JlptExplanationServiceImpl(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
-        this.usage = usage;
     }
 
     @Override
-    public JlptExplanationResponse explain(JlptExplanationRequest request, Long userId) {
+    public JlptExplanationResponse explain(JlptExplanationRequest request) {
         String key = request.questionId() + ":" + request.selectedChoice() + ":han-viet-v1";
-        if (apiKey == null || apiKey.isBlank()) {
-            return cache.computeIfAbsent(key, ignored -> createExplanation(request));
-        }
-        JlptAiUsageService.Reservation reservation = usage.reserve(userId);
-        boolean released = false;
-        try {
-            JlptExplanationResponse response = cache.computeIfAbsent(key, ignored -> createExplanation(request));
-            if (!response.aiGenerated()) {
-                usage.release(reservation);
-                released = true;
-            }
-            return response;
-        } catch (RuntimeException exception) {
-            if (!released) usage.release(reservation);
-            throw exception;
-        }
+        return cache.computeIfAbsent(key, ignored -> createExplanation(request));
     }
 
     private JlptExplanationResponse createExplanation(JlptExplanationRequest request) {

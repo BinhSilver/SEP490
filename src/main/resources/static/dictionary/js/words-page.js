@@ -2,19 +2,12 @@
   'use strict';
 
   var esc = window.DictUi.escapeHtml;
-  var state = { kanji: [], selected: '', exclude: '', page: 0, request: 0, pageWords: [], selectedWords: new Map(), creating: false };
+  var state = { kanji: [], selected: '', exclude: '', page: 0, request: 0 };
   var chips = document.getElementById('dict-words-chips');
   var list = document.getElementById('dict-words-list');
   var status = document.getElementById('dict-words-status');
   var pagination = document.getElementById('dict-words-pagination');
   var back = document.getElementById('dict-words-back');
-  var flashcardToolbar = document.getElementById('dict-words-flashcard-toolbar');
-  var selectedLabel = document.getElementById('dict-words-selected');
-  var flashcardHint = document.getElementById('dict-words-flashcard-hint');
-  var selectPageButton = document.getElementById('dict-words-select-page');
-  var clearSelectionButton = document.getElementById('dict-words-clear-selection');
-  var createFlashcardsButton = document.getElementById('dict-words-create-flashcards');
-  var flashcardStatus = document.getElementById('dict-words-flashcard-status');
 
   function firstGloss(word) {
     if (word.meaning) return word.meaning;
@@ -44,35 +37,12 @@
     back.href = state.exclude ? '/dictionary/index.html?q=' + encodeURIComponent(state.exclude)
       : state.selected ? '/search/kanji/' + encodeURIComponent(state.selected) : '/dictionary/index.html';
   }
-  function wordKey(word) {
-    return String(word.id == null ? word.expression + '|' + (word.reading || '') : word.id);
-  }
-  function selectedKey(word) { return state.selectedWords.has(wordKey(word)); }
-  function renderFlashcardToolbar() {
-    var count = state.selectedWords.size;
-    var pageHasWords = state.pageWords.length > 0;
-    var pageSelected = pageHasWords && state.pageWords.every(selectedKey);
-    flashcardToolbar.hidden = !pageHasWords;
-    selectedLabel.textContent = count ? count + ' từ được chọn' : 'Chưa chọn từ';
-    flashcardHint.textContent = count ? 'Bạn có thể chuyển trang để chọn thêm.' : 'Chọn các từ muốn đưa vào một bộ thẻ riêng.';
-    selectPageButton.disabled = state.creating;
-    selectPageButton.textContent = pageSelected ? 'Bỏ chọn trang này' : 'Chọn trang này';
-    clearSelectionButton.disabled = state.creating || !count;
-    createFlashcardsButton.disabled = state.creating || !count;
-    createFlashcardsButton.innerHTML = state.creating
-      ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang tạo bộ thẻ…'
-      : '<i class="fa-solid fa-layer-group" aria-hidden="true"></i> Tạo bộ Flashcard';
-  }
   function rowHtml(word) {
-    var key = wordKey(word);
-    return '<div class="dict-word-select-row"><label class="dict-word-select" title="Chọn ' + esc(word.expression) + '">' +
-      '<input type="checkbox" data-select-word="' + esc(key) + '" ' + (selectedKey(word) ? 'checked' : '') +
-      ' aria-label="Chọn ' + esc(word.expression) + ' để tạo Flashcard"><span aria-hidden="true"></span></label>' +
-      '<a class="dict-related-row" href="/dictionary/index.html?q=' +
+    return '<a class="dict-related-row" href="/dictionary/index.html?q=' +
       esc(encodeURIComponent(word.expression)) + '"><span class="dict-related-row__head"><strong lang="ja">' +
       esc(word.expression) + '</strong><span class="dict-related-row__reading" lang="ja">' +
       esc(word.reading || '') + '</span>' + window.DictUi.jlptBadgeHtml(word.jlptLevel) +
-      '</span><span class="dict-related-row__meaning">' + esc(firstGloss(word)) + '</span></a></div>';
+      '</span><span class="dict-related-row__meaning">' + esc(firstGloss(word)) + '</span></a>';
   }
   function pageButton(label, page, disabled, current) {
     return '<button type="button" data-page="' + page + '"' + (disabled ? ' disabled' : '') +
@@ -107,78 +77,14 @@
         return;
       }
       var words = (result.content || []).filter(function (word) { return word.expression !== state.exclude; });
-      state.pageWords = words;
       status.hidden = !!words.length;
       if (!words.length) status.textContent = 'Chưa có từ vựng';
       list.innerHTML = words.map(rowHtml).join('');
-      renderFlashcardToolbar();
       renderPagination(result.totalPages || 0);
     } catch (_err) {
-      if (request === state.request) { state.pageWords = []; renderFlashcardToolbar(); status.textContent = 'Không thể tải từ vựng. Vui lòng thử lại.'; }
+      if (request === state.request) status.textContent = 'Không thể tải từ vựng. Vui lòng thử lại.';
     }
   }
-  function setFlashcardStatus(message, error) {
-    flashcardStatus.textContent = message || '';
-    flashcardStatus.dataset.state = error ? 'error' : (message ? 'success' : '');
-  }
-  async function createFlashcards() {
-    if (!state.selectedWords.size || state.creating) return;
-    state.creating = true;
-    setFlashcardStatus('Đang tạo bộ thẻ…');
-    renderFlashcardToolbar();
-    var cards = Array.from(state.selectedWords.values()).map(function (word) {
-      var meaning = firstGloss(word);
-      return { front: word.expression, reading: word.reading || '', meaning: meaning, back: meaning,
-        jlptLevel: word.jlptLevel || '', position: 0 };
-    });
-    cards.forEach(function (card, index) { card.position = index; });
-    var headers = { 'Content-Type': 'application/json' };
-    if (window.JlasAuth && window.JlasAuth.authHeaders) Object.assign(headers, window.JlasAuth.authHeaders());
-    try {
-      var response = await fetch('/api/flashcards/drafts', { method: 'POST', headers: headers, body: JSON.stringify({
-        title: 'Từ vựng ' + (state.selected || 'đã chọn'),
-        description: 'Bộ thẻ được tạo từ danh sách từ vựng trong từ điển.', visibility: 'PRIVATE', cards: cards
-      }) });
-      var payload = await response.json().catch(function () { return {}; });
-      if (!response.ok || payload.success === false) throw new Error(payload.message || 'Không tạo được bộ thẻ.');
-      var draft = payload.data || payload;
-      if (!draft.id) throw new Error('Không nhận được bộ thẻ vừa tạo.');
-      window.location.href = '/flashcard/editor.html?id=' + encodeURIComponent(draft.id);
-    } catch (error) {
-      setFlashcardStatus(error.message || 'Không tạo được bộ thẻ. Vui lòng thử lại.', true);
-      state.creating = false;
-      renderFlashcardToolbar();
-    }
-  }
-  list.addEventListener('change', function (event) {
-    var checkbox = event.target.closest('[data-select-word]');
-    if (!checkbox) return;
-    var word = state.pageWords.find(function (item) { return wordKey(item) === checkbox.dataset.selectWord; });
-    if (!word) return;
-    if (checkbox.checked) state.selectedWords.set(wordKey(word), word);
-    else state.selectedWords.delete(wordKey(word));
-    setFlashcardStatus('');
-    renderFlashcardToolbar();
-  });
-  selectPageButton.addEventListener('click', function () {
-    if (!state.pageWords.length || state.creating) return;
-    var allSelected = state.pageWords.every(selectedKey);
-    state.pageWords.forEach(function (word) {
-      if (allSelected) state.selectedWords.delete(wordKey(word));
-      else state.selectedWords.set(wordKey(word), word);
-    });
-    list.innerHTML = state.pageWords.map(rowHtml).join('');
-    setFlashcardStatus('');
-    renderFlashcardToolbar();
-  });
-  clearSelectionButton.addEventListener('click', function () {
-    if (state.creating) return;
-    state.selectedWords.clear();
-    list.innerHTML = state.pageWords.map(rowHtml).join('');
-    setFlashcardStatus('');
-    renderFlashcardToolbar();
-  });
-  createFlashcardsButton.addEventListener('click', createFlashcards);
   chips.addEventListener('click', function (event) {
     var chip = event.target.closest('[data-kanji]');
     if (!chip || chip.dataset.kanji === state.selected) return;

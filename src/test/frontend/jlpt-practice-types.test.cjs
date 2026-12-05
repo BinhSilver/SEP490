@@ -8,7 +8,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const catalog = level => [{ code: 'READ_' + level, section: 'vocabulary', nameVi: 'Dạng ' + level, nameJa: '漢字', questionCount: 20 }];
 
 // Run the real page handlers with delayed and out-of-order API responses.
-function page(search = '') {
+function page() {
   const nodes = new Map();
   function node(id) {
     if (!nodes.has(id)) nodes.set(id, {
@@ -24,8 +24,7 @@ function page(search = '') {
     document: { getElementById: node, querySelector(selector) {
       assert.equal(selector, '#practiceLimit input:checked'); return { value: '20' };
     } },
-    URLSearchParams,
-    window: { scrollTo() {}, location: {search} },
+    window: { scrollTo() {} },
     fetch(url) { return new Promise((resolve, reject) => requests.push({ url, resolve, reject, settled: false })); }
   });
   function metadataRequests(level) {
@@ -134,25 +133,4 @@ test('an initial failure allows a fresh retry of the same level', async () => {
   await p.reply('N3');
   assert.equal(p.node('practiceStart').disabled, false);
   assert.equal(p.node('practiceSetupNotice').hidden, true);
-});
-
-test('result handoff waits for catalog and selects exact level, section and type', async () => {
-  const p=page('?level=N4&section=listening&type=LISTENING_KEY_POINT&from=result');
-  const types=[...catalog('N4'),{code:'LISTENING_KEY_POINT',section:'listening',nameVi:'Nghe hiểu điểm chính',questionCount:12}];
-  assert.equal(p.node('practiceStart').disabled,true);
-  await p.reply('N4',types);
-  assert.equal(p.node('practicePresetNotice').hidden,true);
-  assert.equal(p.node('practicePresetNotice').textContent,'');
-  p.start();
-  const request=p.requests.find(r=>r.url.startsWith('/api/jlpt/practice/questions?'));
-  const params=new URL(request.url,'http://localhost').searchParams;
-  assert.equal(params.get('level'),'N4');assert.equal(params.get('section'),'listening');assert.equal(params.get('type'),'LISTENING_KEY_POINT');
-});
-
-test('unavailable or mismatched result presets display a notice and never send that type',async()=>{
-  const p=page('?level=N3&section=reading&type=HIDDEN_TYPE');
-  await p.reply('N3');
-  assert.match(p.node('practicePresetNotice').textContent,/hiện không có/);
-  p.start();
-  assert.doesNotMatch(p.requests.find(r=>r.url.startsWith('/api/jlpt/practice/questions?')).url,/HIDDEN_TYPE/);
 });
