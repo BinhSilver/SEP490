@@ -330,7 +330,7 @@
     document.getElementById('resultSummary').textContent = !result.totalQuestions
       ? 'Bạn chưa trả lời câu nào nên chưa có kết quả đánh giá.'
       : result.partial
-      ? 'Kết quả tạm tính (' + testedSkills.length + '/5 kỹ năng).'
+      ? 'Kết quả tạm tính: ' + testedSkills.length + '/5 kỹ năng có câu trả lời.'
       : '';
     var positions = testedSkills.map(skillPosition);
     var overallPosition = positions.length
@@ -343,15 +343,15 @@
     overallBand.textContent = !result.totalQuestions ? 'Chưa đánh giá' : result.partial || result.readinessLevel === 'PROVISIONAL'
       ? 'Tạm tính' : masteryStage(result.estimatedOverallLevel, overallPosition);
     overallBand.hidden = false;
-    document.getElementById('overallScope').textContent = testedSkills.length === 5
+    document.getElementById('overallScope').textContent = testedSkills.length === 5 && !result.partial
       ? 'Tổng hợp đủ 5 kỹ năng.'
-      : 'Từ ' + testedSkills.length + '/5 kỹ năng đã làm.';
+      : 'Có câu trả lời ở ' + testedSkills.length + '/5 kỹ năng.';
     var noteText = document.querySelector('#resultNote p');
     if (noteText) {
       noteText.textContent = !result.totalQuestions
         ? 'Hãy làm lại Smart Test và trả lời các câu hỏi để có kết quả đánh giá.'
         : (result.partial || result.readinessLevel === 'PROVISIONAL')
-        ? 'Kết quả tạm tính — làm đủ kỹ năng để chính xác hơn.'
+        ? 'Còn câu bỏ trống hoặc chưa đủ lượt. Hãy làm lại để được đánh giá đầy đủ.'
         : 'Mức JLPT là ước lượng từ bài làm; chưa phải chứng chỉ chính thức.';
     }
     renderSpiderChart(testedSkills, positions, overallPosition);
