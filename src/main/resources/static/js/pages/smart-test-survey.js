@@ -283,6 +283,9 @@
     }) : null;
     // owner 07/11: kana not remembered -> no Smart Test (it cannot be read), the path starts at N5 with kana review
     if (effectiveKana === 'REVIEW') fromZero = true;
+    // A learner can explicitly retake the test after starting a path from zero or kana review.
+    var explicitRetake = retakeParam && survey.goal === 'JLPT' && activePathCount > 0;
+    if (explicitRetake) fromZero = false;
     var keepsPath = Boolean(afterSurveyTarget) && Flow.keepsPath(pathStatus);
     var resumesSmartTest = Boolean(afterSurveyTarget) && !keepsPath && !fromZero;
     var needsPathOnly = fromZero || surveyOnlyGoal || Boolean(afterSurveyTarget);
@@ -308,7 +311,7 @@
       document.getElementById('inviteTitle').textContent = 'Sẵn sàng khám phá trình độ của bạn?';
       document.getElementById('inviteText').textContent = 'Làm Smart Test để tìm điểm bắt đầu, hoặc làm sau.';
     }
-    if (activePathCount > 0 && !justSaved) {
+    if (activePathCount > 0 && !justSaved && !explicitRetake) {
       document.getElementById('inviteTitle').textContent = 'Bạn đã có lộ trình';
       document.getElementById('inviteText').textContent = 'Khảo sát không đổi lộ trình đang học. Hãy chỉnh trong Cài đặt của từng lộ trình.';
       document.getElementById('surveyEdit').textContent = 'Mở Lộ trình của tôi';
@@ -494,7 +497,11 @@
     var startLabel = startTest.querySelector('span').textContent;
     startTest.querySelector('span').textContent = 'Đang tạo bài...';
     try {
-      var test = await api('/api/assessment/smart-tests', { method: 'POST', body: JSON.stringify(survey) });
+      // A path started from zero can be reassessed at N5 without changing its saved survey.
+      var testSurvey = retakeParam && activePathCount > 0 && survey.goal === 'JLPT'
+          && survey.selfReportedLevel === 'FROM_ZERO'
+        ? Object.assign({}, survey, { selfReportedLevel: 'N5' }) : survey;
+      var test = await api('/api/assessment/smart-tests', { method: 'POST', body: JSON.stringify(testSurvey) });
       localStorage.setItem(ACTIVE_ATTEMPT_KEY, test.attemptId);
       window.location.assign('/smart-test');
     } catch (error) {
