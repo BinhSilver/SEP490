@@ -26,7 +26,7 @@ public final class JpathModeRule {
         add(scores, "Ngữ pháp", grammar);
         if (!hasSmartTest || scores.size() < 2) {
             return new JpathModeSuggestion(JpathStudyMode.COMBINED, "NO_SMART_TEST",
-                    "Gợi ý Gộp vì bạn bắt đầu từ đầu");
+                    "Gợi ý Gộp vì chưa có đủ điểm Smart Test để chia phần học");
         }
         if (m <= LOW_MINUTES) {
             return new JpathModeSuggestion(JpathStudyMode.COMBINED, "LOW_MINUTES",

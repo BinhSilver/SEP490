@@ -30,7 +30,7 @@
     LOW_MINUTES: function (m) { return 'bạn rảnh ' + (Number(m) || 0) + ' phút/ngày, học liền một lượt sẽ gọn hơn.'; },
     EVEN_SKILLS: function () { return '3 kỹ năng Smart Test của bạn khá đều.'; },
     WEAK_SKILL: function () { return 'một kỹ năng Smart Test thấp hơn hẳn, học riêng giúp bạn tập trung phần đó.'; },
-    NO_SMART_TEST: function () { return 'bạn bắt đầu từ đầu, học liền một lượt giúp giữ nhịp.'; }
+    NO_SMART_TEST: function () { return 'chưa có đủ điểm Smart Test để chia phần học.'; }
   };
 
   function code(tab) {
