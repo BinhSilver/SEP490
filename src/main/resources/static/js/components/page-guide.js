@@ -85,9 +85,8 @@
 
     function show() {
       const entry = steps[step];
-      if (typeof entry[3] === 'function') entry[3]();
       target = visibleMatch(entry[0]);
-      if (!target) { if (step < steps.length - 1) { step++; show(); } else finish(); return; }
+      if (!target) { finish(); return; }
       panel.querySelector('small').textContent = 'Bước ' + (step + 1) + ' / ' + steps.length;
       panel.querySelector('h2').textContent = entry[1];
       renderBody(panel.querySelector('.page-guide__body'), entry[2]);
@@ -115,7 +114,7 @@
 
     function open() {
       if (panel || !isReady()) return;
-      steps = options.steps().filter(function (entry) { return typeof entry[3] === 'function' || visibleMatch(entry[0]); });
+      steps = options.steps().filter(function (entry) { return visibleMatch(entry[0]); });
       if (!steps.length) return;
       step = 0;
       document.body.classList.add('page-guide-active');
@@ -157,7 +156,7 @@
 
     if (!whenReady()) {
       const watcher = new MutationObserver(function () { if (whenReady()) watcher.disconnect(); });
-      watcher.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-busy'] });
+      watcher.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     }
 
     return { open: open, finish: finish };

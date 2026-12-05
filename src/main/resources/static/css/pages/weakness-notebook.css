@@ -5,9 +5,6 @@
 }
 .notebook-page [hidden] { display: none !important; }
 .notebook-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.625rem; }
-.notebook-heading-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 0.875rem 1.25rem; min-width: 0; }
-.notebook-heading-copy .page-guide-button { margin: 0; }
-.notebook-heading-actions { display: flex; align-items: center; flex: 0 0 auto; }
 .notebook-heading h1 { margin: 0 0 0.5rem; font-size: var(--text-3xl); line-height: 1.2; }
 .notebook-heading p { margin: 0; color: var(--color-on-surface-variant); }
 .notebook-page button { font: inherit; cursor: pointer; }
@@ -193,8 +190,6 @@
 @media (max-width: 40.625rem) {
   .notebook-page { width: calc(100% - 1.875rem); margin-top: 1.375rem; }
   .notebook-heading { flex-wrap: wrap; }
-  .notebook-heading-copy { width: 100%; }
-  .notebook-heading-actions { width: 100%; }
   .notebook-heading .notebook-primary { width: 100%; }
   .notebook-progress-legend { gap: 0.5rem 0.625rem; }
   .notebook-page--studying { width: 100%; margin: 0; }

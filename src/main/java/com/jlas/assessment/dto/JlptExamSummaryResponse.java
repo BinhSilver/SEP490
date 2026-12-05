@@ -8,6 +8,5 @@ public record JlptExamSummaryResponse(
         Integer month,
         String status,
         int questionCount,
-        int durationMinutes,
-        boolean locked) {
+        int durationMinutes) {
 }

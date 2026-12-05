@@ -360,15 +360,11 @@
   function cancelAnimation() { state.animations.forEach(function (animation) { animation.cancel(); }); state.animations = []; }
   function animateStrokes() {
     cancelAnimation();
-    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     detail.querySelectorAll('.km-stroke-wrap path').forEach(function (path, i) {
       var length = path.getTotalLength();
-      path.style.strokeDasharray = length + ' ' + length;
-      path.style.strokeDashoffset = String(length);
-      if (reduced) { path.style.strokeDashoffset = '0'; return; }
-      var animation = path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
-        { duration: 360, delay: i * 250, fill: 'forwards', easing: 'ease-in-out' });
-      state.animations.push(animation);
+      state.animations.push(path.animate([{ strokeDasharray: length + ' ' + length, strokeDashoffset: length }, { strokeDasharray: length + ' ' + length, strokeDashoffset: 0 }],
+        { duration: 340, delay: i * 250, fill: 'both', easing: 'ease-in-out' }));
     });
   }
   function componentDiagramHtml(character, context) {
@@ -565,7 +561,6 @@
   }
   board.addEventListener('pointerdown', function (event) {
     if (event.target.closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    event.preventDefault();
     pointers.set(event.pointerId, pointerPoint(event)); board.setPointerCapture(event.pointerId); board.classList.add('is-dragging'); resetGesture();
   });
   board.addEventListener('pointermove', function (event) {

@@ -33,8 +33,6 @@ public final class UserCreditTransaction {
         /** Một video Shadowing tạo thêm sau khi hết hạn mức tuần; tạo lỗi ngay lúc bắt đầu thì hoàn bằng REFUND. */
         SHADOWING_VIDEO_CREATE,
         /** [JLAS-W0108] F36: Mua lượt AI giải thích / hỏi đáp câu hỏi trong Lộ trình học. */
-        LEARNING_AI_EXPLAIN,
-        /** Một lượt giải thích AI JLPT ngoài hạn mức Pro hàng tháng. */
-        JLPT_AI_EXPLANATION
+        LEARNING_AI_EXPLAIN
     }
 }

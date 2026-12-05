@@ -2488,35 +2488,3 @@ html[data-theme="dark"] ::selection { background: var(--dark-selection); color: 
 /* Shared keyboard and numeric treatment for this page. */
 .dictionary-page { font-variant-numeric: tabular-nums; }
 .dictionary-page :is(button, a, [role="tab"]):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-
-/* Chọn từ trong danh sách để gom thành một bộ Flashcard riêng. */
-.dict-words-flashcard-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.25rem;
-  padding: .9rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--dict-accent) 22%, var(--color-outline-variant));
-  border-radius: .9rem;
-  background: color-mix(in srgb, var(--dict-accent-soft) 55%, transparent);
-}
-.dict-words-flashcard-toolbar > div:first-child { display: grid; gap: .2rem; }
-.dict-words-flashcard-toolbar strong { color: var(--dict-accent-strong, var(--dict-accent)); font-size: .95rem; }
-.dict-words-flashcard-hint { color: var(--color-on-surface-variant); font-size: .85rem; }
-.dict-words-flashcard-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
-.dict-words-flashcard-actions .dict-action { min-height: 2.35rem; padding: .45rem .8rem; }
-.dict-words-flashcard-status { min-height: 1.25rem; margin: .55rem 0 0; color: var(--color-on-surface-variant); font-size: .88rem; }
-.dict-words-flashcard-status[data-state="error"] { color: #b42318; }
-.dict-word-select-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: stretch; }
-.dict-word-select-row .dict-related-row { min-width: 0; }
-.dict-word-select { display: grid; place-items: center; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
-.dict-word-select input { position: absolute; opacity: 0; pointer-events: none; }
-.dict-word-select span { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 1.5px solid var(--color-outline); border-radius: .35rem; background: var(--color-surface); transition: .15s ease; }
-.dict-word-select input:checked + span { border-color: var(--dict-accent); background: var(--dict-accent); box-shadow: inset 0 0 0 3px var(--color-surface); }
-.dict-word-select:focus-within span { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-@media (max-width: 42rem) {
-  .dict-words-flashcard-toolbar { align-items: stretch; flex-direction: column; }
-  .dict-words-flashcard-actions { justify-content: flex-start; }
-  .dict-word-select-row { grid-template-columns: 2.25rem minmax(0, 1fr); }
-}

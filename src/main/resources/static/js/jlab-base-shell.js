@@ -846,7 +846,7 @@
     SECURITY: 'shield', DICTIONARY_CONTRIBUTION: 'layers', FLASHCARD_COMMENT: 'message', COMMUNITY_COMMENT: 'message',
     COMMUNITY_REMOVED: 'shield',
     SHADOWING_COMMENT: 'message', SHADOWING_VIDEO_READY: 'headphones', SHADOWING_VIDEO_FAILED: 'info',
-    WELCOME: 'home', LEARNING_REPORT: 'message', NOTEBOOK_REVIEW: 'layers'
+    WELCOME: 'home'
   };
 
   async function loadNotifications() {
