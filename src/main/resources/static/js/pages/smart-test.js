@@ -346,12 +346,14 @@
     document.getElementById('overallScope').textContent = testedSkills.length === 5 && !result.partial
       ? 'Tổng hợp đủ 5 kỹ năng.'
       : 'Có câu trả lời ở ' + testedSkills.length + '/5 kỹ năng.';
+    var noteBox = document.getElementById('resultNote');
+    if (noteBox) noteBox.hidden = !hasUsablePathResult(result);
     var noteText = document.querySelector('#resultNote p');
     if (noteText) {
       noteText.textContent = !result.totalQuestions
-        ? 'Hãy làm lại Smart Test và trả lời các câu hỏi để có kết quả đánh giá.'
+        ? 'Bạn chưa trả lời câu nào. Hãy làm lại Smart Test để có kết quả và tạo lộ trình.'
         : (result.partial || result.readinessLevel === 'PROVISIONAL')
-        ? 'Còn câu bỏ trống hoặc chưa đủ lượt. Hãy làm lại để được đánh giá đầy đủ.'
+        ? 'Đây là kết quả tạm tính, chưa thể tạo lộ trình. Hãy làm lại và hoàn thành đủ 5 kỹ năng.'
         : 'Mức JLPT là ước lượng từ bài làm; chưa phải chứng chỉ chính thức.';
     }
     renderSpiderChart(testedSkills, positions, overallPosition);
@@ -391,6 +393,9 @@
   }
 
   function hasUsablePathResult(result) {
+    if (window.SmartTestResultRoute && window.SmartTestResultRoute.canCreatePath) {
+      return window.SmartTestResultRoute.canCreatePath(result);
+    }
     return !!(result && !result.partial && result.estimatedOverallLevel && result.totalQuestions > 0
       && (result.skills || []).length === 5
       && result.skills.every(function (skill) {
@@ -406,7 +411,8 @@
     createButton.querySelector('span').textContent = existingPathUrl ? 'Vào lộ trình học'
       : pathLookupState === 'none' ? 'Tạo lộ trình học' : 'Vào trang học';
     createButton.href = existingPathUrl || (pathLookupState === 'none' ? smartTestConfirmUrl() : '/learning');
-    createButton.hidden = pathLookupState === 'none' && Boolean(window.SmartTestResultRoute && window.SmartTestResultRoute.notice(state.result).blockCreate);
+    createButton.hidden = pathLookupState === 'none' && (!hasUsablePathResult(state.result)
+      || Boolean(window.SmartTestResultRoute.notice(state.result).blockCreate));
     if (updateButton) {
       updateButton.hidden = !existingPathUrl || !state.attemptId || !hasUsablePathResult(state.result);
       // The confirm page only serves learners without an ACTIVE path, so a learner who already has a JLPT path
@@ -574,7 +580,7 @@
     var route = window.SmartTestResultRoute ? window.SmartTestResultRoute.notice(result) : { kind: null };
     var createButton = document.getElementById('createPathButton');
     if (createButton) createButton.hidden = Boolean(route.blockCreate);
-    var copy = route.kind === 'PENDING_RELEASE' || route.kind === 'UNKNOWN_FAR'
+    var copy = route.kind === 'INCOMPLETE' || route.kind === 'PENDING_RELEASE' || route.kind === 'UNKNOWN_FAR'
       ? function () { return route.text; }
       : isLowerThanSelfReport(result)
       ? function () { return 'Kết quả Smart Test của bạn là ' + assessedLevel + ', thấp hơn mức bạn tự khai ' + selfLevel +
