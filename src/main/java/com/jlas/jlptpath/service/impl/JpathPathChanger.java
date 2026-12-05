@@ -22,6 +22,7 @@ import com.jlas.jlptpath.service.JpathClock;
 import com.jlas.jlptpath.service.JpathSettingsService;
 import com.jlas.jlptpath.service.JpathTodayTargetsPort;
 import com.jlas.jlptpath.util.JpathPacingEngine;
+import com.jlas.jlptpath.util.JpathPathSelection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -167,6 +168,7 @@ public class JpathPathChanger {
         if (!JpathSettingsService.restartTextMatches(confirmText)) {
             throw new ApiException(ErrorCode.JPATH_RESTART_CONFIRM_MISMATCH);
         }
+        requireSelectedPath(userId, java.util.List.of(JpathPathStatus.ACTIVE, JpathPathStatus.PAUSED));
         JpathUserPath path = paths.findActiveForUpdate(userId)
                 .or(() -> paths.findPausedForUpdate(userId))
                 .orElseThrow(() -> new ApiException(ErrorCode.JPATH_NO_ACTIVE_PATH));
@@ -234,7 +236,17 @@ public class JpathPathChanger {
     }
 
     private JpathUserPath lockActive(Long userId) {
+        requireSelectedPath(userId, java.util.List.of(JpathPathStatus.ACTIVE));
         return paths.findActiveForUpdate(userId).orElseThrow(() -> new ApiException(ErrorCode.JPATH_NO_ACTIVE_PATH));
+    }
+
+    private void requireSelectedPath(Long userId, java.util.List<JpathPathStatus> statuses) {
+        if (JpathPathSelection.current() != null) return;
+        java.util.List<JpathUserPath> candidates = paths.findByUserIdAndStatusIn(userId, statuses);
+        if (candidates != null && candidates.size() > 1) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                    "Hãy chọn lộ trình cần đổi trong Lộ trình của tôi.");
+        }
     }
 
     private JpathCommPathPauser commPauser;
