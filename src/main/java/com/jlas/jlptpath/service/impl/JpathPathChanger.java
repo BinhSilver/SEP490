@@ -90,6 +90,15 @@ public class JpathPathChanger {
         if (LEVELS.indexOf(wanted) >= LEVELS.indexOf(path.getOpenLevel())) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, LOWER_ONLY);
         }
+        for (JpathUserPath other : paths.findByUserIdAndStatusIn(userId,
+                java.util.List.of(JpathPathStatus.ACTIVE, JpathPathStatus.PAUSED))) {
+            if (!other.getId().equals(path.getId())
+                    && LEVELS.indexOf(wanted) <= LEVELS.indexOf(other.getTargetLevel())
+                    && LEVELS.indexOf(other.getOpenLevel()) <= LEVELS.indexOf(path.getTargetLevel())) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                        "Cấp này đã thuộc lộ trình JLPT khác.");
+            }
+        }
         JpathUserLevel row = userLevels.findForUpdate(path.getId(), wanted).orElse(null);
         if (row == null) {
             JpathSliderValues recommended = JpathPacingEngine.recommend(wanted, path.getDailyMinutes());
@@ -161,8 +170,22 @@ public class JpathPathChanger {
         JpathUserPath path = paths.findActiveForUpdate(userId)
                 .or(() -> paths.findPausedForUpdate(userId))
                 .orElseThrow(() -> new ApiException(ErrorCode.JPATH_NO_ACTIVE_PATH));
-        int deleted = checks.deleteByUserId(userId) + events.deleteByUserId(userId)
-                + sessions.deleteByUserId(userId) + plans.deleteByUserId(userId) + userItems.deleteByUserId(userId);
+        boolean anotherPath = paths.findByUserIdAndStatusIn(userId,
+                java.util.List.of(JpathPathStatus.ACTIVE, JpathPathStatus.PAUSED)).stream()
+                .anyMatch(p -> !p.getId().equals(path.getId()));
+        int deleted;
+        if (anotherPath) {
+            Long pathId = path.getId();
+            deleted = checks.deleteByUserAndPath(userId, pathId)
+                    + events.deleteByUserAndPath(userId, pathId)
+                    + sessions.deleteByUserAndPath(userId, pathId)
+                    + plans.deleteByUserAndPath(userId, pathId);
+            java.util.List<String> levelsOfPath = userLevels.levelsOfPath(pathId);
+            if (!levelsOfPath.isEmpty()) deleted += userItems.deleteByUserAndLevels(userId, levelsOfPath);
+        } else {
+            deleted = checks.deleteByUserId(userId) + events.deleteByUserId(userId)
+                    + sessions.deleteByUserId(userId) + plans.deleteByUserId(userId) + userItems.deleteByUserId(userId);
+        }
         path.setStatus(JpathPathStatus.ARCHIVED);
         path.setArchivedAt(clock.now());
         paths.flush();
@@ -182,8 +205,13 @@ public class JpathPathChanger {
      * JPATH_ACTIVE_PATH_EXISTS) and refreshes the priority mode of its open level, since the exam came closer.
      */
     public JpathPathUpdater.Change resumePaused(Long userId) {
+        if (pathSlotUsers != null) pathSlotUsers.findForCreditUpdate(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
         JpathUserPath path = paths.findPausedForUpdate(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.JPATH_NO_ACTIVE_PATH));
+        if (commPaths != null && commPaths.activeCount(userId) >= com.jlas.cpath.CpathService.MAX_ACTIVE) {
+            throw new ApiException(ErrorCode.MY_PATHS_FULL);
+        }
         JpathUserLevel level = userLevels.findForUpdate(path.getId(), path.getOpenLevel()).orElseThrow(() -> {
             log.error("Paused JLPT path {} of user {} has no row for its open level {}", path.getId(), userId,
                     path.getOpenLevel());
@@ -210,6 +238,10 @@ public class JpathPathChanger {
     }
 
     private JpathCommPathPauser commPauser;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.auth.repository.UserRepository pathSlotUsers;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.cpath.CpathService commPaths;
 
     /** I3: optional so unit tests that build this class by hand need no communication tables. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)

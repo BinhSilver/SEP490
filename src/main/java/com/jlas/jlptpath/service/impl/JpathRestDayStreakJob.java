@@ -91,7 +91,8 @@ public class JpathRestDayStreakJob {
         do {
             page = paths.findActiveAfter(afterId, PageRequest.of(0, PAGE_SIZE));
             for (JpathUserPath path : page) {
-                if (keepStreak(path.getUserId())) {
+                if (com.jlas.jlptpath.util.JpathPathSelection.with(path.getId(),
+                        () -> keepStreak(path.getUserId()))) {
                     kept++;
                 }
             }
@@ -104,9 +105,6 @@ public class JpathRestDayStreakJob {
 
     private boolean keepStreak(Long userId) {
         try {
-            if (router.route(userId) != JpathEntryRoute.JPATH_PAGE) {
-                return false;
-            }
             plans.ensurePlanExists(userId);
             boolean kept = Boolean.TRUE.equals(tx.execute(status -> keepStreakLocked(userId)));
             if (kept) {

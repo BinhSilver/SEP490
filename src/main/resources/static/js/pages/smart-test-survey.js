@@ -37,6 +37,10 @@
   // [JLAS-W0108] Communication path on (its goals API answers): BA/TRAVEL/DAILY_LIFE leave after the goal step.
   var commOn = false;
   var entryStatus = null;
+  var activePathCount = 0;
+  var activeJlptPaths = [];
+  var addingPath = false;
+  try { addingPath = new URLSearchParams(window.location.search).get('add') === '1'; } catch (ignore) { addingPath = false; }
   var afterSurveyTarget = null;
   var dayPicker = null;
   var dayState = { skillDays: ['WED', 'SAT'], restDays: [] };
@@ -64,7 +68,7 @@
     var goal = checkedValue('goal');
     var studied = checkedValue('studied');
     var steps = Flow ? Flow.visibleSteps({ goal: goal, studied: studied, level: checkedValue('selfLevel'),
-      target: checkedValue('targetLevel'), review: checkedValue('review') }, jpathOn, commOn) : legacySteps(goal, studied);
+      target: checkedValue('targetLevel'), review: checkedValue('review'), addingPath: addingPath }, jpathOn, commOn) : legacySteps(goal, studied);
     return steps.map(function (step) {
       return slides.filter(function (slide) { return slide.dataset.surveyStep === step; })[0];
     }).filter(Boolean);
@@ -194,10 +198,7 @@
       }
       // JLPT path on: a level whose path is not released yet is shown as "Sắp có" and cannot be picked.
       var comingSoon = Boolean(jpathOn && Flow && Flow.targetDisabled(input.value, jpathConfig));
-      // owner 01/12: a level at or below the learner's own is a review, not locked
-      var review = Boolean(match && Flow && Flow.isReview && Flow.isReview(checkedValue('selfLevel'), input.value)
-        && (!match.disabled || match.reasonCode === 'TARGET_BELOW_ASSESSED_LEVEL'));
-      if (review) match = Object.assign({}, match, { disabled: false, reason: 'Ôn lại ' + input.value });
+      // The server's target matrix is authoritative. A lower level is chosen inside an existing path's settings.
       input.disabled = comingSoon || !match || match.disabled;
       if (label) label.classList.toggle('is-disabled', input.disabled);
       if (detail) {
@@ -218,7 +219,23 @@
       studied: studied ? studied.value : null, selfLevel: selfLevel ? selfLevel.value : null });
     try {
       var options = await api('/api/assessment/survey/target-options?assessedLevel=' + encodeURIComponent(assessed));
-      if (request === targetOptionsRequest) renderTargetOptions(window.SmartTestSurveyTargets.describeOptions(options));
+      if (request === targetOptionsRequest) {
+        var shown = window.SmartTestSurveyTargets.describeOptions(options);
+        if (addingPath && activeJlptPaths.length) {
+          var levels = ['N5', 'N4', 'N3', 'N2', 'N1'];
+          var start = levels.indexOf(assessed);
+          shown = shown.map(function (item) {
+            var target = levels.indexOf(item.level);
+            var overlaps = activeJlptPaths.some(function (p) {
+              return start <= levels.indexOf(p.targetLevel) && levels.indexOf(p.openLevel) <= target;
+            });
+            return !overlaps ? item : Object.assign({}, item, {
+              disabled: true, reason: 'Cấp này đã thuộc lộ trình JLPT khác.'
+            });
+          });
+        }
+        renderTargetOptions(shown);
+      }
     } catch (error) {
       if (request === targetOptionsRequest) { renderTargetOptions([]); showError(error.message); }
     }
@@ -229,9 +246,21 @@
 
   function showInvitation(survey, justSaved) {
     savedSurvey = survey;
-    if (justSaved && commOn && survey && survey.goal === 'JLPT') {
-      // owner 17/11: one main goal — JLPT as the main goal pauses the communication paths (progress kept)
-      api('/api/learning/comm/goals/pause-for-jlpt', { method: 'POST' }).catch(function () { /* nothing to pause */ });
+    if (addingPath && justSaved && survey && survey.goal === 'JLPT' && activeJlptPaths.length) {
+      afterSurveyTarget = '/learning/jlpt/confirm?source=ADD_PATH';
+      document.getElementById('inviteTitle').textContent = 'Xác nhận lộ trình mới';
+      document.getElementById('inviteText').textContent = 'Lộ trình cũ giữ nguyên. Xem lịch và xác nhận lộ trình mới.';
+      renderEntrySummary(null);
+      startTest.hidden = true;
+      noTest = true;
+      goHome.textContent = 'Xem và xác nhận';
+      wizard.classList.add('survey-wizard--invitation');
+      form.hidden = true;
+      progressHeader.hidden = true;
+      invitation.hidden = false;
+      notice.hidden = true;
+      goHome.focus();
+      return;
     }
     if (justSaved && commOn && survey && (survey.goal === 'BA' || survey.goal === 'TRAVEL' || survey.goal === 'DAILY_LIFE')) {
       // a new communication answer goes straight to the communication survey; a returning learner who opened
@@ -278,6 +307,11 @@
     } else {
       document.getElementById('inviteTitle').textContent = 'Sẵn sàng khám phá trình độ của bạn?';
       document.getElementById('inviteText').textContent = 'Làm Smart Test để tìm điểm bắt đầu, hoặc làm sau.';
+    }
+    if (activePathCount > 0 && !justSaved) {
+      document.getElementById('inviteTitle').textContent = 'Bạn đã có lộ trình';
+      document.getElementById('inviteText').textContent = 'Khảo sát không đổi lộ trình đang học. Hãy chỉnh trong Cài đặt của từng lộ trình.';
+      document.getElementById('surveyEdit').textContent = 'Mở Lộ trình của tôi';
     }
     // owner 23/11: a path learner without a Smart Test result sees where they started (from the survey), not an invite
     renderEntrySummary(keepsPath && !hasResult ? { survey: survey, entry: entryStatus, fromZero: fromZero } : null);
@@ -414,10 +448,6 @@
     var jpathJlpt = Boolean(jpathOn && Flow && goal === 'JLPT');
     // [JLAS-W0108] The JLPT path has no level step: a learner who studied is UNKNOWN (Smart Test finds the level).
     if (jpathJlpt) body.selfReportedLevel = Flow.selfReportedLevelFor(studied, selfLevelEl ? selfLevelEl.value : null);
-    // owner 01/12: reviewing a level below one's own starts at that level (the server allows the same level)
-    if (jpathJlpt && body.targetLevel && Flow.isReview && Flow.isReview(selfLevelEl && selfLevelEl.value, body.targetLevel)) {
-      body.selfReportedLevel = body.targetLevel;
-    }
 
     if (goal === 'JLPT') {
       var dateStr = examDateInput && examDateInput.value ? examDateInput.value.trim() : '';
@@ -491,20 +521,23 @@
     note.className = 'survey-goal-change';
     note.setAttribute('role', 'note');
     note.setAttribute('data-notice-keep', '');
-    note.innerHTML = '<strong>Bạn đang đổi mục tiêu chính.</strong> '
-      + '<span data-goal-change-detail>Lộ trình đang học sẽ tạm dừng, tiến độ giữ nguyên; chọn lại mục tiêu cũ là học tiếp.</span>';
+    note.innerHTML = '<strong>Đổi mục tiêu học</strong> '
+      + '<span data-goal-change-detail>Lộ trình đang học giữ nguyên. Khi đủ 2 lộ trình, bạn cần chọn một lộ trình để tạm dừng trước khi thêm.</span>';
     slide.insertBefore(note, slide.firstChild);
     api('/api/learning/comm/goals/overview').then(function (v) {
       var parts = [];
-      if (v && v.main) parts.push('Mục tiêu chính hiện tại: ' + (v.main.kind === 'JLPT' ? 'Lộ trình ' : 'Giao tiếp · ') + v.main.nameVi + ' — sẽ tạm dừng, tiến độ giữ nguyên.');
-      if (v && v.secondary) parts.push('Mục tiêu phụ: Giao tiếp · ' + v.secondary.nameVi + ' — chọn mục tiêu này thì nó được nâng lên làm chính và giữ tiến độ.');
-      parts.push('Chọn lại một mục tiêu đã học trước đây là học tiếp từ chỗ cũ.');
+      if (v && v.main) parts.push('Đang học: ' + (v.main.kind === 'JLPT' ? 'JLPT ' : 'Giao tiếp · ') + v.main.nameVi + '.');
+      parts.push('Lộ trình cũ giữ nguyên. Nếu đã đủ 2, hãy tạm dừng một lộ trình trước khi thêm.');
       var d = note.querySelector('[data-goal-change-detail]');
       if (d) d.textContent = ' ' + parts.join(' ');
     }, function () { /* the short note stays */ });
   }
 
   function openWizard(startStep) {
+    if (activePathCount > 0 && editParam !== 'goal' && !addingPath) {
+      window.location.assign('/learning/my');
+      return;
+    }
     if (savedSurvey) fillSurvey(savedSurvey);
     // An old answer only the legacy survey offers (duration 3 "Dưới 6 tháng") stays visible so the step reads answered.
     if (jpathOn) {
@@ -593,6 +626,25 @@
       return;
     }
     var body = buildSurveyBody(form);
+    if (activePathCount >= 2 && savedSurvey) {
+      showError('Bạn đang học đủ 2 lộ trình. Hãy tạm dừng một lộ trình trước khi thêm.');
+      return;
+    }
+    if (addingPath && body.goal === 'JLPT' && activeJlptPaths.length) {
+      var levels = ['N5', 'N4', 'N3', 'N2', 'N1'];
+      var start = levels.indexOf(body.selfReportedLevel), target = levels.indexOf(body.targetLevel);
+      var overlaps = activeJlptPaths.some(function (p) {
+        return start <= levels.indexOf(p.targetLevel) && levels.indexOf(p.openLevel) <= target;
+      });
+      if (overlaps) {
+        showError('Cấp này đã thuộc lộ trình JLPT khác.');
+        return;
+      }
+    }
+    if (activePathCount > 0 && savedSurvey && body.goal === savedSurvey.goal && !addingPath) {
+      showError('Lộ trình đang học không đổi qua khảo sát. Hãy chỉnh trong Cài đặt lộ trình.');
+      return;
+    }
     // [JLAS-W0108] Preflight C37: entry answers are saved only for a JLPT goal with the path on.
     var preference = null;
     if (jpathOn && Flow && body.goal === 'JLPT') {
@@ -703,11 +755,31 @@
     var entryPromise = Flow
       ? api('/api/learning/jlpt/entry-status').catch(function () { return null; })
       : Promise.resolve(null);
+    var pathsPromise = api('/api/learning/my-paths').catch(function () { return null; });
 
-    return Promise.all([configPromise, commPromise, surveyPromise, entryPromise]).then(function (results) {
+    return Promise.all([configPromise, commPromise, surveyPromise, entryPromise, pathsPromise]).then(function (results) {
       jpathOn = Boolean(jpathConfig && jpathConfig.enabled);
       var surveyRes = results[2];
       entryStatus = jpathOn ? (results[3] || null) : null;
+      activePathCount = results[4] && Number(results[4].activeCount) || 0;
+      activeJlptPaths = results[4] && Array.isArray(results[4].paths)
+        ? results[4].paths.filter(function (p) { return p.kind === 'JLPT' && (p.status === 'ACTIVE' || p.status === 'PAUSED'); }) : [];
+      if (entryStatus && entryStatus.pathStatus === 'ACTIVE') activePathCount = Math.max(1, activePathCount);
+
+      if (addingPath && activePathCount >= 2) {
+        finishLoading();
+        document.getElementById('inviteTitle').textContent = 'Đang học đủ 2 lộ trình';
+        document.getElementById('inviteText').textContent = 'Tạm dừng một lộ trình trước khi thêm.';
+        startTest.hidden = true;
+        document.getElementById('surveyEdit').hidden = true;
+        goHome.textContent = 'Mở Lộ trình của tôi';
+        noTest = true;
+        afterSurveyTarget = '/learning/my';
+        form.hidden = true;
+        progressHeader.hidden = true;
+        invitation.hidden = false;
+        return;
+      }
 
       applyFlagVisibility();
       setupDayPicker();
@@ -720,15 +792,15 @@
 
       var survey = surveyRes && surveyRes.completed && surveyRes.survey ? surveyRes.survey : null;
       // ?edit=1|goal (settings: restart / change goal) and ?edit=days (start route without entry answers, C7).
-      var startStep = jpathOn && Flow ? Flow.editStartStep(editParam, {
+      var startStep = addingPath ? 'goal' : jpathOn && Flow ? Flow.editStartStep(editParam, {
         studied: survey ? (survey.selfReportedLevel === 'FROM_ZERO' ? 'NO' : 'YES') : null,
         kanaChoice: entryStatus && entryStatus.preferenceDone ? entryStatus.kanaChoice : null
       }) : null;
       if (survey) savedSurvey = survey;
-      if (startStep) {
+      if (startStep && (addingPath || !(activePathCount > 0 && editParam !== 'goal'))) {
         finishLoading();
         openWizard(startStep);
-      } else if (survey && !retakeParam && entryStatus && entryStatus.smartTest
+      } else if (survey && !retakeParam && !(activePathCount > 0 && editParam) && entryStatus && entryStatus.smartTest
           && entryStatus.smartTest.status === 'SUBMITTED' && entryStatus.smartTest.attemptId) {
         // owner 23/11: a learner who already took Smart Test sees that result first, not the start card
         window.location.replace('/smart-test?attempt=' + encodeURIComponent(entryStatus.smartTest.attemptId));

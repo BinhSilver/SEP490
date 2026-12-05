@@ -1202,7 +1202,11 @@
             state.awardedCp = res.cp;
             if (res.cp > 0) refreshRewardHeader(res.cp);
           }
-          if (stepKey === 'SPEAK' && res) state.lastSpeakBody = { skippedMic: res.speakBest == null, speakBest: res.speakBest };
+          if (stepKey === 'SPEAK' && res) {
+            sitData.speakBest = res.speakBest;
+            state.anyMicSkipped = res.speakBest == null;
+            state.lastSpeakBody = { skippedMic: res.speakBest == null, speakBest: res.speakBest };
+          }
           var missing = STEPS_ORDER.filter(function (k) { return !(sitData.steps || {})[k.toLowerCase()]; });
           if (missing.length === 0 && (stepKey === 'SPEAK' || (res && res.situationDone))) {
             state.missingNote = '';

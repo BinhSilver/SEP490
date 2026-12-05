@@ -159,6 +159,7 @@ về `/learning`. Bảng DB cũ giữ nguyên để không mất dữ liệu ng�
 
 ## 3. AI hỗ trợ
 
+- Lộ trình JLPT và Giao tiếp được tạo theo quy tắc backend. Gemini chỉ viết phần giải thích mềm sau khi lộ trình đã được lưu; Gemini không chọn cấp, bài học, lịch, điều kiện mở khóa hoặc kết quả kiểm tra.
 - Tái sử dụng `AiJsonGenerator`, `AiProviderConfig`, `DeepSeekClient` và provider hiện có. Key từ YAML/env, không hardcode/in/log/commit.
 - Backend quyết định level/goal/stages/eligibility/quota/unlock/scoring. AI chỉ hỗ trợ narrative, hướng dẫn, giải thích hoặc đề xuất đã được backend kiểm.
 - Câu AI mới là draft có ID/key/distractors/explanation/translation/level/goal/provenance/mapping; chưa được phép scored/publish thì chỉ practice riêng. Không runtime AI tự tạo câu scored để bù ngân hàng thiếu.

@@ -293,7 +293,9 @@
   // F240 (owner 24/11): entry and exit of the JLPT path with this result, plus the stages in between
   function renderPathIo() {
     var box = document.getElementById('pathIoPreview');
-    if (!box || !window.PathIoCore || !state.attemptId) return;
+    if (!box) return;
+    box.hidden = true;
+    if (!window.PathIoCore || !state.attemptId || !state.result || state.result.partial) return;
     api('/api/learning/path-io?attemptId=' + encodeURIComponent(state.attemptId)).then(function (data) {
       var p = data && data.preview;
       if (!p || !p.entry || !p.exit) return;
@@ -321,7 +323,9 @@
     var skillsByName = {};
     (result.skills || []).forEach(function (skill) { skillsByName[skill.skill] = skill; });
     var testedSkills = skillOrder.map(function (name) { return skillsByName[name]; }).filter(Boolean);
-    document.getElementById('resultSummary').textContent = result.partial
+    document.getElementById('resultSummary').textContent = !result.totalQuestions
+      ? 'Bạn chưa trả lời câu nào nên chưa có kết quả đánh giá.'
+      : result.partial
       ? 'Kết quả tạm tính (' + testedSkills.length + '/5 kỹ năng).'
       : '';
     var positions = testedSkills.map(skillPosition);
@@ -332,7 +336,7 @@
     renderPathIo();
     var overallBand = document.getElementById('overallBand');
     // QA 27/11 ST3: an early submit is a provisional guess — never call it "Thành thạo"
-    overallBand.textContent = result.partial || result.readinessLevel === 'PROVISIONAL'
+    overallBand.textContent = !result.totalQuestions ? 'Chưa đánh giá' : result.partial || result.readinessLevel === 'PROVISIONAL'
       ? 'Tạm tính' : masteryStage(result.estimatedOverallLevel, overallPosition);
     overallBand.hidden = false;
     document.getElementById('overallScope').textContent = testedSkills.length === 5
@@ -340,7 +344,9 @@
       : 'Từ ' + testedSkills.length + '/5 kỹ năng đã làm.';
     var noteText = document.querySelector('#resultNote p');
     if (noteText) {
-      noteText.textContent = (result.partial || result.readinessLevel === 'PROVISIONAL')
+      noteText.textContent = !result.totalQuestions
+        ? 'Hãy làm lại Smart Test và trả lời các câu hỏi để có kết quả đánh giá.'
+        : (result.partial || result.readinessLevel === 'PROVISIONAL')
         ? 'Kết quả tạm tính — làm đủ kỹ năng để chính xác hơn.'
         : 'Mức JLPT là ước lượng từ bài làm; chưa phải chứng chỉ chính thức.';
     }
@@ -380,6 +386,15 @@
       : '/learning');
   }
 
+  function hasUsablePathResult(result) {
+    return !!(result && !result.partial && result.estimatedOverallLevel && result.totalQuestions > 0
+      && (result.skills || []).length === 5
+      && result.skills.every(function (skill) {
+        return skill.totalQuestions >= 5 && (skill.batches || []).length > 0
+          && skill.batches.every(function (batch) { return batch.totalQuestions === 5; });
+      }));
+  }
+
   function updatePathActions() {
     var createButton = document.getElementById('createPathButton');
     var updateButton = document.getElementById('updatePathButton');
@@ -389,7 +404,7 @@
     createButton.href = existingPathUrl || (pathLookupState === 'none' ? smartTestConfirmUrl() : '/learning');
     createButton.hidden = pathLookupState === 'none' && Boolean(window.SmartTestResultRoute && window.SmartTestResultRoute.notice(state.result).blockCreate);
     if (updateButton) {
-      updateButton.hidden = !existingPathUrl || !state.attemptId;
+      updateButton.hidden = !existingPathUrl || !state.attemptId || !hasUsablePathResult(state.result);
       // The confirm page only serves learners without an ACTIVE path, so a learner who already has a JLPT path
       // updates it right here: the result level is compared with the path and the matching level move is offered.
       if (!updateButton.hidden) {
@@ -427,6 +442,7 @@
   }
 
   function planPathUpdate() {
+    if (!hasUsablePathResult(state.result)) return;
     var box = document.getElementById('pathUpdateBox');
     if (!box) {
       box = document.createElement('div');
@@ -1115,7 +1131,8 @@
       formatWeakLevelNotice: formatWeakLevelNotice,
       askEntryQuestions: askEntryQuestions,
       askChoice: askChoice,
-      fetchEstimate: fetchEstimate
+      fetchEstimate: fetchEstimate,
+      hasUsablePathResult: hasUsablePathResult
     };
   }
 })();

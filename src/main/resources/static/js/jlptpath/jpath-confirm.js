@@ -38,7 +38,7 @@
   'use strict';
 
   var END_TEST_TEXT = 'Nếu kết thúc, bạn sẽ được tính ở cấp thấp nhất (N5), như chưa học gì';
-  var SOURCES = ['SMART_TEST', 'FROM_ZERO', 'ABANDONED_TEST'];
+  var SOURCES = ['SMART_TEST', 'FROM_ZERO', 'ABANDONED_TEST', 'ADD_PATH'];
   var SLIDERS = [
     { key: 'vocab', tab: 'VOCAB', label: 'Từ vựng', unit: 'từ' },
     { key: 'kanji', tab: 'KANJI', label: 'Kanji', unit: 'chữ' },
@@ -644,10 +644,12 @@
       if (!canCreate(state)) return;
       state = with_(state, { saving: true });
       update();
-      api.send('POST', '/api/learning/jlpt/paths', createBody(state)).then(function () {
-        go('/learning?view=jlpt');
+      api.send('POST', '/api/learning/jlpt/paths', createBody(state)).then(function (made) {
+        go('/learning?view=jlpt' + (made && made.pathId ? '&pathId=' + encodeURIComponent(made.pathId) : ''));
       }, function (error) {
-        if (error && error.code === 'JPATH_ACTIVE_PATH_EXISTS') { go('/learning?view=jlpt'); return; }
+        if (error && error.code === 'JPATH_ACTIVE_PATH_EXISTS' && state.source !== 'ADD_PATH') {
+          go('/learning?view=jlpt'); return;
+        }
         var message = error && (error.code || error.status) && error.message ? error.message : MSG_LOAD_FAILED;
         state = with_(state, { saving: false });
         if (error && error.code === 'JPATH_TARGET_TOO_SOON') change(state); // re-estimate: pace and lock catch up
