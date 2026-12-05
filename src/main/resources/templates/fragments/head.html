@@ -50,7 +50,7 @@
     <link th:if="${pageCss == 'jlpt' or pageCss == 'jlpt-practice' or pageCss == 'verb-practice' or pageCss == 'kanji-map' or pageCss == 'weakness-notebook'}" rel="stylesheet" th:href="@{/css/components/page-guide.css(v=20261204-spacing)}" />
     <!-- Page-specific CSS (optional) -->
     <link th:if="${pageCss != null and !#strings.isEmpty(pageCss)}" rel="stylesheet"
-        th:href="@{'/css/pages/' + ${pageCss} + '.css?v=' + ${(pageCss == 'jlpt' or pageCss == 'jlpt-exam' or pageCss == 'jlpt-study' or pageCss == 'jlpt-practice' or pageCss == 'jlpt-practice-admin' or pageCss == 'verb-practice-admin' or pageCss == 'kanji-map' or pageCss == 'kanji-map-admin' or pageCss == 'weakness-notebook' or (pageCss == 'jlas-certificates' and ownedUi == true)) ? '20261119-deploy-merge' : (pageCss == 'weakness-notebook' ? '20261021-notebook-sort-menu' : (pageCss == 'home' ? '20261105-plum' : (pageCss == 'arena' ? '20261127-puzzle' : (pageCss == 'login' ? '20261128-instant-redirect' : ((pageCss == 'profile' or pageCss == 'credit-history') ? '20261125-largescreen' : (pageCss == 'onyomi' ? '20261123-ui-standard' : (pageCss == 'textbooks' ? '20261108-plum' : '20261105-plum')))))))}}" />
+        th:href="@{'/css/pages/' + ${pageCss} + '.css?v=' + ${(pageCss == 'jlpt' or pageCss == 'jlpt-exam' or pageCss == 'jlpt-study' or pageCss == 'jlpt-practice' or pageCss == 'jlpt-practice-admin' or pageCss == 'verb-practice-admin' or pageCss == 'kanji-map' or pageCss == 'kanji-map-admin' or pageCss == 'weakness-notebook' or (pageCss == 'jlas-certificates' and ownedUi == true)) ? '20261119-deploy-merge' : (pageCss == 'weakness-notebook' ? '20261021-notebook-sort-menu' : (pageCss == 'home' ? '20261105-plum' : (pageCss == 'arena' ? '20261127-puzzle' : (pageCss == 'login' ? '20261201-one-spin' : ((pageCss == 'profile' or pageCss == 'credit-history') ? '20261129-pw-setup' : (pageCss == 'onyomi' ? '20261123-ui-standard' : (pageCss == 'textbooks' ? '20261108-plum' : '20261105-plum')))))))}}" />
     <link th:if="${pageCss == 'kanji-map'}" rel="stylesheet" th:href="@{/css/pages/kanji-map.css(v='20261204-detail-top')}" />
     <link th:if="${pageCss == 'kanji-map-admin'}" rel="stylesheet" th:href="@{/css/pages/kanji-map-admin.css(v=20261119-deploy-merge)}" />
     <link th:if="${pageCss == 'jlpt-study'}" rel="stylesheet" th:href="@{/css/pages/jlpt-study.css?v=20261119-compact}" />
@@ -79,7 +79,7 @@
     <script th:src="@{/js/auth-session.js(v=20261119-notebook-survey)}"></script>
     <script th:src="@{/js/components.js}"></script>
     <script defer th:src="@{/js/sakura-background.js}"></script>
-    <script th:src="@{/js/components/cp-auto-pay.js(v=20261116-minutes)}"></script>
+    <script th:src="@{/js/components/cp-auto-pay.js(v=20261203-aibar)}"></script>
     <script defer th:src="@{/js/inline-dictionary.js(v=20261103-auto)}"></script>
     <!-- Chatbot gia sư (nút nổi); tự ẩn với khách, trang quản trị, bài kiểm tra, hoặc khi máy chủ chưa bật -->
     <link rel="stylesheet" th:href="@{/css/components/tutor-widget.css(v=20261125-largescreen)}" />
@@ -140,7 +140,7 @@
     <link rel="stylesheet" th:href="@{/css/components/inline-dictionary.css(v=20261125-largescreen)}" />
     <link th:if="${extraCss != null and !#strings.isEmpty(extraCss)}" rel="stylesheet" th:href="@{${extraCss}}" />
     <script defer th:src="@{/js/sakura-background.js}"></script>
-    <script th:src="@{/js/components/cp-auto-pay.js(v=20261116-minutes)}"></script>
+    <script th:src="@{/js/components/cp-auto-pay.js(v=20261203-aibar)}"></script>
     <script defer th:src="@{/js/inline-dictionary.js(v=20261103-auto)}"></script>
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold" />
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>

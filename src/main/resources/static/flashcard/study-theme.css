@@ -171,9 +171,14 @@
   line-height: 1.55;
 }
 
+#jlabBasePage.flashcard-page--study .flip-card__front:has(.flip-image:not([hidden])) {
+  padding-top: 4rem;
+}
+
 #jlabBasePage.flashcard-page--study .flip-image {
+  flex: none;
   max-width: 78%;
-  max-height: 8.125rem;
+  max-height: min(8.125rem, 40%);
   margin-top: 1.125rem;
   object-fit: contain;
   border-radius: var(--fc-radius-sm);
@@ -781,6 +786,10 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study #settings-modal .stu
   width: min(100%, 45rem);
   margin: 0 auto 0.125rem;
   color: var(--fc-on-surface);
+}
+
+#jlabBasePage.flashcard-page--study .study-wrap:has(> #study-complete:not([hidden])) > .study-set-summary {
+  display: none;
 }
 
 #jlabBasePage.flashcard-page--study .study-set-summary h2 {

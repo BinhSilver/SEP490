@@ -31,7 +31,7 @@
   if (root) root.JpathParts = api;
   if (root && root.location && /[?&]saved=1\b/.test(String(root.location.search || '')) && root.document) {
     var notice = function () {
-      var msg = 'Đã lưu tiến trình hôm nay! Kitsu chúc mừng bạn hoàn thành bài học. Xem lại ở "Xem lại phần đã học hôm nay".';
+      var msg = 'Đã lưu tiến độ hôm nay.';
       if (root.JlasToast && typeof root.JlasToast.show === 'function' && root.JlasToast.show(msg, 'success')) {
         try { root.history.replaceState(null, '', root.location.pathname); } catch (e) { /* keep the url */ }
         return;
@@ -97,7 +97,7 @@
       + '<img class="jp-saved-note__kitsu" src="/images/mascots/kitsu/kitsu-celebrate-30-128.webp" width="56" height="56" alt="Kitsu ăn mừng"/>'
       + '<div class="jp-saved-note__body">'
       + '<strong class="jp-saved-note__title">Hoàn thành xuất sắc!</strong>'
-      + '<span class="jp-saved-note__text">' + esc(msg || 'Đã lưu tiến trình hôm nay. Xem lại ở "Xem lại phần đã học hôm nay".') + '</span>'
+      + '<span class="jp-saved-note__text">' + esc(msg || 'Đã lưu tiến độ hôm nay.') + '</span>'
       + '</div>';
   }
 
@@ -468,7 +468,6 @@
     var k = mood ? mood[second ? 1 : 0] : SIDE_KITSUS[(Math.max(1, Number(weekNum) || 1) - 1) % SIDE_KITSUS.length];
     return '<span class="jp-parts__mascot jp-parts__mascot--side jp-parts__mascot--' + side + '" aria-hidden="true">'
       + '<img class="jp-parts__mascot-img" src="' + small(k.src) + '" width="56" height="56" loading="lazy" alt="' + esc(k.alt) + '"/>'
-      + '<span class="jp-parts__mascot-speech jp-parts__mascot-speech--sm">' + esc(k.say) + '</span>'
       + '</span>';
   }
 
@@ -568,14 +567,12 @@
     }).join('') + '</div>';
   }
 
-  /* Round 6 Item 1a: Animated Kitsu beside Today's node with speech bubble */
+  /* Round 6 Item 1a: Animated Kitsu beside Today's node (image only, no speech bubble) */
   function kitsuBesideTodayHtml(isTodayDone, labelSide) {
     var src = isTodayDone ? '/images/mascots/kitsu/kitsu-celebrate-30.webp' : '/images/mascots/kitsu/kitsu-cheer-30.webp';
-    var say = isTodayDone ? 'Đã xong! Bấm xem lại' : 'Bấm vào đây để học';
     var sideCls = labelSide === 'left' ? 'jp-parts__mascot--right' : 'jp-parts__mascot--left';
-    return '<span class="jp-parts__mascot jp-parts__mascot--today ' + sideCls + '">'
-      + '<span class="jp-parts__mascot-speech">' + esc(say) + '</span>'
-      + '<img class="jp-parts__mascot-img" src="' + src + '" width="72" height="72" loading="lazy" alt="Kitsu"/>'
+    return '<span class="jp-parts__mascot jp-parts__mascot--today ' + sideCls + '" aria-hidden="true">'
+      + '<img class="jp-parts__mascot-img" src="' + src + '" width="72" height="72" loading="lazy" alt=""/>'
       + '</span>';
   }
 
@@ -585,7 +582,7 @@
 
   /** F226 (owner 22/11): "In cả phần" — the writing sheet of every item of the part, in a new tab. */
   function printPartHtml(tab, index) {
-    return '<a class="jp-btn jp-btn--sm" target="_blank" rel="noopener" href="/learning/jlpt/print?scope=PART&tab='
+    return '<a class="jp-link-btn" target="_blank" rel="noopener" href="/learning/jlpt/print?scope=PART&tab='
       + encodeURIComponent(tab) + '&part=' + encodeURIComponent(index) + '">In cả phần</a>';
   }
 
@@ -625,15 +622,20 @@
 
     var actions = '';
     if (isToday) {
+      // owner 01/12: on a day with no new items for this tab (a skill day) today's session is empty; the button then
+      // opens this part in BROWSE mode instead of bouncing back to the path page
+      var todayFirst = (items[0] && items[0].code) || p.firstItemCode || '';
       actions = '<button type="button" class="jp-btn jp-btn--primary jp-parts__pop-main-btn" data-action="start-mode"'
-        + ' data-mode="SPLIT" data-tab-key="' + esc(tabKey) + '">Học phần này</button>';
+        + ' data-mode="SPLIT" data-tab-key="' + esc(tabKey) + '"'
+        + (todayFirst ? ' data-parts-first="' + esc(todayFirst) + '" data-parts-count="' + n + '"' : '')
+        + '>Học phần này</button>';
     } else if (isTodayDone || isDone) {
       var first = items[0];
       var firstCode = (first && first.code) || p.firstItemCode || '';
       actions = (firstCode ? '<button type="button" class="jp-btn jp-btn--primary jp-parts__pop-main-btn" data-parts-relearn="' + esc(firstCode)
         + '" data-parts-count="' + n + '">Học lại phần này</button>'
         + '<span class="jp-parts__err" role="status" data-parts-relearn-error></span>' : '')
-        + (p.day ? '<a class="jp-btn jp-btn--sm" href="/learning/jlpt/day?d=' + esc(p.day) + '">Kết quả lần trước</a>' : '');
+        + (p.day ? '<a class="jp-link-btn" href="/learning/jlpt/day?d=' + esc(p.day) + '">Kết quả lần trước</a>' : '');
     } else if (lockedByKana) {
       // owner 24/11: the real reason — kanji and grammar open after the kana stage, not after today's part
       actions = '<span class="jp-parts__locked-note">' + esc(TAB_NAME[String(tabKey || '').toLowerCase()] || 'Phần này')
@@ -690,12 +692,6 @@
       : '/images/mascots/kitsu/kitsu-cheer-30.webp';
     var statusLabel = unlocked ? 'Đã nhận cúp tuần' : 'Mốc kiểm tra tuần';
     var statusIcon = unlocked ? svgTrophyCup('jp-parts__pop-pill-ic') : svgChestClosed();
-    var partPills = [];
-    for (var idx = m.fromIndex; idx <= m.toIndex; idx++) {
-      partPills.push('<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Chặng tuần ' + esc(m.weekNum) + '</span>'
-        + '<span class="jp-parts__pill-ja">Phần ' + idx + '</span>'
-        + '<span class="jp-parts__pill-mean">' + (unlocked ? 'Đã hoàn thành' : 'Trong chặng') + '</span></li>');
-    }
 
     return '<div class="jp-parts__popover jp-parts__popover--' + tone + ' jp-parts__popover--side-' + popSide + '"'
       + ' data-parts-popover="milestone-' + esc(m.weekNum) + '" role="dialog" aria-label="Rương tuần ' + esc(m.weekNum) + '">'
@@ -712,8 +708,7 @@
       + '<button type="button" class="jp-parts__pop-close" data-parts-pop-close aria-label="Đóng bong bóng">×</button>'
       + '</div>'
       + '<div class="jp-parts__pop-body">'
-      + '<p class="jp-parts__pop-desc">Ôn 10 câu từ các mục thuộc Phần ' + esc(m.fromIndex) + '–' + esc(m.toIndex) + '. Mục sai tự động vào Sổ tay.</p>'
-      + '<ul class="jp-parts__pills-grid">' + partPills.join('') + '</ul>'
+      + '<p class="jp-parts__pop-desc">Ôn 10 câu trong tuần · mục sai vào Sổ tay.</p>'
       + '</div>'
       + '<div class="jp-parts__pop-foot">'
       + '<div class="jp-parts__pop-actions">' + weeklyButtonsHtml() + '</div>'
@@ -1081,16 +1076,6 @@
       + '</div>'
       + '</div>'
       + '</div>'
-      + '<div class="jp-parts__banner-sub">'
-      + '<div class="jp-parts__legend" aria-label="Chú giải trạng thái">'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--done"><span class="jp-parts__legend-ic">' + svgMedal('jp-parts__legend-svg') + '</span>Đã học</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--today"><span class="jp-parts__legend-ic">' + svgStar() + '</span>Hôm nay</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--next"><span class="jp-parts__legend-ic">' + svgLock() + '</span>Sắp tới</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--chest"><span class="jp-parts__legend-ic">' + svgTrophyCup('jp-parts__legend-svg') + '</span>Rương / Cúp tuần</span>'
-      + '</div>'
-      + '<button type="button" class="jp-btn jp-parts__all-btn" data-parts-all aria-expanded="false">'
-      + svgListIcon() + '<span>Xem toàn bộ danh sách</span></button>'
-      + '</div>'
       + '</header>';
 
     var remainingWeeks = Math.max(0, totalWeeks - maxVisibleWeek);
@@ -1148,7 +1133,7 @@
     });
     var aheadHtml = completedWeek
       ? '<div class="jp-card" role="note"><strong>Học trước tuần sau</strong>'
-        + '<p>Bạn đã học xong các mục của tuần này. Vào Học thêm để bắt đầu các mục tiếp theo.</p>'
+        + '<p>Tuần này đã xong — có thể học thêm mục mới.</p>'
         + '<button type="button" class="jp-btn" data-parts-extra="' + esc(TABS[sceneKey][0]) + '">Học thêm ' + esc(t[1]) + '</button>'
         + '<span class="jp-parts__err" role="status" data-parts-extra-error></span></div>'
       : '';

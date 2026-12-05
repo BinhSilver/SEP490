@@ -368,15 +368,16 @@
       var d = view.entryDecision;
       box.hidden = !d;
       if (!d) return;
-      box.appendChild(make('h2', 'jp-confirm-card__title', 'Kitsu · Lộ trình theo năng lực'));
+      // owner 01/12 (1-1-1): one title, one line, one button; an unfinished test says it once (its own card)
       if (d.requiresCompletion) {
-        box.appendChild(make('p', '', 'Chưa đủ dữ liệu. Hoàn thành đánh giá trước khi xác nhận lộ trình.'));
-        var resume = make('a', 'jp-confirm-btn', 'Hoàn thành Smart Test');
+        if (view.smartTestInProgress) { box.hidden = true; return; }
+        box.appendChild(make('h2', 'jp-confirm-card__title', 'Cần làm Smart Test'));
+        box.appendChild(make('p', '', 'Smart Test tìm cấp bắt đầu của bạn.'));
+        var resume = make('a', 'jp-confirm-btn jp-confirm-btn--primary', 'Làm Smart Test');
         resume.href = '/assessment/smart-test'; box.appendChild(resume); return;
       }
-      box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · ' + (view.smartTest && view.smartTest.abilityBand || '')
-        + ' · Bắt đầu học ' + d.studyStartLevel + ' · Đích dài hạn ' + d.targetLevel
-        + '. Bằng chứng đánh giá chỉ ở cấp đã kiểm tra; không cấp chứng nhận các cấp bỏ qua.'));
+      box.appendChild(make('h2', 'jp-confirm-card__title', 'Đề xuất'));
+      box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · học từ ' + d.studyStartLevel + ' · đích ' + d.targetLevel + '.'));
       var labels = {VOCAB:'Từ vựng', KANJI:'Kanji', GRAMMAR:'Ngữ pháp'};
       var weak = d.weakSkills || [];
       var warm = d.warmupSkills || [];

@@ -170,8 +170,15 @@ public class ShadowingQuestionBankRepository {
                 rs -> rs.next() ? new PreparationJob(rs.getLong(1), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getInt(5), rs.getString(6), rs.getString(7),
                         rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12),
-                        rs.getString(13), rs.getString(14))
+                        rs.getString(13), rs.getString(14), token)
                         : null, token);
+    }
+
+    public boolean lockClaim(PreparationJob job) {
+        return Boolean.TRUE.equals(jdbc.query("""
+                SELECT claim_token FROM shadowing_preparation_job
+                WHERE video_id = ? AND status = 'RUNNING' FOR UPDATE
+                """, rs -> rs.next() && job.claimToken().equals(rs.getString(1)), job.videoId()));
     }
 
     public void progress(long videoId, int percent) {
@@ -301,7 +308,14 @@ public class ShadowingQuestionBankRepository {
                                  int progress, String errorMessage, String suggestionsCsv,
                                  String suggestionHash, String suggestedJlptLevel,
                                  String selectedJlptLevel, String targetsCsv, String capacitiesCsv,
-                                 String analysisVersion, String evidencePlansJson) {
+                                 String analysisVersion, String evidencePlansJson, String claimToken) {
+        public PreparationJob(long videoId, String levelsCsv, String kindsCsv, String status,
+                              int progress, String errorMessage, String suggestionsCsv,
+                              String suggestionHash, String suggestedJlptLevel, String selectedJlptLevel,
+                              String targetsCsv, String capacitiesCsv, String analysisVersion, String evidencePlansJson) {
+            this(videoId, levelsCsv, kindsCsv, status, progress, errorMessage, suggestionsCsv, suggestionHash,
+                    suggestedJlptLevel, selectedJlptLevel, targetsCsv, capacitiesCsv, analysisVersion, evidencePlansJson, null);
+        }
         public List<String> levels() { return split(levelsCsv); }
         public List<String> kinds() { return split(kindsCsv); }
         public java.util.Map<String, Integer> targets() { return numberMap(targetsCsv); }

@@ -21,6 +21,9 @@ import org.springframework.web.multipart.MultipartFile;
 public class FlashcardController {
     private final FlashcardService flashcards;
     private final ContentModerationService moderation;
+    private final com.jlas.flashcard.service.LessonFlashcardService lessonFlashcards;
+    /** The set behind a lesson's "Ôn tập bằng Flashcard": the textbook set, or the learner's own one, made on first use. */
+    @PostMapping("/flashcards/lessons/{lessonId}/study-set") public ResponseEntity<ApiResponse<Map<String,Long>>> lessonStudySet(@PathVariable Long lessonId,@AuthenticationPrincipal UserPrincipal user){return ok("OK",Map.of("setId",lessonFlashcards.studySet(lessonId,id(user))));}
     @GetMapping("/flashcards/public") public ResponseEntity<ApiResponse<PageResponse<SetSummaryDto>>> publicSets(@RequestParam(required=false) String title,@RequestParam(defaultValue="NEWEST") String sort,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="12") int size,@AuthenticationPrincipal UserPrincipal user){return ok("OK",flashcards.publicSets(title,sort,page,size,id(user)));}
     @GetMapping("/flashcards/my") public ResponseEntity<ApiResponse<PageResponse<SetSummaryDto>>> mine(@RequestParam(required=false) String title,@RequestParam(required=false) Long folderId,@RequestParam(defaultValue="NEWEST") String sort,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="12") int size,@AuthenticationPrincipal UserPrincipal user){return ok("OK",flashcards.mySets(title,sort,page,size,folderId,id(user)));}
     @GetMapping("/flashcards/history") public ResponseEntity<ApiResponse<PageResponse<SetSummaryDto>>> history(@RequestParam(required=false) String title,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="12") int size,@AuthenticationPrincipal UserPrincipal user){return ok("OK",flashcards.historySets(title,page,size,id(user)));}

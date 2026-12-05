@@ -100,7 +100,7 @@ public interface JpathUserItemRepository extends JpaRepository<JpathUserItem, Lo
      */
     @Query("""
             select i.itemCode from JpathUserItem i where i.userId = :userId and i.itemType = :t and i.level = :level
-            and i.state = com.jlas.jlptpath.enums.JpathItemState.LEARNING and i.firstLearnedAt is not null
+            and i.state <> com.jlas.jlptpath.enums.JpathItemState.KNOWN and i.firstLearnedAt is not null
             and i.firstLearnedAt < :before and i.countedAt is null order by i.firstLearnedAt, i.id""")
     List<String> unfinishedBefore(@Param("userId") Long userId, @Param("t") JpathItemType t,
             @Param("level") String level, @Param("before") java.time.LocalDateTime before,

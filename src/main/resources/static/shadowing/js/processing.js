@@ -282,6 +282,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.status === 'PROCESSING') {
                 retryBtn.style.display = 'none';
                 retryBtn.disabled = true;
+                if (stopButton) stopButton.hidden = false;
+                if (abandonButton) abandonButton.hidden = false;
             }
             if (pct !== lastProgress) {
                 lastProgress = pct;
@@ -294,8 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     SUBTITLE_DOWNLOAD: 'Đang tải phụ đề từ YouTube (ja + vi/en)...',
                     AI_PROCESSING: 'AI đang xử lý nhiều câu — video dài sẽ lâu hơn.'
                 }[currentStep] || 'Xử lý có vẻ bị treo thật.';
-                errorMsg.textContent = stepHint + ' Nếu quá lâu, bấm Thử lại hoặc xem log server.';
-                retryBtn.style.display = 'inline-block';
+                errorMsg.textContent = stepHint + ' Nếu quá lâu, bấm Dừng xử lý.';
             }
 
             setTimeout(poll, 2000);
@@ -313,26 +314,38 @@ document.addEventListener('DOMContentLoaded', () => {
         retryBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo lại...';
         errorMsg.style.display = 'none';
         try {
-            await fetch(`/api/videos/${videoId}/retry`, { method: 'POST', headers: authHeaders() });
+            const res = await fetch(`/api/videos/${videoId}/retry`, { method: 'POST', headers: authHeaders() });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.message || data.error || 'Không thể thử lại video.');
+            }
             lastProgress = -1;
             stuckSince = Date.now();
             poll();
+        } catch (error) {
+            errorMsg.style.display = 'block';
+            errorMsg.textContent = error.message || 'Không thể thử lại video.';
+            retryBtn.disabled = false;
         } finally {
             retryInFlight = false;
             retryBtn.innerHTML = `<i class="fa-solid fa-rotate-right"></i> ${retryLabel}`;
         }
     });
 
+    const refundNotice = document.body.dataset.aiAllowanceEnabled === 'true'
+        ? ' Dung lượng AI và CP sẽ không được hoàn nếu đã chép lời xong hoặc AI đã trả kết quả cho phụ đề YouTube.'
+        : '';
+
     stopButton?.addEventListener('click', async () => {
         const confirmed = typeof window.showConfirm === 'function'
             ? await window.showConfirm({
                 title: 'Dừng xử lý bài học?',
-                message: 'Bài học sẽ tạm dừng. Bạn có thể tiếp tục từ phần đã lưu nếu không thay đổi thiết lập.',
+                message: 'Bài học sẽ tạm dừng. Bạn có thể quay lại bài học sau khi dừng.' + refundNotice,
                 confirmText: 'Dừng xử lý',
                 cancelText: 'Tiếp tục xử lý',
                 variant: 'danger'
             })
-            : window.confirm('Dừng xử lý bài học?');
+            : window.confirm('Dừng xử lý bài học?' + refundNotice);
         if (!confirmed) return;
 
         stopButton.disabled = true;
@@ -343,6 +356,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(data.message || data.error || 'Không thể dừng xử lý.');
+            if (data.regenerationStopped) {
+                window.location.href = '/shadowing/editor/' + videoId;
+                return;
+            }
             showCancelled(data.message || 'Đã dừng xử lý bài học.');
         } catch (error) {
             stopButton.disabled = false;
@@ -356,12 +373,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const confirmed = typeof window.showConfirm === 'function'
             ? await window.showConfirm({
                 title: 'Bỏ tiến trình tạo bài?',
-                message: 'Bài này sẽ không thể tiếp tục từ bước đang lưu. Bản nháp vẫn được giữ lại để bạn tạo lại từ đầu.',
+                message: 'Bài này sẽ không thể tiếp tục từ bước đang lưu. Bản nháp vẫn được giữ lại để bạn tạo lại từ đầu.' + refundNotice,
                 confirmText: 'Bỏ tiến trình',
                 cancelText: 'Giữ tiến trình',
                 variant: 'danger'
             })
-            : window.confirm('Bỏ tiến trình tạo bài? Bản nháp sẽ được giữ lại để tạo lại từ đầu.');
+            : window.confirm('Bỏ tiến trình tạo bài? Bản nháp sẽ được giữ lại để tạo lại từ đầu.' + refundNotice);
         if (!confirmed) return;
 
         abandonButton.disabled = true;

@@ -235,13 +235,17 @@ public class JpathStudyServiceImpl implements JpathStudyService {
                 : 0;
         for (JpathTab t : newTabs(st, plan.isKanaPhase())) {
             JpathDailyTab row = tabs.get(t);
-            int remaining = row == null ? 0 : Math.max(0, dailyPlans.effectiveTarget(plan, row) - row.getNewDone());
+            int target = row == null || row.getDoneAt() != null ? 0 : dailyPlans.effectiveTarget(plan, row);
+            int remaining = row == null || row.getDoneAt() != null ? 0 : Math.max(0, target - row.getNewDone());
             if (t == JpathTab.KANA) {
                 rows = nextKanaRows(userId, remaining);
             } else {
-                newCodes.put(t, withUnfinished(userId, plan, t, remaining, newCodes(userId, plan.getLevel(), t,
-                        plan.isKanaPhase(), open.isPriorityMode(), remaining - unfinished(userId, plan, t, remaining).size(),
-                        kanaRemaining)));
+                int carryCap = row != null && row.getDoneAt() == null && row.getCheckPassedAt() == null ? target
+                        : remaining;
+                List<String> carried = unfinished(userId, plan, t, carryCap);
+                int freshLimit = Math.min(remaining, Math.max(0, carryCap - carried.size()));
+                newCodes.put(t, mergeUnfinished(carried, carryCap, newCodes(userId, plan.getLevel(), t,
+                        plan.isKanaPhase(), open.isPriorityMode(), freshLimit, kanaRemaining)));
             }
         }
         // Q8: an unfinished item brought back as a new card is not also asked as a review card
@@ -664,18 +668,32 @@ public class JpathStudyServiceImpl implements JpathStudyService {
                 PageRequest.of(0, limit));
     }
 
-    /** True when another session or check has already finished a tab or counted remaining NEW steps in {@code s}. */
+    /** True when another session or check has already finished a tab or moved remaining NEW/check steps in {@code s}. */
     private boolean staleTodaySession(Long userId, Map<JpathTab, JpathDailyTab> tabs, JpathStudySession s) {
         List<JpathQueueStep> q = parse(s.getQueueJson());
         int pos = Math.max(0, s.getPosition() == null ? 0 : s.getPosition());
         if (pos >= q.size()) {
             return true;
         }
+        Map<JpathTab, Integer> passedInSession = new EnumMap<>(JpathTab.class);
+        for (int i = 0; i < pos; i++) {
+            JpathQueueStep doneStep = q.get(i);
+            if (doneStep.kind() == JpathStepKind.NEW && !doneStep.repeat() && doneStep.tab() != null) {
+                passedInSession.merge(doneStep.tab(), 1, Integer::sum);
+            }
+        }
         List<JpathQueueStep> rest = q.subList(pos, q.size());
         Map<String, JpathUserItem> rows = rowsOf(userId, rest);
         for (JpathQueueStep step : rest) {
             JpathDailyTab tab = step.tab() == null ? null : tabs.get(step.tab());
             if (tab != null && tab.getDoneAt() != null && (step.kind() == JpathStepKind.NEW || step.kind() == JpathStepKind.MICRO_CHECK)) {
+                return true;
+            }
+            if (tab != null && tab.getCheckPassedAt() != null && step.kind() == JpathStepKind.MICRO_CHECK) {
+                return true;
+            }
+            if (tab != null && step.tab() != JpathTab.KANA && step.kind() == JpathStepKind.NEW && !step.repeat()
+                    && tab.getNewDone() > passedInSession.getOrDefault(step.tab(), 0)) {
                 return true;
             }
             if (step.kind() == JpathStepKind.NEW && !step.repeat() && step.itemType() != null && step.itemCode() != null) {
@@ -688,8 +706,7 @@ public class JpathStudyServiceImpl implements JpathStudyService {
         return false;
     }
 
-    private List<String> withUnfinished(Long userId, JpathDailyPlan plan, JpathTab t, int limit, List<String> fresh) {
-        List<String> carried = unfinished(userId, plan, t, limit);
+    private static List<String> mergeUnfinished(List<String> carried, int limit, List<String> fresh) {
         if (carried.isEmpty()) {
             return fresh;
         }

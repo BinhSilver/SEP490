@@ -83,16 +83,19 @@ public class VideoController {
             @RequestParam(value = "targetLanguage", defaultValue = "vi") String targetLanguage,
             @RequestParam(value = "generateFurigana", required = false, defaultValue = "false") Boolean generateFurigana,
             @RequestParam(value = "minAge", required = false) Integer minAge,
-            @RequestParam(value = "useCredit", defaultValue = "false") boolean useCredit) {
+            @RequestParam(value = "useCredit", defaultValue = "false") boolean useCredit,
+            @RequestParam(required = false) Integer maxCp,
+            @RequestParam(defaultValue = "false") boolean autoPay,
+            @RequestParam(required = false) java.util.UUID clientRequestId) {
         // Minutes past this week's allowance cost CP (ShadowingCreateQuotaService); 402 lets the page ask first.
         try {
             Video video = videoService.uploadVideo(file, thumbnail, title, category, tags, targetLanguage,
-                    generateFurigana, genres, minAge, useCredit);
+                    generateFurigana, genres, minAge, useCredit, maxCp, autoPay, clientRequestId);
             return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
                     "id", video.getId(),
                     "status", video.getStatus().name(),
                     "message", "Processing started",
-                    "creditCharged", createQuota.creditPaid(video.getId())
+                    "creditCharged", createQuota.creditPaid(video.getId(), video.getOwnerId())
             ));
         } catch (ApiException e) {
             throw e;
@@ -196,8 +199,10 @@ public class VideoController {
 
     @PostMapping("/{id}/cancel")
     public ResponseEntity<?> cancel(@PathVariable Long id) {
-        videoService.cancelProcessing(id);
-        return ResponseEntity.ok(Map.of("message", "Đã dừng xử lý bài học."));
+        boolean regenerating = videoService.cancelProcessing(id);
+        return ResponseEntity.ok(regenerating
+                ? Map.of("message", "Đã dừng tạo lại phụ đề.", "regenerationStopped", true)
+                : Map.of("message", "Đã dừng xử lý bài học."));
     }
 
     @PostMapping("/{id}/resume")

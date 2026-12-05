@@ -51,17 +51,21 @@ public class AiUsageRecorder {
      * USD) from a parsed chat-completions response; missing fields stay null.
      */
     public void recordOpenRouter(String feature, String model, Map<?, ?> response) {
+        recordChatUsage(feature, "openrouter", model, response);
+    }
+
+    public void recordChatUsage(String feature, String provider, String model, Map<?, ?> response) {
         Map<?, ?> usage = response == null ? null : map(response.get("usage"));
         if (usage == null) {
-            record(new Usage(null, feature, "openrouter", model, null, null, null, null, null, null, null));
+            record(new Usage(null, feature, provider, model, null, null, null, null, null, null, null));
             return;
         }
         Map<?, ?> completion = map(usage.get("completion_tokens_details"));
         Map<?, ?> prompt = map(usage.get("prompt_tokens_details"));
-        record(new Usage(null, feature, "openrouter", model, integer(usage.get("prompt_tokens")),
+        record(new Usage(null, feature, provider, model, integer(usage.get("prompt_tokens")),
                 integer(usage.get("completion_tokens")),
                 completion == null ? null : integer(completion.get("reasoning_tokens")),
-                prompt == null ? null : integer(prompt.get("cached_tokens")),
+                prompt == null ? integer(usage.get("prompt_cache_hit_tokens")) : integer(prompt.get("cached_tokens")),
                 null, null, decimal(usage.get("cost"))));
     }
 
