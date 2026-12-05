@@ -47,18 +47,21 @@
     <link rel="stylesheet" th:href="@{/css/components/retention-live.css?v=20261125-phase1}" />
     <link rel="stylesheet" th:href="@{/css/components/avatar-frame.css?v=20261021-catalog}" />
 
+    <link th:if="${pageCss == 'jlpt' or pageCss == 'jlpt-practice' or pageCss == 'verb-practice' or pageCss == 'kanji-map' or pageCss == 'weakness-notebook'}" rel="stylesheet" th:href="@{/css/components/page-guide.css(v=20261204-spacing)}" />
     <!-- Page-specific CSS (optional) -->
     <link th:if="${pageCss != null and !#strings.isEmpty(pageCss)}" rel="stylesheet"
         th:href="@{'/css/pages/' + ${pageCss} + '.css?v=' + ${(pageCss == 'jlpt' or pageCss == 'jlpt-exam' or pageCss == 'jlpt-study' or pageCss == 'jlpt-practice' or pageCss == 'jlpt-practice-admin' or pageCss == 'verb-practice-admin' or pageCss == 'kanji-map' or pageCss == 'kanji-map-admin' or pageCss == 'weakness-notebook' or (pageCss == 'jlas-certificates' and ownedUi == true)) ? '20261119-deploy-merge' : (pageCss == 'weakness-notebook' ? '20261021-notebook-sort-menu' : (pageCss == 'home' ? '20261105-plum' : (pageCss == 'arena' ? '20261127-puzzle' : (pageCss == 'login' ? '20261201-one-spin' : ((pageCss == 'profile' or pageCss == 'credit-history') ? '20261129-pw-setup' : (pageCss == 'onyomi' ? '20261123-ui-standard' : (pageCss == 'textbooks' ? '20261108-plum' : '20261105-plum')))))))}}" />
-    <link th:if="${pageCss == 'kanji-map'}" rel="stylesheet" th:href="@{/css/pages/kanji-map.css(v='20261119-toast')}" />
+    <link th:if="${pageCss == 'kanji-map'}" rel="stylesheet" th:href="@{/css/pages/kanji-map.css(v='20261204-detail-top')}" />
     <link th:if="${pageCss == 'kanji-map-admin'}" rel="stylesheet" th:href="@{/css/pages/kanji-map-admin.css(v=20261119-deploy-merge)}" />
     <link th:if="${pageCss == 'jlpt-study'}" rel="stylesheet" th:href="@{/css/pages/jlpt-study.css?v=20261119-compact}" />
-    <link th:if="${pageCss == 'jlpt'}" rel="stylesheet" th:href="@{/css/pages/jlpt.css?v=20261119-compact}" />
+    <link th:if="${pageCss == 'jlpt'}" rel="stylesheet" th:href="@{/css/pages/jlpt.css?v=20261204-history-ui}" />
+    <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-certificate.css?v=20261205-viewport-fit}" />
+    <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-result-preview.css?v=20261204-inline-only}" />
     <link th:if="${pageCss == 'profile'}" rel="stylesheet" th:href="@{/css/pages/retention-demo.css?v=20261125-phase2a}" />
     <link th:if="${pageCss == 'register' or pageCss == 'profile'}" rel="stylesheet" th:href="@{/css/components/date-wheel.css?v=20261102-wheel2}" />
     <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice.css?v=20261126-rem}" />
     <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-furigana.css?v=20261126-rem}" />
-    <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-controls.css?v=20261126-rem}" />
+    <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-controls.css?v=20261205-inline-furigana}" />
     <link th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-sentence-order.css?v=20261126-rem}" />
     <link th:if="${pageCss == 'weakness-notebook'}" rel="stylesheet" th:href="@{/css/pages/weakness-notebook.css?v=20261126-rem}" />
     <th:block th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice' or pageCss == 'verb-practice' or pageCss == 'kanji-map'}">
@@ -96,8 +99,10 @@
         <script defer th:src="@{/js/components/owned-ui.js(v=20261119-compact)}"></script>
     </th:block>
     <link rel="stylesheet" th:href="@{/css/components/ui-chuan.css(v=20261125-largescreen)}" />
-    <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice-setup.css(v=20261119-instant-mark)}" />
-    <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice-player.css(v=20261119-instant-mark)}" />
+    <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice-setup.css(v=20261205-clean-heading)}" />
+    <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice-player.css(v=20261205-answer-submit)}" />
+    <link th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-result-insights.css?v=20261205-review-audio}" />
+    <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/practice-results.css?v=20261205-inline-review}" />
 </head>
 
 <!-- Compact feature-module head (aicall / learning / etc.) -->

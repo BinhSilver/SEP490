@@ -8,7 +8,8 @@
     SECURITY: 'fa-shield-halved', DICTIONARY_CONTRIBUTION: 'fa-book', FLASHCARD_COMMENT: 'fa-comment',
     COMMUNITY_COMMENT: 'fa-comment', COMMUNITY_REMOVED: 'fa-shield-halved',
     SHADOWING_COMMENT: 'fa-comment', SHADOWING_VIDEO_READY: 'fa-closed-captioning',
-    SHADOWING_VIDEO_FAILED: 'fa-triangle-exclamation', WELCOME: 'fa-hand'
+    SHADOWING_VIDEO_FAILED: 'fa-triangle-exclamation', WELCOME: 'fa-hand', LEARNING_REPORT: 'fa-flag-checkered',
+    NOTEBOOK_REVIEW: 'fa-book-open'
   };
   var state = { page: 0, unreadOnly: false, totalPages: 0 };
 

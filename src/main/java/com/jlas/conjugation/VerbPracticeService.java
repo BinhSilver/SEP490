@@ -23,7 +23,9 @@ public class VerbPracticeService {
     public record FormInfo(Form id,String label,String description,boolean advanced,long attempts,long correct) {}
     public record Recent(String id,String mode,int answered,int correct,Instant startedAt,boolean finished) {}
     public record LevelInfo(String id,long verbCount,long contextCount) {}
-    public record Dashboard(int verbCount,long attempted,long correct,long mistakes,long today,int speedRecord,List<FormInfo> forms,List<Recent> recent,SessionView active,List<LevelInfo> levels) {}
+    public record ReviewPool(String level,int group,Form form,long count) {}
+    private record ReviewKey(String level,int group,Form form) {}
+    public record Dashboard(int verbCount,long attempted,long correct,long mistakes,long today,int speedRecord,List<FormInfo> forms,List<Recent> recent,SessionView active,List<LevelInfo> levels,List<ReviewPool> reviewPool) {}
     private final VerbCatalog catalog;
     private final VerbSessionRepository sessions;
     private final VerbProgressRepository progress;
@@ -53,15 +55,31 @@ public class VerbPracticeService {
                 sessions.findTop5ByUserIdOrderByStartedAtDesc(user).stream().map(s->new Recent(s.getId(),s.getMode(),s.getAnsweredCount(),s.getCorrectCount(),s.getStartedAt(),s.getFinishedAt()!=null)).toList(),active,
                 List.of("N5","N4","N3","N2","N1").stream().map(level->new LevelInfo(level,
                         catalog.verbs().stream().filter(v->v.level().equals(level)).count(),
-                        catalog.contexts().stream().filter(c->catalog.verb(c.verbId()).level().equals(level)).count())).toList());
+                        catalog.contexts().stream().filter(c->catalog.verb(c.verbId()).level().equals(level)).count())).toList(),reviewPool(rows,catalog.verbs()));
+    }
+    static List<ReviewPool> reviewPool(List<VerbPracticeProgress> rows,List<VerbCatalog.Verb> verbs) {
+        var byId=new HashMap<String,VerbCatalog.Verb>();
+        verbs.forEach(v->byId.put(v.id(),v));
+        var counts=new HashMap<ReviewKey,Long>();
+        for(var row:rows){
+            if(!row.isNeedsReview())continue;
+            var verb=byId.get(row.getVerbId());if(verb==null)continue;
+            Form form;
+            try{form=Form.valueOf(Objects.toString(row.getFormCode(),""));}catch(IllegalArgumentException e){continue;}
+            if(!VerbEngine.supports(verb,form))continue;
+            counts.merge(new ReviewKey(verb.level(),verb.group(),form),1L,Long::sum);
+        }
+        return counts.entrySet().stream().map(e->new ReviewPool(e.getKey().level(),e.getKey().group(),e.getKey().form(),e.getValue()))
+                .sorted(Comparator.comparing(ReviewPool::level).thenComparingInt(ReviewPool::group).thenComparing(p->p.form().name())).toList();
     }
     public SessionView start(Long user,Settings settings) {
         lock(user);
         if(settings==null||settings.mode()==null||settings.forms()==null||settings.forms().isEmpty()||settings.forms().stream().anyMatch(Objects::isNull)||settings.forms().size()>12
                 ||settings.count()<5||settings.count()>30||settings.group()==null||settings.group()<0||settings.group()>3
-                ||!Set.of("ALL","N5","N4","N3","N2","N1").contains(Objects.toString(settings.level(),"")))
+                ||!validLevels(settings.level()))
             throw new ApiException(ErrorCode.BAD_REQUEST,"Hãy chọn chế độ, ít nhất một thể và số lượt từ 5 đến 30.");
-        var verbs=catalog.verbs().stream().filter(v->(settings.group()==0||v.group()==settings.group())&&(settings.level().equals("ALL")||v.level().equals(settings.level()))).toList();
+        var selectedLevels=Set.copyOf(Arrays.asList(settings.level().split(",")));
+        var verbs=catalog.verbs().stream().filter(v->(settings.group()==0||v.group()==settings.group())&&(selectedLevels.contains("ALL")||selectedLevels.contains(v.level()))).toList();
         var forms=settings.forms().stream().distinct().toList();
         var candidates=new ArrayList<Prompt>();
         if(settings.mode()==Mode.CONTEXT) {
@@ -84,6 +102,12 @@ public class VerbPracticeService {
         if(settings.mode()==Mode.SPEED)s.setDeadlineAt(clock.instant().plusSeconds(60));
         var payload=new Payload(settings,questions,new ArrayList<>());write(s,payload);sessions.save(s);
         return view(s,payload,null);
+    }
+    static boolean validLevels(String level) {
+        if ("ALL".equals(level)) return true;
+        if (level == null || level.isBlank() || level.length() > 14) return false;
+        var levels=level.split(",", -1);
+        return levels.length <= 5 && Arrays.stream(levels).allMatch(Set.of("N1","N2","N3","N4","N5")::contains);
     }
     private Prompt prompt(String verbId,Form f,String context,boolean choice) {
         var options=new ArrayList<String>();var v=catalog.verb(verbId);
