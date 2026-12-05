@@ -31,6 +31,8 @@ import org.springframework.stereotype.Component;
 @Component
 @EnableConfigurationProperties(TutorLlmProperties.class)
 public class TutorLlmClient {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.common.ai.AiUsageRecorder usageLog;
 
     private static final Logger log = LoggerFactory.getLogger(TutorLlmClient.class);
 
@@ -103,13 +105,15 @@ public class TutorLlmClient {
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body), StandardCharsets.UTF_8)).build(),
                     HttpResponse.BodyHandlers.ofLines()); // charset theo Content-Type, mặc định UTF-8
             StringBuilder content = new StringBuilder();
+            Map<?, ?> metering = null;
             try (Stream<String> lines = response.body()) {
                 if (response.statusCode() >= 400) {
                     // Không đưa nội dung lỗi (có thể chứa một phần key) ra người dùng; chi tiết nằm trong log.
                     throw new IOException("HTTP " + response.statusCode() + " " + lines.collect(Collectors.joining(" ")));
                 }
                 if (onDelta == null) {
-                    content.append(nullToEmpty(content(json.readValue(lines.collect(Collectors.joining("\n")), Map.class), "message")));
+                    metering = json.readValue(lines.collect(Collectors.joining("\n")), Map.class);
+                    content.append(nullToEmpty(content(metering, "message")));
                 } else {
                     for (String line : (Iterable<String>) lines::iterator) {
                         String data = line.startsWith("data:") ? line.substring(5).strip() : null;
@@ -117,6 +121,7 @@ public class TutorLlmClient {
                         if (data.equals("[DONE]")) break;
                         Map<?, ?> chunk = json.readValue(data, Map.class);
                         if (chunk.get("error") != null) throw new IOException("stream error " + chunk.get("error"));
+                        if (chunk.get("usage") instanceof Map<?, ?>) metering = chunk;
                         String delta = content(chunk, "delta");
                         if (delta != null && !delta.isEmpty()) {
                             content.append(delta);
@@ -125,6 +130,7 @@ public class TutorLlmClient {
                     }
                 }
             }
+            recordUsage(metering);
             if (content.toString().isBlank()) {
                 throw new ApiException(ErrorCode.EXTERNAL_SERVICE_ERROR, "Model AI không trả lời, bạn thử lại sau nhé.");
             }
@@ -138,6 +144,18 @@ public class TutorLlmClient {
         } catch (IOException e) {
             log.warn("Tutor API error model={}: {}", config.model(), e.getMessage());
             throw new ApiException(ErrorCode.EXTERNAL_SERVICE_ERROR, "Máy chủ AI trả lỗi, bạn thử lại sau nhé.");
+        }
+    }
+
+    void recordUsage(Map<?, ?> metering) {
+        if (usageLog == null) return;
+        try {
+            String host = URI.create(config.chatUrl()).getHost();
+            String provider = host != null && (host.equalsIgnoreCase("deploy.com")
+                    || host.toLowerCase(java.util.Locale.ROOT).endsWith(".deploy.com")) ? "deploy" : "tutor";
+            usageLog.recordChatUsage(com.jlas.common.ai.AiFeature.TUTOR_REPLY.name(), provider, config.model(), metering);
+        } catch (RuntimeException meteringFailure) {
+            log.debug("Tutor usage could not be recorded: {}", meteringFailure.getClass().getSimpleName());
         }
     }
 

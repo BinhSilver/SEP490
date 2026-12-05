@@ -1,5 +1,8 @@
 package com.jlas.shadowing.service;
 
+import com.jlas.allowance.service.AiAllowanceService;
+import com.jlas.allowance.service.AiAllowanceService.Reference;
+import com.jlas.allowance.service.AllowanceFeature;
 import com.jlas.auth.service.PremiumAccess;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
@@ -11,6 +14,7 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -34,12 +38,18 @@ public class ShadowingCreateQuotaService {
     /** Chuyển giọng nói thành chữ (Deepgram) tốn khoảng gấp đôi phần AI phụ đề, nên mỗi phút tính thành 3 phút. */
     public static final int SPEECH_TO_TEXT_FACTOR = 3;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiAllowanceService allowance;
     private final JdbcTemplate jdbc;
     private final PremiumAccess premium;
     private final UserCreditService credits;
 
     /** What one video used: minutes from this week's allowance and CP for the rest. */
-    public record Charge(Long userId, LocalDate weekStart, int quotaMinutes, int creditPaid) {
+    public record Charge(Long userId, LocalDate weekStart, int quotaMinutes, int creditPaid, Integer purchasedPaid) {
+        public Charge(Long userId, LocalDate weekStart, int quotaMinutes, int creditPaid) {
+            this(userId, weekStart, quotaMinutes, creditPaid, null);
+        }
+
         static Charge none(Long userId) {
             return new Charge(userId, null, 0, 0);
         }
@@ -82,6 +92,7 @@ public class ShadowingCreateQuotaService {
         }
         LocalDate week = weekStart();
         int limit = premium.isActive(userId) ? PRO_WEEKLY_MINUTES : FREE_WEEKLY_MINUTES;
+        credits.lockUser(userId);
         jdbc.update("INSERT IGNORE INTO shadowing_minutes_weekly (user_id, week_start, minutes_used) VALUES (?, ?, 0)",
                 userId, week);
         // Locks the row, so two videos started at once cannot both use the same free minutes.
@@ -98,11 +109,86 @@ public class ShadowingCreateQuotaService {
             jdbc.update("UPDATE shadowing_minutes_weekly SET minutes_used = minutes_used + ? WHERE user_id = ? "
                     + "AND week_start = ?", fromQuota, userId, week);
         }
+        Integer purchasedPaid = null;
         if (credit > 0) {
-            credits.spend(userId, credit, CreditReason.SHADOWING_VIDEO_CREATE, null, null,
-                    "Tạo video Shadowing: " + (minutes - fromQuota) + " phút vượt hạn mức");
+            String note = "Tạo video Shadowing: " + (minutes - fromQuota) + " phút vượt hạn mức";
+            if (sharedEnabled()) purchasedPaid = credits.spendShadowingCreation(userId, credit, note);
+            else credits.spend(userId, credit, CreditReason.SHADOWING_VIDEO_CREATE, null, null, note);
         }
-        return new Charge(userId, week, fromQuota, credit);
+        return new Charge(userId, week, fromQuota, credit, purchasedPaid);
+    }
+
+    public com.jlas.allowance.dto.AllowanceStatus sharedStatus(long userId) {
+        if (allowance == null || !allowance.enabled()) return null;
+        var status = allowance.status(userId);
+        return status.legacy() ? null : status;
+    }
+
+    public boolean usesShared(Long userId) {
+        return userId != null && allowance != null && allowance.usesShared(userId);
+    }
+
+    public int chargeVideo(Long userId, Long videoId, double seconds, boolean useAi, boolean transcribes,
+                           Integer maxCp, boolean autoPay, UUID requestId) {
+        AllowanceFeature feature = transcribes ? AllowanceFeature.VIDEO_MINUTE_STT : AllowanceFeature.VIDEO_MINUTE;
+        int minutes = useAi || transcribes ? (int) Math.ceil(seconds / 60) : 0;
+        if ((useAi || transcribes) && minutes <= 0) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "Không xác định được độ dài video.");
+        }
+        var charge = allowance.charge(userId, feature, minutes,
+                Reference.of("VIDEO", videoId), maxCp, autoPay);
+        if (charge == null) return 0;
+        allowance.rememberVideoRequest(charge, requestId);
+        return charge.cpPaid();
+    }
+
+    public Long existingVideo(long userId, UUID requestId) {
+        return allowance.existingVideo(userId, requestId);
+    }
+
+    public boolean sharedEnabled() {
+        return allowance != null && allowance.enabled();
+    }
+
+    public boolean hasSharedCaptionCharge(Long userId, long videoId) {
+        return userId != null && allowance != null
+                && allowance.wasCharged(userId, AllowanceFeature.VIDEO_MINUTE, Reference.of("VIDEO", videoId));
+    }
+
+    public boolean hasSharedVideoCharge(Long userId, long videoId) {
+        return hasSharedCaptionCharge(userId, videoId) || (userId != null && sharedEnabled()
+                && allowance.wasCharged(userId, AllowanceFeature.VIDEO_MINUTE_STT, Reference.of("VIDEO", videoId)));
+    }
+
+    public void refundUnusedCaptionCharge(Long userId, long videoId) {
+        if (hasSharedCaptionCharge(userId, videoId)) {
+            allowance.refund(userId, AllowanceFeature.VIDEO_MINUTE, Reference.of("VIDEO", videoId));
+        }
+    }
+
+    @Transactional
+    public void finishQuestions(Long videoId) {
+        if (allowance != null) allowance.finishQuestionJob(videoId);
+    }
+
+    public int creditPaid(Long videoId, Long ownerId) {
+        if (ownerId != null && allowance != null && allowance.enabled()) {
+            Reference ref = Reference.of("VIDEO", videoId);
+            int paid = allowance.creditPaid(ownerId, AllowanceFeature.VIDEO_MINUTE_STT, ref)
+                    + allowance.creditPaid(ownerId, AllowanceFeature.VIDEO_MINUTE, ref);
+            if (paid > 0) return paid;
+        }
+        return creditPaid(videoId);
+    }
+
+    @Transactional
+    public void refundUnfinished(Long videoId, Long ownerId) {
+        if (hasSharedVideoCharge(ownerId, videoId)) {
+            Reference ref = Reference.of("VIDEO", videoId);
+            if (allowance.refund(ownerId, AllowanceFeature.VIDEO_MINUTE_STT, ref)
+                    || allowance.refund(ownerId, AllowanceFeature.VIDEO_MINUTE, ref)) return;
+        }
+        refundUnfinished(videoId);
     }
 
     /** Remembers what this video used, so deleting it before it is ready gives it back. */
@@ -114,6 +200,10 @@ public class ShadowingCreateQuotaService {
         jdbc.update("INSERT INTO shadowing_create_charge (video_id, user_id, week_start, quota_minutes, credit_paid, "
                         + "created_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP(6))",
                 videoId, charge.userId(), charge.weekStart(), charge.quotaMinutes(), charge.creditPaid());
+        if (charge.purchasedPaid() != null) {
+            jdbc.update("INSERT INTO shadowing_create_credit_source (video_id, cp_purchased) VALUES (?, ?)",
+                    videoId, charge.purchasedPaid());
+        }
     }
 
     /** CP paid for a video, for the page that started it. */
@@ -135,15 +225,29 @@ public class ShadowingCreateQuotaService {
         Map<String, Object> row = rows.getFirst();
         jdbc.update("UPDATE shadowing_create_charge SET refunded_at = CURRENT_TIMESTAMP(6) WHERE video_id = ?", videoId);
         Long userId = ((Number) row.get("user_id")).longValue();
+        credits.lockUser(userId);
         int minutes = ((Number) row.get("quota_minutes")).intValue();
         int credit = ((Number) row.get("credit_paid")).intValue();
         if (minutes > 0) {
             jdbc.update("UPDATE shadowing_minutes_weekly SET minutes_used = GREATEST(0, minutes_used - ?) "
                     + "WHERE user_id = ? AND week_start = ?", minutes, userId, row.get("week_start"));
         }
-        if (credit > 0) {
-            credits.earn(userId, credit, CreditReason.REFUND, null, null, "Hoàn CP: xoá video Shadowing chưa xử lý xong");
+        if (credit > 0) refundWeeklyCredits(videoId, userId, credit);
+    }
+
+    private void refundWeeklyCredits(long videoId, long userId, int credit) {
+        String note = "Hoàn CP: xoá video Shadowing chưa xử lý xong";
+        if (sharedEnabled()) {
+            List<Integer> sources = jdbc.queryForList("""
+                    SELECT cp_purchased FROM shadowing_create_credit_source WHERE video_id = ?
+                    """, Integer.class, videoId);
+            if (!sources.isEmpty()) {
+                credits.refundShadowingCreation(userId, videoId, credit, sources.getFirst(), note);
+                return;
+            }
         }
+        // Khoản tuần cũ chỉ có tổng CP, tiếp tục hoàn theo dữ liệu đã lưu.
+        credits.earn(userId, credit, CreditReason.REFUND, null, null, note);
     }
 
     static LocalDate weekStart() {

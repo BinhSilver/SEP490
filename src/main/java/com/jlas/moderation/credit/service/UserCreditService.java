@@ -1,5 +1,6 @@
 package com.jlas.moderation.credit.service;
 
+import com.jlas.allowance.service.AllowanceWallet;
 import com.jlas.auth.entity.User;
 import com.jlas.auth.repository.UserRepository;
 import com.jlas.auth.service.PremiumAccess;
@@ -23,6 +24,8 @@ public class UserCreditService implements UserCreditPort {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher events;
     private final CreditEarnCapProperties earnCap;
+    @org.springframework.beans.factory.annotation.Autowired
+    private AllowanceWallet allowanceWallet;
 
     public record CreditTransactionView(Long id, int amount, String reason,
                                         String referenceType, Long referenceId,
@@ -36,6 +39,9 @@ public class UserCreditService implements UserCreditPort {
     public record CreditResult(boolean applied, long balance, int amount) {
     }
 
+    private record Debit(CreditResult result, Integer purchased) {
+    }
+
     /** CP earned today from capped study rewards, against today's cap (Free and Pro caps differ). */
     public record EarnCapStatus(long earnedToday, int dailyCap) {
     }
@@ -43,6 +49,18 @@ public class UserCreditService implements UserCreditPort {
     @Override
     public void rewardCreator(Long userId, int amount, String referenceType, Long referenceId, String note) {
         earn(userId, amount, CreditReason.CREATOR_REWARD, referenceType, referenceId, note);
+    }
+
+    @Override
+    public void spendJlptExplanation(Long userId, Long usageId) {
+        spend(userId, 5, CreditReason.JLPT_AI_EXPLANATION, "JLPT_AI_EXPLANATION", usageId,
+                "Giải thích AI cho câu hỏi JLPT");
+    }
+
+    @Override
+    public void refundJlptExplanation(Long userId, Long usageId) {
+        earn(userId, 5, CreditReason.REFUND, "JLPT_AI_EXPLANATION", usageId,
+                "Hoàn 5 CP do giải thích AI JLPT không thành công");
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +99,17 @@ public class UserCreditService implements UserCreditPort {
     @Transactional
     public CreditResult earn(Long userId, int amount, CreditReason reason,
                              String referenceType, Long referenceId, String note) {
+        return earnCredits(userId, amount, reason, referenceType, referenceId, note, null);
+    }
+
+    @Transactional
+    public void refundShadowingCreation(Long userId, long videoId, int amount, int purchased, String note) {
+        if (purchased < 0 || purchased > amount) throw new IllegalArgumentException("Invalid purchased CP refund");
+        earnCredits(userId, amount, CreditReason.REFUND, "SHADOWING_VIDEO_CREATE", videoId, note, purchased);
+    }
+
+    private CreditResult earnCredits(Long userId, int amount, CreditReason reason,
+                                     String referenceType, Long referenceId, String note, Integer purchased) {
         if (amount <= 0) throw new ApiException(ErrorCode.BAD_REQUEST, "Earn amount must be > 0");
         User user = lockUser(userId);
         if (isDuplicate(userId, reason, referenceType, referenceId)) {
@@ -89,6 +118,10 @@ public class UserCreditService implements UserCreditPort {
         int granted = capped(user, amount, reason, referenceType);
         if (granted == 0) {
             return new CreditResult(true, user.getCreditBalance(), 0);
+        }
+        if (allowanceWallet != null) {
+            if (purchased == null) allowanceWallet.creditChanged(user, granted, reason);
+            else allowanceWallet.restorePurchased(user, purchased);
         }
         user.setCreditBalance(Math.addExact(user.getCreditBalance(), granted));
         userRepository.save(user);
@@ -102,19 +135,30 @@ public class UserCreditService implements UserCreditPort {
     @Transactional
     public CreditResult spend(Long userId, int amount, CreditReason reason,
                               String referenceType, Long referenceId, String note) {
+        return spendCredits(userId, amount, reason, referenceType, referenceId, note).result();
+    }
+
+    @Transactional
+    public Integer spendShadowingCreation(Long userId, int amount, String note) {
+        return spendCredits(userId, amount, CreditReason.SHADOWING_VIDEO_CREATE, null, null, note).purchased();
+    }
+
+    private Debit spendCredits(Long userId, int amount, CreditReason reason,
+                               String referenceType, Long referenceId, String note) {
         if (amount <= 0) throw new ApiException(ErrorCode.BAD_REQUEST, "Spend amount must be > 0");
         User user = lockUser(userId);
         if (isDuplicate(userId, reason, referenceType, referenceId)) {
-            return new CreditResult(false, user.getCreditBalance(), 0);
+            return new Debit(new CreditResult(false, user.getCreditBalance(), 0), null);
         }
         if (user.getCreditBalance() < amount) {
             throw new ApiException(ErrorCode.INSUFFICIENT_CREDIT,
                     "Bạn không đủ Credit. Cần " + amount + " · Hiện có " + user.getCreditBalance());
         }
+        Integer purchased = allowanceWallet == null ? null : allowanceWallet.creditChanged(user, -amount, reason);
         user.setCreditBalance(Math.subtractExact(user.getCreditBalance(), amount));
         userRepository.save(user);
         saveTransaction(user, -amount, reason, referenceType, referenceId, note);
-        return new CreditResult(true, user.getCreditBalance(), -amount);
+        return new Debit(new CreditResult(true, user.getCreditBalance(), -amount), purchased);
     }
 
     /**
@@ -134,6 +178,7 @@ public class UserCreditService implements UserCreditPort {
         long delta = target - transactionRepository.netAmount(userId, referenceType, referenceId);
         int applied = delta >= 0 ? (int) delta : -(int) Math.min(-delta, user.getCreditBalance());
         if (applied == 0) return 0;
+        if (allowanceWallet != null) allowanceWallet.creditChanged(user, applied, applied > 0 ? gainReason : lossReason);
         user.setCreditBalance(Math.addExact(user.getCreditBalance(), applied));
         userRepository.save(user);
         saveTransaction(user, applied, applied > 0 ? gainReason : lossReason,
@@ -161,7 +206,20 @@ public class UserCreditService implements UserCreditPort {
         return PremiumAccess.isActive(user, now) ? earnCap.proDaily() : earnCap.freeDaily();
     }
 
-    private User lockUser(Long userId) {
+    /** Thay đổi CP theo khoản trừ đã khóa trong ví AI, trong cùng giao dịch. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void applyAllowanceCredit(User user, int amount, CreditReason reason, long chargeId, String note) {
+        if (amount == 0) return;
+        user.setCreditBalance(Math.addExact(user.getCreditBalance(), amount));
+        userRepository.save(user);
+        saveTransaction(user, amount, reason, "AI_ALLOWANCE_CHARGE", chargeId, note);
+        if (amount > 0) {
+            events.publishEvent(new CreditEarned(user.getId(), amount, reason.name(), "AI_ALLOWANCE_CHARGE",
+                    chargeId, note, user.getCreditBalance()));
+        }
+    }
+
+    public User lockUser(Long userId) {
         return userRepository.findForCreditUpdate(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
     }

@@ -26,6 +26,8 @@
 <link rel="stylesheet" href="/css/pages/aicall-standard.css?v=20261126-fixes">
 <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold">
 <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
+    <link rel="stylesheet" href="/css/components/ai-allowance.css?v=20261203-aibar02">
+    <link rel="stylesheet" href="/css/components/cp-confirm.css?v=20261203-aibar">
 </head>
 <body data-mobile-adapt="owned" id="jlabBasePage" th:class="${freeChat} ? 'mode-free-chat show-feedback' : 'show-furigana show-feedback show-suggestions'"
       th:attr="data-session-id=${chatSession.id},
@@ -72,6 +74,7 @@
             </div>
         </div>
 
+        <div id="conversation-allowance" aria-live="polite" hidden></div>
         <div class="cv-messages" id="chatMessages" data-inline-dictionary role="log" aria-live="polite" aria-relevant="additions">
             <th:block th:each="m : ${messages}">
             <div class="scene-transition" role="separator" th:if="${sceneTransitionByMessageId[m.id] != null}">
@@ -414,13 +417,14 @@
   </div>
 </div>
 <script th:src="@{/js/auth-session.js}"></script>
-<script th:src="@{/js/components/cp-auto-pay.js(v=20261116-minutes)}"></script>
+<script th:src="@{/js/components/cp-auto-pay.js(v=20261203-aibar)}"></script>
 <script defer th:src="@{/js/inline-dictionary.js(v=20261103-auto)}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 <script src="/js/audio-visualizer.js?v=20261202-mic-live"></script>
 <script src="/js/pages/aicall-scene-image.js?v=20261002"></script>
-<script src="/js/components/quota-meter.js?v=20261123-remaining"></script>
-<script th:src="@{/js/conversation.js(v='20261202-voices')}"></script>
+<script src="/js/components/quota-meter.js?v=20261203-aibar"></script>
+<script src="/js/components/cp-confirm.js?v=20261204-aibar05"></script>
+<script th:src="@{/js/conversation.js(v='20261203-aibar')}"></script>
 <script defer src="/js/pages/aicall-standard-ui.js?v=20261124-ui-standard"></script>
 <script src="/js/conversation-settings.js?v=20261202-reply-style"></script>
 <script src="/js/pages/aicall-guide.js?v=20261202-reply-style"></script>

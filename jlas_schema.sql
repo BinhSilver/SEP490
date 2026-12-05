@@ -3108,6 +3108,19 @@ CREATE TABLE ai_usage_daily (
     CONSTRAINT chk_ai_usage_minutes CHECK (minutes_used >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Theo doi han muc giai thich AI JLPT: Pro co 80 luot mien phi moi thang.
+CREATE TABLE jlpt_ai_explanation_usage (
+    id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id            BIGINT UNSIGNED NOT NULL,
+    usage_month        DATE NOT NULL,
+    included_in_plan   BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at         DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_jlpt_ai_usage_month (user_id, usage_month, included_in_plan),
+    CONSTRAINT fk_jlpt_ai_usage_user FOREIGN KEY (user_id)
+        REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Ledger credit; users.credit_balance la so du hien tai.
 CREATE TABLE user_credit_transaction (
     id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

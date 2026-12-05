@@ -1,5 +1,6 @@
 package com.jlas.common;
 
+import com.jlas.allowance.dto.AllowanceExceeded;
 import com.jlas.auth.dto.ApiResponse;
 import com.jlas.common.exception.ApiException;
 import org.slf4j.Logger;
@@ -22,6 +23,14 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalApiExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(GlobalApiExceptionHandler.class);
+
+    @ExceptionHandler(AllowanceExceeded.class)
+    ResponseEntity<ApiResponse<AllowanceExceeded.Details>> allowance(AllowanceExceeded exception) {
+        ApiResponse<AllowanceExceeded.Details> body = ApiResponse.fail(
+                exception.getMessage(), exception.getErrorCode().name(), null);
+        body.setData(exception.details());
+        return ResponseEntity.status(exception.getErrorCode().getStatus()).body(body);
+    }
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiResponse<Void>> api(ApiException exception) {

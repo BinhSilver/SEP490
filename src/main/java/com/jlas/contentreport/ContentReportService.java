@@ -4,6 +4,7 @@ import com.jlas.auth.repository.UserRepository;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
 import com.jlas.moderation.service.UserActionPolicyPort;
+import com.jlas.notification.service.UserNotificationPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ public class ContentReportService {
     private final ContentReportTargets targets;
     private final UserRepository users;
     private final UserActionPolicyPort actions;
+    private final UserNotificationPort notifications;
 
     @Transactional
     public Saved create(Long userId, Request request) {
@@ -46,7 +48,16 @@ public class ContentReportService {
         if(request.status()==null || request.status()==Status.OPEN)throw new ApiException(ErrorCode.VALIDATION_FAILED,"Chọn đã xử lý hoặc từ chối.");
         detail(id);
         if(reports.resolve(id,userId,request)==0)throw new ApiException(ErrorCode.CONFLICT,"Báo cáo này đã được xử lý. Vui lòng tải lại.");
-        return detail(id);
+        Row resolved=detail(id);
+        String note=resolved.reviewNote()==null?"":resolved.reviewNote().trim();
+        String message=resolved.label()+". "+(note.isEmpty()
+                ? (resolved.status()==Status.RESOLVED?"Cảm ơn bạn đã giúp cải thiện nội dung học.":"Nội dung đã được xem xét. Hiện chưa có thay đổi được áp dụng.")
+                : note);
+        if(message.length()>1000)message=message.substring(0,997)+"…";
+        notifications.notifyUser(resolved.reporterUserId(),"LEARNING_REPORT",
+                resolved.status()==Status.RESOLVED?"Báo cáo nội dung đã được xử lý":"Có phản hồi về báo cáo nội dung",
+                message,resolved.sourceUrl(),"LEARNING_REPORT_"+id);
+        return resolved;
     }
     private static ApiException duplicate(){return new ApiException(ErrorCode.CONFLICT,"Bạn đã báo cáo nội dung này. Người biên soạn đang xem xét.");}
 }

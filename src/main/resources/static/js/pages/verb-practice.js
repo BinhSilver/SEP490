@@ -3,6 +3,7 @@
   if (!document.getElementById('verbApp')) return;
   if (window.JlasAuth && !window.JlasAuth.requireLogin('/practice/verbs')) return;
   var $ = function (id) { return document.getElementById(id); };
+  window.VerbPracticeInsights.mountLevels($('vpLevelChoices'), $('vpLevel'));
   var ruleTabs = Array.from(document.querySelectorAll('.vp-rules-tabs [role="tab"]'));
   function selectRuleTab(tab, focus) {
     ruleTabs.forEach(function (item) {
@@ -79,29 +80,25 @@
     return result.data;
   }
   function renderModes() {
-    var canReview = state.data && state.data.mistakes > 0;
+    var reviewCount = window.VerbPracticeInsights.reviewCount(state.data && state.data.reviewPool, settings());
+    var canReview = reviewCount > 0;
     if (state.data && !canReview && state.mode === 'REVIEW') state.mode = 'INPUT';
     $('vpModes').innerHTML = modes.map(function (item) {
       var disabled = item.id === 'REVIEW' && !canReview;
       return '<option value="' + item.id + '"' + (state.mode === item.id ? ' selected' : '') +
-        (disabled ? ' disabled' : '') + '>' + item.name + (disabled && state.data ? ' (chưa có lỗi sai)' : '') + '</option>';
+        (disabled ? ' disabled' : '') + '>' + item.name + '</option>';
     }).join('');
     $('vpModeName').textContent = mode(state.mode).name;
-    $('vpModeHint').textContent = state.mode === 'SPEED' ? '60 giây, không giới hạn ở số lượt đã chọn.' : state.mode === 'CHAIN' ? 'Các thể đã chọn xuất hiện lần lượt cho mỗi động từ.' : mode(state.mode).hint;
+    $('vpModeHint').textContent = state.mode === 'REVIEW' ? 'Có ' + reviewCount + ' mục lỗi sai phù hợp với bộ lọc.' : state.mode === 'SPEED' ? '60 giây, không giới hạn ở số lượt đã chọn.' : state.mode === 'CHAIN' ? 'Các thể đã chọn xuất hiện lần lượt cho mỗi động từ.' : mode(state.mode).hint;
     $('vpCount').disabled = state.mode === 'SPEED';
   }
   function renderForms() {
     [false,true].forEach(function(advanced) {
       $(advanced ? 'vpAdvancedForms' : 'vpBasicForms').innerHTML = availableForms().filter(function(f) { return f.advanced === advanced; }).map(function(f) { return '<label title="' + esc(f.description) + '"><input type="checkbox" value="' + f.id + '" ' + (state.forms.indexOf(f.id) >= 0 ? 'checked' : '') + ' /><span>' + esc(f.label) + '</span></label>'; }).join('');
     });
-    $('vpSelectAll').textContent = state.forms.length === availableForms().length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
   }
   function ring(id, percent) { $(id).style.setProperty('--percent', Math.max(0,Math.min(100,percent)) + '%'); }
   function renderDashboard(d) {
-    if (d.levels) d.levels.forEach(function(level) {
-      var option=Array.from($('vpLevel').options).find(function(o){return o.value===level.id;});
-      if(option)option.textContent=level.id;
-    });
     $('vpResume').hidden = !d.active;
     renderForms(); renderModes();
   }
@@ -110,7 +107,7 @@
     $('vpSetupForm').setAttribute('aria-busy', 'true');
     $('vpStart').disabled = true; $('vpStart').textContent = 'Đang chuẩn bị…';
     try {
-      state.data = await api(''); renderDashboard(state.data); applyPreset();
+      state.data = await api(''); renderDashboard(state.data); applyPreset(); renderModes();
       if ($('vpSetupFields')) $('vpSetupFields').disabled = false;
       notice('');
     }
@@ -142,7 +139,7 @@
     var known = (state.data.forms || []).map(function (f) { return f.id; });
     var forms = preset.forms.filter(function (f) { return known.indexOf(f) >= 0; });
     if (forms.length) { state.forms = forms; renderForms(); }
-    if (preset.level && Array.from($('vpLevel').options).some(function (o) { return o.value === preset.level; })) $('vpLevel').value = preset.level;
+    if (/^N[1-5]$/.test(preset.level)) { $('vpLevel').value = preset.level; $('vpLevel').dispatchEvent(new Event('change')); }
     if (preset.back) {
       var setup = $('vpSetupForm'); if (setup) setup.parentNode.insertBefore(backLink(), setup);
       var res = $('vpResultList'); if (res && res.parentNode) res.parentNode.appendChild(backLink());
@@ -158,10 +155,10 @@
     if (state.sending || !state.data) return;
     var config = custom || settings();
     if (!config.forms.length) { notice('Chọn ít nhất một thể để bắt đầu nhé.'); return; }
-    state.sending = true; $('vpStart').disabled = true; $('vpAgain').disabled = true; $('vpReviewMistakes').disabled = true; notice('');
+    state.sending = true; $('vpStart').disabled = true; $('vpAgain').disabled = true; $('vpReviewMistakes').disabled = true; $('vpWeakPractice').disabled = true; $('vpChallenge').disabled = true; notice('');
     try { state.session = await api('/sessions',config); state.lastSettings = config; state.mode = config.mode; state.feedback = false; show('play'); renderQuestion(); }
     catch (e) { notice(e.message); }
-    finally { state.sending = false; $('vpStart').disabled = false; $('vpAgain').disabled = false; $('vpReviewMistakes').disabled = false; }
+    finally { state.sending = false; $('vpStart').disabled = false; $('vpAgain').disabled = false; $('vpReviewMistakes').disabled = false; $('vpWeakPractice').disabled = false; $('vpChallenge').disabled = false; }
   }
   function clearTimer() { if (state.timer) clearInterval(state.timer); state.timer = null; }
   function setTimer() {
@@ -181,7 +178,6 @@
     var s = state.session;
     if (s.finished) { renderResults(); return; }
     var q = s.question; state.question = q; state.choice = ''; state.feedback = false; state.finishFailed = false;
-    $('vpPlayTitle').textContent = mode(s.mode).name;
     $('vpQuestionCount').textContent = s.mode === 'SPEED' ? 'Lượt ' + (s.answered+1) : 'Lượt ' + (s.answered+1) + ' / ' + s.total;
     $('vpSessionCorrect').textContent = s.correct + ' đúng';
     $('vpProgressBar').style.width = (s.mode === 'SPEED' ? Math.min(100,s.answered/20*100) : s.answered/s.total*100) + '%';
@@ -198,7 +194,7 @@
     $('vpChoices').hidden = !choice; $('vpTyped').hidden = choice;
     $('vpChoices').innerHTML = (q.choices || []).map(function(c,i) { return '<button class="vp-choice" type="button" data-index="' + i + '" aria-pressed="false"><span>' + (i+1) + '</span>' + esc(c) + '</button>'; }).join('');
     $('vpAnswer').value = ''; $('vpAnswer').disabled = false; $('vpCheck').disabled = false; $('vpSkip').disabled = false;
-    $('vpAnswerActions').hidden = false; $('vpFeedback').hidden = true; $('vpNext').hidden = true;
+    $('vpAnswerActions').hidden = false; $('vpCheck').hidden = false; $('vpSkip').hidden = false; $('vpFeedback').hidden = true; $('vpNext').hidden = true;
     setTimer();
     if (choice) $('vpWord').focus({preventScroll:true}); else $('vpAnswer').focus({preventScroll:true});
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -213,7 +209,7 @@
       state.session = s;
       if (!s.feedback) { if (s.finished) renderResults(); else renderQuestion(); return; }
       state.feedback = true; var a = s.feedback;
-      $('vpAnswer').disabled = true; $('vpAnswerActions').hidden = true;
+      $('vpAnswer').disabled = true; $('vpCheck').hidden = true; $('vpSkip').hidden = true;
       Array.from($('vpChoices').children).forEach(function(b) { b.disabled = true; var option = state.question.choices[Number(b.dataset.index)]; if (option === a.expected) b.classList.add('is-correct'); else if (option === state.choice) b.classList.add('is-wrong'); });
       $('vpFeedback').classList.toggle('wrong',!a.correct); $('vpFeedback').hidden = false;
       $('vpFeedbackIcon').textContent = a.correct ? '✓' : '↻';
@@ -235,22 +231,19 @@
     finally { state.sending = false; $('vpFinish').disabled = false; }
   }
   function renderResults() {
-    clearTimer(); show('results'); var s = state.session, wrong = s.answered-s.correct;
-    var percent = s.answered ? Math.round(s.correct/s.answered*100) : 0;
-    $('vpResultTitle').textContent = !s.answered ? 'Hẹn bạn ở vòng luyện tiếp theo.' : percent >= 80 ? 'Bạn vừa tiến thêm một bước!' : 'Mỗi lần luyện là một lần nhớ hơn.';
-    $('vpResultSubtitle').textContent = mode(s.mode).name + ' · Kết quả đã được lưu vào tiến độ của bạn.';
-    ring('vpResultRing',percent); $('vpResultPercent').textContent = percent+'%';
-    $('vpResultCorrect').textContent = s.correct; $('vpResultWrong').textContent = wrong; $('vpResultTotal').textContent = s.answered;
-    $('vpReviewMistakes').hidden = !wrong;
-    $('vpResultList').innerHTML = s.results.length ? s.results.map(function(a) { return '<div class="vp-result-row ' + (a.correct ? '' : 'is-wrong') + '"><span aria-label="' + (a.correct ? 'Đúng' : 'Sai') + '">' + (a.correct ? '✓' : '↻') + '</span><div><b lang="ja">' + esc(a.verb) + '</b><small>' + esc(a.form) + '</small></div><div>' + (!a.correct ? '<del lang="ja">' + esc(a.supplied) + '</del>' : '') + '<p lang="ja">' + esc(a.expected) + '</p><small lang="ja">' + esc(a.expectedReading) + '</small></div></div>'; }).join('') : '<p class="vp-muted">Bạn chưa trả lời câu nào trong vòng này.</p>';
+    clearTimer(); show('results');
+    window.VerbPracticeInsights.renderResults(state.session, availableForms(), mode(state.session.mode).name);
     $('vpResultTitle').focus({preventScroll:true});
   }
   $('vpModes').addEventListener('change', function () {
     state.mode = $('vpModes').value;
     renderModes();
   });
-  $('vpSetupForm').addEventListener('change',function(e) { if (e.target.matches('.vp-form-chips input')) { state.forms=Array.from(document.querySelectorAll('.vp-form-chips input:checked')).map(function(i){return i.value;}); $('vpSelectAll').textContent=state.forms.length===availableForms().length?'Bỏ chọn tất cả':'Chọn tất cả'; } });
-  $('vpSelectAll').addEventListener('click',function() { state.forms=state.forms.length===availableForms().length?[]:availableForms().map(function(f){return f.id;});renderForms(); });
+  $('vpSetupForm').addEventListener('change',function(e) {
+    var formChanged = e.target.matches('.vp-form-chips input');
+    if (formChanged) state.forms=Array.from(document.querySelectorAll('.vp-form-chips input:checked')).map(function(i){return i.value;});
+    if (formChanged || e.target.id === 'vpLevel' || e.target.id === 'vpGroup') { notice(''); renderModes(); }
+  });
   $('vpSetupForm').addEventListener('submit',function(e) { e.preventDefault();start(); });
   $('vpAnswerForm').addEventListener('submit',function(e) { e.preventDefault();submit(false); });
   $('vpAnswer').addEventListener('keydown',function(e) { if(e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault(); });
@@ -262,11 +255,23 @@
   $('vpFinish').addEventListener('click',finish);
   $('vpHomeButton').addEventListener('click',function(){show('home');load();});
   $('vpAgain').addEventListener('click',function(){start(state.lastSettings||Object.assign(settings(),{mode:state.session.mode}));});
-  $('vpReviewMistakes').addEventListener('click',function(){start({mode:'REVIEW',forms:state.data.forms.map(function(f){return f.id;}),group:0,level:'ALL',count:30});});
+  $('vpReviewMistakes').addEventListener('click',function(){var previous=state.session.settings||state.lastSettings||settings();start({mode:'REVIEW',forms:previous.forms.slice(),group:previous.group,level:previous.level,count:30});});
   $('vpResumeButton').addEventListener('click',async function(){if(state.sending)return;state.sending=true;try{state.session=await api('/sessions/'+state.data.active.id);state.mode=state.session.mode;state.lastSettings=state.session.settings;show('play');renderQuestion();}catch(e){notice(e.message);}finally{state.sending=false;}});
   $('vpReload').addEventListener('click',load);
-  document.addEventListener('keydown',function(e){if(state.view!=='play'||state.sending||e.isComposing||$('vpExitDialog').open)return;if(state.feedback&&e.key==='Enter'&&e.target!==$('vpNext')){e.preventDefault();$('vpNext').click();}else if(!state.feedback&&state.session.mode==='CHOICE'&&/^[1-4]$/.test(e.key)){var b=$('vpChoices').children[Number(e.key)-1];if(b)b.click();}});
+  document.addEventListener('keydown',function(e){if(state.view!=='play'||state.sending||e.isComposing||$('vpExitDialog').open)return;if(state.feedback&&e.key==='Enter'&&e.target!==$('vpNext')&&e.target!==$('vpExit')){e.preventDefault();$('vpNext').click();}else if(!state.feedback&&state.session.mode==='CHOICE'&&/^[1-4]$/.test(e.key)){var b=$('vpChoices').children[Number(e.key)-1];if(b)b.click();}});
   window.addEventListener('pagehide',clearTimer);
+  window.VerbPracticeInsights.init({
+    api: api, settings: settings,
+    applyFilters: function (group, level) {
+      $('vpGroup').value = String(group); $('vpLevel').value = level;
+      ['vpGroup', 'vpLevel'].forEach(function (id) { $(id).dispatchEvent(new Event('change', { bubbles: true })); });
+    },
+    practice: function (session, form, hideReading) {
+      var previous = session.settings || state.lastSettings || settings();
+      if (hideReading) $('vpShowReading').checked = false;
+      start({mode:'INPUT',forms:form?[form]:previous.forms.slice(),group:previous.group,level:previous.level,count:10});
+    }
+  });
   renderIcons($('verbApp'));renderModes();load();
   if(window.LearningReport)window.LearningReport.register('verb-question',function(id){return state.view==='play'&&state.session&&state.question&&state.question.id===id?{targetType:'VERB_QUESTION',page:'VERB_PRACTICE',sessionId:state.session.id,questionId:id,label:state.question.word+' → '+state.question.formLabel}:null;});
 })();
