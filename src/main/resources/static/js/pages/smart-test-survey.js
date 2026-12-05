@@ -246,7 +246,7 @@
 
   function showInvitation(survey, justSaved) {
     savedSurvey = survey;
-    if (addingPath && justSaved && survey && survey.goal === 'JLPT' && activeJlptPaths.length) {
+    if (addingPath && justSaved && survey && survey.goal === 'JLPT') {
       afterSurveyTarget = '/learning/jlpt/confirm?source=ADD_PATH';
       document.getElementById('inviteTitle').textContent = 'Xác nhận lộ trình mới';
       document.getElementById('inviteText').textContent = 'Lộ trình cũ giữ nguyên. Xem lịch và xác nhận lộ trình mới.';
@@ -668,10 +668,14 @@
     nextButton.disabled = true; nextButton.querySelector('span').textContent = 'Đang lưu khảo sát...';
     try {
       // ?edit=days only asks the week plan: the saved survey stays as it is (re-posting it failed on unfilled steps)
-      var data = editParam === 'days' && savedSurvey && preference
+      var saveAddDraft = addingPath && body.goal === 'JLPT';
+      var data = saveAddDraft
+        ? { survey: await api('/api/learning/jlpt/add-draft', { method: 'POST',
+          body: JSON.stringify({ survey: body, preference: preference, review: checkedValue('review') }) }) }
+        : editParam === 'days' && savedSurvey && preference
         ? { survey: savedSurvey }
         : await api('/api/assessment/survey', { method: 'POST', body: JSON.stringify(body) });
-      if (preference) {
+      if (preference && !saveAddDraft) {
         entryStatus = await api('/api/learning/jlpt/entry-preferences', { method: 'PUT', body: JSON.stringify(preference) });
       }
       showInvitation(data.survey, true);

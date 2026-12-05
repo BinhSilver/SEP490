@@ -1847,6 +1847,16 @@ CREATE TABLE user_learning_survey (
     CONSTRAINT fk_learning_survey_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- [JLAS-W0108] Khảo sát thêm JLPT là bản nháp, không ghi đè khảo sát gốc trước xác nhận.
+CREATE TABLE jpath_add_draft (
+    user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    survey_json TEXT NOT NULL,
+    preference_json TEXT NOT NULL,
+    review_choice VARCHAR(10) NULL,
+    updated_at DATETIME(6) NOT NULL,
+    CONSTRAINT fk_jpath_add_draft_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Profile va ket qua cap cao cua Smart Test; user/status/thoi gian dung tu attempt cha.
 CREATE TABLE smart_test_session (
     attempt_id              BIGINT UNSIGNED NOT NULL,

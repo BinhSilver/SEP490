@@ -86,6 +86,8 @@ public class JpathPathCreator {
     private com.jlas.auth.repository.UserRepository users;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.jlas.cpath.CpathService commPaths;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathAddDraftService addDrafts;
 
     public JpathPathCreator(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, JpathSliderAdjustmentRepository adjustments,
@@ -115,11 +117,14 @@ public class JpathPathCreator {
         // Serialize path creation with communication path creation for this learner.
         if (users != null) users.findForCreditUpdate(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
-        UserLearningSurvey survey = surveys.findById(userId)
+        JpathAddDraftService.Answers draft = request.source() == JpathEntrySource.ADD_PATH && addDrafts != null
+                ? addDrafts.require(userId) : null;
+        UserLearningSurvey survey = (draft == null ? surveys.findById(userId) : Optional.of(draft.survey()))
                 .filter(s -> s.getGoal() != null && JLPT.equals(s.getGoal().trim().toUpperCase(Locale.ROOT)))
                 .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED,
                         "Mục tiêu học hiện tại không phải JLPT. Hãy làm lại khảo sát."));
-        Optional<JpathEntryPreference> preference = preferences.findById(userId);
+        Optional<JpathEntryPreference> preference = draft == null ? preferences.findById(userId)
+                : Optional.of(draft.preference());
         JpathEntrySource source = request.source();
         if (source == null || request.mode() == null || request.sliders() == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Thiếu thông tin để tạo lộ trình.");
@@ -146,6 +151,7 @@ public class JpathPathCreator {
                 "Cấp mục tiêu không được thấp hơn cấp đánh giá. Hãy kiểm tra lại lựa chọn.");
         String assessed = source == JpathEntrySource.ADD_PATH
                 ? JpathPathRules.releasedLevel(catalog, "FROM_ZERO".equals(survey.getSelfReportedLevel())
+                        || "UNKNOWN".equals(survey.getSelfReportedLevel())
                         ? "N5" : survey.getSelfReportedLevel())
                 : JpathPathRules.openLevelFor(withResult ? snapshot : null);
         String openLevel = JpathPathRules.releasedLevel(catalog,
@@ -157,10 +163,6 @@ public class JpathPathCreator {
         }
         java.util.List<JpathUserPath> existing = paths.findByUserIdAndStatusIn(userId,
                 java.util.List.of(JpathPathStatus.ACTIVE, JpathPathStatus.PAUSED));
-        if (source == JpathEntrySource.ADD_PATH && (existing == null || existing.isEmpty())) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED,
-                    "Bạn chưa có lộ trình JLPT để thêm lộ trình khác.");
-        }
         if (existing != null) {
             int start = LEVELS.indexOf(openLevel), end = LEVELS.indexOf(targetLevel);
             for (JpathUserPath other : existing) {
@@ -173,6 +175,9 @@ public class JpathPathCreator {
             }
         }
         int activeCount = commPaths == null ? 0 : commPaths.activeCount(userId);
+        if (source == JpathEntrySource.ADD_PATH && commPaths != null && activeCount == 0) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hãy tạo lộ trình đầu tiên trước.");
+        }
         if (activeCount >= com.jlas.cpath.CpathService.MAX_ACTIVE) {
             throw new ApiException(ErrorCode.MY_PATHS_FULL);
         }
