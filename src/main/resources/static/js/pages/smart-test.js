@@ -188,6 +188,12 @@
       renderResult(data.result);
       return;
     }
+    if (data.status === 'IN_PROGRESS' && data.attemptId) {
+      localStorage.setItem(ACTIVE_ATTEMPT_KEY, data.attemptId);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', '/smart-test?attempt=' + encodeURIComponent(data.attemptId));
+      }
+    }
     state.currentQuestion = data.currentQuestion;
     renderQuestion(data);
   }
@@ -843,8 +849,14 @@
 
   document.getElementById('finishButton').addEventListener('click', async function () {
     if (!state.attemptId) return;
-    var accepted = await askConfirmation('Kết thúc bài thi?', 'Kết quả sẽ được tính từ những câu bạn đã trả lời. Bạn vẫn có thể ở lại để hoàn thành kỹ năng hiện tại.', 'Kết thúc bài');
-    if (!accepted) return;
+    var action = await askChoice('Tạm dừng hay nộp bài?',
+      'Tạm dừng sẽ giữ câu đã trả lời và mở lại đúng câu dở. Nộp bài sẽ chốt kết quả hiện tại.', [
+        { label: 'Tạm dừng, làm tiếp sau', value: 'PAUSE', primary: true },
+        { label: 'Nộp bài hiện tại', value: 'SUBMIT',
+          warning: 'Nếu chưa đủ 5 kỹ năng, kết quả chỉ tạm tính và không tạo được lộ trình.' }
+      ]);
+    if (action === 'PAUSE') { window.location.assign('/'); return; }
+    if (action !== 'SUBMIT') return;
     var finishButton = document.getElementById('finishButton');
     var answerButton = document.getElementById('answerButton');
     finishButton.disabled = true; answerButton.disabled = true;

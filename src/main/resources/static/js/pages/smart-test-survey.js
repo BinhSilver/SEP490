@@ -811,6 +811,11 @@
       if (startStep && (addingPath || !(activePathCount > 0 && editParam !== 'goal'))) {
         finishLoading();
         openWizard(startStep);
+      } else if (survey && !retakeParam && !addingPath && !(activePathCount > 0 && editParam)
+          && entryStatus && entryStatus.smartTest && entryStatus.smartTest.status === 'IN_PROGRESS'
+          && entryStatus.smartTest.attemptId) {
+        // A paused test keeps its answers in the database; reopen the server's next unanswered question.
+        window.location.replace('/smart-test?attempt=' + encodeURIComponent(entryStatus.smartTest.attemptId));
       } else if (survey && !retakeParam && !(activePathCount > 0 && editParam) && entryStatus && entryStatus.smartTest
           && entryStatus.smartTest.status === 'SUBMITTED' && entryStatus.smartTest.attemptId) {
         // owner 23/11: a learner who already took Smart Test sees that result first, not the start card
