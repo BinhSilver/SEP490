@@ -101,9 +101,13 @@
         var pct = Math.round((1 - yearly.price / full) * 100);
         if (pct > 0) { save.textContent = 'Tiết kiệm ' + pct + '%'; save.hidden = false; }
       }
-      if (d.aiCall) {
-        var f = root.querySelector('[data-lp-ai-free]');
-        var p = root.querySelector('[data-lp-ai-pro]');
+      var f = root.querySelector('[data-lp-ai-free]');
+      var p = root.querySelector('[data-lp-ai-pro]');
+      if (d.aiAllowanceProMultiple) {
+        if (f) f.textContent = 'Dung lượng AI dùng chung cho mọi tính năng AI';
+        if (p) p.textContent = 'Dung lượng AI lớn hơn ' + Number(d.aiAllowanceProMultiple)
+          .toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' lần so với Free, dùng chung cho mọi tính năng AI';
+      } else if (d.aiCall) {
         if (f) f.textContent = 'Gọi AI ' + d.aiCall.freeDailyMinutes + ' phút/ngày, ' + d.aiCall.freeMonthlyMinutes + ' phút/tháng';
         if (p) p.textContent = 'Gọi AI ' + d.aiCall.premiumDailyMinutes + ' phút/ngày, ' + d.aiCall.premiumMonthlyMinutes + ' phút/tháng';
       }

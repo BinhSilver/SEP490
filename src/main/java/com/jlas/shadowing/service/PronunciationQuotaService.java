@@ -1,5 +1,8 @@
 package com.jlas.shadowing.service;
 
+import com.jlas.allowance.service.AiAllowanceService;
+import com.jlas.allowance.service.AiAllowanceService.Reference;
+import com.jlas.allowance.service.AllowanceFeature;
 import com.jlas.auth.service.PremiumAccess;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
@@ -26,7 +29,34 @@ public class PronunciationQuotaService {
     public static final int CREDIT_PRICE = 5;
     static final String CREDIT_REFERENCE = "PRONUNCIATION_CHECK";
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiAllowanceService allowance;
     private final JdbcTemplate jdbc;
+
+    public com.jlas.allowance.dto.AllowanceStatus sharedStatus(long userId) {
+        if (allowance == null || !allowance.enabled()) return null;
+        var status = allowance.status(userId);
+        return status.legacy() ? null : status;
+    }
+
+    public boolean usesShared(long userId) {
+        return allowance != null && allowance.usesShared(userId);
+    }
+
+    static int units(double seconds) {
+        return (int) Math.ceil(seconds / 10.0);
+    }
+
+    public int reserveShared(long userId, double seconds, Reference reference, Integer maxCp, boolean autoPay) {
+        var charge = allowance.charge(userId, AllowanceFeature.PRONUNCIATION_10S, units(seconds), reference, maxCp, autoPay);
+        if (charge == null) return 0;
+        charge.requireNew();
+        return charge.cpPaid();
+    }
+
+    public void releaseShared(long userId, Reference reference) {
+        allowance.refund(userId, AllowanceFeature.PRONUNCIATION_10S, reference);
+    }
     private final PremiumAccess premium;
     private final UserCreditService credits;
 

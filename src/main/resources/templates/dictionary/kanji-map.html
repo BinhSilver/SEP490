@@ -5,9 +5,7 @@
 <div id="jlabBaseShellMount"></div>
 <main id="jlabBaseContent" class="km-main" aria-label="Lược đồ Kanji">
   <section id="km-workspace" class="km-workspace is-map-light" aria-label="Không gian lược đồ Kanji">
-    <header class="km-atlas-bar">
-      <div class="km-atlas-brand"><span class="km-atlas-mark" lang="ja" aria-hidden="true">字</span><div><span class="km-atlas-eyebrow">KotsuKotsu</span><h1>Lược đồ Kanji</h1></div></div>
-    </header>
+    <button id="kanji-map-guide" class="page-guide-button km-guide-trigger" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button>
     <button id="km-filters-toggle" class="km-filter-trigger" type="button" aria-label="Bộ lọc" aria-expanded="false" aria-controls="km-filters"><svg width="18" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="km-filter-label">Bộ lọc</span></button>
     <aside id="km-filters" class="km-filters" aria-label="Bộ lọc Kanji">
       <div class="km-sidebar-title"><span>Tìm kiếm &amp; bộ lọc</span><button id="km-filters-close" type="button" class="km-text-button" aria-label="Đóng bộ lọc">×</button></div>
@@ -76,6 +74,6 @@
 <script th:src="@{/js/pages/kanji-map-model.js}"></script>
 <script th:src="@{/js/pages/kanji-map-diagram.js}"></script>
 <script th:src="@{/js/pages/kanji-map-notebook.js(v='20261119-notebook-clean')}"></script>
-<script th:src="@{/js/pages/kanji-map.js(v='20261120-reports')}"></script>
-<script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
+<script th:src="@{/js/pages/kanji-map.js(v='20261204-map-ui')}"></script>
+<script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script><script th:src="@{/js/components/page-guide.js?v=20261204-tour}"></script><script th:src="@{/js/pages/kanji-map-guide.js?v=20261204-tour}"></script>
 </body></html>

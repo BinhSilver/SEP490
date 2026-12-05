@@ -36,6 +36,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AdminUserService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.allowance.service.AiAllowanceService allowance;
     /** Roles a System Admin may assign: learner, content creator, moderator, System Admin. */
     static final Set<String> ASSIGNABLE_ROLES = Set.of("LEARNER", "CONTENT_CREATOR", "MODERATOR", "ADMIN");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
@@ -199,6 +201,7 @@ public class AdminUserService {
         Map<String, Object> before = premiumSnapshot(user, active);
         user.setPremiumPlan(plan);
         user.setPremiumExpiredAt(expiresAt);
+        if (!active && allowance != null) allowance.activatePro(user, now);
         Map<String, Object> changes = new LinkedHashMap<>();
         changes.put("before", before);
         changes.put("after", premiumSnapshot(user, true));

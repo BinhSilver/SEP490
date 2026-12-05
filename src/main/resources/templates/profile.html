@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html class="light" lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: standard('Hồ sơ cá nhân - KotsuKotsu', 'profile')}"></head>
+<head th:replace="~{fragments/head :: standard('Hồ sơ cá nhân - KotsuKotsu', 'profile')}">
+</head>
+<link rel="stylesheet" th:href="@{/css/components/ai-allowance.css(v=20261203-aibar02)}">
 <body data-mobile-adapt="owned" id="jlabBasePage" class="app-body page-profile-body"
       th:attr="data-google-client-id=${googleClientId != null ? googleClientId : ''}">
 
@@ -565,7 +567,8 @@
     window.INITIAL_SECURITY_SECTION = /*[[${securitySection}]]*/ 'home';
 </script>
 <script th:src="@{/js/pages/profile-navigation.js?v=20261011-mobile-popup}"></script>
-<script defer th:src="@{/js/pages/profile-usage.js?v=20261116-no-left}"></script>
+<script defer src="/js/components/quota-meter.js?v=20261203-aibar"></script>
+<script defer th:src="@{/js/pages/profile-usage.js?v=20261203-aibar}"></script>
 <script th:src="@{/js/components/date-wheel.js?v=20261105-age-range}"></script>
 <script>
 (function () {

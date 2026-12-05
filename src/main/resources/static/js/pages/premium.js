@@ -60,7 +60,11 @@
     var yearly = data.plans.filter(function (p) { return p.durationDays >= 365; })[0];
     var period = yearly && !monthly ? 'year' : 'month';
     var current = data.current;
-    var q = data.aiCall;
+    var q = data.aiCall || {};
+    var proMultiple = Number(data.aiAllowanceProMultiple);
+    var sharedLabel = 'Dung lượng AI dùng chung cho mọi tính năng AI';
+    var proLabel = 'Dung lượng AI lớn hơn ' + proMultiple.toLocaleString('vi-VN', { maximumFractionDigits: 2 })
+      + ' lần so với Free, dùng chung cho mọi tính năng AI';
 
     function premiumPlan() { return period === 'year' ? yearly : monthly; }
 
@@ -98,21 +102,21 @@
             '<div><h2>Miễn phí</h2></div>' +
             '<div class="pm-price"><strong>0đ</strong></div>' +
             '<ul class="pm-features">' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Gọi AI luyện hội thoại ' + freeDaily +
-                ', tối đa ' + minutes(q.freeMonthlyMinutes) + ' phút/tháng</span></li>' +
+              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + (proMultiple ? sharedLabel
+                : 'Gọi AI luyện hội thoại ' + freeDaily + ', tối đa ' + minutes(q.freeMonthlyMinutes) + ' phút/tháng') + '</span></li>' +
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Lộ trình JLPT N5 và các tính năng học miễn phí</span></li>' +
             '</ul>' +
             (current && !current.premiumActive ? '<button class="btn btn--secondary" type="button" disabled>Gói hiện tại của bạn</button>' : '') +
           '</article>' +
           (plan ? '<article class="pm-plan pm-plan--featured"><span class="pm-plan__tag">Khuyên dùng</span>' +
-            '<div><h2>Gói Cao cấp</h2>' + (plan.description ? '<p class="pm-plan__desc">' + esc(plan.description) + '</p>' : '') + '</div>' +
+            '<div><h2>Gói Cao cấp</h2>' + (!proMultiple && plan.description ? '<p class="pm-plan__desc">' + esc(plan.description) + '</p>' : '') + '</div>' +
             '<div class="pm-price">' + (period === 'year' && yearlyOriginal() > Number(plan.price)
               ? '<s class="pm-price__original">' + vnd(yearlyOriginal()) + '</s>' : '') +
               '<strong class="jl-num">' + vnd(plan.price) + '</strong><span>/ ' + (period === 'year' ? 'năm' : plan.durationDays + ' ngày') + '</span>' +
               (period === 'year' ? '<span>(≈ ' + vnd(Math.round(Number(plan.price) / 12)) + '/tháng)</span>' : '') + '</div>' +
             '<ul class="pm-features">' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Gọi AI luyện hội thoại ' + minutes(q.premiumDailyMinutes) +
-                ' phút/ngày, ' + premiumMonthly + '</span></li>' +
+              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + (proMultiple ? proLabel
+                : 'Gọi AI luyện hội thoại ' + minutes(q.premiumDailyMinutes) + ' phút/ngày, ' + premiumMonthly) + '</span></li>' +
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của gói Miễn phí</span></li>' +
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Tạo lộ trình JLPT từ N4 đến N1</span></li>' +
               '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + plan.durationDays + ' ngày, không tự gia hạn</span></li>' +

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 
 @Service
 public class ProcessingJobService {
@@ -34,6 +35,7 @@ public class ProcessingJobService {
     @Autowired private ShadowingAiBatchProcessor aiBatchProcessor;
     @Autowired private VideoModerationService videoModerationService;
     @Autowired private ShadowingProcessingNotifier notifier;
+    @Autowired private SubtitleRegenerationService regeneration;
 
     private final ConcurrentHashMap<Long, AtomicLong> runGeneration = new ConcurrentHashMap<>();
 
@@ -93,6 +95,63 @@ public class ProcessingJobService {
                     notifier.failed(failed, e.getMessage());
                 }
             }
+        }
+    }
+
+    @Async
+    public void regenerateTranscript(SubtitleRegenerationService.Run run) {
+        long videoId = run.videoId();
+        try {
+            Video video = videoRepository.findById(videoId).orElse(null);
+            if (video == null || !regeneration.isCurrentAll(run)) return;
+            if (!regeneration.writeAll(run, () -> clearSubtitles(videoId))) return;
+            if (!regeneration.isCurrentAll(run)) return;
+            String audioPath = audioForStt(video);
+            if (!regeneration.writeAll(run, () -> updateProgress(video, ProcessingStep.TRANSCRIBING, 30, null))) {
+                discardTemporaryAudio(video, audioPath);
+                return;
+            }
+            List<SubtitleDto> transcript = transcribe(video, audioPath);
+            if (regeneration.enabled() && !regeneration.markRegenerationCost(run)) return;
+            List<SubtitleDto> dtos = SubtitleSegmenter.splitLongCues(transcript);
+            requireJapaneseTranscript(dtos);
+            List<Subtitle> savedSubs = new ArrayList<>();
+            if (!regeneration.writeAll(run, () -> {
+                savedSubs.addAll(saveSubtitles(video, dtos));
+                updateProgress(video, ProcessingStep.AI_PROCESSING, 55, null);
+            })) return;
+
+            if (!savedSubs.isEmpty()) translateRegenerated(run, video, savedSubs);
+            Video finished = regeneration.finishAll(run, null);
+            if (finished != null) notifyCompleted(finished, videoId);
+        } catch (Exception failure) {
+            String message = failure.getMessage() == null ? "Không thể tạo lại phụ đề." : failure.getMessage();
+            Video failed = regeneration.finishAll(run, message);
+            if (failed != null) notifier.failed(failed, message);
+        }
+    }
+
+    private void translateRegenerated(SubtitleRegenerationService.Run run, Video video, List<Subtitle> saved) {
+        boolean allowMissing = regeneration.enabled();
+        BooleanSupplier active = () -> regeneration.isCurrentAll(run);
+        int batchSize = resolveAiBatchSize(saved.size());
+        boolean furigana = Boolean.TRUE.equals(video.getGenerateFurigana());
+        String language = lang(video);
+        int range = allowMissing ? 35 : 40;
+        aiBatchProcessor.processRegenerated(saved, batchSize, language, furigana, active, (batch, results, end) ->
+                regeneration.writeAll(run, () -> saveAiBatch(video, batch, results,
+                        55 + (int) (end * (double) range / saved.size()), allowMissing)));
+
+        if (!allowMissing || !active.getAsBoolean()) return;
+        List<Subtitle> missing = saved.stream().filter(line -> line.getAiStatus() == AiStatus.FAILED).toList();
+        if (missing.isEmpty()) return;
+        // Chỉ gửi lại một lần các câu thiếu bản dịch.
+        aiBatchProcessor.processRegenerated(missing, batchSize, language, furigana, active, (batch, results, end) ->
+                regeneration.writeAll(run, () -> saveAiBatch(video, batch, results,
+                        90 + (int) (end * 5.0 / missing.size()), true)));
+        long stillMissing = missing.stream().filter(line -> line.getAiStatus() == AiStatus.FAILED).count();
+        if (stillMissing > saved.size() / 2) {
+            throw new IllegalStateException("AI chưa dịch được hơn một nửa số câu phụ đề. Hãy thử tạo lại.");
         }
     }
 
@@ -170,7 +229,10 @@ public class ProcessingJobService {
             if (!isActiveRun(videoId, runId)) return;
 
             updateProgress(video, ProcessingStep.TRANSCRIBING, 25, null);
-            List<SubtitleDto> dtos = SubtitleSegmenter.splitLongCues(transcribe(video, audioPath));
+            List<SubtitleDto> transcript = transcribe(video, audioPath);
+            if (regeneration != null && regeneration.enabled()
+                    && !regeneration.markInitialCost(videoId, () -> isActiveRun(videoId, runId))) return;
+            List<SubtitleDto> dtos = SubtitleSegmenter.splitLongCues(transcript);
             requireJapaneseTranscript(dtos);
             if (!isActiveRun(videoId, runId)) return;
 
@@ -183,10 +245,14 @@ public class ProcessingJobService {
 
         } catch (Exception e) {
             if (isActiveRun(videoId, runId)) {
-                video.setStatus(VideoStatus.FAILED);
-                video.setErrorMessage(e.getMessage());
-                videoRepository.save(video);
-                notifier.failed(video, e.getMessage());
+                if (regeneration != null && regeneration.enabled()) {
+                    failProcessing(videoId, runId, e);
+                } else {
+                    video.setStatus(VideoStatus.FAILED);
+                    video.setErrorMessage(e.getMessage());
+                    videoRepository.save(video);
+                    notifier.failed(video, e.getMessage());
+                }
                 e.printStackTrace();
             } else {
                 System.out.println("processVideo: error ignored (superseded) id=" + videoId + " runId=" + runId);
@@ -251,9 +317,13 @@ public class ProcessingJobService {
         try {
             return deepgramService.transcribe(audioPath);
         } finally {
-            if (video.getVideoPath() == null || video.getVideoPath().isBlank() || ShadowingBlobStore.isBlob(video.getVideoPath())) {
-                try { java.nio.file.Files.deleteIfExists(java.nio.file.Path.of(audioPath)); } catch (Exception ignored) { }
-            }
+            discardTemporaryAudio(video, audioPath);
+        }
+    }
+
+    private void discardTemporaryAudio(Video video, String audioPath) {
+        if (video.getVideoPath() == null || video.getVideoPath().isBlank() || ShadowingBlobStore.isBlob(video.getVideoPath())) {
+            try { java.nio.file.Files.deleteIfExists(java.nio.file.Path.of(audioPath)); } catch (Exception ignored) { }
         }
     }
 
@@ -324,24 +394,30 @@ public class ProcessingJobService {
                 () -> isActiveRun(videoId, runId), (batch, results, end) -> {
             if (!isActiveRun(videoId, runId)) return;
 
-            for (int j = 0; j < batch.size(); j++) {
-                Subtitle sub = batch.get(j);
-                // Re-normalize in case STT left a leading "。" on stored text
-                String jp = SubtitleText.normalizeJapanese(sub.getText());
-                if (!jp.equals(sub.getText())) {
-                    sub.setText(jp);
-                }
-                String furi = results.get(j).get("furigana");
-                String cleanFuri = SubtitleText.sanitizeAiField(furi);
-                sub.setFurigana(cleanFuri != null && !cleanFuri.isBlank() ? cleanFuri : jp);
-                sub.setTranslation(SubtitleText.sanitizeAiField(results.get(j).get("translation")));
-                sub.setAiStatus(AiStatus.COMPLETED);
-                subtitleRepository.save(sub);
-            }
-
             int progress = progressStart + (int) ((end / (double) workItems.size()) * progressRange);
-            updateProgress(video, ProcessingStep.AI_PROCESSING, progress, null);
+            saveAiBatch(video, batch, results, progress, false);
         });
+    }
+
+    private void saveAiBatch(Video video, List<Subtitle> batch, List<Map<String, String>> results,
+                             int progress, boolean allowMissing) {
+        for (int j = 0; j < batch.size(); j++) {
+            Subtitle sub = batch.get(j);
+            // Re-normalize in case STT left a leading "。" on stored text
+            String jp = SubtitleText.normalizeJapanese(sub.getText());
+            if (!jp.equals(sub.getText())) {
+                sub.setText(jp);
+            }
+            Map<String, String> result = allowMissing && j >= results.size() ? Map.of() : results.get(j);
+            String cleanFuri = SubtitleText.sanitizeAiField(result.get("furigana"));
+            String translation = SubtitleText.sanitizeAiField(result.get("translation"));
+            sub.setFurigana(cleanFuri != null && !cleanFuri.isBlank() ? cleanFuri : jp);
+            sub.setTranslation(translation);
+            sub.setAiStatus(allowMissing && (translation == null || translation.isBlank())
+                    ? AiStatus.FAILED : AiStatus.COMPLETED);
+            subtitleRepository.save(sub);
+        }
+        updateProgress(video, ProcessingStep.AI_PROCESSING, progress, null);
     }
 
     private void finishProcessing(Video video, Long videoId) {
@@ -350,6 +426,10 @@ public class ProcessingJobService {
         video.setProgressPercent(100);
         video.setErrorMessage(null);
         videoRepository.save(video);
+        notifyCompleted(video, videoId);
+    }
+
+    private void notifyCompleted(Video video, Long videoId) {
         try {
             videoModerationService.moderateVideo(videoId);
         } catch (Exception modEx) {
@@ -360,6 +440,11 @@ public class ProcessingJobService {
 
     private void failProcessing(Long videoId, long runId, Exception e) {
         if (!isActiveRun(videoId, runId)) return;
+        if (regeneration != null && regeneration.enabled()) {
+            Video failed = regeneration.failInitial(videoId, () -> isActiveRun(videoId, runId), e.getMessage());
+            if (failed != null) notifier.failed(failed, e.getMessage());
+            return;
+        }
         Video failed = videoRepository.findById(NullSafe.longId(videoId)).orElse(null);
         if (failed != null) {
             failed.setStatus(VideoStatus.FAILED);

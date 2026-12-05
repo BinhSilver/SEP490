@@ -1,5 +1,7 @@
 package com.jlas.kaiwa.service.quota;
 
+import com.jlas.allowance.dto.AllowanceStatus;
+import com.jlas.allowance.service.AiAllowanceService;
 import com.jlas.auth.entity.PremiumPlan;
 import com.jlas.auth.entity.User;
 import com.jlas.auth.repository.UserRepository;
@@ -31,12 +33,19 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class AiCallQuotaService {
-
     private static final String FREE_PLAN = "FREE";
 
     private final AiCallUsageRepository usageRepository;
     private final UserRepository userRepository;
     private final AiCallQuotaProperties properties;
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiAllowanceService allowance;
+
+    public AllowanceStatus sharedStatus(long userId) {
+        if (allowance == null || !allowance.enabled()) return null;
+        var status = allowance.status(userId);
+        return status.legacy() ? null : status;
+    }
 
     public double minutesPerTurn() {
         return properties.minutesPerTurn();

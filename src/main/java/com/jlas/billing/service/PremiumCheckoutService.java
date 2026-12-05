@@ -44,6 +44,8 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @Service
 public class PremiumCheckoutService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.allowance.service.AiAllowanceService allowance;
     static final String PROVIDER = "PAYOS";
     /** PayOS limits the transfer note to 9 characters for bank accounts not linked through PayOS. */
     static final String DESCRIPTION = "KOTSU PRM";
@@ -344,6 +346,7 @@ public class PremiumCheckoutService {
         LocalDateTime until = (active ? user.getPremiumExpiredAt() : now).plusDays(payment.getDurationDaysSnapshot());
         user.setPremiumPlan(payment.getPremiumPlan());
         user.setPremiumExpiredAt(until);
+        if (!active && allowance != null) allowance.activatePro(user, now);
         payment.setStatus("PAID");
         boolean free = payment.getAmountPaid().signum() == 0;
         payment.setResponseCode(free ? "COUPON_FREE" : "00");

@@ -1,5 +1,7 @@
 package com.jlas.shadowing.service;
 
+import com.jlas.allowance.dto.AllowanceExceeded;
+import com.jlas.allowance.service.AiAllowanceService.Reference;
 import com.jlas.common.ai.AiUsageRecorder;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
@@ -55,6 +57,8 @@ public class AzurePronunciationAssessmentService {
     private final PronunciationAttemptService attemptService;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
+    @org.springframework.beans.factory.annotation.Autowired
+    private PronunciationQuotaService quota;
     private final AiUsageRecorder usage;
 
     public AzurePronunciationAssessmentService(
@@ -78,22 +82,44 @@ public class AzurePronunciationAssessmentService {
     }
 
     public PronunciationAssessmentDto assess(Long subtitleId, MultipartFile audio) {
+        return assess(subtitleId, audio, null, null, false);
+    }
+
+    public PronunciationAssessmentDto assessShared(Long subtitleId, MultipartFile audio, UUID requestId, Integer maxCp,
+                                                   boolean autoPay) {
+        return assess(subtitleId, audio, Reference.operation("PRONUNCIATION", requestId), maxCp, autoPay);
+    }
+
+    private PronunciationAssessmentDto assess(Long subtitleId, MultipartFile audio, Reference reference,
+                                               Integer maxCp, boolean autoPay) {
         Long userId = CurrentUser.requireUserId();
         String diagnosticId = "PRON-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
-        rateLimitService.check(userId);
+        if (reference == null) rateLimitService.check(userId);
         ensureConfigured();
         Subtitle subtitle = subtitleRepository.findById(subtitleId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy câu phụ đề"));
         videoService.requireReadable(subtitle.getVideo());
         videoService.requireAgeAllowed(subtitle.getVideo());
         validateUpload(audio);
+        Double verifiedSeconds = reference == null ? null : rateLimitService.beginShared(userId, reference.id(), maxCp,
+                () -> recordingFingerprint(subtitleId, audio));
 
         Path tempDirectory = null;
         String stage = "prepare";
+        boolean charged = false;
+        boolean completed = false;
+        double duration = verifiedSeconds == null ? 0 : verifiedSeconds;
+        AllowanceExceeded quote = null;
         long startedAt = System.nanoTime();
         log.info("Pronunciation assessment started diagnosticId={} userId={} subtitleId={} contentType={} sizeBytes={}",
                 diagnosticId, userId, subtitleId, normalizedMime(audio.getContentType()), audio.getSize());
         try {
+            int paid = 0;
+            if (verifiedSeconds != null) {
+                stage = "allowance";
+                paid = quota.reserveShared(userId, verifiedSeconds, reference, maxCp, autoPay);
+                charged = true;
+            }
             stage = "create-temp-directory";
             tempDirectory = Files.createTempDirectory("jlas-pronunciation-");
             Path source = tempDirectory.resolve(UUID.randomUUID() + extensionFor(audio.getContentType()));
@@ -109,7 +135,7 @@ public class AzurePronunciationAssessmentService {
             stage = "convert-wav";
             // The page converts recordings to 16 kHz mono PCM itself, so the usual upload needs no ffmpeg (a host
             // without it used to fail every check here). Anything else is still converted by ffmpeg.
-            double duration = readyWavSeconds(source);
+            duration = readyWavSeconds(source);
             if (duration > 0) {
                 Files.copy(source, wav, StandardCopyOption.REPLACE_EXISTING);
             } else {
@@ -120,6 +146,11 @@ public class AzurePronunciationAssessmentService {
             if (duration <= 0 || duration > config.getMaxAudioSeconds()) {
                 throw new ApiException(ErrorCode.BAD_REQUEST,
                         "Bản thu phải có âm thanh và không dài quá " + config.getMaxAudioSeconds() + " giây");
+            }
+            if (reference != null && !charged) {
+                stage = "allowance";
+                paid = quota.reserveShared(userId, duration, reference, maxCp, autoPay);
+                charged = true;
             }
             stage = "azure-assessment";
             log.info("Pronunciation assessment calling Azure diagnosticId={} userId={} subtitleId={} durationSec={}",
@@ -136,8 +167,11 @@ public class AzurePronunciationAssessmentService {
             PronunciationAssessmentDto saved = attemptService.save(userId, subtitle, audio, duration, result);
             log.info("Pronunciation attempt persisted diagnosticId={} userId={} subtitleId={} attemptId={}",
                     diagnosticId, userId, subtitleId, saved.getAttemptId());
+            if (reference != null) saved.setCreditCharged(paid);
+            completed = true;
             return saved;
         } catch (ApiException e) {
+            if (e instanceof AllowanceExceeded exceeded) quote = exceeded;
             log.warn("Pronunciation assessment rejected diagnosticId={} userId={} subtitleId={} stage={} code={} message={}",
                     diagnosticId, userId, subtitleId, stage, e.getErrorCode().name(), e.getMessage());
             throw e;
@@ -157,6 +191,22 @@ public class AzurePronunciationAssessmentService {
                             + ". Mã chẩn đoán: " + diagnosticId);
         } finally {
             deleteTemporaryDirectory(tempDirectory);
+            if (reference != null) rateLimitService.finishShared(userId, reference.id(), quote, duration);
+            if (charged && !completed) quota.releaseShared(userId, reference);
+        }
+    }
+
+    private static String recordingFingerprint(Long subtitleId, MultipartFile audio) {
+        try (var input = audio.getInputStream()) {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[8192];
+            for (int count; (count = input.read(buffer)) != -1; ) digest.update(buffer, 0, count);
+            return subtitleId + "|" + normalizedMime(audio.getContentType()) + "|"
+                    + java.util.HexFormat.of().formatHex(digest.digest());
+        } catch (IOException unreadable) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "Không đọc được bản thu.");
+        } catch (java.security.NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException(unavailable);
         }
     }
 
