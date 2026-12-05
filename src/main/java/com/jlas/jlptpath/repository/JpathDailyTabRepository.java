@@ -19,10 +19,11 @@ public interface JpathDailyTabRepository extends JpaRepository<JpathDailyTab, Jp
     /** Tabs of the learner's plan for {@code day} with any new, extra or review item done. */
     @Query("""
             select t.tab from JpathDailyTab t, JpathDailyPlan p
-            where p.id = t.planId and p.userId = :userId and p.studyDay = :day
+            where p.id = t.planId and p.userId = :userId and p.pathId = :pathId and p.studyDay = :day
               and (t.newDone > 0 or t.extraDone > 0 or t.reviewDone > 0)
             """)
-    List<JpathTab> findStartedTabs(@Param("userId") Long userId, @Param("day") LocalDate day);
+    List<JpathTab> findStartedTabs(@Param("userId") Long userId, @Param("pathId") Long pathId,
+            @Param("day") LocalDate day);
 
     /** Tabs of a plan, by tab. */
     List<JpathDailyTab> findByPlanIdOrderByTab(Long planId);

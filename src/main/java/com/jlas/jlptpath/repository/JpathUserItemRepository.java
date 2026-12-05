@@ -129,4 +129,8 @@ public interface JpathUserItemRepository extends JpaRepository<JpathUserItem, Lo
     @Modifying(flushAutomatically = true)
     @Query("delete from JpathUserItem i where i.userId = :userId")
     int deleteByUserId(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from JpathUserItem i where i.userId = :userId and i.level in :levels")
+    int deleteByUserAndLevels(@Param("userId") Long userId, @Param("levels") List<String> levels);
 }

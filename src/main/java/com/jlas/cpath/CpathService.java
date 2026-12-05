@@ -41,6 +41,13 @@ public class CpathService {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final JdbcTemplate db;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.auth.repository.UserRepository pathSlotUsers;
+
+    private void lockPathSlots(Long userId) {
+        if (pathSlotUsers != null) pathSlotUsers.findForCreditUpdate(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
     private final com.jlas.jlptpath.service.JpathClock clock;
     @org.springframework.beans.factory.annotation.Autowired(required = false) private CpathTeamNotebookMirror teamNotebook; // F126
 
@@ -196,6 +203,7 @@ public class CpathService {
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> createPath(Long userId, Map<String, Object> req) {
+        lockPathSlots(userId);
         String goal = str(req.get("goal"));
         Integer exists = db.queryForObject("SELECT COUNT(*) FROM cpath_goal WHERE code = ?", Integer.class, goal);
         if (goal == null || exists == null || exists == 0) throw new ApiException(ErrorCode.VALIDATION_FAILED, "Mục tiêu không hợp lệ.");
@@ -278,8 +286,13 @@ public class CpathService {
     void makeRoom(Long userId, String pauseKey) {
         if (activeCount(userId) < MAX_ACTIVE) return;
         if (pauseKey == null || pauseKey.isBlank()) throw new ApiException(ErrorCode.MY_PATHS_FULL);
-        if ("JLPT".equals(pauseKey)) {
-            int n = db.update("UPDATE jpath_user_path SET status = 'PAUSED', active_flag = NULL WHERE user_id = ? AND status = 'ACTIVE'", userId);
+        if ("JLPT".equals(pauseKey) || pauseKey.matches("JLPT:[1-9][0-9]*")) {
+            Long pathId;
+            try { pathId = "JLPT".equals(pauseKey) ? null : Long.parseLong(pauseKey.substring(5)); }
+            catch (NumberFormatException e) { throw new ApiException(ErrorCode.MY_PATHS_FULL); }
+            int n = pathId == null
+                    ? db.update("UPDATE jpath_user_path SET status = 'PAUSED', active_flag = NULL WHERE user_id = ? AND status = 'ACTIVE' ORDER BY id DESC LIMIT 1", userId)
+                    : db.update("UPDATE jpath_user_path SET status = 'PAUSED', active_flag = NULL WHERE user_id = ? AND id = ? AND status = 'ACTIVE'", userId, pathId);
             if (n == 0) throw new ApiException(ErrorCode.MY_PATHS_FULL);
             return;
         }
@@ -2775,6 +2788,7 @@ public class CpathService {
      */
     @Transactional
     public Long resumeGoal(Long userId, String goal, String pauseKey) {
+        lockPathSlots(userId);
         List<Long> ids = db.queryForList("SELECT id FROM cpath_user_path WHERE user_id = ? AND goal_code = ? AND status = 'PAUSED' "
                 + "ORDER BY id DESC LIMIT 1", Long.class, userId, goal);
         if (ids.isEmpty()) return null;

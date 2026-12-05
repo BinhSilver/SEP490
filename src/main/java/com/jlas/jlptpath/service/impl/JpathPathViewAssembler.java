@@ -194,7 +194,7 @@ public class JpathPathViewAssembler {
         Set<JpathTab> tabs = appliesFromTomorrow;
         if (tabs == null) {
             tabs = EnumSet.noneOf(JpathTab.class);
-            tabs.addAll(dailyTabs.findStartedTabs(path.getUserId(), p.today()));
+            tabs.addAll(dailyTabs.findStartedTabs(path.getUserId(), path.getId(), p.today()));
         }
         List<JpathTab> fromTomorrow = Arrays.stream(SLIDER_TABS).filter(tabs::contains).toList();
         JpathSliderValues s = p.sliders();

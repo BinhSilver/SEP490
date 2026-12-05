@@ -152,7 +152,7 @@
     var note = paused ? (p.pausedSince ? 'tạm dừng từ ' + esc(dateVi(p.pausedSince)) : 'tạm dừng') : 'đã xong';
     var act = paused
       ? '<button type="button" class="jp-btn" data-mp-resume="' + key + '">Học tiếp</button>'
-        + '<a class="mp-link" href="' + esc(safeUrl(p.url)) + '">Xem</a>'
+        + (p.kind === 'JLPT' ? '' : '<a class="mp-link" href="' + esc(safeUrl(p.url)) + '">Xem</a>')
       : (p.kind !== 'JLPT' && /^COMM:[A-Z_]+$/.test(String(p.key || ''))
         ? '<a class="mp-link" href="/learning/comm/certificate?goal=' + esc(String(p.key).slice(5)) + '">Xem chứng chỉ</a>' : '')
         + '<a class="mp-link" href="' + esc(safeUrl(p.url)) + '">Xem lại</a>';
@@ -205,7 +205,7 @@
     var rest = list.filter(function (p) { return p && p.status === 'PAUSED'; })
       .concat(list.filter(function (p) { return p && p.status === 'FINISHED'; }));
     var add = studying.length < max
-      ? '<a class="mp-add" href="/survey?edit=goal" data-mp-add title="Thêm lộ trình JLPT hoặc giao tiếp">'
+      ? '<a class="mp-add" href="/survey?add=1" data-mp-add title="Thêm lộ trình JLPT hoặc giao tiếp">'
         + '<span class="mp-add__plus" aria-hidden="true">+</span>Thêm lộ trình</a>'
       : '';
     return todayHtml(view)

@@ -403,16 +403,17 @@ public class AssessmentServiceImpl implements AssessmentService {
         BigDecimal overall = percent(totalCorrect, answers.size());
         double averageLevel = results.stream()
                 .mapToInt(result -> SmartTestAdaptivePolicy.LEVELS.indexOf(result.getEstimatedLevel()) + 1)
-                .average().orElse(SmartTestAdaptivePolicy.LEVELS.indexOf(normalizeLevel(session.getSelfReportedLevel())) + 1);
+                .average().orElse(0);
         int overallIndex = Math.max(0, Math.min(SmartTestAdaptivePolicy.LEVELS.size() - 1,
                 (int) Math.round(averageLevel) - 1));
 
-        session.setEstimatedOverallLevel(SmartTestAdaptivePolicy.LEVELS.get(overallIndex));
-        session.setOverallMasteryScore(overall);
+        // An unanswered test has no assessed level. The survey level is only a starting point for questions.
+        session.setEstimatedOverallLevel(results.isEmpty() ? null : SmartTestAdaptivePolicy.LEVELS.get(overallIndex));
+        session.setOverallMasteryScore(answers.isEmpty() ? null : overall);
         boolean partial = answers.size() < questions.size() || results.size() < selectedSkills(session.getGoal(), questions).size();
         session.setReadinessLevel(persistedReadiness(
                 readiness(session.getTargetLevel(), averageLevel - 1, partial)));
-        session.getAttempt().setScorePercent(overall);
+        session.getAttempt().setScorePercent(answers.isEmpty() ? null : overall);
         session.getAttempt().setStatus("SUBMITTED");
         session.getAttempt().setSubmittedAt(LocalDateTime.now());
         attemptRepository.save(session.getAttempt());
@@ -540,8 +541,9 @@ public class AssessmentServiceImpl implements AssessmentService {
                 .sorted(Comparator.comparingDouble(AssessmentServiceImpl::abilityPosition))
                 .map(skill -> skillLabel(skill.skill()) + ": " + skill.recommendation())
                 .toList();
-        TargetEligibility eligibility = resultTargetEligibility(
-                session.getGoal(), session.getEstimatedOverallLevel(), session.getTargetLevel());
+        TargetEligibility eligibility = session.getEstimatedOverallLevel() == null
+                ? new TargetEligibility(true, null, null, List.of(), null, false)
+                : resultTargetEligibility(session.getGoal(), session.getEstimatedOverallLevel(), session.getTargetLevel());
         List<String> recommendedStages = eligibility.allowed() ? eligibility.stageLevels()
                 : pathPolicy.evaluate(session.getEstimatedOverallLevel(), eligibility.recommendedTarget()).stageLevels();
         return new ResultView(session.getEstimatedOverallLevel(), band, session.getOverallMasteryScore(),

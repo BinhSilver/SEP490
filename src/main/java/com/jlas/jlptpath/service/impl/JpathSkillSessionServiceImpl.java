@@ -175,7 +175,7 @@ public class JpathSkillSessionServiceImpl implements JpathSkillSessionService {
     @Override
     public com.jlas.jlptpath.dto.JpathSkillCarryView carry(Long userId) {
         return readTx.execute(status -> {
-            JpathUserPath path = paths.findFirstByUserIdAndStatusAndArchivedAtIsNullOrderByIdDesc(userId,
+            JpathUserPath path = paths.findFirstByUserIdAndStatusOrderByIdDesc(userId,
                     com.jlas.jlptpath.enums.JpathPathStatus.ACTIVE).orElse(null);
             if (path == null) {
                 return new com.jlas.jlptpath.dto.JpathSkillCarryView(0, "READING", false, false);

@@ -57,7 +57,7 @@
       // owner 01/12: a target at or below the level the learner says they have → "how is that level now?"
       if (isReview(a.level, a.target)) {
         steps.push('review');
-        if (a.review === 'SOLID') { steps.push('commOffer'); return steps; }
+        if (a.review === 'SOLID' && !a.addingPath) { steps.push('commOffer'); return steps; }
       }
       steps.push('minutes', 'days');
       return steps;
