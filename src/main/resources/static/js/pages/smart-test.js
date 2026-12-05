@@ -180,6 +180,10 @@
     state.goal = data.goal || state.goal;
     if (data.status === 'SUBMITTED' && data.result) {
       localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+      // Keep the submitted attempt addressable after refresh; the active key is for unfinished tests only.
+      if (window.history && window.history.replaceState && data.attemptId) {
+        window.history.replaceState(null, '', '/smart-test?attempt=' + encodeURIComponent(data.attemptId));
+      }
       state.result = data.result;
       renderResult(data.result);
       return;
