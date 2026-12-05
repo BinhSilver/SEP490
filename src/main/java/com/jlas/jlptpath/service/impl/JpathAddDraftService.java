@@ -50,8 +50,6 @@ public class JpathAddDraftService {
     public SmartTestStartRequest save(Long userId, JpathAddDraftRequest request) {
         if (commPaths != null) {
             int active = commPaths.activeCount(userId);
-            if (active == 0) throw new ApiException(ErrorCode.VALIDATION_FAILED,
-                    "Hãy tạo lộ trình đầu tiên trước.");
             if (active >= com.jlas.cpath.CpathService.MAX_ACTIVE) {
                 throw new ApiException(ErrorCode.MY_PATHS_FULL);
             }

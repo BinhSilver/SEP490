@@ -175,9 +175,6 @@ public class JpathPathCreator {
             }
         }
         int activeCount = commPaths == null ? 0 : commPaths.activeCount(userId);
-        if (source == JpathEntrySource.ADD_PATH && commPaths != null && activeCount == 0) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hãy tạo lộ trình đầu tiên trước.");
-        }
         if (activeCount >= com.jlas.cpath.CpathService.MAX_ACTIVE) {
             throw new ApiException(ErrorCode.MY_PATHS_FULL);
         }
