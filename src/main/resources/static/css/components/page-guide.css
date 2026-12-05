@@ -13,7 +13,12 @@
   cursor: pointer;
   font: 700 14px/1 Inter, sans-serif;
   white-space: nowrap;
+  margin: .4rem;
 }
+
+.page-guide-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; margin-top:1.5rem; }
+.page-guide-actions > :is(a,button) { margin:0; }
+.page-guide-actions > .page-guide-button { margin-inline-start:.35rem; }
 
 .page-guide-button:hover:not(:disabled) {
   border-color: #8065ba;
