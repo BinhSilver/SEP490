@@ -261,6 +261,7 @@
     if (!state || !state.view || !state.pace) return false;
     if (entryLock(state.view)) return false;
     if (state.view.premiumNeeded) return false;
+    if (state.view.pathSlotsFull) return false;
     if (state.view.smartTestInProgress || state.pace.blocked) return false;
     if (state.pending || state.saving || state.estimateFailed || examPassed(state)) return false;
     return Array.isArray(state.skillDays) && state.skillDays.length === 2;
@@ -273,6 +274,7 @@
   function lockReason(state) {
     if (!state || !state.view) return '';
     if (state.view.premiumNeeded) return MSG_PREMIUM;
+    if (state.view.pathSlotsFull) return 'Bạn đang học đủ 2 lộ trình. Tạm dừng một lộ trình trong Lộ trình của tôi trước khi tạo mới.';
     if (entryLock(state.view)) return entryLock(state.view);
     if (state.view.smartTestInProgress) return 'Hãy làm tiếp hoặc kết thúc bài Smart Test trước khi tạo lộ trình.';
     if (!Array.isArray(state.skillDays) || state.skillDays.length !== 2) return 'Chọn đủ 2 ngày kỹ năng.';

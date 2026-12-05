@@ -82,6 +82,8 @@ public class JpathPathServiceImpl implements JpathPathService {
     private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private JpathAddDraftService addDrafts;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.cpath.CpathService commPaths;
 
     public JpathPathServiceImpl(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, UserLearningSurveyRepository surveys,
@@ -224,7 +226,9 @@ public class JpathPathServiceImpl implements JpathPathService {
                 snapshot == null ? null : snapshot.readingScore(), snapshot == null ? null : snapshot.listeningScore(),
                 snapshot != null && snapshot.weakReadingOrListening()
                         ? JpathDays.format(List.of(com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays))) : null,
-                premiumGate != null && !premiumGate.allows(userId, openLevel));
+                premiumGate != null && !premiumGate.allows(userId, openLevel),
+                source == JpathEntrySource.ADD_PATH && commPaths != null
+                        && commPaths.activeCount(userId) >= com.jlas.cpath.CpathService.MAX_ACTIVE);
     }
 
     @Override
