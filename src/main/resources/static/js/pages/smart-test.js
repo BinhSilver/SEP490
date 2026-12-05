@@ -432,8 +432,30 @@
     return { kind: LEVEL_ORDER.indexOf(lvl) > LEVEL_ORDER.indexOf(open) ? 'higher' : 'unavailable', level: lvl, open: open };
   }
 
+  function pathUpdatePlanForPaths(resultLevel, rows) {
+    var level = resultLevel ? String(resultLevel).toUpperCase() : null;
+    var jlpt = (rows || []).filter(function (path) {
+      return path.kind === 'JLPT' && (path.status === 'ACTIVE' || path.status === 'PAUSED');
+    });
+    var active = jlpt.filter(function (path) { return path.status === 'ACTIVE'; });
+    var matching = active.find(function (path) { return path.openLevel === level; });
+    if (matching) {
+      var id = /^JLPT:(\d+)$/.exec(String(matching.key || ''));
+      return { kind: 'already-active', level: level, open: level,
+        pathUrl: id ? '/learning?view=jlpt&pathId=' + id[1] : '/learning' };
+    }
+    if (active.length > 1) return { kind: 'choose-path', level: level };
+    if (jlpt.some(function (path) { return path.status === 'PAUSED' && path.openLevel === level; })) {
+      return { kind: 'paused-path', level: level };
+    }
+    return null;
+  }
+
   function pathUpdateText(plan) {
     switch (plan.kind) {
+      case 'already-active': return 'Bạn đang học cấp ' + plan.level + ' trong một lộ trình hiện có. Không cần đổi cấp.';
+      case 'choose-path': return 'Bạn đang học hai lộ trình JLPT. Chọn lộ trình muốn điều chỉnh trong Lộ trình của tôi.';
+      case 'paused-path': return 'Lộ trình cấp ' + plan.level + ' đang tạm dừng. Mở Lộ trình của tôi để học tiếp.';
       case 'same': return 'Kết quả ' + plan.level + ' khớp với cấp bạn đang học. Lộ trình hiện tại đã đúng, không cần đổi.';
       case 'lower': return 'Kết quả ' + plan.level + ' thấp hơn cấp đang học (' + plan.open + '). Chuyển sang học ' + plan.level
         + ' trước; tiến độ ' + plan.open + ' vẫn được giữ để quay lại sau.';
@@ -457,10 +479,20 @@
       if (actions) actions.insertAdjacentElement('afterend', box); else return;
     }
     box.textContent = 'Đang so kết quả với lộ trình của bạn…';
-    fetch('/api/learning/jlpt/settings', { headers: window.JlasAuth.authHeaders() })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Chưa đọc được lộ trình hiện tại.')); })
-      .then(function (payload) {
-        var plan = pathUpdatePlan(state.result && state.result.estimatedOverallLevel, payload && payload.data);
+    fetch('/api/learning/my-paths', { headers: window.JlasAuth.authHeaders() })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Chưa đọc được các lộ trình hiện tại.')); })
+      .then(function (overview) {
+        if (!overview || !overview.data || !Array.isArray(overview.data.paths)) {
+          throw new Error('Chưa đọc được các lộ trình hiện tại.');
+        }
+        var resultLevel = state.result && state.result.estimatedOverallLevel;
+        var direct = pathUpdatePlanForPaths(resultLevel, overview.data.paths);
+        if (direct) return direct;
+        return fetch('/api/learning/jlpt/settings', { headers: window.JlasAuth.authHeaders() })
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Chưa đọc được lộ trình hiện tại.')); })
+          .then(function (payload) { return pathUpdatePlan(resultLevel, payload && payload.data); });
+      })
+      .then(function (plan) {
         box.innerHTML = '';
         var p = document.createElement('p'); p.textContent = pathUpdateText(plan); box.appendChild(p);
         var row = document.createElement('div'); row.className = 'result-actions';
@@ -478,7 +510,9 @@
           });
           row.appendChild(go);
         }
-        var open = document.createElement('a'); open.className = 'smart-test-secondary'; open.href = '/learning'; open.textContent = 'Vào lộ trình';
+        var open = document.createElement('a'); open.className = 'smart-test-secondary';
+        open.href = plan.pathUrl || (plan.kind === 'choose-path' || plan.kind === 'paused-path' ? '/learning/my' : '/learning');
+        open.textContent = plan.kind === 'choose-path' || plan.kind === 'paused-path' ? 'Lộ trình của tôi' : 'Vào lộ trình';
         row.appendChild(open);
         if (plan.kind === 'unknown' || plan.kind === 'unavailable') {
           var st = document.createElement('a'); st.className = 'smart-test-secondary'; st.href = '/learning/jlpt/settings'; st.textContent = 'Cài đặt lộ trình';
@@ -488,7 +522,7 @@
       })
       .catch(function (err) { box.textContent = err.message || 'Chưa đọc được lộ trình hiện tại.'; });
   }
-  if (typeof window !== 'undefined') window.SmartTestPathUpdate = { plan: pathUpdatePlan, text: pathUpdateText };
+  if (typeof window !== 'undefined') window.SmartTestPathUpdate = { plan: pathUpdatePlan, paths: pathUpdatePlanForPaths, text: pathUpdateText };
 
   function refreshPathActions() {
     var version = ++pathLookupVersion;
@@ -1136,7 +1170,8 @@
       askEntryQuestions: askEntryQuestions,
       askChoice: askChoice,
       fetchEstimate: fetchEstimate,
-      hasUsablePathResult: hasUsablePathResult
+      hasUsablePathResult: hasUsablePathResult,
+      pathUpdatePlanForPaths: pathUpdatePlanForPaths
     };
   }
 })();
