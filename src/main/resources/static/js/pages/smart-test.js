@@ -310,7 +310,7 @@
       box.innerHTML = '<h2 id="pathIoTitle" class="result-io__title">Lộ trình gợi ý</h2>'
         + '<p class="mp-io__row">Kết quả của bạn: <b>' + esc(resultLv) + '</b> · Mục tiêu bạn chọn: <b>' + esc(p.exit.level || p.exit.label) + '</b></p>'
         + (steps ? '<div class="result-io__steps" aria-label="Các chặng">Học lần lượt: ' + steps + '</div>' : '')
-        + (p.hasPath ? '<p class="result-io__note">Đã có lộ trình JLPT. Kết quả mới chỉ đổi khi bạn chọn cập nhật.</p>' : '');
+        + (p.hasPath ? '<p class="result-io__note">Lộ trình đang học giữ nguyên.</p>' : '');
       box.hidden = false;
       box.addEventListener('click', function (e) {
         var lv = e.target.closest('[data-io-level]');
