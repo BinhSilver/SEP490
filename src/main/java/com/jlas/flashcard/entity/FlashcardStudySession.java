@@ -60,6 +60,8 @@ public class FlashcardStudySession {
 
     @PrePersist
     protected void onCreate() {
-        startedAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        // a session saved already finished must not start after it ended (chk_flashcard_session_time)
+        startedAt = finishedAt != null && finishedAt.isBefore(now) ? finishedAt : now;
     }
 }

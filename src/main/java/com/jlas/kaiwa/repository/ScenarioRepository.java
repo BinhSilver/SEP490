@@ -1,5 +1,6 @@
 package com.jlas.kaiwa.repository;
 
+import com.jlas.kaiwa.dto.ScenarioCatalogItem;
 import com.jlas.kaiwa.model.Scenario;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -17,6 +18,13 @@ import org.springframework.data.repository.query.Param;
  * "Out of sort memory" once one row (plus a fetched parent) exceeds sort_buffer_size; order these lists in Java.
  */
 public interface ScenarioRepository extends JpaRepository<Scenario, Long> {
+    @Query("""
+        SELECT new com.jlas.kaiwa.dto.ScenarioCatalogItem(s.id, s.category.id, s.slug, s.title, s.jlptLevel)
+        FROM Scenario s WHERE s.category.id IN :categoryIds AND s.active = true AND s.parentScenario IS NULL
+        ORDER BY s.id
+        """)
+    List<ScenarioCatalogItem> findCatalogRoots(@Param("categoryIds") Collection<Long> categoryIds);
+
     @Query("""
         SELECT s FROM Scenario s
         LEFT JOIN FETCH s.aiRole

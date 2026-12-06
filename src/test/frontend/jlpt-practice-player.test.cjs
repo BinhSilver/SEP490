@@ -23,12 +23,15 @@ async function page(settings={}){
   node('practiceReviewQuestions').querySelectorAll=selector=>selector==='[data-practice-review-id]'?reviewRows:[];
   const win={scrollTo(p){scrolls.push(p);}};
   vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../../main/resources/static/js/components/practice-result-ui.js'),'utf8'),{window:win});
-  vm.runInNewContext(source,{document:{getElementById:node,createElement(){return{innerHTML:'',content:{querySelectorAll(){return[];}}};},querySelector(s){if(s==='#practiceLimit input:checked')return{value:'20'};if(s==='input[name="practiceChoice"]:checked')return selected===null?null:{value:selected};throw Error(s);}},window:win,fetch:(url,options)=>{
+  const sandbox={document:{getElementById:node,createElement(){return{innerHTML:'',content:{querySelectorAll(){return[];}}};},querySelector(s){if(s==='#practiceLimit input:checked')return{value:'20'};if(s==='input[name="practiceChoice"]:checked')return selected===null?null:{value:selected};throw Error(s);}},window:win,fetch:(url,options)=>{
     if(url==='/api/jlpt/furigana')return new Promise((resolve,reject)=>furiganaRequests.push({texts:JSON.parse(options.body).texts,resolve,reject}));
     if(url==='/api/jlpt/explanations')return new Promise((resolve,reject)=>aiRequests.push({payload:JSON.parse(options.body),resolve,reject}));
     if(url==='/api/jlpt/practice/wrong-vocabulary')wrongRequests.push(JSON.parse(options.body));
     return Promise.resolve({ok:true,json:async()=>({success:true,data:url.startsWith('/api/jlpt/practice/types')?types:questions})});
-  }});
+  }};
+  win.fetch=sandbox.fetch;
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../../main/resources/static/js/pages/jlpt-ai-explanation.js'),'utf8'),{window:win});
+  vm.runInNewContext(source,sandbox);
   await flush();node('practiceStart').listeners.click();await flush();
   assert.equal(node('practiceRunner').hidden,false);
   scrolls.length=0;

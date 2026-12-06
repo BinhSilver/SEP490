@@ -21,6 +21,10 @@ public class TextAnnotationCacheRepository {
     private final SentenceTranslationRepository translationRepository;
     private final Map<String, String> runtimeFurigana = new ConcurrentHashMap<>();
 
+    public String findRuntimeFurigana(String hash) {
+        return runtimeFurigana.get(hash);
+    }
+
     public Optional<TextAnnotationCache> findByContentHash(String hash) {
         Optional<SentenceTranslation> persisted = translationRepository
                 .findById(new SentenceTranslationId(hash, DEFAULT_LANGUAGE));

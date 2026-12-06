@@ -66,9 +66,8 @@ public class JpathReminderJob {
     private boolean remind(JpathUserPath path) {
         Long userId = path.getUserId();
         try {
-            if (router.route(userId) != JpathEntryRoute.JPATH_PAGE) {
-                return false;
-            }
+            // The ACTIVE path itself is authoritative; the shared survey goal can describe a
+            // different path when a learner studies JLPT and communication together.
             JpathUserSettings s = settings.findById(userId).orElseGet(() -> JpathUserSettings.builder()
                     .userId(userId).reminderWeb(true).reminderEmail(false)
                     .reminderTime(props.reminder().defaultLocalTime()).build());

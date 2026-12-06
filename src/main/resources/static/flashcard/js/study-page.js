@@ -10,7 +10,6 @@
   var studyMode = requiredPathStudy ? 'RECALL' : normalizeStudyMode(params.get('studyMode') || localStorage.getItem('jlab.flashcard.studyMode') || 'RECALL');
   var cards = [];
   var index = 0;
-  var flipped = false;
   var reviewed = {};
   var browseResults = {};
   var browseVisited = {};
@@ -21,8 +20,7 @@
   var elapsedTimer = null;
   var totalSetCards = null;
   var Faces = window.FlashStudyFaceFields;
-  var FACE_FIELDS_KEY = 'jlab.flashcard.faceFields';
-  var faceFields = readSavedFaceFields();
+  var faceFields = Faces.readSaved();
   // Fields at least one card of the session has; a face just needs one non-empty field per card.
   var faceAllowed = Faces.FIELDS.map(function (field) { return field.value; });
   var faceDraft = null;
@@ -35,7 +33,7 @@
   var sessionTitle = '';
   var focusActive = false;
   var swipeController = null;
-  var faceFitter = null;
+  var studyCard = null;
   // Lướt thẻ: tắt "Theo dõi tiến độ" thì chỉ xem thẻ, không chấm Đã nhớ / Chưa thuộc và không lưu gì.
   var trackProgress = readTrackProgress();
 
@@ -98,11 +96,7 @@
       enabled: function () { return studyMode === 'BROWSE' && trackProgress && !sessionDone && !marking && cards.length > 0; },
       onSwipe: function (direction) { return markBrowse(direction === 'right'); }
     });
-    faceFitter = window.FlashStudyFitText.attach(document.getElementById('flip-card'),
-      [document.getElementById('face-front'), document.getElementById('face-back')], window);
-    var faceImage = document.getElementById('face-image');
-    faceImage.addEventListener('load', updateFaceLayout);
-    faceImage.addEventListener('error', updateFaceLayout);
+    studyCard = window.FlashStudyCard.attach(document.getElementById('flip-card'));
     document.getElementById('btn-speak').addEventListener('click', function (event) {
       event.stopPropagation();
       speakJapanese();
@@ -153,7 +147,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (!document.getElementById('settings-modal').hidden) return;
-      if (!document.getElementById('reset-modal').hidden) return;
+      if (document.getElementById('reset-modal').open) return;
       if (!document.getElementById('rating-modal').hidden) return;
       if (e.key === 'Escape' && focusActive) { exitFocus(); return; }
       if (sessionDone) return;
@@ -162,7 +156,7 @@
         mark(Number(e.key));
         return;
       }
-      if (e.code === 'Space') { e.preventDefault(); flip(); }
+      if (e.code === 'Space' || (e.key === 'Enter' && e.target.id === 'flip-card')) { e.preventDefault(); flip(); }
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key === 'ArrowRight') go(1);
     });
@@ -199,7 +193,6 @@
     recall = null;
     totalSetCards = null;
     index = 0;
-    flipped = false;
     reviewed = {};
     browseResults = {};
     browseVisited = {};
@@ -243,20 +236,10 @@
     if (swipeController) swipeController.cancel();
     visitedCards[c.id] = true;
     if (studyMode === 'BROWSE') browseVisited[c.id] = true;
-    flipped = false;
-    document.getElementById('flip-inner').classList.remove('is-flipped');
     // The canonical study API returns the card fields (front/back/hanViet),
     // not legacy-only displayFront/displayBack properties. Resolve them here
     // so an existing card never renders as a blank face.
-    document.getElementById('face-front').textContent = cardFace(c, faceFields.front);
-    document.getElementById('face-back').textContent = cardFace(c, faceFields.back);
-    var img = document.getElementById('face-image');
-    if (c.image) {
-      if (img.getAttribute('src') !== c.image) img.src = c.image;
-    } else {
-      img.removeAttribute('src');
-    }
-    updateFaceLayout();
+    studyCard.render(cardFace(c, faceFields.front), cardFace(c, faceFields.back), c.image);
     var studyProgress = document.getElementById('study-progress');
     if (studyProgress) studyProgress.textContent = (index + 1) + ' / ' + cards.length;
     var progressFill = document.getElementById('study-progress-fill');
@@ -267,12 +250,6 @@
     paintFocus();
   }
 
-  function updateFaceLayout() {
-    var img = document.getElementById('face-image');
-    img.hidden = !(img.hasAttribute('src') && img.complete && img.naturalWidth > 0);
-    if (faceFitter) faceFitter.refit();
-  }
-
   /* One line per chosen field (Kanji → Hiragana → Hán Việt → Nghĩa); `separator` joins them inline. */
   function cardFace(card, fields, separator) {
     if (!card) return '';
@@ -280,10 +257,8 @@
   }
 
   function flip() {
-    if (sessionDone) return;
-    flipped = !flipped;
-    document.getElementById('flip-inner').classList.toggle('is-flipped', flipped);
-    if (flipped) {
+    if (!cards.length || sessionDone) return;
+    if (studyCard.toggle()) {
       flipCount++;
       var flipLabel = document.getElementById('study-flip-count');
       if (flipLabel) flipLabel.textContent = flipCount + ' lượt';
@@ -670,7 +645,7 @@
       retry.hidden = true;
       if (requiredHint) requiredHint.textContent = 'Đã hoàn tất chế độ Ghi nhớ. Quay lại lộ trình để tiếp tục bài kiểm tra.';
       var back = window.FlashcardPathBack && window.FlashcardPathBack.backFor(location.search, sessionStorage);
-      if (back) location.assign(back);
+      if (back) location.replace(back);
     } catch (e) {
       status.textContent = e.message || 'Chưa lưu được lượt học. Kiểm tra mạng rồi thử lại.';
       retry.hidden = false;
@@ -1319,14 +1294,6 @@
     document.getElementById('settings-modal').hidden = false;
   }
 
-  function readSavedFaceFields() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(FACE_FIELDS_KEY) || 'null');
-      if (saved && saved.front && saved.back) return { front: Faces.normalize(saved.front), back: Faces.normalize(saved.back) };
-    } catch (e) { /* bỏ qua */ }
-    return { front: Faces.DEFAULTS.front.slice(), back: Faces.DEFAULTS.back.slice() };
-  }
-
   /* Checkbox chips for both faces: 1-3 fields each, never the same field on both, never a blank face. */
   function renderFacePicker() {
     if (!faceDraft) return;
@@ -1384,21 +1351,32 @@
     document.getElementById('settings-modal').hidden = true;
   }
   function openReset() {
-    document.getElementById('reset-modal').hidden = false;
+    document.getElementById('reset-error').textContent = '';
+    document.getElementById('reset-modal').showModal();
   }
   function closeReset() {
-    document.getElementById('reset-modal').hidden = true;
+    document.getElementById('reset-modal').close();
   }
 
   async function confirmReset() {
     if (!FlashShell.requireLogin('Đăng nhập để đặt lại tiến độ')) return;
+    var button = document.getElementById('btn-confirm-reset');
+    var error = document.getElementById('reset-error');
+    error.textContent = '';
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     try {
       await FlashApi.post('/api/study/' + setId + '/reset', {});
       closeReset();
       FlashShell.showToast('Đã đặt lại tiến độ', 'ok');
       location.href = '/flashcard/study.html?setId=' + setId + '&mode=ALL';
     } catch (e) {
-      FlashShell.showToast(e.message || 'Đặt lại thất bại', 'err');
+      var message = e.message || 'Đặt lại thất bại';
+      if (document.getElementById('reset-modal').open) error.textContent = message;
+      else FlashShell.showToast(message, 'err');
+    } finally {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
     }
   }
 
@@ -1410,7 +1388,7 @@
       return;
     }
     faceFields = { front: Faces.normalize(draft.front), back: Faces.normalize(draft.back) };
-    try { localStorage.setItem(FACE_FIELDS_KEY, JSON.stringify(faceFields)); } catch (e) { /* bỏ qua */ }
+    try { localStorage.setItem(Faces.STORAGE_KEY, JSON.stringify(faceFields)); } catch (e) { /* bỏ qua */ }
     localStorage.setItem('jlab.flashcard.studyMode', studyMode);
     updateStudyModeUi();
     if (cards.length) renderCard();

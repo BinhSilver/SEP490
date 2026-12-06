@@ -325,7 +325,8 @@ public class JpathPartsService {
                 todayLeft = true;
             }
         }
-        List<String> ordered = content.learnableOrderedCodes(level, type, priority);
+        List<String> ordered = content.waitingFirst(userId, type,
+                content.learnableOrderedCodes(level, type, priority));
         List<String> queue = ordered.isEmpty()
                 ? content.nextNewCodes(userId, level, type, MAX_QUEUE, priority, c -> !placed.contains(c))
                 : ordered.stream().filter(c -> !placed.contains(c)).limit(MAX_QUEUE).toList();

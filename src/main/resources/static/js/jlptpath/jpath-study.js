@@ -848,6 +848,7 @@
 
     el.addEventListener('click', function (ev) { onClick(page, ev); });
     page.onFlashcardShow = function () {
+      if (page.rv && page.rv.away) { page.rv = null; reload(page).catch(function () {}); return; } // Back from the review flashcard
       var returnedSet = null;
       try { returnedSet = root.sessionStorage && root.sessionStorage.getItem('jlas.path.fcBackSet'); } catch (e) { returnedSet = null; }
       if (page.fc && page.fc.url && returnedSet === String(new URL(page.fc.url, root.location.href).searchParams.get('setId'))) {
@@ -1077,7 +1078,9 @@
     page.leaving = url;
     whenSaved(page, function () {
       draw(page);
-      root.location.assign(url);
+      // owner 04/12: a check opened from the round replaces it, so Back never reopens the round into the check again
+      if (/^\/learning\/jlpt\/check\//.test(String(url))) root.location.replace(url);
+      else root.location.assign(url);
     });
   }
 
@@ -1104,7 +1107,7 @@
     }).then(function (check) {
       page.busy = false;
       if (!check || !check.token) throw new Error(CHECK_NEEDS_NETWORK_TEXT);
-      root.location.assign('/learning/jlpt/check/' + encodeURIComponent(check.token) + '?session=' + page.sessionId);
+      root.location.replace('/learning/jlpt/check/' + encodeURIComponent(check.token) + '?session=' + page.sessionId);
     }).catch(function () {
       page.busy = false;
       page.checkFailed = req;
@@ -1132,7 +1135,7 @@
       }
       var slot = page.el.querySelector('[data-jp-inline-check]');
       if (!slot || !root.JpathCheck || typeof root.JpathCheck.mountInline !== 'function') {
-        root.location.assign('/learning/jlpt/check/' + encodeURIComponent(res.checkToken) + '?session=' + page.sessionId);
+        root.location.replace('/learning/jlpt/check/' + encodeURIComponent(res.checkToken) + '?session=' + page.sessionId);
         return null;
       }
       slot.hidden = false;
@@ -1222,6 +1225,23 @@
       if (!matched.setId) { if (isBrowse) draw(page); return; } // made on the first click (openListSet)
       fc.remembered = matched.remembered; fc.total = matched.total; fc.url = matched.url;
       fc.recallComplete = !!matched.recallComplete;
+      // owner 04/12: back from a finished Recall round the save can land a moment after this page asks; ask again
+      // a few times for that set, so "Làm bài kiểm tra" opens without a reload
+      var back = null;
+      try { back = root.sessionStorage && root.sessionStorage.getItem('jlas.path.fcBackSet'); } catch (e) { back = null; }
+      if (back && String(matched.setId) === back) {
+        if (fc.recallComplete || (fc.backTries || 0) >= 4) {
+          try { root.sessionStorage.removeItem('jlas.path.fcBackSet'); } catch (e) { /* session storage unavailable */ }
+        } else {
+          var tries = (fc.backTries || 0) + 1;
+          root.setTimeout(function () {
+            if (page.fc !== fc) return;
+            page.fc = null;
+            loadListSet(page, tab, firstCode);
+            if (page.fc) page.fc.backTries = tries;
+          }, 1200);
+        }
+      }
       draw(page);
     }, function () { fc.ready = true; /* the list still works without flashcards */ });
   }
@@ -1268,6 +1288,71 @@
       if (!cur || cur.code !== c.code) return;
       dispatch(page, { type: 'RATE', rating: 'REMEMBERED', code: c.code, elapsedMs: elapsed(page) });
     });
+  }
+
+  // ---- owner 03/12: due cards are reviewed with the same list + flashcard as new words ----------------------
+  function isReviewRun(flow) {
+    var c = flow && flow.cards && flow.cards[0];
+    return !!c && !flow.retype && !c.repeat && (c.kind === 'REVIEW' || c.kind === 'RETYPE');
+  }
+
+  function reviewListHtml(rv) {
+    if (!rv || !rv.set) {
+      return '<section class="jp-card jp-wlist" aria-busy="true"><p class="jp-study-muted" role="status">'
+        + (rv && rv.finishing ? 'Đang lưu kết quả ôn' : 'Đang tải thẻ cần ôn') + '</p></section>';
+    }
+    return '<section class="jp-card jp-wlist" aria-label="Thẻ cần ôn">'
+      + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + rv.set.total + ' thẻ cần ôn</h2>'
+      + '<span class="jp-wlist__progress">Ôn xong sẽ sang phần tiếp theo</span></div>'
+      + '<p class="jp-study-muted">Gồm mục đã học đến lúc ôn và mục bạn làm sai. Mỗi ngày ôn tối đa khoảng 20 thẻ.</p>'
+      + '<div class="jp-wlist__actions"><button type="button" class="jp-btn jp-btn--primary" data-jp-review-fc'
+      + (rv.opening ? ' aria-busy="true" disabled' : '') + '>' + (rv.opening ? 'Đang mở' : 'Ôn bằng flashcard') + '</button></div>'
+      // folded: the meanings are the answers of the review
+      + '<details><summary class="jp-link-btn">Xem danh sách</summary><ul class="jp-wlist__list">'
+      + list(rv.set.items).map(listRowHtml).join('') + '</ul></details></section>';
+  }
+
+  function reviewUrl(page, action) {
+    return BASE + '/flashcards/review' + (action || '') + '?session=' + encodeURIComponent(page.sessionId);
+  }
+
+  /** The review cards of this step; a finished Recall is saved at once and the session goes on. */
+  function loadReview(page) {
+    var key = page.sessionId + '|' + page.flow.position;
+    if (page.rv && (page.rv.key === key || page.rv.off)) return; // off: one by one until the page opens again
+    var rv = { key: key };
+    page.rv = rv;
+    Promise.resolve(page.queue.flush()).then(function () {
+      return root.JpathApi.send('GET', reviewUrl(page));
+    }).then(function (set) {
+      if (page.rv !== rv) return null;
+      if (!set || !set.total) { rv.off = true; draw(page); return null; }
+      if (!set.complete) { rv.set = set; draw(page); return null; }
+      rv.finishing = true; draw(page);
+      return Promise.resolve(root.JpathApi.send('POST', reviewUrl(page, '/finish'))).then(function (res) {
+        return reload(page).then(function () {
+          if (page.rv === rv && key === page.sessionId + '|' + page.flow.position) { rv.off = true; draw(page); return; } // nothing was saved
+          if (res && res.reviewed) {
+            setNotice(page, 'Đã ôn ' + res.reviewed + ' thẻ' + (res.forgotten ? ', ' + res.forgotten + ' thẻ chưa nhớ sẽ quay lại sớm' : ''));
+          }
+        });
+      });
+    }).catch(function () {
+      // no network or no set: the cards are still reviewed one by one on this page
+      if (page.rv === rv) { rv.off = true; draw(page); }
+    });
+  }
+
+  function openReview(page) {
+    var rv = page.rv;
+    if (!rv || rv.opening) return;
+    rv.opening = true; draw(page);
+    var failed = function () { rv.opening = false; draw(page); setNotice(page, 'Chưa mở được bộ thẻ, thử lại sau ít phút'); };
+    Promise.resolve(root.JpathApi.send('POST', reviewUrl(page, '/open'))).then(function (set) {
+      if (!set || !set.url) { failed(); return; }
+      rv.away = true;
+      root.location.assign(set.url + '&back=' + encodeURIComponent(root.location.pathname + root.location.search));
+    }, failed);
   }
 
   // ---- end of the loaded cards (owner 23/11: never a blank "Đã học xong" while ratings are still being sent) -----
@@ -1345,6 +1430,15 @@
       return;
     }
     var body;
+    if (isReviewRun(f)) loadReview(page);
+    if (isReviewRun(f) && !page.rv.off) {
+      var reviewSteps = viewSteps(f);
+      el.innerHTML = banner + stepsHtml(reviewSteps.steps, reviewSteps.minutesLeft, s.tab)
+        + '<div class="jp-study-main">' + reviewListHtml(page.rv) + '</div>'
+        + '<p class="jp-study-status" role="status" aria-live="polite" data-jp-status>' + esc(page.notice) + '</p>';
+      D().rendered(el, page.doc);
+      return;
+    }
     var run = !f.retype ? newRun(f) : [];
     if (run.length) {
       loadListSet(page, run[0].itemType, run[0].code);
@@ -1481,6 +1575,7 @@
     var la = t.closest('[data-jp-list-audio]');
     if (la) { D().playAudio(la.getAttribute('data-jp-list-audio')); return; }
     if (t.closest('[data-jp-list-fc]')) { openListSet(page); return; }
+    if (t.closest('[data-jp-review-fc]')) { openReview(page); return; }
     if (t.closest('[data-jp-list-done]')) { finishList(page); return; }
     if (t.closest('[data-jp-save]')) { ev.stopPropagation(); toggleSaved(page); return; }
     if (t.closest('[data-jp-flip]')) { flip(page); return; }
@@ -1558,6 +1653,7 @@
     if (ev.repeat) return;
     if (root.JpathDialog && root.JpathDialog.isOpen && root.JpathDialog.isOpen()) return;
     var f = page.flow;
+    if (isReviewRun(f) && page.rv && !page.rv.off) return; // the review list has no card to flip or rate
     if (isBook(page, current(page)) && !isTyping(page.doc) && !(ev.ctrlKey || ev.metaKey || ev.altKey)) {
       if (ev.key === 'ArrowRight' || ev.key === 'Enter') { ev.preventDefault(); bookNext(page); return; }
       if (ev.key === 'ArrowLeft') { ev.preventDefault(); bookPrev(page); return; }
@@ -1574,7 +1670,7 @@
     else if (act.type === 'SUBMIT') next(page);
   }
 
-  return { newRun: newRun, listHtml: listHtml, afterFlush: afterFlush, rebase: rebase, replayAction: replayAction,
+  return { isReviewRun: isReviewRun, reviewListHtml: reviewListHtml, newRun: newRun, listHtml: listHtml, afterFlush: afterFlush, rebase: rebase, replayAction: replayAction,
     endState: endState, endHtml: endHtml, rejectedIds: rejectedIds, whenSaved: whenSaved, RATINGS: RATINGS, RATING_LABEL: RATING_LABEL, RATE_NOTE: RATE_NOTE, STEP_LABEL: STEP_LABEL, intervalLabel: intervalLabel,
     cardHtml: cardHtml, ratingButtonsHtml: ratingButtonsHtml, stepsHtml: stepsHtml, liveSteps: liveSteps, viewSteps: viewSteps,
     minutesText: minutesText, keyAction: keyAction,

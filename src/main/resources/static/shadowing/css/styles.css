@@ -1721,6 +1721,7 @@ rt {
 /* "Phụ đề" off: the live subtitle under the video keeps its place, so nothing jumps, and says it is hidden. */
 #player-container.hide-live-subtitle #large-subtitle-viewer { position: relative; }
 #player-container.hide-live-subtitle #large-subtitle-viewer > * { visibility: hidden; }
+#player-container.hide-live-subtitle #large-subtitle-viewer rt { visibility: hidden !important; }
 #player-container.hide-live-subtitle #large-subtitle-viewer::after {
   content: 'Phụ đề đang ẩn · bấm "Phụ đề" để hiện lại';
   position: absolute;
@@ -3894,6 +3895,7 @@ body.confirm-modal-open { overflow: hidden; }
 .comment-react-picker button { width: 2.125rem; height: 2.125rem; border: 0; border-radius: 50%; background: none; font-size: 1.25rem; line-height: 1; cursor: pointer; transition: transform .15s ease; }
 .comment-react-picker button:hover, .comment-react-picker button:focus-visible { transform: scale(1.25); }
 .comment-react-picker button[aria-pressed="true"] { background: var(--color-primary-soft); }
+.comment-reaction-icon { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", emoji; }
 .comment-reaction-summary { margin-left: auto; color: var(--color-text-secondary); font-size: 0.8125rem; }
 .comment-reply-form { margin-left: 1.75rem; padding-left: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); }
 .comment-reply-form textarea { resize: vertical; min-height: 3.5rem; }

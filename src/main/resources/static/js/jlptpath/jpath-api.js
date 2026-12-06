@@ -16,6 +16,23 @@
   if (root) root.JpathApi = api;
   // F34 (owner 10/11): one toast for short Learning messages, drawn by the team's JlasUI.toast (components.js);
   // returns false when no toast is available so the caller can keep its inline text
+  // owner 04/12: navigation never leaves the learner in a finished quiz. A page shown again by Back comes from the
+  // browser cache with old progress, so it loads fresh; leaving a check goes back to the page that opened it
+  // (one Back entry less) or replaces the check, so Back never lands in it again.
+  // owner 04/12: navigation never leaves the learner in a finished quiz. Leaving a check replaces it, so Back never
+  // lands in it again; a page shown again by Back comes from the browser cache with old progress, so it loads fresh.
+  if (root && !root.JpathLeave) {
+    root.JpathLeave = {
+      leaveTo: function (url) {
+        if (root.location && typeof root.location.replace === 'function') { root.location.replace(url); return 'replace'; }
+        if (root.location) root.location.href = url;
+        return 'href';
+      }
+    };
+    if (root.addEventListener && root.location && typeof root.location.reload === 'function') {
+      root.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) root.location.reload(); });
+    }
+  }
   if (root && !root.JlasToast) {
     root.JlasToast = {
       show: function (message, type) {
@@ -32,6 +49,21 @@
   var MSG_BUSY = 'Máy chủ đang bận. Thử lại sau.';
   var MSG_NETWORK = 'Không kết nối được máy chủ. Thử lại sau.';
   var MSG_UNAUTHORIZED = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  var PATH_KEY = 'jlasSelectedJlptPathId';
+
+  function selectedPathId() {
+    if (!root || !root.sessionStorage) return null;
+    try {
+      var search = root.location && root.location.search || '';
+      var pathname = root.location && root.location.pathname || '';
+      var fromUrl = new URLSearchParams(search).get('pathId');
+      if (fromUrl && /^[1-9]\d*$/.test(fromUrl)) root.sessionStorage.setItem(PATH_KEY, fromUrl);
+      else if (pathname === '/learning') root.sessionStorage.removeItem(PATH_KEY);
+      if (pathname === '/learning/jlpt/confirm' || pathname === '/learning/jlpt/start') return null;
+      var saved = root.sessionStorage.getItem(PATH_KEY);
+      return saved && /^[1-9]\d*$/.test(saved) ? saved : null;
+    } catch (e) { return null; }
+  }
 
   // [JLAS-W0108] A5: one shared notice when the server cannot be reached or fails (5xx), so no page is left blank.
   var NOTICE_ID = 'jp-net-notice';
@@ -77,8 +109,11 @@
 
   function headers() {
     var auth = root && root.JlasAuth;
-    if (auth && typeof auth.authHeaders === 'function') return auth.authHeaders();
-    return { 'Content-Type': 'application/json' };
+    var out = auth && typeof auth.authHeaders === 'function' ? Object.assign({}, auth.authHeaders())
+      : { 'Content-Type': 'application/json' };
+    var selected = selectedPathId();
+    if (selected) out['X-Jpath-Id'] = selected;
+    return out;
   }
 
   function parse(text) {

@@ -108,6 +108,7 @@
   const input = document.getElementById('messageInput');
   const btnSend = document.getElementById('btnSend');
   const composeError = document.getElementById('composeError');
+  const JAPANESE_REQUIRED = 'Hãy viết câu bằng tiếng Nhật. Bạn có thể dùng tên như Java trong câu, ví dụ “Javaを勉強しています。”';
   const btnMic = document.getElementById('btnMic');
   // Set by the mic code: ends a listening when the turn is sent.
   let cancelVoice = null;
@@ -854,14 +855,6 @@
   let creditRetry = null;
   // "Không hỏi lại hôm nay" (js/components/cp-auto-pay.js): các lượt sau tự trả CP, không hỏi lại trong ngày.
   const AUTO_PAY = 'aiCall';
-  const allowanceElement = document.getElementById('conversation-allowance');
-  function refreshAllowance() {
-    if (!allowanceElement || !window.JlasQuotaMeter) return;
-    window.JlasQuotaMeter.loadAllowance(jsonHeaders()).then(function (data) {
-      window.JlasQuotaMeter.showAllowance(allowanceElement, data);
-    }).catch(function () {});
-  }
-  refreshAllowance();
   function autoCreditCovers() {
     return !!window.JlasCpAutoPay && window.JlasCpAutoPay.covers(AUTO_PAY);
   }
@@ -897,10 +890,14 @@
   // Fast script check for typing/STT; the server also validates ambiguous Kanji-only text.
   function hasJapaneseInput(text) {
     const content = text.normalize('NFKC').replace(/(?<![A-Za-z0-9])(?:JLPT|AI|N[1-5])(?![A-Za-z0-9])/g, '');
-    if (!/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(content)) return false;
+    const japaneseCharacters = (content.match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu) || []).length;
+    const latinWords = (content.match(/\p{Script=Latin}+/gu) || []).length;
+    if (!japaneseCharacters || (japaneseCharacters === 1 && latinWords > 1)) return false;
+    if (latinWords && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(content)) return false;
     return ![...content].some(function (char) {
-      return (/\p{L}/u.test(char) && !/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}ー]/u.test(char))
-        || (/[\p{Cc}\p{Cf}]/u.test(char) && !/\s/u.test(char) && char !== '\u200d');
+      return (/\p{L}/u.test(char) && !/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Latin}ー]/u.test(char))
+        || (/\p{Cf}/u.test(char) && char !== '\u200d')
+        || (/\p{Cc}/u.test(char) && !/[\t-\r\u001c-\u001f]/u.test(char));
     });
   }
 
@@ -908,10 +905,10 @@
 
   async function send() {
     if (busy || ended) return;
-    const text = (input.value || '').trim();
-    if (!text) return;
+    const text = input.value || '';
+    if (!text.trim()) return;
     if (!hasJapaneseInput(text)) {
-      showComposeError('AI Call chỉ nhận tiếng Nhật. Vui lòng nhập bằng Hiragana/Katakana hoặc viết câu Kanji kèm kana.');
+      showComposeError(JAPANESE_REQUIRED);
       input.focus();
       return;
     }
@@ -943,7 +940,6 @@
       showTyping(false);
       const shared = window.JlasCpConfirm && window.JlasCpConfirm.isAllowance(result);
       if (shared) {
-        refreshAllowance();
         result = await window.JlasCpConfirm.retryAllowance(result, sendRequest, {
           title: 'Dung lượng không đủ để gửi tin nhắn này', verb: 'gửi'
         });
@@ -965,7 +961,7 @@
       if (!res.ok && (data.code === 'AICALL_JAPANESE_REQUIRED' || data.code === 'AICALL_MESSAGE_TOO_LONG')) {
         if (learnerRow) learnerRow.remove();
         if (!input.value) input.value = text;
-        showComposeError(data.message || 'AI Call chỉ nhận tiếng Nhật.');
+        showComposeError(data.message || JAPANESE_REQUIRED);
         input.focus();
         return;
       }
@@ -1016,7 +1012,6 @@
         if (settings.autoplay) speak(audibleRow.dataset.text || '', audibleRow.querySelector('.btn-tts'));
         if (settings.furigana || settings.translation) ensureAnnotations(row, settings.furigana);
       }
-      refreshAllowance();
       if (data.chargeRefunded) {
         addChargeNote(learnerRow, 'AI gặp lỗi nên lượt này không bị tính.', false);
       } else if (data.creditCharged > 0 && !shared) {
