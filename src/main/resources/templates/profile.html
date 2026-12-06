@@ -213,6 +213,11 @@
                         <span>Hạn dùng gói cao cấp</span>
                         <strong id="stPremium">—</strong>
                     </div>
+                    <label class="status-row jl-check">
+                        <span>Hiện Gia sư AI ở trang chủ</span>
+                        <input type="checkbox" role="switch" class="jl-switch" data-tutor-visibility checked disabled>
+                    </label>
+                    <p class="field__hint" data-tutor-visibility-feedback role="status"></p>
                 </div>
             </div>
 
@@ -466,11 +471,11 @@
                 </div>
                 <div class="status-row">
                     <span>Trạng thái gói</span>
-                    <span class="status-pill status-pill--ok" id="premiumStatus">Miễn phí (Free)</span>
+                    <span class="status-pill status-pill--ok" id="premiumStatus">—</span>
                 </div>
                 <div class="status-row">
                     <span>Tên gói</span>
-                    <strong id="premiumPlanName">Miễn phí</strong>
+                    <strong id="premiumPlanName">—</strong>
                 </div>
                 <div class="status-row">
                     <span>Ngày hết hạn</span>
@@ -481,10 +486,10 @@
                     <li>Theo dõi và phân tích tiến độ học chi tiết</li>
                     <li>Hỗ trợ ưu tiên riêng biệt (gói Cao cấp)</li>
                 </ul>
-                <button type="button" class="btn btn--primary"
-                        onclick="JlasUI.toast('Tính năng đăng ký gói Cao cấp đang được phát triển!', 'info')">
-                    Nâng cấp gói Cao cấp
-                </button>
+                <div class="profile-card__footer-actions">
+                    <a class="btn btn--primary" id="premiumPlanAction" th:href="@{/premium}">Nâng cấp gói Cao cấp</a>
+                    <a class="btn btn--secondary" th:href="@{/premium/billing}">Xem hóa đơn</a>
+                </div>
             </div>
 
             <div class="profile-card profile-payment-history">
@@ -649,10 +654,6 @@
         document.getElementById('avatarUrl').value = user.avatar || '';
         syncRemoveAvatar();
         document.getElementById('emailReadonly').value = user.email || '';
-
-        var premiumActive = user.premiumExpiredAt && new Date(user.premiumExpiredAt) > new Date();
-        document.getElementById('premiumStatus').textContent = premiumActive ? 'Gói Cao cấp (Đang dùng)' : 'Gói Miễn phí';
-        document.getElementById('premiumExpires').textContent = fmtDate(user.premiumExpiredAt);
     }
 
     document.getElementById('japaneseLevel').addEventListener('change', function (event) {
@@ -915,7 +916,7 @@
 <script th:src="@{/js/pages/retention-demo.js?v=13-live}"></script>
 <script th:src="@{/js/components/reward-fx.js?v=20260927c}"></script>
 <script th:src="@{/js/pages/profile-retention.js?v=20261031-pro-cp}"></script>
-<script th:src="@{/js/pages/profile-account.js?v=20261129-pw-setup}"></script>
+<script th:src="@{/js/pages/profile-account.js?v=20261206-premium-actions}"></script>
 <script th:src="@{/js/pages/profile-cosmetics.js?v=20261031-popup}"></script>
 <script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script>
 </body>

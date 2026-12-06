@@ -1,5 +1,5 @@
 /*
- * Chatbot gia sư J-LAS: nút nổi ở góc các trang học, trả lời câu hỏi tiếng Nhật bằng nội dung giáo trình có trích nguồn.
+ * Chatbot gia sư J-LAS: nút nổi ở trang chủ, trả lời câu hỏi tiếng Nhật bằng nội dung giáo trình có trích nguồn.
  * Tách khỏi AI Call. Lịch sử lưu theo tài khoản trong tab hiện tại (sessionStorage); máy chủ không lưu cuộc trò chuyện.
  */
 (function (root, factory) {
@@ -15,6 +15,7 @@
   'use strict';
 
   var STORAGE_KEY = 'jlas-tutor-chat';
+  var VISIBILITY_KEY = 'jlas-tutor-hidden';
   var MAX_STORED = 30;
   var HISTORY_SENT = 6;
   // Không hiện ở trang đăng nhập/quản trị, và không hiện trong bài kiểm tra để gia sư không làm bài hộ.
@@ -33,8 +34,12 @@
     send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z'
   };
 
-  var state = { messages: [], maxChars: 500, busy: false, open: false };
+  var state = {
+    messages: [], maxChars: 500, busy: false, open: false,
+    serviceMessage: 'Đang kiểm tra kết nối với Gia sư AI…'
+  };
   var els = {};
+  var initialized = false;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -186,16 +191,20 @@
   }
 
   function render() {
-    els.log.innerHTML = (state.messages.length ? '' : introMarkup()) + state.messages.map(messageMarkup).join('') +
+    var serviceStatus = state.serviceMessage
+      ? '<p class="tutor-msg tutor-msg--bot">' + escapeHtml(state.serviceMessage) + '</p>' : '';
+    els.log.innerHTML = (state.messages.length || serviceStatus ? '' : introMarkup()) +
+      state.messages.map(messageMarkup).join('') + serviceStatus +
       (state.busy && state.messages[state.messages.length - 1].role !== 'assistant' ? '<div class="tutor-msg tutor-msg--bot tutor-typing" aria-label="Gia sư đang trả lời"><span></span><span></span><span></span></div>' : '');
     els.log.scrollTop = els.log.scrollHeight;
-    els.send.disabled = state.busy;
+    els.input.disabled = Boolean(state.serviceMessage);
+    els.send.disabled = state.busy || els.input.disabled;
     els.counter.textContent = els.input.value.length + '/' + state.maxChars;
   }
 
   async function ask(question) {
     var q = String(question || '').trim();
-    if (!q || state.busy) return;
+    if (!q || state.busy || state.serviceMessage) return;
     if (q.length > state.maxChars) {
       state.messages.push({ role: 'error', content: 'Câu hỏi dài quá, tối đa ' + state.maxChars + ' ký tự.' });
       render();
@@ -233,7 +242,7 @@
       state.busy = false;
       save();
       render();
-      els.input.focus();
+      if (state.open) els.input.focus();
     }
   }
 
@@ -243,7 +252,9 @@
     els.toggle.setAttribute('aria-expanded', String(open));
     if (open) {
       render();
-      els.input.focus();
+      (els.input.disabled ? els.panel : els.input).focus();
+    } else if (!els.wrap.hidden) {
+      els.toggle.focus();
     }
   }
 
@@ -251,7 +262,7 @@
     var wrap = document.createElement('div');
     wrap.className = 'tutor-widget no-inline-dictionary';
     wrap.innerHTML =
-      '<section class="tutor-panel" id="jlasTutorPanel" role="dialog" aria-label="Gia sư J-LAS" hidden>' +
+      '<section class="tutor-panel" id="jlasTutorPanel" role="dialog" aria-label="Gia sư J-LAS" tabindex="-1" hidden>' +
       '<header class="tutor-panel__head"><div><strong>Gia sư J-LAS</strong></div>' +
       '<button type="button" class="tutor-icon-btn" data-tutor-reset title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">' +
       icon(ICONS.reset) + '</button>' +
@@ -262,20 +273,18 @@
       '<div class="tutor-form__row"><small class="tutor-note">AI có thể sai, hãy đối chiếu với bài học.</small>' +
       '<small class="tutor-counter"></small><button type="submit" class="tutor-send" aria-label="Gửi">' +
       icon(ICONS.send) + '</button></div></form></section>' +
-      '<button type="button" class="tutor-toggle" aria-controls="jlasTutorPanel" aria-expanded="false" title="Hỏi gia sư">' +
-      icon(ICONS.cap) + '<span>Hỏi gia sư</span></button>';
+      '<button type="button" class="tutor-toggle" aria-controls="jlasTutorPanel" aria-expanded="false" aria-label="Chat với Gia sư AI">' +
+      icon(ICONS.cap) + '</button>';
     document.body.appendChild(wrap);
-    // Con cáo của web (home-mascot.js) thay biểu tượng mũ, kèm lời mời; thiếu file đó thì giữ nút cũ.
+    // Con cáo của web (home-mascot.js) thay biểu tượng mũ.
     if (window.HomeMascot && typeof window.HomeMascot.attach === 'function') {
       var toggle = wrap.querySelector('.tutor-toggle');
       toggle.classList.add('tutor-toggle--fox');
-      var showGreeting = window.location.pathname === '/';
-      toggle.setAttribute('aria-label', showGreeting ? 'Hỏi gia sư: Tôi có thể giúp gì cho bạn?' : 'Hỏi gia sư');
-      toggle.innerHTML = (showGreeting ? '<span class="tutor-bubble">Tôi có thể giúp gì cho bạn?</span>' : '')
-        + '<span class="tutor-fox"></span>';
+      toggle.innerHTML = '<span class="tutor-fox" aria-hidden="true"></span>';
       window.HomeMascot.attach(toggle.querySelector('.tutor-fox'));
     }
     els = {
+      wrap: wrap,
       panel: wrap.querySelector('.tutor-panel'), toggle: wrap.querySelector('.tutor-toggle'),
       log: wrap.querySelector('.tutor-log'), form: wrap.querySelector('.tutor-form'),
       input: wrap.querySelector('textarea'), send: wrap.querySelector('.tutor-send'), counter: wrap.querySelector('.tutor-counter')
@@ -307,24 +316,73 @@
     });
   }
 
-  async function mount() {
-    if (els.panel || window.location.pathname !== '/' || isHiddenPath(window.location.pathname)) return;
-    if (!window.JlasAuth || !window.JlasAuth.isLoggedIn()) return;
+  async function checkService() {
     try {
       var status = await request('/api/tutor/status');
-      if (!status || !status.enabled) return;
-      state.maxChars = status.maxQuestionChars || state.maxChars;
+      if (status && status.enabled) {
+        state.maxChars = status.maxQuestionChars || state.maxChars;
+        state.serviceMessage = '';
+      } else {
+        state.serviceMessage = 'Gia sư AI chưa được bật trên máy chủ.';
+      }
     } catch (e) {
-      return;
+      state.serviceMessage = 'Không thể kết nối với Gia sư AI. Hãy tải lại trang để thử lại.';
     }
-    load();
-    build();
     render();
+    if (!state.serviceMessage && state.open && document.activeElement === els.panel) els.input.focus();
   }
 
-  /** Trang khác (vd. tra cứu) mở gia sư với một câu hỏi soạn sẵn; false khi gia sư không có trên trang (khách, máy chủ tắt). */
+  function isVisible() {
+    try { return window.localStorage.getItem(VISIBILITY_KEY) !== '1'; } catch (e) { return true; }
+  }
+
+  async function mount() {
+    var onHome = document.body.classList.contains('page-home') && !isHiddenPath(window.location.pathname);
+    var setting = document.querySelector('[data-tutor-visibility]');
+    var auth = window.JlasAuth;
+    if ((!onHome && !setting) || !auth) return;
+    await auth.ready;
+    if (initialized || !auth.isLoggedIn()) return;
+    initialized = true;
+
+    function syncVisibility() {
+      var visible = isVisible();
+      if (setting) setting.checked = visible;
+      if (!onHome) return;
+      if (els.wrap) {
+        els.wrap.hidden = !visible;
+        if (!visible && state.open) setOpen(false);
+      } else if (visible) {
+        load();
+        build();
+        render();
+        checkService();
+      }
+    }
+
+    if (setting) {
+      var feedback = document.querySelector('[data-tutor-visibility-feedback]');
+      setting.disabled = false;
+      setting.addEventListener('change', function () {
+        try {
+          window.localStorage.setItem(VISIBILITY_KEY, setting.checked ? '0' : '1');
+          feedback.textContent = '';
+        } catch (e) {
+          feedback.textContent = 'Trình duyệt không lưu được tùy chọn hiển thị.';
+        }
+        syncVisibility();
+      });
+    }
+    window.addEventListener('storage', function (event) {
+      if (event.key === VISIBILITY_KEY || event.key === null) syncVisibility();
+    });
+    window.addEventListener('pageshow', syncVisibility);
+    syncVisibility();
+  }
+
+  /** Mở khung chat nếu nút gia sư đang hiện. */
   function open(question) {
-    if (!els.panel) return false;
+    if (!els.wrap || els.wrap.hidden) return false;
     setOpen(true);
     if (question) ask(question);
     return true;

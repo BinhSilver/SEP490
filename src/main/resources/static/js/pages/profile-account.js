@@ -95,10 +95,12 @@
     try {
       var dashboard = await api('/api/profile/dashboard');
       renderPayments(dashboard.payments);
-      setText('premiumPlanName', dashboard.plan.name);
-      setText('premiumStatus', dashboard.plan.status === 'ACTIVE' ? 'Đang sử dụng'
-        : dashboard.plan.status === 'EXPIRED' ? 'Đã hết hạn' : 'Miễn phí');
-      setText('premiumExpires', formatDate(dashboard.plan.expiresAt));
+      var plan = dashboard.plan;
+      var active = plan.status === 'ACTIVE';
+      setText('premiumPlanName', plan.name);
+      setText('premiumStatus', active ? 'Đang sử dụng' : plan.status === 'EXPIRED' ? 'Đã hết hạn' : 'Miễn phí');
+      setText('premiumExpires', formatDate(plan.expiresAt));
+      setText('premiumPlanAction', active ? 'Gia hạn gói' : 'Nâng cấp gói Cao cấp');
     } catch (error) {
       showAlert(errorBox, error.message, 'error');
     }

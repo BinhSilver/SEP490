@@ -84,11 +84,11 @@
     <script th:src="@{/js/components.js}"></script>
     <script defer th:src="@{/js/sakura-background.js}"></script>
     <script th:src="@{/js/components/cp-auto-pay.js(v=20261203-aibar)}"></script>
-    <script defer th:src="@{/js/inline-dictionary.js(v=20261103-auto)}"></script>
-    <!-- Chatbot gia sư (nút nổi); tự ẩn với khách, trang quản trị, bài kiểm tra, hoặc khi máy chủ chưa bật -->
-    <link rel="stylesheet" th:href="@{/css/components/tutor-widget.css(v=20261125-largescreen)}" />
+    <script defer th:src="@{/js/inline-dictionary.js(v=20261206-pack-retry)}"></script>
+    <!-- Chatbot gia sư ở trang chủ và công tắc hiển thị trong hồ sơ -->
+    <link rel="stylesheet" th:href="@{/css/components/tutor-widget.css(v=20261206-icon-only)}" />
     <script defer th:src="@{/js/pages/home-mascot.js?v=20261115-f129}"></script>
-    <script defer th:src="@{/js/components/tutor-widget.js(v=20261206-home-only)}"></script>
+    <script defer th:src="@{/js/components/tutor-widget.js(v=20261206-icon-only)}"></script>
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold" />
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
     <link rel="icon" th:href="@{/images/jlab.png}" type="image/png" />
@@ -145,7 +145,7 @@
     <link th:if="${extraCss != null and !#strings.isEmpty(extraCss)}" rel="stylesheet" th:href="@{${extraCss}}" />
     <script defer th:src="@{/js/sakura-background.js}"></script>
     <script th:src="@{/js/components/cp-auto-pay.js(v=20261203-aibar)}"></script>
-    <script defer th:src="@{/js/inline-dictionary.js(v=20261103-auto)}"></script>
+    <script defer th:src="@{/js/inline-dictionary.js(v=20261206-pack-retry)}"></script>
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold" />
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
     <link rel="icon" th:href="@{/images/jlab.png}" type="image/png" />
