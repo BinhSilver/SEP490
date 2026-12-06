@@ -273,15 +273,14 @@
       '<div class="tutor-form__row"><small class="tutor-note">AI có thể sai, hãy đối chiếu với bài học.</small>' +
       '<small class="tutor-counter"></small><button type="submit" class="tutor-send" aria-label="Gửi">' +
       icon(ICONS.send) + '</button></div></form></section>' +
-      '<button type="button" class="tutor-toggle" aria-controls="jlasTutorPanel" aria-expanded="false" title="Hỏi gia sư">' +
-      icon(ICONS.cap) + '<span>Hỏi gia sư</span></button>';
+      '<button type="button" class="tutor-toggle" aria-controls="jlasTutorPanel" aria-expanded="false" aria-label="Chat với Gia sư AI">' +
+      icon(ICONS.cap) + '</button>';
     document.body.appendChild(wrap);
-    // Con cáo của web (home-mascot.js) thay biểu tượng mũ, kèm lời mời; thiếu file đó thì giữ nút cũ.
+    // Con cáo của web (home-mascot.js) thay biểu tượng mũ.
     if (window.HomeMascot && typeof window.HomeMascot.attach === 'function') {
       var toggle = wrap.querySelector('.tutor-toggle');
       toggle.classList.add('tutor-toggle--fox');
-      toggle.setAttribute('aria-label', 'Hỏi Gia sư AI');
-      toggle.innerHTML = '<span class="tutor-bubble">Hỏi Gia sư AI</span><span class="tutor-fox" aria-hidden="true"></span>';
+      toggle.innerHTML = '<span class="tutor-fox" aria-hidden="true"></span>';
       window.HomeMascot.attach(toggle.querySelector('.tutor-fox'));
     }
     els = {
