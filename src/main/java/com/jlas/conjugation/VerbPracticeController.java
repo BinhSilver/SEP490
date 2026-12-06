@@ -12,8 +12,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController @RequestMapping("/api/verb-practice") @RequiredArgsConstructor
 public class VerbPracticeController {
     private final VerbPracticeService service;
+    private final VerbCatalog catalog;
     public record Submission(String questionId,String answer,boolean skip) {}
     private static Long id(UserPrincipal u){if(u==null)throw new ApiException(ErrorCode.UNAUTHORIZED);return u.userId();}
+    @GetMapping("/catalog")
+    public ResponseEntity<ApiResponse<java.util.List<VerbCatalog.Verb>>> catalog(@AuthenticationPrincipal UserPrincipal u) {
+        id(u);
+        return ResponseEntity.ok(ApiResponse.ok("Đã tải danh sách động từ.", catalog.verbs()));
+    }
     @GetMapping public ResponseEntity<ApiResponse<VerbPracticeService.Dashboard>> dashboard(@AuthenticationPrincipal UserPrincipal u){return ResponseEntity.ok(ApiResponse.ok("OK",service.dashboard(id(u))));}
     @PostMapping("/sessions") public ResponseEntity<ApiResponse<VerbPracticeService.SessionView>> start(@AuthenticationPrincipal UserPrincipal u,@RequestBody VerbPracticeService.Settings settings){return ResponseEntity.ok(ApiResponse.ok("OK",service.start(id(u),settings)));}
     @GetMapping("/sessions/{session}") public ResponseEntity<ApiResponse<VerbPracticeService.SessionView>> get(@AuthenticationPrincipal UserPrincipal u,@PathVariable String session){return ResponseEntity.ok(ApiResponse.ok("OK",service.get(id(u),session)));}
