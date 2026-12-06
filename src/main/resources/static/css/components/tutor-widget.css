@@ -11,16 +11,16 @@
   font-family: var(--font-body);
 }
 
+.tutor-widget[hidden],
 body.page-guide-active .tutor-widget { display: none; }
 
 .tutor-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  padding: 0 1.125rem;
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
   color: var(--color-on-primary);
-  font: 500 var(--text-sm)/1.25rem var(--font-body);
   background: var(--color-primary-container);
   border: 0;
   border-radius: var(--radius-full);
@@ -274,17 +274,10 @@ html[data-theme="dark"] .tutor-sources summary,
 html[data-theme="dark"] .tutor-sources small { color: var(--dark-muted); }
 html[data-theme="dark"] .tutor-counter { color: var(--dark-faint); }
 html[data-theme="dark"] .tutor-typing span { background: var(--dark-faint); }
-html[data-theme="dark"] .tutor-bubble {
-  color: var(--dark-ink);
-  background: var(--dark-surface);
-  border-color: var(--dark-line);
-}
 
 /* Trên điện thoại, đứng trên thanh điều hướng dưới đáy (khoảng 72px). */
 @media (max-width: 560px) {
   .tutor-widget { right: 0.75rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
-  .tutor-toggle span { display: none; }
-  .tutor-toggle { width: 3.25rem; padding: 0; justify-content: center; }
   .tutor-panel { width: calc(100vw - 1.5rem); height: calc(100vh - 10.625rem); }
 }
 
@@ -292,33 +285,17 @@ html[data-theme="dark"] .tutor-bubble {
   .tutor-typing span { animation: none; }
 }
 
-/* Nút gia sư là con cáo của web (home-mascot.js) kèm bong bóng lời mời; bong bóng ẩn khi khung chat đang mở. */
+/* Nút gia sư dùng con cáo của web (home-mascot.js). */
 .tutor-toggle--fox,
 .tutor-toggle--fox:hover {
-  min-height: 0;
-  padding: 0;
-  gap: 0.25rem;
+  width: auto;
+  height: auto;
   background: none;
-  box-shadow: none;
   color: var(--color-on-surface);
 }
 .tutor-fox { display: block; width: 4.75rem; height: 4.75rem; flex: none; transition: transform .2s ease; }
 .tutor-toggle--fox:hover .tutor-fox { transform: translateY(-3px); }
 .tutor-toggle--fox:focus-visible { border-radius: 1.5rem; }
-.tutor-bubble {
-  position: relative;
-  padding: 0.625rem 0.875rem;
-  font: 600 .9rem/1.3 var(--font-body);
-  color: var(--color-on-surface);
-  background: var(--color-surface-lowest);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: 1rem 1rem 0.25rem 1rem;
-  box-shadow: var(--shadow-1);
-  white-space: nowrap;
-  animation: tutorBubbleIn .35s ease both;
-}
-.tutor-toggle--fox[aria-expanded="true"] .tutor-bubble { display: none; }
-@keyframes tutorBubbleIn { from { opacity: 0; transform: translateY(6px) scale(.96); } }
 
 /* Sprite 3x3 của con cáo (giống css/pages/home-mascot.css, file đó chỉ nạp ở trang chủ). */
 .tutor-fox .hm-mascot,
@@ -332,11 +309,8 @@ html[data-theme="dark"] .tutor-bubble {
 html[data-theme="dark"] .tutor-fox .hm-mascot { filter: drop-shadow(0 0 10px rgb(255 214 170 / .28)) drop-shadow(0 6px 10px rgb(0 0 0 / .4)); }
 
 @media (max-width: 560px) {
-  .tutor-toggle.tutor-toggle--fox { width: auto; }
-  .tutor-toggle--fox .tutor-bubble { display: none; }
   .tutor-fox { width: 3.75rem; height: 3.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tutor-bubble { animation: none; }
   .tutor-fox, .tutor-toggle--fox:hover .tutor-fox { transition: none; transform: none; }
 }
