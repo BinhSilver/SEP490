@@ -12,6 +12,7 @@ import com.jlas.assessment.dto.JlptWrongAnswerRequest;
 import com.jlas.assessment.service.impl.JlptWeaknessNotebookService;
 import com.jlas.auth.security.UserPrincipal;
 import com.jlas.assessment.service.JlptExplanationService;
+import com.jlas.assessment.service.JlptAccessService;
 import com.jlas.assessment.service.JlptFuriganaService;
 import com.jlas.assessment.service.JlptService;
 import com.jlas.auth.dto.ApiResponse;
@@ -41,35 +42,42 @@ import java.util.List;
 public class JlptController {
 
     private final JlptService service;
+    private final JlptAccessService accessService;
     private final JlptExplanationService explanationService;
     private final JlptFuriganaService furiganaService;
     private final JlptWeaknessNotebookService weaknessNotebook;
 
     @GetMapping("/exams")
     public ApiResponse<List<JlptExamSummaryResponse>> exams(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(defaultValue = "N3") @Pattern(regexp = "N[1-5]") String level) {
-        return ApiResponse.ok("Đã tải danh sách đề JLPT.", service.listExams(level));
+        return ApiResponse.ok("Đã tải danh sách đề JLPT.",
+                accessService.applyAccess(service.listExams(level), principal));
     }
 
     @GetMapping("/exams/{code}")
     public ApiResponse<JlptExamResponse> exam(
+            @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable @Pattern(regexp = "N[1-5]_(?:\\d{4}_(?:07|12)|MOCK_\\d+)") String code) {
+        accessService.requireExamAccess(code, principal);
         return ApiResponse.ok("Đã tải đề JLPT.", service.getExam(code));
     }
 
     @GetMapping("/practice/types")
     public ApiResponse<List<JlptPracticeTypeResponse>> practiceTypes(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(defaultValue = "N3") @Pattern(regexp = "N[1-5]") String level) {
-        return ApiResponse.ok("Đã tải danh sách dạng câu hỏi.", service.listPracticeTypes(level));
+        return ApiResponse.ok("Đã tải danh sách dạng câu hỏi.", service.listPracticeTypes(level, accessService.hasUnrestrictedAccess(principal)));
     }
 
     @GetMapping("/practice/questions")
     public ApiResponse<List<JlptPracticeQuestionResponse>> practiceQuestions(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(defaultValue = "N3") @Pattern(regexp = "N[1-5]") String level,
             @RequestParam @Pattern(regexp = "vocabulary|grammar|reading|listening") String section,
             @RequestParam @Pattern(regexp = "[A-Z0-9_]{2,50}") String type,
             @RequestParam(defaultValue = "20") @Min(5) @Max(50) int limit) {
-        return ApiResponse.ok("Đã tạo bộ câu luyện tập.", service.practiceQuestions(level, section, type, limit));
+        return ApiResponse.ok("Đã tạo bộ câu luyện tập.", service.practiceQuestions(level, section, type, limit, accessService.hasUnrestrictedAccess(principal)));
     }
 
     @PostMapping("/practice/wrong-vocabulary")
@@ -83,8 +91,11 @@ public class JlptController {
 
     @PostMapping("/explanations")
     public ApiResponse<JlptExplanationResponse> explanation(
+            @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody JlptExplanationRequest request) {
-        return ApiResponse.ok("Đã tạo giải thích.", explanationService.explain(request));
+        if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để dùng giải thích AI.");
+        accessService.requireQuestionAccess(request.questionId(), principal);
+        return ApiResponse.ok("Đã tạo giải thích.", explanationService.explain(request, principal.userId()));
     }
 
     @PostMapping("/furigana")
