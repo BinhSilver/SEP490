@@ -42,8 +42,8 @@ public final class JpathMockSections {
     public static List<Hint> advice(JpathMockSection section) {
         return switch (section) {
             case VOCAB -> List.of(new Hint("NOTEBOOK_REVIEW", "Ôn sổ tay"),
-                    new Hint("FREE_QUIZ_VOCAB_KANJI", "Quiz tự do Từ vựng/Kanji"));
-            case GRAMMAR_READING -> List.of(new Hint("FREE_QUIZ_GRAMMAR", "Quiz tự do Ngữ pháp"),
+                    new Hint("FREE_QUIZ_VOCAB_KANJI", "Quiz ôn Từ vựng/Kanji"));
+            case GRAMMAR_READING -> List.of(new Hint("FREE_QUIZ_GRAMMAR", "Quiz ôn Ngữ pháp"),
                     new Hint("SKILL_READING", "Luyện Đọc (dạng điểm thấp nhất)"));
             case LISTENING -> List.of(new Hint("SKILL_LISTENING", "Luyện Nghe (dạng điểm thấp nhất)"));
             case OTHER -> List.of();

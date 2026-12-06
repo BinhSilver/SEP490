@@ -170,7 +170,7 @@ public class JpathSkillCatalogServiceImpl implements JpathSkillCatalogService {
                 : content.types().stream().filter(t -> t.getCode().equals(typeCode)).findFirst().orElse(null);
         if (type != null && content.available(type)) {
             List<VisibleSet> sets = content.sets().getOrDefault(type.getCode(), List.of());
-            Pick pick = picker.pick(userId, type, sets, path.getDailyMinutes(), today);
+            Pick pick = picker.pick(userId, type, sets, today);
             minutes[0] += JpathSkillPicker.minutes(type, sets, pick.codes());
         }
         return new SkillCard(skill, type == null ? null : type.getCode(), type == null ? null : type.getNameVi(),

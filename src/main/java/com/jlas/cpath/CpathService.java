@@ -41,6 +41,13 @@ public class CpathService {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final JdbcTemplate db;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.auth.repository.UserRepository pathSlotUsers;
+
+    private void lockPathSlots(Long userId) {
+        if (pathSlotUsers != null) pathSlotUsers.findForCreditUpdate(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
     private final com.jlas.jlptpath.service.JpathClock clock;
     @org.springframework.beans.factory.annotation.Autowired(required = false) private CpathTeamNotebookMirror teamNotebook; // F126
 
@@ -196,6 +203,7 @@ public class CpathService {
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> createPath(Long userId, Map<String, Object> req) {
+        lockPathSlots(userId);
         String goal = str(req.get("goal"));
         Integer exists = db.queryForObject("SELECT COUNT(*) FROM cpath_goal WHERE code = ?", Integer.class, goal);
         if (goal == null || exists == null || exists == 0) throw new ApiException(ErrorCode.VALIDATION_FAILED, "Mục tiêu không hợp lệ.");
@@ -278,8 +286,13 @@ public class CpathService {
     void makeRoom(Long userId, String pauseKey) {
         if (activeCount(userId) < MAX_ACTIVE) return;
         if (pauseKey == null || pauseKey.isBlank()) throw new ApiException(ErrorCode.MY_PATHS_FULL);
-        if ("JLPT".equals(pauseKey)) {
-            int n = db.update("UPDATE jpath_user_path SET status = 'PAUSED', active_flag = NULL WHERE user_id = ? AND status = 'ACTIVE'", userId);
+        if ("JLPT".equals(pauseKey) || pauseKey.matches("JLPT:[1-9][0-9]*")) {
+            Long pathId;
+            try { pathId = "JLPT".equals(pauseKey) ? null : Long.parseLong(pauseKey.substring(5)); }
+            catch (NumberFormatException e) { throw new ApiException(ErrorCode.MY_PATHS_FULL); }
+            int n = pathId == null
+                    ? db.update("UPDATE jpath_user_path SET status = 'PAUSED', active_flag = NULL WHERE user_id = ? AND status = 'ACTIVE' ORDER BY id DESC LIMIT 1", userId)
+                    : db.update("UPDATE jpath_user_path SET status = 'PAUSED', active_flag = NULL WHERE user_id = ? AND id = ? AND status = 'ACTIVE'", userId, pathId);
             if (n == 0) throw new ApiException(ErrorCode.MY_PATHS_FULL);
             return;
         }
@@ -675,7 +688,8 @@ public class CpathService {
         todayMap.put("weeklyTestDay", testDay);
         todayMap.put("weeklyOpen", weeklyOpen(userId, p, learnerToday, testDay)); // F44: the path page shows the same rule
         // owner 17/11: the path page offers "Ôn tập hôm nay" only when something is due (Sổ tay or 1/3/7/14/30-day items)
-        todayMap.put("reviewDue", reviewQuestions(userId, p).size());
+        // owner 02/12: it is the first part of the day and is asked once a day
+        todayMap.put("reviewDue", reviewDoneOn(pathId, learnerToday) ? 0 : reviewQuestions(userId, p).size());
         m.put("today", todayMap);
         Map<String, Object> sec = "ACTIVE".equals(p.get("status"))
                 ? pathRow(userId, "SECONDARY") : null;
@@ -1372,6 +1386,8 @@ public class CpathService {
         boolean dayDone = !rows.isEmpty() && rows.stream().allMatch(r -> r.get("done_at") != null);
         // F68: the goal tells the day page how step 1 is called (Du lịch: "Nghe & chọn nghĩa")
         Map<String, Object> out = new LinkedHashMap<>();
+        // owner 02/12: today's review is the first row of the day
+        out.put("reviewDue", day.equals(clock.today(userId)) && !reviewDoneOn(pathId, day) ? reviewQuestions(userId, p).size() : 0);
         out.put("day", day.toString());
         out.put("today", clock.today(userId).toString());
         out.put("situations", situations);
@@ -1418,7 +1434,7 @@ public class CpathService {
     static final int WEEKLY_PASS = 80;
 
     /** One weekly question: the Japanese of a word, phrase or learner line, 4 Vietnamese meanings. */
-    private record WeeklyQ(String id, String ja, String reading, String audio, List<String> options, int answer) {
+    record WeeklyQ(String id, String ja, String reading, String audio, List<String> options, int answer) {
     }
 
     /**
@@ -1735,6 +1751,28 @@ public class CpathService {
         return out;
     }
 
+    /** Row of cpath_known_attempt that marks "today's review is done" (one row a day, like a known check). */
+    private static final String REVIEW_MARK = "REVIEW";
+
+    private boolean reviewDoneOn(Long pathId, LocalDate day) {
+        return knownTriedToday(pathId, REVIEW_MARK, day);
+    }
+
+    @Transactional(readOnly = true)
+    boolean reviewDoneToday(Long userId) {
+        return reviewDoneOn(((Number) requirePath(userId).get("id")).longValue(), clock.today(userId));
+    }
+
+    /** Today's review list of the requested path, for the flashcard set. */
+    @Transactional(readOnly = true)
+    List<WeeklyQ> reviewRun(Long userId) {
+        return reviewQuestions(userId, requirePath(userId));
+    }
+
+    String reviewDayKey(Long userId) {
+        return requirePath(userId).get("id") + "/" + clock.today(userId);
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> review(Long userId) {
         Map<String, Object> path = requirePath(userId);
@@ -1744,6 +1782,7 @@ public class CpathService {
         m.put("passScore", WEEKLY_PASS);
         m.put("display", displayOf(path)); // F70: listening speed of the clips
         m.put("speakingQuestions", reviewSpeakingQuestions(userId));
+        m.put("doneToday", reviewDoneToday(userId));
         m.put("questions", qs.stream().map(q -> {
             Map<String, Object> x = new LinkedHashMap<>();
             x.put("id", q.id());
@@ -1864,6 +1903,8 @@ public class CpathService {
         Long pid = ((Number) path.get("id")).longValue();
         List<WeeklyQ> qs = reviewQuestions(userId, path);
         if (qs.isEmpty()) throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hôm nay chưa có mục cần ôn.");
+        db.update("INSERT IGNORE INTO cpath_known_attempt (path_id, situation_code, attempt_day) VALUES (?,?,?)", pid, REVIEW_MARK,
+                clock.today(userId));
         Map<String, Object> answers = body != null && body.get("answers") instanceof Map<?, ?> a ? (Map<String, Object>) a : Map.of();
         int correct = 0;
         List<Map<String, Object>> review = new ArrayList<>();
@@ -2747,6 +2788,7 @@ public class CpathService {
      */
     @Transactional
     public Long resumeGoal(Long userId, String goal, String pauseKey) {
+        lockPathSlots(userId);
         List<Long> ids = db.queryForList("SELECT id FROM cpath_user_path WHERE user_id = ? AND goal_code = ? AND status = 'PAUSED' "
                 + "ORDER BY id DESC LIMIT 1", Long.class, userId, goal);
         if (ids.isEmpty()) return null;

@@ -425,14 +425,19 @@
         pageUrl('core'), ' cp-today__item--core')
       : '';
     if (coreItem && !coreDone) firstActive = { coreLesson: true };
+    // owner 02/12: the review comes first in the day, like the JLPT path
+    var reviewDue = Number(todayObj.reviewDue) || 0;
+    var reviewHref = pageUrl('weekly') + (pageUrl('weekly').indexOf('?') >= 0 ? '&' : '?') + 'mode=review';
+    var reviewItem = reviewDue > 0 ? pill(false, 'Ôn tập', reviewDue + ' mục đến lượt ôn', reviewHref, '') : '';
+    if (reviewItem) firstActive = { review: true };
     var check = core && core.knownCheck && core.knownCheck.open > 0
       ? '<p class="cp-today__check">Đã có trình độ ' + esc(core.knownCheck.level) + ' · ' + Number(core.knownCheck.open)
         + ' mục cơ bản: <a class="cp-link-btn" href="' + esc(pageUrl('core', { check: 1 })) + '">Ôn nhanh</a></p>'
       : '';
 
     var body;
-    if (situations.length || coreItem) {
-      body = '<ol class="jp-today__pills jp-todo cp-today__list" aria-label="Tiến độ từng phần hôm nay">' + coreItem + items + '</ol>' + check;
+    if (situations.length || coreItem || reviewItem) {
+      body = '<ol class="jp-today__pills jp-todo cp-today__list" aria-label="Tiến độ từng phần hôm nay">' + reviewItem + coreItem + items + '</ol>' + check;
     } else if (finished) {
       // F125: a finished path gets no new day; any situation stays open on the map for review
       body = '<p class="cp-today__empty">Lộ trình đã xong nên không giao bài mới. Bấm bản đồ để ôn lại.</p>';
@@ -452,7 +457,6 @@
     // F44: the server says whether the weekly test is open (test day reached, or this week's share already done)
     var weeklyOpen = typeof todayObj.weeklyOpen === 'boolean' ? todayObj.weeklyOpen
       : (!todayObj.weeklyTestDay || (dayIso && String(todayObj.weeklyTestDay).slice(0, 10) <= dayIso));
-    var reviewHref = pageUrl('weekly') + (pageUrl('weekly').indexOf('?') >= 0 ? '&' : '?') + 'mode=review';
     var chest = jctl && jctl.chestMiniSvg ? '<span class="jp-today__weekly-icon">' + jctl.chestMiniSvg() + '</span>' : '';
     var weeklyBox = finished ? '' : (weeklyOpen
       ? '<div class="jp-today__weekly jp-today__weekly--due">' + chest
@@ -465,10 +469,6 @@
       + extra
       + (finished && !situations.length
         ? '<button type="button" class="jp-btn jp-btn--primary" data-cp-show-map>Xem các tình huống đã học</button>' : '')
-      // owner 17/11: no review button before anything is due (a new learner saw "Ôn tập hôm nay" on day one)
-      + (typeof todayObj.reviewDue === 'number' && todayObj.reviewDue <= 0 ? ''
-        : '<a class="cp-link-btn" href="' + esc(reviewHref) + '" title="Từ và mẫu câu đến lượt ôn (sau 1, 3, 7, 14, 30 ngày) và mục trong Sổ tay">Ôn tập hôm nay'
-          + (typeof todayObj.reviewDue === 'number' ? ' (' + todayObj.reviewDue + ')' : '') + '</a>')
       + '</div>';
 
     var lead = situations.length
@@ -516,7 +516,7 @@
       + '</div>'
       + '<div class="jp-today__body"><div class="jp-today__main">'
       + (firstActive ? '<div class="jp-today__go"><a class="jp-btn jp-btn--primary jp-btn--lg" href="'
-        + esc(firstActive.coreLesson ? pageUrl('core') : pageUrl('situation', { id: firstActive.id })) + '">'
+        + esc(firstActive.review ? reviewHref : firstActive.coreLesson ? pageUrl('core') : pageUrl('situation', { id: firstActive.id })) + '">'
         + (doneCount > 0 || coreDone ? 'Học tiếp' : 'Học hôm nay') + '</a></div>' : '')
       + kanaTipHtml(d, st)
       + body
@@ -897,15 +897,8 @@
       + '<span>Chứng nhận</span><span>' + passed + '/' + total + ' tình huống</span>'
       + '<span class="cp-goal-card__bar" aria-hidden="true"><span style="width:' + pct + '%"></span></span></a>'
       + (archivedFinished ? '<a class="cp-goal-card__link" href="/learning/my">Quản lý lộ trình</a>'
-        : '<div class="cp-goal-card__pace" data-tour="cp-pace" role="group" aria-label="Số tình huống mỗi ngày">'
-        + '<span class="cp-goal-card__pace-label">Tình huống mỗi ngày</span>'
-        + '<span class="cp-goal-card__pace-options">'
-        + [1, 2, 3, 4].map(function (n) {
-          return '<button type="button" class="cp-seg" data-cp-daily="' + n + '" aria-pressed="'
-            + (Number(p.dailySituations) === n ? 'true' : 'false') + '">' + n + '</button>';
-        }).join('')
-        + '</span></div>'
-        + '<a class="cp-goal-card__link" data-tour="cp-goal" href="' + esc(pageUrl('settings')) + '">Cài đặt lộ trình</a>')
+        // owner 04/12: the pace and the settings link live in the settings page and the side menu only
+        : '')
       + '</div>'
       + related
       + '</div>';
@@ -1079,8 +1072,7 @@
     var TOUR_STEPS = [
       { target: '[data-tour="cp-today"]', text: 'Mỗi ngày có 1–4 tình huống giao tiếp (theo thời gian rảnh bạn chọn). Bấm Học tiếp để vào tình huống kế tiếp.' },
       { target: '[data-tour="cp-map"]', text: 'Bản đồ theo tuần: mỗi tình huống có 4 bước, cuối tuần có bài kiểm tra để mở tuần sau.' },
-      { target: '[data-tour="cp-pace"]', text: 'Chọn học 1–4 tình huống mỗi ngày (mỗi tình huống khoảng 15 phút); đổi lúc nào cũng được.' },
-      { target: '[data-tour="cp-goal"]', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
+      { target: '.cp-side a[href$="/learning/comm/settings"], a[href$="/learning/comm/settings"]', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
     ];
     function startTour() {
       var tour = root.JpathTour;

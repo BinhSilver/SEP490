@@ -98,10 +98,11 @@ public class JpathEntryFlowPageController {
             return START;
         }
         JpathEntryStatusView status = pathService.entryStatus(user.userId());
-        if (status.pathStatus() == JpathPathStatus.ACTIVE) {
+        if (status.pathStatus() == JpathPathStatus.ACTIVE && entrySource != JpathEntrySource.ADD_PATH) {
             return LEARNING;
         }
-        if (!JpathStartRedirect.resolve(startState(status)).startsWith(CONFIRM_PATH)) {
+        if (entrySource != JpathEntrySource.ADD_PATH
+                && !JpathStartRedirect.resolve(startState(status)).startsWith(CONFIRM_PATH)) {
             return START;
         }
         model.addAttribute("source", entrySource.name());

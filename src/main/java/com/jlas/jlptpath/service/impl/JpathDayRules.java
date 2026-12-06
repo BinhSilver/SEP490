@@ -31,6 +31,12 @@ final class JpathDayRules {
 
     /** Review cap of the kana tab on every day (policy #13). */
     static final int KANA_REVIEW_CAP = 20;
+    /** Owner 03/12: review cards (words, kanji, kana) one day asks; the rest wait for the next days. */
+    static final int REVIEW_CARDS = 20;
+
+    static int reviewLimit(JpathDayKind kind) {
+        return kind == JpathDayKind.REVIEW_ONLY ? 2 * REVIEW_CARDS : REVIEW_CARDS;
+    }
     /** Kana rows of a kana-phase study day (policy #26). */
     static final int KANA_ROWS_PER_DAY = JpathPacingEngine.KANA_ROWS_PER_DAY;
 

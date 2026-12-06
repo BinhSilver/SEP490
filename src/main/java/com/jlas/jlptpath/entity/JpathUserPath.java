@@ -30,11 +30,11 @@ import org.hibernate.type.SqlTypes;
 
 /**
  * [JLAS-W0108] A learner path (jpath_user_path). activeFlag is derived from status (TRUE when ACTIVE, NULL otherwise)
- * so that uk_jpath_path_active allows only one ACTIVE path per user; it has no public setter.
+ * so that the active-pair key prevents duplicate active level pairs; it has no public setter.
  */
 @Entity
 @Table(name = "jpath_user_path", uniqueConstraints = @UniqueConstraint(
-        name = "uk_jpath_path_active", columnNames = {"user_id", "active_flag"}))
+        name = "uk_jpath_path_active_pair", columnNames = {"user_id", "open_level", "target_level", "active_flag"}))
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
 public class JpathUserPath {
 
