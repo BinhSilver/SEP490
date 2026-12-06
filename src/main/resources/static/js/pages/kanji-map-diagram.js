@@ -81,9 +81,9 @@
       circle.setAttribute('r', '2.3'); circle.setAttribute('class', 'km-detail-flow'); svg.appendChild(circle); return circle;
     });
     var paused = media.matches, onScreen = false, destroyed = false, frame = null, last = null, elapsed = 0;
-    var drag = null, suppressClick = false;
+    var drag = null, suppressClick = false, hovered = false;
     function listen(target, type, handler, options) { target.addEventListener(type, handler, Object.assign({}, options, { signal: abort.signal })); }
-    function playing() { return !destroyed && !paused && onScreen && doc.visibilityState !== 'hidden'; }
+    function playing() { return !destroyed && !paused && !hovered && onScreen && doc.visibilityState !== 'hidden'; }
     function draw() {
       simulation.nodes.forEach(function (n) {
         var b = buttons.get(n.character);
@@ -113,6 +113,9 @@
       toggle.setAttribute('aria-pressed', String(paused)); draw();
     }
     listen(toggle, 'click', function () { paused = !paused; sync(); });
+    // Keep the hit targets still while the learner points at or drags a component.
+    listen(element, 'pointerenter', function (event) { if (event.pointerType !== 'touch') { hovered = true; sync(); } });
+    listen(element, 'pointerleave', function () { hovered = false; sync(); });
     listen(media, 'change', function () { paused = media.matches; sync(); });
     listen(doc, 'visibilitychange', sync);
     var observer = new win.IntersectionObserver(function (entries) { onScreen = entries[0].isIntersecting; sync(); });
