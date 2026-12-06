@@ -22,6 +22,7 @@ public enum ErrorCode {
     PENDING_VERIFICATION(HttpStatus.CONFLICT, "Email is pending verification"),
     CONTENT_BLOCKED(HttpStatus.BAD_REQUEST, "Content does not meet community guidelines"),
     CONTENT_PENDING_REVIEW(HttpStatus.BAD_REQUEST, "Content requires review before publishing"),
+    FLASHCARD_SET_CARD_LIMIT(HttpStatus.BAD_REQUEST, "Mỗi bộ flashcard có tối đa 1.000 thẻ."),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
     AI_ALLOWANCE_EXCEEDED(HttpStatus.PAYMENT_REQUIRED, "Bạn không còn đủ dung lượng AI."),
     INSUFFICIENT_CREDIT(HttpStatus.PAYMENT_REQUIRED, "Not enough credits"),
