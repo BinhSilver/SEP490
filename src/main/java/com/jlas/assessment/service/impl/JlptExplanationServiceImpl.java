@@ -27,7 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class JlptExplanationServiceImpl implements JlptExplanationService {
 
     private static final String SYSTEM_PROMPT = """
-            Bạn là giáo viên JLPT N3 đang chữa bài trực tiếp cho học viên Việt Nam.
+            Bạn là giáo viên JLPT đang chữa bài trực tiếp cho học viên Việt Nam.
             Hãy giải thích chính xác, tận tình, dễ ôn lại và chỉ dựa trên dữ liệu được cung cấp.
             Không bịa cách đọc, nghĩa, bằng chứng hoặc nội dung audio. Nếu dữ liệu chưa đủ, phải nói rõ.
 
