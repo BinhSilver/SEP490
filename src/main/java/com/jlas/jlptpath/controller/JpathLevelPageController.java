@@ -4,6 +4,7 @@ import com.jlas.auth.security.UserPrincipal;
 import com.jlas.jlptpath.enums.JpathPathStatus;
 import com.jlas.jlptpath.service.JpathLevelUpService;
 import com.jlas.jlptpath.service.JpathPathService;
+import com.jlas.jlptpath.util.JpathPathSelection;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * [JLAS-W0108] Plan 3 Task 18 — certificate of a passed JLPT path level. Renders the shared template
@@ -31,7 +33,12 @@ public class JpathLevelPageController {
 
     /** Level summary page (Plan 3 Task 23); jpath-level-summary.js reads GET /api/learning/jlpt/levels/{level}/summary. */
     @GetMapping("/learning/jlpt/levels/{level}/summary")
-    public String summary(@AuthenticationPrincipal UserPrincipal user, @PathVariable String level, Model model) {
+    public String summary(@AuthenticationPrincipal UserPrincipal user, @PathVariable String level,
+            @RequestParam(required = false) Long pathId, Model model) {
+        return JpathPathSelection.with(pathId, () -> renderSummary(user, level, model));
+    }
+
+    private String renderSummary(UserPrincipal user, String level, Model model) {
         if (user == null) {
             return "redirect:/login";
         }
@@ -47,7 +54,12 @@ public class JpathLevelPageController {
     }
 
     @GetMapping("/learning/jlpt/levels/{level}/certificate")
-    public String certificate(@AuthenticationPrincipal UserPrincipal user, @PathVariable String level, Model model) {
+    public String certificate(@AuthenticationPrincipal UserPrincipal user, @PathVariable String level,
+            @RequestParam(required = false) Long pathId, Model model) {
+        return JpathPathSelection.with(pathId, () -> renderCertificate(user, level, pathId, model));
+    }
+
+    private String renderCertificate(UserPrincipal user, String level, Long pathId, Model model) {
         if (user == null) {
             return "redirect:/login";
         }
@@ -65,6 +77,7 @@ public class JpathLevelPageController {
             return "redirect:/learning?view=jlpt";
         }
         model.addAttribute("targetLevel", lvl);
+        model.addAttribute("pathId", pathId);
         model.addAttribute("completedAt", passedAt.get());
         model.addAttribute("learnerName", certificateName(user));
         model.addAttribute("certificateMascot", certificateMascot(lvl));
