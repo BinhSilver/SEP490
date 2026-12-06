@@ -10,6 +10,7 @@
   var isExamMode = mode === 'exam';
   var isPartPractice = !isExamMode && !!params.get('part');
   var historyId = params.get('history');
+  var pathId = /^[1-9]\d*$/.test(params.get('pathId') || '') ? params.get('pathId') : null;
   var reviewMode = !!historyId;
   var historyDetail = null;
   var exam = null;
@@ -33,10 +34,19 @@
   var completedAt = null;
   var practiceFinished = false;
   var submitIntent = 'part';
-  var sessionKey = 'jlpt-exam-session:' + code;
+  var sessionKey = 'jlpt-exam-session:' + code + (pathId ? ':path:' + pathId : '');
   var practiceSessionKey = 'jlpt-practice-session:' + code + ':' + (params.get('part') || 'all');
   var historyPendingKey = 'jlpt-history-pending:' + code + ':' + mode + ':' + (params.get('part') || 'all');
   var $ = function (id) { return document.getElementById(id); };
+
+  if (pathId && params.get('restart') === '1') {
+    params.delete('restart');
+    window.history.replaceState(window.history.state, '', location.pathname + '?' + params.toString());
+    try {
+      var previous = JSON.parse(localStorage.getItem(sessionKey) || 'null');
+      if (previous && previous.finished && !hasPendingHistory()) localStorage.removeItem(sessionKey);
+    } catch (error) { /* A bad local session is handled by restoreExamSession. */ }
+  }
 
   fetch('/api/jlpt/exams/' + encodeURIComponent(code))
     .then(function (response) {
@@ -971,6 +981,7 @@
     }
     $('jlptWorkspace').hidden = true;
     $('jlptResult').hidden = false;
+    $('jlptRestartExam').hidden = reviewMode;
     $('jlptResultStatus').textContent = !fullAttempt ? 'LUYỆN MỘT PHẦN' : (passed ? 'ĐẠT' : 'CHƯA ĐẠT');
     $('jlptResultStatus').className = 'jlpt-exam-result__status ' + (!fullAttempt ? 'is-partial' : (passed ? 'is-pass' : 'is-fail'));
     $('jlptResultScore').textContent = totalScore;
@@ -1091,6 +1102,7 @@
     });
     var payload = {
       submissionId: createSubmissionId(),
+      pathId: pathId,
       examCode: code,
       mode: isExamMode ? 'EXAM' : 'PRACTICE',
       partCode: isPartPractice ? currentPart().code : null,
@@ -1122,19 +1134,34 @@
   function submitHistoryPayload(payload) {
     if (isAdminToolResult) return;
     var notice = $('jlptHistorySaveNotice');
+    var historySaved = false;
     notice.hidden = false;
     notice.textContent = 'Đang lưu kết quả vào lịch sử làm bài…';
     var headers = window.JlasAuth ? window.JlasAuth.authHeaders() : { 'Content-Type': 'application/json' };
+    var submission = Object.assign({}, payload);
+    delete submission.pathId;
     fetch('/api/jlpt/history', {
       method: 'POST',
       headers: headers,
-      body: JSON.stringify(payload)
+      body: JSON.stringify(submission)
     }).then(function (response) {
       return response.json().then(function (body) {
         if (!response.ok || body.success === false) throw new Error(body.message || 'Không lưu được kết quả.');
         return body.data;
       });
-    }).then(function () {
+    }).then(function (saved) {
+      historySaved = true;
+      if (!payload.pathId || payload.mode !== 'EXAM' || !saved || !saved.id) return null;
+      var pathHeaders = window.JlasAuth ? Object.assign({}, window.JlasAuth.authHeaders()) : { 'Content-Type': 'application/json' };
+      pathHeaders['X-Jpath-Id'] = payload.pathId;
+      notice.textContent = 'Đang cập nhật lộ trình theo kết quả bài thi…';
+      return fetch('/api/learning/jlpt/mock/history-sync', {
+        method: 'POST', headers: pathHeaders, body: JSON.stringify({ historyId: saved.id })
+      }).then(function (response) { return response.json().then(function (body) {
+        if (!response.ok || body.success === false) throw new Error(body.message || 'Không cập nhật được lộ trình.');
+        return body.data;
+      }); });
+    }).then(function (result) {
       var queue = loadPendingHistory().filter(function (item) { return item.submissionId !== payload.submissionId; });
       try {
         if (queue.length) localStorage.setItem(historyPendingKey, JSON.stringify(queue));
@@ -1145,10 +1172,21 @@
           try { localStorage.removeItem(practiceSessionKey); } catch (error) { /* Không cần xử lý. */ }
         }
       }
-      notice.textContent = 'Kết quả đã được lưu. Bạn có thể xem lại trong Lịch sử làm bài.';
+      notice.textContent = result ? 'Kết quả đã được lưu và cập nhật vào lộ trình.'
+        : 'Kết quả đã được lưu. Bạn có thể xem lại trong Lịch sử làm bài.';
+      if (result) {
+        var actions = $('jlptPathResultActions');
+        var base = '/learning/jlpt/levels/' + encodeURIComponent(result.level);
+        actions.innerHTML = result.passed
+          ? '<a href="' + base + '/summary?pathId=' + payload.pathId + '">Tổng kết lộ trình</a> · <a href="' + base + '/certificate?pathId=' + payload.pathId + '">Chứng nhận lộ trình</a>'
+          : '<a href="/learning?view=jlpt&pathId=' + payload.pathId + '">Về lộ trình</a>';
+        actions.hidden = false;
+      }
       if (queue.length) submitHistoryQueue();
     }).catch(function (error) {
-      notice.textContent = (error.message || 'Không lưu được kết quả.') + ' Vui lòng thử tải lại trang hoặc đăng nhập lại.';
+      notice.textContent = historySaved
+        ? 'Kết quả đã lưu, nhưng chưa cập nhật lộ trình: ' + (error.message || 'Thử lại sau.') + ' Tải lại trang để thử lại.'
+        : (error.message || 'Không lưu được kết quả.') + ' Vui lòng thử tải lại trang hoặc đăng nhập lại.';
     });
   }
 
@@ -1275,9 +1313,15 @@
   }
 
   function restartExam() {
+    if (hasPendingHistory()) {
+      $('jlptHistorySaveNotice').textContent = 'Đợi kết quả được lưu vào lộ trình rồi hãy làm bài mới.';
+      return;
+    }
     try { localStorage.removeItem(sessionKey); } catch (error) { /* Không cần xử lý. */ }
     try { localStorage.removeItem(practiceSessionKey); } catch (error) { /* Không cần xử lý. */ }
-    location.href = '/jlpt/exam?code=' + encodeURIComponent(code) + '&mode=' + mode + (isPartPractice ? '&part=' + encodeURIComponent(currentPart().code) : '');
+    location.href = '/jlpt/exam?code=' + encodeURIComponent(code) + '&mode=' + mode
+      + (isPartPractice ? '&part=' + encodeURIComponent(currentPart().code) : '')
+      + (pathId ? '&pathId=' + pathId : '');
   }
 
   function announce(message) {
@@ -1295,4 +1339,5 @@
     window.LearningReport.register('jlpt-question',function(id){var q=questionById(id);return q?{targetType:'JLPT_QUESTION',page:'JLPT_EXAM',questionId:String(q.id),label:code+' · Câu '+q.number}:null;});
     window.LearningReport.register('jlpt-ai',function(id){var q=questionById(id),data=explanations[id];return q&&data&&data.aiGenerated?{targetType:'AI_EXPLANATION',page:'JLPT_EXAM',questionId:String(q.id),explanation:data.explanation,label:code+' · Câu '+q.number}:null;});
   }
+  $('jlptRestartExam').addEventListener('click', restartExam);
 })();
