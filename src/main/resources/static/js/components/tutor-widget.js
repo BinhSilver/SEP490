@@ -269,8 +269,10 @@
     if (window.HomeMascot && typeof window.HomeMascot.attach === 'function') {
       var toggle = wrap.querySelector('.tutor-toggle');
       toggle.classList.add('tutor-toggle--fox');
-      toggle.setAttribute('aria-label', 'Hỏi gia sư: Tôi có thể giúp gì cho bạn?');
-      toggle.innerHTML = '<span class="tutor-bubble">Tôi có thể giúp gì cho bạn?</span><span class="tutor-fox"></span>';
+      var showGreeting = window.location.pathname === '/';
+      toggle.setAttribute('aria-label', showGreeting ? 'Hỏi gia sư: Tôi có thể giúp gì cho bạn?' : 'Hỏi gia sư');
+      toggle.innerHTML = (showGreeting ? '<span class="tutor-bubble">Tôi có thể giúp gì cho bạn?</span>' : '')
+        + '<span class="tutor-fox"></span>';
       window.HomeMascot.attach(toggle.querySelector('.tutor-fox'));
     }
     els = {
@@ -306,7 +308,7 @@
   }
 
   async function mount() {
-    if (els.panel || isHiddenPath(window.location.pathname)) return;
+    if (els.panel || window.location.pathname !== '/' || isHiddenPath(window.location.pathname)) return;
     if (!window.JlasAuth || !window.JlasAuth.isLoggedIn()) return;
     try {
       var status = await request('/api/tutor/status');
