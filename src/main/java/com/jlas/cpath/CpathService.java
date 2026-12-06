@@ -272,10 +272,7 @@ public class CpathService {
 
     private int jlptActiveCount(Long userId) {
         try {
-            Integer n = db.queryForObject("SELECT COUNT(*) FROM jpath_user_path p WHERE p.user_id = ? AND p.status = 'ACTIVE' "
-                    + "AND NOT (p.open_level = p.target_level AND EXISTS "
-                    + "(SELECT 1 FROM jpath_user_level l WHERE l.path_id = p.id AND l.level = p.target_level AND l.stage = 'PASSED'))",
-                    Integer.class, userId);
+            Integer n = db.queryForObject("SELECT COUNT(*) FROM jpath_user_path WHERE user_id = ? AND status = 'ACTIVE'", Integer.class, userId);
             return n == null ? 0 : n;
         } catch (org.springframework.jdbc.BadSqlGrammarException e) {
             return 0; // a DB without the JLPT tables (tests)

@@ -3,7 +3,6 @@ package com.jlas.learning.service.impl;
 import com.jlas.learning.config.MockTestProperties;
 import com.jlas.learning.dto.MockTestDestination;
 import com.jlas.learning.service.MockTestDestinationProvider;
-import com.jlas.assessment.service.JlptService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -30,8 +29,6 @@ import java.util.List;
 public class ConfiguredMockTestDestinationProvider implements MockTestDestinationProvider {
 
     private final MockTestProperties properties;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private JlptService exams;
 
     @Override
     public MockTestDestination resolveDestination(String targetLevel) {
@@ -40,16 +37,10 @@ public class ConfiguredMockTestDestinationProvider implements MockTestDestinatio
             return MockTestDestination.blocked(targetLevel);
         }
         String destination = configured.trim();
-        // The path's exam button opens the first published exam in the library (also within the free quota).
+        // The bundled JLPT library otherwise opens on N3 for every learner. Carry the server-owned
+        // path target into its level filter; leave external provider contracts unchanged.
         if ("/jlpt".equals(destination) && targetLevel != null && targetLevel.matches("N[1-5]")) {
-            String examCode = targetLevel + "_MOCK_001";
-            if (exams != null) {
-                var available = exams.listExams(targetLevel).stream()
-                        .filter(e -> e.questionCount() > 0 && targetLevel.equals(e.level())).toList();
-                if (available.isEmpty()) return MockTestDestination.blocked(targetLevel);
-                examCode = available.getFirst().code();
-            }
-            destination = "/jlpt/exam?code=" + examCode + "&mode=exam";
+            destination = "/jlpt?level=" + targetLevel;
         }
         return new MockTestDestination(true, MockTestDestination.STATUS_AVAILABLE, destination, targetLevel);
     }

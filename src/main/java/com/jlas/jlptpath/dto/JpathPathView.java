@@ -17,5 +17,5 @@ public record JpathPathView(Long pathId, String displayName, String openLevel, S
         List<JpathCalendarDayView> week, Map<JpathTab, LocalDate> estimates, LocalDate levelFinish,
         JpathSliderView sliders, JpathStudyMode mode, JpathStudyMode suggestedMode, String suggestionReason,
         boolean kanaTab, boolean kanaCompleted, List<String> skillDays, List<String> restDays, boolean tourDone,
-        JpathDisplaySettings display, List<JpathWarningView> warnings, String mockExamUrl) {
+        JpathDisplaySettings display, List<JpathWarningView> warnings) {
 }

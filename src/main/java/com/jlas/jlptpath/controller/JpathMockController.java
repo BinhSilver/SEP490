@@ -4,7 +4,6 @@ import com.jlas.auth.dto.ApiResponse;
 import com.jlas.auth.security.UserPrincipal;
 import com.jlas.jlptpath.dto.JpathMockStatus;
 import com.jlas.jlptpath.service.JpathMockService;
-import com.jlas.jlptpath.service.impl.JpathHistoryExamBridge;
 import com.jlas.learning.dto.CompleteFromMockRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,16 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class JpathMockController {
 
     private final JpathMockService mockService;
-    private final JpathHistoryExamBridge historyBridge;
-
-    public record HistorySyncRequest(long historyId) { }
-
-    @PostMapping("/history-sync")
-    public ResponseEntity<ApiResponse<JpathHistoryExamBridge.SyncResult>> historySync(
-            @AuthenticationPrincipal UserPrincipal user, @RequestBody HistorySyncRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật kết quả Thi thử.",
-                historyBridge.apply(user.userId(), request.historyId())));
-    }
 
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<JpathMockStatus>> status(@AuthenticationPrincipal UserPrincipal user,

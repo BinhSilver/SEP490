@@ -148,19 +148,6 @@ public class JpathMockServiceImpl implements JpathMockService {
         boolean levelPassed = userLevel.getStage() == JpathStage.PASSED;
         String nextLevel = levelPassed && !level.equalsIgnoreCase(path.getOpenLevel()) ? path.getOpenLevel() : null;
 
-        if (latest == null) {
-            JpathMockResult historyResult = results.findTopByPathIdAndLevelOrderBySubmittedAtDesc(path.getId(), level)
-                    .orElse(null);
-            if (historyResult != null) {
-                boolean failedHistory = historyResult.getOutcome() == JpathMockOutcome.FAILED;
-                return new JpathMockStatus(level, destination, JpathMockResultState.APPLIED,
-                        failedHistory ? NOTICE_FAILED : NOTICE_PASSED, historyResult.getMockAttemptId(),
-                        historyResult.getOutcome(), historyResult.getScorePct(), List.of(),
-                        failedHistory ? historyResult.getSubmittedAt().plusHours(RETAKE_HOURS) : null,
-                        List.of(), levelPassed, nextLevel);
-            }
-        }
-
         JpathMockResult applied = latest == null ? null : results.findById(latest.attemptId()).orElse(null);
         JpathMockResultState state;
         if (applied != null) {
