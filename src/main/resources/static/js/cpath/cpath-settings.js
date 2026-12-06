@@ -111,7 +111,7 @@
     var level = LEVEL_NAMES[path.selfLevel] || 'trình độ đã chọn';
     return '<section class="jp-card cp-settings" id="cpSetDisplay" aria-labelledby="cpDisplayTitle">'
       + '<h2 id="cpDisplayTitle">Hiển thị chữ</h2>'
-      + '<p class="cp-settings__desc">Lưu ngay và áp dụng cho mọi tình huống.</p>'
+      + '<p class="cp-settings__desc">Tự lưu khi bạn bấm, áp dụng cho mọi tình huống.</p>'
       + '<div class="cp-settings__switches">'
       + DISPLAY_FIELDS.map(function (f) {
         var key = f[0];
@@ -168,7 +168,7 @@
     A.fromDisplay(path.display);
     return '<section class="jp-card cp-settings" id="cpSetListen" aria-labelledby="cpListenTitle">'
       + '<h2 id="cpListenTitle">Nghe</h2>'
-      + '<p class="cp-settings__desc">Áp dụng tốc độ cho mọi âm thanh trong Giao tiếp.</p>'
+      + '<p class="cp-settings__desc">Áp dụng cho mọi âm thanh trong Giao tiếp. Tự lưu khi bạn bấm.</p>'
       + A.sliderHtml()
       + note(notices.listen, notices.listenError)
       + '</section>';
@@ -182,7 +182,8 @@
   function manageSection(path, notices) {
     var name = esc(path.nameVi || 'Giao tiếp');
     return '<section class="jp-card cp-settings" id="cpSetManage" aria-labelledby="cpManageTitle">'
-      + '<h2 id="cpManageTitle">Tạm dừng hoặc đặt lại lộ trình</h2>'
+      + '<details' + (notices.manage ? ' open' : '') + '><summary><h2 id="cpManageTitle" style="display:inline">Mục tiêu và quản lý lộ trình</h2></summary>'
+      + goalSection()
       + '<div class="cp-settings__option">'
       + '<h3>Tạm dừng</h3>'
       + '<p class="cp-settings__desc">Ngừng ' + name + ', tiến độ được giữ nguyên.</p>'
@@ -196,7 +197,7 @@
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-danger" data-cp-restart disabled>Đặt lại từ đầu</button></div>'
       + '</div>'
       + note(notices.manage, true)
-      + '</section>';
+      + '</details></section>';
   }
 
   function view(path, draft, notice, canUndo, notices, core) {
@@ -219,12 +220,11 @@
       + '<nav class="cp-settings__toc" aria-label="Mục lục cài đặt">'
       + '<a href="#cpSetPace">Nhịp học</a>' + (core && core.enabled ? '<a href="#cpSetDepth">Độ sâu</a>' : '')
       + '<a href="#cpSetDisplay">Hiển thị chữ</a><a href="#cpSetListen">Nghe</a>'
-      + '<a href="#cpSetGoal">Mục tiêu</a><a href="#cpSetManage">Tạm dừng / đặt lại</a></nav></header>'
+      + '<a href="#cpSetManage">Mục tiêu và quản lý</a></nav></header>'
       + paceSection(path, draft, n, canUndo)
       + depthSection(core, n)
       + displaySection(path, n)
       + listenSection(path, n)
-      + goalSection(path)
       + manageSection(path, n);
   }
 

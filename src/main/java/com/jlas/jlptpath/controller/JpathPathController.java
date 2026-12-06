@@ -40,6 +40,8 @@ public class JpathPathController {
     private final JpathPathService pathService;
     private final org.springframework.beans.factory.ObjectProvider<com.jlas.mypaths.MyPathsService> myPaths;
     @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.jlptpath.service.impl.JpathAddDraftService addDrafts;
+    @org.springframework.beans.factory.annotation.Autowired
     private com.jlas.jlptpath.service.impl.JpathEntryConsentService entryConsents;
 
     public record EntryConsentRequest(@jakarta.validation.constraints.NotNull Long assessmentAttemptId,
@@ -66,6 +68,13 @@ public class JpathPathController {
             @RequestParam(required = false) Long assessmentAttemptId) {
         return ResponseEntity.ok(ApiResponse.ok("OK",
                 pathService.confirmation(user.userId(), source, assessmentAttemptId)));
+    }
+
+    @PostMapping("/add-draft")
+    public ResponseEntity<ApiResponse<com.jlas.assessment.dto.SmartTestStartRequest>> saveAddDraft(
+            @AuthenticationPrincipal UserPrincipal user,
+            @Valid @RequestBody com.jlas.jlptpath.dto.JpathAddDraftRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã lưu bản nháp.", addDrafts.save(user.userId(), request)));
     }
 
     @PostMapping("/estimate")

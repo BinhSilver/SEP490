@@ -3,6 +3,7 @@ package com.jlas.jlptpath.repository;
 import com.jlas.jlptpath.entity.JpathUserPath;
 import com.jlas.jlptpath.enums.JpathPathStatus;
 import com.jlas.jlptpath.util.JpathPathLocks;
+import com.jlas.jlptpath.util.JpathPathSelection;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
@@ -19,8 +20,22 @@ public interface JpathUserPathRepository extends JpaRepository<JpathUserPath, Lo
 
     boolean existsByUserIdAndStatus(Long userId, JpathPathStatus status);
 
-    /** Newest path of the user in {@code status}. */
-    Optional<JpathUserPath> findFirstByUserIdAndStatusOrderByIdDesc(Long userId, JpathPathStatus status);
+    List<JpathUserPath> findByUserIdAndStatusIn(Long userId, java.util.Collection<JpathPathStatus> statuses);
+
+    @Query("select p from JpathUserPath p where p.userId = :userId and p.status = :status order by p.id desc")
+    List<JpathUserPath> findNewest(@Param("userId") Long userId, @Param("status") JpathPathStatus status,
+            Pageable page);
+
+    @Query("select p from JpathUserPath p where p.id = :id and p.userId = :userId and p.status = :status")
+    Optional<JpathUserPath> findSelected(@Param("id") Long id, @Param("userId") Long userId,
+            @Param("status") JpathPathStatus status);
+
+    /** The dashboard's selected path, or the newest one for an older single-path link. */
+    default Optional<JpathUserPath> findFirstByUserIdAndStatusOrderByIdDesc(Long userId, JpathPathStatus status) {
+        Long selected = JpathPathSelection.current();
+        return selected == null ? findNewest(userId, status, Pageable.ofSize(1)).stream().findFirst()
+                : findSelected(selected, userId, status);
+    }
 
     Optional<JpathUserPath> findFirstByUserIdAndStatusAndArchivedAtIsNullOrderByIdDesc(
             Long userId, JpathPathStatus status);
@@ -30,8 +45,20 @@ public interface JpathUserPathRepository extends JpaRepository<JpathUserPath, Lo
      * (uk_jpath_path_active). A locking read returns the latest committed row, not the transaction's snapshot.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from JpathUserPath p where p.userId = :userId and p.status = :status")
-    Optional<JpathUserPath> findForUpdate(@Param("userId") Long userId, @Param("status") JpathPathStatus status);
+    @Query("select p from JpathUserPath p where p.id = :id and p.userId = :userId and p.status = :status")
+    Optional<JpathUserPath> lockSelected(@Param("id") Long id, @Param("userId") Long userId,
+            @Param("status") JpathPathStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from JpathUserPath p where p.userId = :userId and p.status = :status order by p.id desc")
+    List<JpathUserPath> lockNewest(@Param("userId") Long userId, @Param("status") JpathPathStatus status,
+            Pageable page);
+
+    default Optional<JpathUserPath> findForUpdate(Long userId, JpathPathStatus status) {
+        Long selected = JpathPathSelection.current();
+        return selected == null ? lockNewest(userId, status, Pageable.ofSize(1)).stream().findFirst()
+                : lockSelected(selected, userId, status);
+    }
 
     /** {@link #findForUpdate} for the PAUSED path; marks the transaction as holding the path lock ({@link JpathPathLocks}). */
     default Optional<JpathUserPath> findPausedForUpdate(Long userId) {

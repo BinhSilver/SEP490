@@ -37,7 +37,7 @@ public class JpathLearnerPageController {
             return blocked;
         }
         if (code == null || !GRAMMAR_CODE.matcher(code).matches()) {
-            return "redirect:/learning?tab=grammar";
+            return "redirect:/learning?mode=free&tab=grammar";
         }
         model.addAttribute("layoutMode", "app");
         model.addAttribute("grammarCode", code);
