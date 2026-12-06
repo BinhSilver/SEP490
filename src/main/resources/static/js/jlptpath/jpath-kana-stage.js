@@ -201,7 +201,7 @@
   }
 
   function goCheck(token) {
-    root.location.assign('/learning/jlpt/check/' + encodeURIComponent(token) + '?return=' + encodeURIComponent('/learning?tab=vocab'));
+    root.location.assign('/learning/jlpt/check/' + encodeURIComponent(token) + '?return=' + encodeURIComponent('/learning?mode=free&tab=vocab'));
   }
 
   function mount(el, opts) {

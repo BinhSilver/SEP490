@@ -87,10 +87,10 @@ public class JpathSkillPicker {
         return JpathSkillRotation.nextType(in);
     }
 
-    /** Sets of one session of {@code type} (#34, #39); budget for the skill = {@code dailyMinutes / 2}. */
-    public Pick pick(Long userId, JpathSkillType type, List<VisibleSet> sets, int dailyMinutes, LocalDate today) {
+    /** Sets of one session of {@code type} (#34, #39): the required minimum only (no extra sets to fill the daily minutes). */
+    public Pick pick(Long userId, JpathSkillType type, List<VisibleSet> sets, LocalDate today) {
         JpathSkillPolicy.Floor floor = JpathSkillPolicy.floor(type.getLevel(), type.getSkill());
-        return JpathSkillRotation.pickSets(setInfos(userId, sets), floor, dailyMinutes / 2.0, today);
+        return JpathSkillRotation.pickSets(setInfos(userId, sets), floor, 0, today);
     }
 
     /** #40: one set of every available type of {@code skill} (exam order), each the first #39 candidate. */

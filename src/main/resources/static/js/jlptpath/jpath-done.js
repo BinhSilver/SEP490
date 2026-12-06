@@ -68,7 +68,7 @@
       + '<div class="jp-done__bar" aria-hidden="true"><span style="width:' + Math.max(1, Math.min(100, after)) + '%"></span></div></div>';
     var wrong = (s.wrongItems || []).filter(function (w) { return w && (w.expression || w.code); });
     if (wrong.length) {
-      html += '<div class="jp-done__wrongbox"><p class="jp-done__label">Mục sai hôm nay (' + wrong.length + ') · đã vào Sổ tay</p>'
+      html += '<div class="jp-done__wrongbox"><p class="jp-done__label">Mục sai hôm nay (' + wrong.length + ') · sẽ tự quay lại trong phần Ôn</p>'
         + '<ul class="jp-done__wrong">' + wrong.map(function (w) {
           return '<li lang="ja">' + esc(w.expression || w.code) + '</li>';
         }).join('') + '</ul></div>';
@@ -78,7 +78,7 @@
       + '<a class="jp-link-btn" href="/learning/jlpt/day' + (s.day ? '?d=' + esc(s.day) : '') + '">Xem chi tiết ngày</a>'
       + '</div>';
     html += '<details class="jp-done__more"><summary>Chi tiết &amp; luyện thêm</summary><div class="jp-done__more-body">'
-      + (wrong.length ? '<a class="jp-link-btn" href="/learning/jlpt/notebook">Ôn lại ' + wrong.length + ' mục sai</a>' : '')
+      + (wrong.length ? '<a class="jp-link-btn" href="/learning/jlpt/notebook">Xem Sổ tay</a>' : '')
       + '<button type="button" class="jp-link-btn" data-jpath-writing="' + dataJson({ today: 'KANJI' }) + '">Luyện viết kanji</button>'
       + '<button type="button" class="jp-link-btn" data-jpath-print="' + dataJson({ scope: 'TODAY', tab: 'VOCAB' }) + '">In bảng</button>';
     // A skill day has no new learning, so it offers no extra rounds.

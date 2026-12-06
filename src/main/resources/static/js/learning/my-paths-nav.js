@@ -90,6 +90,12 @@
   function apply(doc, view, loc) {
     addSideLinks(doc, loc.pathname);
     addSwitcher(doc, view, loc);
+    // the switcher bar already links to "Lộ trình của tôi": the side menu does not repeat it
+    var inBar = !!doc.querySelector('.mp-switch__home');
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-mp-link]'), function (a) {
+      if (!a.style) return;
+      if (inBar) a.style.setProperty('display', 'none', 'important'); else a.style.removeProperty('display');
+    });
   }
 
   function mount(doc, loc) {

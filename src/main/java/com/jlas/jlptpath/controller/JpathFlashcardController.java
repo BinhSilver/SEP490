@@ -6,6 +6,7 @@ import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
 import com.jlas.jlptpath.enums.JpathTab;
 import com.jlas.jlptpath.service.impl.JpathFlashcardService;
+import com.jlas.jlptpath.service.impl.JpathReviewFlashcardService;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class JpathFlashcardController {
 
     private final JpathFlashcardService service;
+    private final JpathReviewFlashcardService reviews;
 
     /** The sets of one tab's parts; today's set is made here without a button. */
     @GetMapping
@@ -36,6 +38,27 @@ public class JpathFlashcardController {
     public ResponseEntity<ApiResponse<JpathFlashcardService.PartSet>> open(@AuthenticationPrincipal UserPrincipal user,
             @RequestParam String tab, @RequestParam int part) {
         return ResponseEntity.ok(ApiResponse.ok("OK", service.open(user.userId(), tab(tab), part)));
+    }
+
+    /** Owner 03/12: the cards to review at the session's current step and their flashcard progress. */
+    @GetMapping("/review")
+    public ResponseEntity<ApiResponse<JpathReviewFlashcardService.ReviewSet>> review(
+            @AuthenticationPrincipal UserPrincipal user, @RequestParam Long session) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviews.get(user.userId(), session)));
+    }
+
+    /** "Ôn bằng flashcard": fills the learner's one "Ôn hôm nay" set with these cards. */
+    @PostMapping("/review/open")
+    public ResponseEntity<ApiResponse<JpathReviewFlashcardService.ReviewSet>> openReview(
+            @AuthenticationPrincipal UserPrincipal user, @RequestParam Long session) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviews.open(user.userId(), session)));
+    }
+
+    /** Recall is done: its grades rate the cards of the session, which moves on to the new part. */
+    @PostMapping("/review/finish")
+    public ResponseEntity<ApiResponse<JpathReviewFlashcardService.Finished>> finishReview(
+            @AuthenticationPrincipal UserPrincipal user, @RequestParam Long session) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviews.finish(user.userId(), session)));
     }
 
     private static JpathTab tab(String tab) {

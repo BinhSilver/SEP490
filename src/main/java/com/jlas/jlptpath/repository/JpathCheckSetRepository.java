@@ -29,6 +29,11 @@ public interface JpathCheckSetRepository extends JpaRepository<JpathCheckSet, Lo
     @Query("delete from JpathCheckSet c where c.userId = :userId")
     int deleteByUserId(@Param("userId") Long userId);
 
+    @Modifying(flushAutomatically = true)
+    @Query("delete from JpathCheckSet c where c.userId = :userId and c.planId in "
+            + "(select p.id from JpathDailyPlan p where p.pathId = :pathId)")
+    int deleteByUserAndPath(@Param("userId") Long userId, @Param("pathId") Long pathId);
+
     /** The check set {@code token} when it belongs to {@code userId}. */
     Optional<JpathCheckSet> findByTokenAndUserId(String token, Long userId);
 

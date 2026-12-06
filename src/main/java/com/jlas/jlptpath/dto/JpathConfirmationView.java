@@ -15,6 +15,7 @@ import java.util.Map;
  * @param levelNoteVi         set when the Smart Test level is not released yet and the path opens lower
  * @param targetOptions       released levels at or above the open level
  * @param premiumNeeded       owner 29/11: the start level needs Premium the learner does not have (create is locked)
+ * @param pathSlotsFull       an additional path needs a free active study slot before creation
  */
 public record JpathConfirmationView(JpathEntrySource source, Long assessmentAttemptId, boolean smartTestInProgress,
         JpathSmartTestSummary smartTest, String openLevel, String levelNoteVi, String targetLevel,
@@ -23,5 +24,6 @@ public record JpathConfirmationView(JpathEntrySource source, Long assessmentAtte
         Map<JpathTab, JpathSliderBoundView> bounds, JpathPaceView pace, JpathModeSuggestion suggestion,
         com.jlas.jlptpath.util.JpathEntryDecision entryDecision,
         Boolean reinforcementConsent, Boolean extraSkillDayConsent,
-        Integer readingScore, Integer listeningScore, String proposedThirdSkillDay, boolean premiumNeeded) {
+        Integer readingScore, Integer listeningScore, String proposedThirdSkillDay, boolean premiumNeeded,
+        boolean pathSlotsFull) {
 }

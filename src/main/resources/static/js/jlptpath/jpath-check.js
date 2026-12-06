@@ -53,7 +53,7 @@
   var BOARD_DONE_MS = 450;
   var KIND_TITLE = Object.freeze({
     MICRO_CHECK: 'Micro-check', GROUP_EXERCISE: 'Bài tập nhóm', SKIP_ONE: 'Kiểm 1 câu',
-    TOPIC_KNOWN: 'Tôi biết chủ đề này', FREE_QUIZ: 'Quiz tự do', CONFUSABLE: 'Phân biệt dễ nhầm',
+    TOPIC_KNOWN: 'Tôi biết chủ đề này', FREE_QUIZ: 'Quiz ôn', CONFUSABLE: 'Phân biệt dễ nhầm',
     KANA_ROW: 'Kiểm hàng chữ', GRAMMAR_PRACTICE: 'Luyện ngay', GRAMMAR_EXTRA: 'Luyện thêm', GRAMMAR_REVIEW: 'Ôn ngữ pháp',
     WEEK_KNOWN: 'Tôi biết tuần này'
   });
@@ -174,7 +174,9 @@
     var q = current(state);
     // F138: a question whose TIMEOUT could not be sent is not timed any more — the learner retries by hand.
     return !!(state.timerOn && q && !isBoard(q) && q.timerSec && !state.answers[q.id]
-      && !(state.stalled && state.stalled[q.id]));
+      && !(state.stalled && state.stalled[q.id])
+      // choosing again after a wrong answer is not timed: an idle page timed out on the same question for ever
+      && !(state.firstWrong && Object.prototype.hasOwnProperty.call(state.firstWrong, q.id)));
   }
 
   var START_PREFIX = 'jpath.qstart.';
@@ -381,6 +383,7 @@
         s.retryFlash = copy(state.retryFlash);
         s.retryFlash[qid] = true;
         delete s.pending[qid];
+        if (state.stalled && state.stalled[qid]) { s.stalled = copy(state.stalled); delete s.stalled[qid]; }
         s.placed = copy(state.placed);
         delete s.placed[qid];
         s.qStartedMs = e.nowMs || state.qStartedMs;
@@ -734,7 +737,7 @@
     if (kind !== 'GROUP_EXERCISE' && kind !== 'TOPIC_KNOWN' && kind !== 'WEEK_KNOWN') {
       var vk = items.some(function (w) { return w.itemType === 'VOCAB' || w.itemType === 'KANJI'; });
       var review = items.some(function (w) { return w.itemType !== 'KANA'; });
-      if (vk) suffix = ' · đã vào Ôn lại và Sổ tay';
+      if (vk) suffix = ' · sẽ tự quay lại trong phần Ôn';
       else if (review) suffix = ' · đã vào Ôn lại';
     }
     // probe L9: misses are items (a word missed both ways counts once), not questions
@@ -777,13 +780,13 @@
     var tabName = TAB_VI[check.tab || (check.issue && check.issue.tab)] || '';
     var strong = pct >= PASS_PERCENT;
     var tip = !wrong ? 'Tuần này bạn nắm chắc hết. Cứ giữ nhịp học như hiện tại nhé.'
-      : strong ? 'Tuần này khá vững. Ôn nhanh ' + wrong + ' mục sai trong Sổ tay là đủ.'
-      : 'Nên ôn lại ' + wrong + ' mục sai trong Sổ tay trước khi học mục mới.';
+      : strong ? 'Tuần này khá vững. ' + wrong + ' mục sai sẽ tự quay lại trong phần Ôn.'
+      : wrong + ' mục sai sẽ tự quay lại trong phần Ôn. Ôn xong rồi hãy học mục mới.';
     return '<div class="jp-result__score' + (strong ? ' jp-ok' : ' jp-bad') + '">' + esc(pct) + '%</div>'
       + '<h2 class="jp-result__title" id="jp-result-title" tabindex="-1">Tổng kết tuần' + (tabName ? ' · ' + esc(tabName) : '')
       + ': đúng ' + esc(r.correct) + '/' + esc(r.total) + ' câu</h2>'
       + '<p class="jp-result__note" data-part="week-tip">' + esc(tip)
-      + (wrong ? ' <a href="/learning/jlpt/notebook">Mở Sổ tay</a>' : '') + '</p>';
+      + (wrong ? ' <a href="/learning/jlpt/notebook">Xem Sổ tay</a>' : '') + '</p>';
   }
 
   /** Note for a failed warm-up attempt from the warm-up view after it was recorded; null keeps "mai làm lại". */
@@ -974,7 +977,7 @@
       storage: e.storage !== undefined ? e.storage : (function () { try { return w.sessionStorage; } catch (x) { return null; } })(),
       uuid: e.uuid || null,
       location: e.location || w.location,
-      navigate: e.navigate || function (url) { w.location.href = url; },
+      navigate: e.navigate || function (url) { if (w.JpathLeave) w.JpathLeave.leaveTo(url); else w.location.replace(url); },
       playAudio: e.playAudio || function (url) { return D() ? D().playAudio(url) : Promise.resolve(false); },
       tone: e.tone || function (kind, display) { return D() ? D().tone(kind, display) : false; },
       onDone: e.onDone || null,
@@ -1078,10 +1081,17 @@
       if (env.doc && env.doc.removeEventListener) env.doc.removeEventListener('keydown', onKey);
     }
 
+    var loadSeen = false;
     function draw() {
       if (state.index >= state.questions.length) { stopTicker(); submit(); return; }
       var q = current(state);
       if (q && !finished(state, q)) state.qStartedMs = questionStart(env.storage, token, q.id, state.qStartedMs);
+      // owner 04/12: back on the page after leaving it, a clock that ran out while away starts again (no instant 'Hết giờ')
+      if (q && !finished(state, q) && !loadSeen && q.timerSec && timerRemaining(q.timerSec, state.qStartedMs, env.now()) <= 0) {
+        restartQuestionTimer(env.storage, token, q.id, env.now());
+        state.qStartedMs = questionStart(env.storage, token, q.id, env.now());
+      }
+      loadSeen = true;
       var stalledHtml = q && state.stalled && state.stalled[q.id] && !state.answers[q.id]
         && !Object.prototype.hasOwnProperty.call(state.pending, q.id)
         ? '<div class="jp-check__error" role="alert" data-part="timeout-failed"><p>' + esc(MSG_TIMEOUT_FAILED) + '</p>'
@@ -1107,7 +1117,8 @@
       var q = current(state);
       var left = timerRemaining(q.timerSec, state.qStartedMs, env.now());
       var t = el.querySelector && el.querySelector('[data-part="timer"]');
-      if (t) t.innerHTML = icon('timer') + ' ' + left + ' giây';
+      var label = ' ' + left + ' giây';
+      if (t && t.textContent !== label) t.innerHTML = icon('timer') + label; // 4 ticks a second: only a new second is drawn
       if (left <= 0) sendAnswer({ type: 'TIMEOUT', questionId: q.id, nowMs: env.now() });
     }
 
@@ -1429,6 +1440,15 @@
     var backUrl = nextHref(null, search);
     var exitLink = d.querySelector('[data-check-exit]');
     if (exitLink) exitLink.hidden = true;
+    var topCrumb = d.querySelector('.jp-check-topBar .jp-back');
+    // owner 04/12: every way out of a check leaves no check page behind in the browser history
+    if (topCrumb && topCrumb.addEventListener && root) topCrumb.addEventListener('click', function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.defaultPrevented) return;
+      var href = topCrumb.getAttribute('href');
+      if (!href) return;
+      ev.preventDefault();
+      if (root.JpathLeave) root.JpathLeave.leaveTo(href); else root.location.replace(href);
+    });
     if (!/\/learning\/jlpt\/study/.test(backUrl)) return;
     // owner 01/12: the study page would open this check again at once; ?paused=1 keeps it waiting there
     if (!/[?&]paused=1/.test(backUrl)) backUrl += (backUrl.indexOf('?') < 0 ? '?' : '&') + 'paused=1';

@@ -38,7 +38,7 @@
   'use strict';
 
   var END_TEST_TEXT = 'Nếu kết thúc, bạn sẽ được tính ở cấp thấp nhất (N5), như chưa học gì';
-  var SOURCES = ['SMART_TEST', 'FROM_ZERO', 'ABANDONED_TEST'];
+  var SOURCES = ['SMART_TEST', 'FROM_ZERO', 'ABANDONED_TEST', 'ADD_PATH'];
   var SLIDERS = [
     { key: 'vocab', tab: 'VOCAB', label: 'Từ vựng', unit: 'từ' },
     { key: 'kanji', tab: 'KANJI', label: 'Kanji', unit: 'chữ' },
@@ -261,6 +261,7 @@
     if (!state || !state.view || !state.pace) return false;
     if (entryLock(state.view)) return false;
     if (state.view.premiumNeeded) return false;
+    if (state.view.pathSlotsFull) return false;
     if (state.view.smartTestInProgress || state.pace.blocked) return false;
     if (state.pending || state.saving || state.estimateFailed || examPassed(state)) return false;
     return Array.isArray(state.skillDays) && state.skillDays.length === 2;
@@ -273,6 +274,7 @@
   function lockReason(state) {
     if (!state || !state.view) return '';
     if (state.view.premiumNeeded) return MSG_PREMIUM;
+    if (state.view.pathSlotsFull) return 'Bạn đang học đủ 2 lộ trình. Tạm dừng một lộ trình trong Lộ trình của tôi trước khi tạo mới.';
     if (entryLock(state.view)) return entryLock(state.view);
     if (state.view.smartTestInProgress) return 'Hãy làm tiếp hoặc kết thúc bài Smart Test trước khi tạo lộ trình.';
     if (!Array.isArray(state.skillDays) || state.skillDays.length !== 2) return 'Chọn đủ 2 ngày kỹ năng.';
@@ -361,6 +363,7 @@
       part('smart-notebook').textContent = st.notebookCount + ' mục vào sổ tay điểm yếu';
     }
 
+    var entryOpen = false;
     function drawEntry(view) {
       var box = part('entry-proposals');
       if (!box) return;
@@ -378,6 +381,21 @@
       }
       box.appendChild(make('h2', 'jp-confirm-card__title', 'Đề xuất'));
       box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · học từ ' + d.studyStartLevel + ' · đích ' + d.targetLevel + '.'));
+      // owner 02/12: chosen in the Smart Test dialog → one line here, the full choices only after "Đổi"
+      var rlWeak = view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50;
+      var answered = (!d.keepTargetOffered || view.reinforcementConsent != null) && (!rlWeak || view.extraSkillDayConsent != null);
+      if (answered && (d.keepTargetOffered || rlWeak) && !entryOpen) {
+        var bits = [];
+        if (d.keepTargetOffered) bits.push(view.reinforcementConsent ? 'Vẫn học ' + d.targetLevel : 'Học ' + d.reinforcementLevel + ' trước');
+        if (rlWeak) bits.push(view.extraSkillDayConsent ? 'thêm 1 buổi Đọc·Nghe' : 'không thêm buổi Đọc·Nghe');
+        var line = make('p', '', 'Bạn đã chọn: ' + bits.join(' · ') + '. ');
+        var edit = make('button', 'jp-link-btn', 'Đổi');
+        edit.type = 'button';
+        edit.addEventListener('click', function () { entryOpen = true; drawEntry(view); });
+        line.appendChild(edit);
+        box.appendChild(line);
+        return;
+      }
       var labels = {VOCAB:'Từ vựng', KANJI:'Kanji', GRAMMAR:'Ngữ pháp'};
       var weak = d.weakSkills || [];
       var warm = d.warmupSkills || [];
@@ -628,10 +646,12 @@
       if (!canCreate(state)) return;
       state = with_(state, { saving: true });
       update();
-      api.send('POST', '/api/learning/jlpt/paths', createBody(state)).then(function () {
-        go('/learning?view=jlpt');
+      api.send('POST', '/api/learning/jlpt/paths', createBody(state)).then(function (made) {
+        go('/learning?view=jlpt' + (made && made.pathId ? '&pathId=' + encodeURIComponent(made.pathId) : ''));
       }, function (error) {
-        if (error && error.code === 'JPATH_ACTIVE_PATH_EXISTS') { go('/learning?view=jlpt'); return; }
+        if (error && error.code === 'JPATH_ACTIVE_PATH_EXISTS' && state.source !== 'ADD_PATH') {
+          go('/learning?view=jlpt'); return;
+        }
         var message = error && (error.code || error.status) && error.message ? error.message : MSG_LOAD_FAILED;
         state = with_(state, { saving: false });
         if (error && error.code === 'JPATH_TARGET_TOO_SOON') change(state); // re-estimate: pace and lock catch up

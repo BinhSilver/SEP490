@@ -27,7 +27,7 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "jpath_daily_plan", uniqueConstraints = @UniqueConstraint(
-        name = "uk_jpath_plan_user_day", columnNames = {"user_id", "study_day"}))
+        name = "uk_jpath_plan_path_day", columnNames = {"path_id", "study_day"}))
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
 public class JpathDailyPlan {
 

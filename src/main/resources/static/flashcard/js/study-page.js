@@ -670,7 +670,7 @@
       retry.hidden = true;
       if (requiredHint) requiredHint.textContent = 'Đã hoàn tất chế độ Ghi nhớ. Quay lại lộ trình để tiếp tục bài kiểm tra.';
       var back = window.FlashcardPathBack && window.FlashcardPathBack.backFor(location.search, sessionStorage);
-      if (back) location.assign(back);
+      if (back) location.replace(back);
     } catch (e) {
       status.textContent = e.message || 'Chưa lưu được lượt học. Kiểm tra mạng rồi thử lại.';
       retry.hidden = false;

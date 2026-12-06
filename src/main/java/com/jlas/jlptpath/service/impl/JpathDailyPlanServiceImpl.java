@@ -42,7 +42,7 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
 
     private static final Logger log = LoggerFactory.getLogger(JpathDailyPlanServiceImpl.class);
     /** Unique key of jpath_daily_plan (user_id, study_day): the only integrity error a parallel insert may cause. */
-    static final String PLAN_DAY_KEY = "uk_jpath_plan_user_day";
+    static final String PLAN_DAY_KEY = "uk_jpath_plan_path_day";
 
     private final JpathPathService pathService;
     private final JpathDailyPlanInserter inserter;
@@ -119,7 +119,7 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
             return new ApiException(ErrorCode.INTERNAL_ERROR);
         });
         LocalDate today = clock.today(userId);
-        return plans.findForUpdate(userId, today)
+        return plans.lockSelected(userId, lockedPath.getId(), today)
                 .orElseThrow(() -> JpathDailyPlanInserter.missingPlan(plans, userId, today));
     }
 
@@ -159,7 +159,7 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
         JpathUserPath path = active.get();
         JpathUserLevel level = levels.findForUpdate(path.getId(), path.getOpenLevel())
                 .orElseThrow(() -> new ApiException(ErrorCode.INTERNAL_ERROR));
-        Optional<JpathDailyPlan> found = plans.findForUpdate(userId, clock.today(userId));
+        Optional<JpathDailyPlan> found = plans.lockSelected(userId, path.getId(), clock.today(userId));
         if (found.isEmpty()) {
             return EnumSet.noneOf(JpathTab.class);
         }

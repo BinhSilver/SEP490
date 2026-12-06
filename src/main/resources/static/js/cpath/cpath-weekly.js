@@ -96,13 +96,13 @@
     if (REVIEW) return '';
     var wrong = (r.review || []).filter(function (x) { return !x.correct; }).length;
     var tip = !wrong ? 'Tuần này bạn nắm chắc hết các mẫu câu. Giữ nhịp này nhé!'
-      : 'Mẫu còn yếu: ' + wrong + ' câu sai bên dưới. Ôn lại trong Sổ tay trước khi sang tuần mới.';
+      : 'Mẫu còn yếu: ' + wrong + ' câu sai bên dưới. Các câu này sẽ tự quay lại trong phần Ôn.';
     var score = Number(r.score);
     var support = score < 70
       ? 'Bật Furigana và Bản dịch ở đầu trang tình huống nếu câu Nhật còn khó đọc.'
       : (score >= 90 ? 'Bạn có thể thử tắt Furigana và Bản dịch ở đầu trang tình huống để tự luyện đọc.' : '');
     return '<p class="jp-result__note" data-part="week-tip">' + esc(tip)
-      + (wrong ? ' <a href="/learning/comm/notebook">Mở Sổ tay</a>' : '') + '</p>'
+      + (wrong ? ' <a href="/learning/comm/notebook">Xem Sổ tay</a>' : '') + '</p>'
       + (support ? '<p class="jp-result__note" data-part="week-support-tip">' + esc(support) + '</p>' : '');
   }
 
@@ -137,14 +137,31 @@
     return '<section class="jp-result" aria-labelledby="cpWeeklyResult">'
       + '<div class="jp-result__score' + (ok ? ' jp-ok' : '') + '">' + esc(r.score) + '%</div>'
       + '<h2 id="cpWeeklyResult" class="jp-result__title" tabindex="-1">'
-      + esc(REVIEW ? ('Ôn xong: đúng ' + r.correct + '/' + r.total + ' câu.' + (Number(r.correct) < Number(r.total) ? ' Mục sai đã vào Sổ tay.' : ' Không sai câu nào.')) : ok ? ('Đạt kiểm tra tuần: đúng ' + r.correct + '/' + r.total + ' câu.' + (r.cp ? (' +' + r.cp + ' CP.') : r.cpLater ? (' +' + r.cpLater + ' CP cộng chung khi xong ngày học hôm nay.') : ''))
+      + esc(REVIEW ? ('Ôn xong: đúng ' + r.correct + '/' + r.total + ' câu.' + (Number(r.correct) < Number(r.total) ? ' Mục sai sẽ tự quay lại trong phần Ôn.' : ' Không sai câu nào.')) : ok ? ('Đạt kiểm tra tuần: đúng ' + r.correct + '/' + r.total + ' câu.' + (r.cp ? (' +' + r.cp + ' CP.') : r.cpLater ? (' +' + r.cpLater + ' CP cộng chung khi xong ngày học hôm nay.') : ''))
         : ('Đúng ' + r.correct + '/' + r.total + ' câu, cần từ 80% để đạt. Ôn lại các câu sai rồi làm lại nhé.')) + '</h2>'
       + weekTipHtml(r) + scheduleNoteHtml()
       + '<ul class="jp-review">' + rows + '</ul>'
       + '<div class="jp-result__actions">'
       + (ok || REVIEW ? '' : '<button type="button" class="jp-btn" data-weekly-retry>Làm lại</button>')
-      + '<a class="cp-btn-primary" href="' + esc(pathHref()) + '">Về lộ trình giao tiếp</a></div>'
+      + '<a class="cp-btn-primary" href="' + esc(pathHref()) + '">' + (REVIEW ? 'Học tiếp' : 'Về lộ trình giao tiếp') + '</a></div>'
       + '</section>';
+  }
+
+  /** Owner 02/12: today's review opens the team flashcard, like the JLPT path; the questions stay as another way. */
+  function reviewCardHtml(set, opening) {
+    return '<section class="jp-card jp-wlist" aria-label="Mục cần ôn">'
+      + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + esc(set.total) + ' mục cần ôn</h2></div>'
+      + scheduleNoteHtml()
+      + '<div class="jp-wlist__actions"><button type="button" class="jp-link-btn" data-review-quiz>Làm trắc nghiệm</button>'
+      + '<button type="button" class="jp-btn jp-btn--primary" data-review-fc' + (opening ? ' aria-busy="true" disabled' : '') + '>'
+      + (opening ? 'Đang mở' : 'Ôn bằng flashcard') + '</button></div>'
+      // folded: the meanings are the answers of the review
+      + '<details><summary class="jp-link-btn">Xem danh sách</summary><ul class="jp-wlist__list">'
+      + (set.items || []).map(function (x) {
+        return '<li class="jp-wlist__row"><span class="jp-wlist__head"><span class="jp-wlist__word" lang="ja">' + esc(x.ja) + '</span>'
+          + (x.reading ? '<span class="jp-wlist__reading" lang="ja">' + esc(x.reading) + '</span>' : '') + '</span>'
+          + '<span class="jp-wlist__meaning">' + esc(x.vi) + '</span></li>';
+      }).join('') + '</ul></details></section>';
   }
 
   function infoHtml(text, title) {
@@ -203,9 +220,30 @@
       var q = qs[state.i];
       el.innerHTML = questionHtml(q, state.i, qs.length, state.answers[q.id]);
     }
-    function submit() {
+    /** Today's review: a finished Recall is saved at once, else the card with "Ôn bằng flashcard". */
+    function showReview() {
+      Promise.resolve(client.get(BASE + '/flashcards')).then(function (set) {
+        if (!set || !set.total) { show(); return; }
+        state.review = set;
+        if (set.complete && !set.doneToday) { submit(BASE + '/flashcards/finish'); return; }
+        el.innerHTML = reviewCardHtml(set);
+      }).catch(show); // no set: the questions still work
+    }
+    function openFlashcards() {
+      el.innerHTML = reviewCardHtml(state.review, true);
+      Promise.resolve(client.send('POST', BASE + '/flashcards/open', {})).then(function (set) {
+        if (!set || !set.url) throw new Error('no set');
+        state.dirty = false;
+        root.location.assign(set.url + '&back=' + encodeURIComponent(root.location.pathname + root.location.search));
+      }).catch(function () {
+        el.innerHTML = reviewCardHtml(state.review)
+          + '<p class="jp-alert" role="alert">Chưa mở được bộ thẻ, thử lại sau ít phút.</p>';
+      });
+    }
+    function submit(url) {
       el.innerHTML = '<p class="jp-status" role="status">Đang chấm…</p>';
-      Promise.resolve(client.send('POST', BASE, { answers: state.answers })).then(function (r) {
+      state.submitUrl = url || BASE;
+      Promise.resolve(client.send('POST', state.submitUrl, { answers: state.answers })).then(function (r) {
         state.dirty = false;
         clearDraft();
         state.result = r || {};
@@ -213,6 +251,7 @@
         el.innerHTML = resultHtml(state.result, state.data && state.data.questions, state.answers)
           + ((state.data.speakingQuestions || []).length
             ? '<button type="button" class="jp-btn" data-weekly-speech-start>Tiếp tục phần Nói</button>' : '');
+        if (REVIEW && root.LearningRun && !(state.data.speakingQuestions || []).length) root.LearningRun.stepDone(root.document);
         var h = el.querySelector('#cpWeeklyResult');
         if (h && h.focus) h.focus();
       }, function (e) {
@@ -259,6 +298,11 @@
           el.innerHTML = infoHtml('Kiểm tra tuần mở vào ' + ddmm(state.data.testDay) + ', hoặc sớm hơn khi bạn học xong các tình huống của tuần này.');
           return;
         }
+        if (REVIEW && state.data.doneToday && !(state.data.speakingQuestions || []).length) {
+          el.innerHTML = infoHtml('Bạn đã ôn xong hôm nay. Mục sai sẽ tự quay lại trong phần Ôn ngày mai.', 'Đã ôn xong');
+          return;
+        }
+        if (REVIEW && state.data.doneToday) state.data.questions = []; // only the speaking part is left
         if (!(state.data.questions || []).length) {
           if ((state.data.speakingQuestions || []).length) {
             state.speechOnly = true;
@@ -280,7 +324,7 @@
         } else {
           state.data.questions = shuffled(qs.length).map(function (k) { return qs[k]; });
         }
-        show();
+        if (REVIEW && !state.dirty) showReview(); else show();
       }, function (e) {
         // QA 27/11 G2: 403 offered "Thử lại"; it is a Premium part
         if (e && (e.status === 403 || e.code === 'CPATH_PREMIUM_REQUIRED')) { el.innerHTML = '<section class="jp-premium-box" role="note"><img src="/images/mascots/kitsu/kitsu-announcing.webp" alt="" width="56" height="56">'
@@ -309,7 +353,9 @@
       if (!t || !t.closest) return;
       if (t.closest('[data-weekly-play]')) { play(); return; }
       if (t.closest('[data-weekly-retry]')) { load(); return; }
-      if (t.closest('[data-weekly-resubmit]')) { submit(); return; }
+      if (t.closest('[data-weekly-resubmit]')) { submit(state.submitUrl); return; }
+      if (t.closest('[data-review-fc]')) { openFlashcards(); return; }
+      if (t.closest('[data-review-quiz]')) { show(); return; }
       if (t.closest('[data-weekly-speech-start]')) { state.speechIndex = 0; state.speechClips = []; showSpeech(); return; }
       if (t.closest('[data-weekly-speech-skip]')) {
         if (state.timer) root.clearTimeout(state.timer);

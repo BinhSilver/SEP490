@@ -49,7 +49,7 @@ public class JpathExtraLinksServiceImpl implements JpathExtraLinksService {
                                 NOT_OPEN),
                 open("CONFUSABLES", "Phân biệt dễ nhầm", "/learning/jlpt/confusables", null),
                 // Plan 3 Task 24: the skills tab of the path page
-                open("READ_LISTEN", "Đọc · Nghe", "/learning?tab=skills", null));
+                open("READ_LISTEN", "Đọc · Nghe", "/learning?mode=free&tab=skills", null));
         List<JpathExtraLink> pages = List.of(
                 open("HISTORY", "Lịch sử và thống kê", "/learning/jlpt/history", null),
                 open("KNOWN", "Đã biết trước", "/learning/jlpt/history?filter=known", null),

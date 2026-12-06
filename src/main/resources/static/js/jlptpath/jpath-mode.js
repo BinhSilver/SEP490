@@ -1,11 +1,11 @@
 /* [JLAS-W0108] jpath-mode.js — owner 17/11: "Học hôm nay" and "Tự chọn bài" are two modes, not one long page.
  *
  * Both path pages (JLPT and Giao tiếp) put a two-tab bar at the top of .jp-path__main. Regions carry
- * data-mode-part="today" or "free"; the main gets data-mode and CSS hides the other part. The choice is kept per
- * viewer (localStorage) and can be forced with ?mode=free|today; a link to an anchor inside the hidden part
+ * data-mode-part="today" or "free"; the main gets data-mode and CSS hides the other part. The page always opens on
+ * "Học hôm nay" (owner 02/12); ?mode=free|today asks for a mode; a link to an anchor inside the hidden part
  * switches to that part first.
  *
- * window.JpathMode = { MODES, pick(saved, query, hashInFree), barHtml(mode), mount(doc) }
+ * window.JpathMode = { MODES, pick(query, hashInFree), barHtml(mode), mount(doc) }
  */
 (function (root, factory) {
   'use strict';
@@ -20,15 +20,6 @@
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null), function (root) {
   'use strict';
 
-  /** Bug 58: per-user storage key, so a shared computer never hands one learner's state to another. */
-  function uidPart() {
-    try {
-      var auth = root && root.JlasAuth;
-      var u = auth && typeof auth.getUser === 'function' ? auth.getUser() : null;
-      return u && (u.id || u.userId) ? String(u.id || u.userId) : 'me';
-    } catch (e) { return 'me'; }
-  }
-  var KEY = 'jpath-mode';
   var MODES = [
     { code: 'today', label: 'Học hôm nay', sub: 'Bài được giao theo ngày' },
     { code: 'free', label: 'Tự chọn bài', sub: 'Chọn phần bất kỳ để học hoặc ôn' }
@@ -36,11 +27,10 @@
 
   function valid(m) { return m === 'today' || m === 'free'; }
 
-  /** Order: link to an anchor in the free part, then ?mode=, then the saved choice, then "today". */
-  function pick(saved, query, hashInFree) {
+  /** Order: link to an anchor in the free part, then ?mode=, then "today". */
+  function pick(query, hashInFree) {
     if (hashInFree) return 'free';
     if (valid(query)) return query;
-    if (valid(saved)) return saved;
     return 'today';
   }
 
@@ -51,9 +41,6 @@
         + '" aria-selected="' + on + '"><span class="jp-modebar__label">' + m.label + '</span></button>';
     }).join('') + '</div>';
   }
-
-  function read() { try { return root.localStorage.getItem(KEY + ':' + uidPart()); } catch (e) { return null; } }
-  function save(m) { try { root.localStorage.setItem(KEY + ':' + uidPart(), m); } catch (e) { /* private window */ } }
 
   function inFree(doc, hash) {
     if (!hash || hash.length < 2 || hash.charAt(0) !== '#') return false;
@@ -69,10 +56,10 @@
     try {
       var qp = new root.URLSearchParams(root.location.search);
       query = qp.get('mode');
-      // Legacy skill links are a fallback, never an override of the learner's saved mode.
-      if (!valid(query) && !valid(read()) && /^(vocab|kanji|grammar|skills)$/.test(qp.get('tab') || '')) query = 'free';
+      // a word looked up from elsewhere (?tab=vocab&q=…) is in the free part; ?tab= alone stays on today
+      if (!valid(query) && qp.get('q')) query = 'free';
     } catch (e) { query = null; }
-    var mode = pick(read(), query, inFree(doc, root.location && root.location.hash));
+    var mode = pick(query, inFree(doc, root.location && root.location.hash));
     // JLPT: under the page title (hero), communication: at the top of the main column
     var hero = main.querySelector(':scope > .jp-path__hero');
     if (hero) hero.insertAdjacentHTML('afterend', barHtml(mode));
@@ -86,14 +73,13 @@
         b.setAttribute('aria-selected', String(on));
       });
       if (keep) {
-        save(m);
         // Keep the visible mode in this history entry; ?tab= can remain as the last selected skill.
         try {
           var url = new root.URL(root.location.href);
           url.searchParams.set('mode', m);
           if (m === 'today' && inFree(doc, url.hash)) url.hash = '';
           root.history.replaceState(root.history.state, '', url.pathname + url.search + url.hash);
-        } catch (e) { /* storage/History can be unavailable in embedded browsers */ }
+        } catch (e) { /* History can be unavailable in embedded browsers */ }
       }
     };
     set(mode, false);
