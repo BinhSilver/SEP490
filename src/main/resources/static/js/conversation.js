@@ -855,14 +855,6 @@
   let creditRetry = null;
   // "Không hỏi lại hôm nay" (js/components/cp-auto-pay.js): các lượt sau tự trả CP, không hỏi lại trong ngày.
   const AUTO_PAY = 'aiCall';
-  const allowanceElement = document.getElementById('conversation-allowance');
-  function refreshAllowance() {
-    if (!allowanceElement || !window.JlasQuotaMeter) return;
-    window.JlasQuotaMeter.loadAllowance(jsonHeaders()).then(function (data) {
-      window.JlasQuotaMeter.showAllowance(allowanceElement, data);
-    }).catch(function () {});
-  }
-  refreshAllowance();
   function autoCreditCovers() {
     return !!window.JlasCpAutoPay && window.JlasCpAutoPay.covers(AUTO_PAY);
   }
@@ -948,7 +940,6 @@
       showTyping(false);
       const shared = window.JlasCpConfirm && window.JlasCpConfirm.isAllowance(result);
       if (shared) {
-        refreshAllowance();
         result = await window.JlasCpConfirm.retryAllowance(result, sendRequest, {
           title: 'Dung lượng không đủ để gửi tin nhắn này', verb: 'gửi'
         });
@@ -1021,7 +1012,6 @@
         if (settings.autoplay) speak(audibleRow.dataset.text || '', audibleRow.querySelector('.btn-tts'));
         if (settings.furigana || settings.translation) ensureAnnotations(row, settings.furigana);
       }
-      refreshAllowance();
       if (data.chargeRefunded) {
         addChargeNote(learnerRow, 'AI gặp lỗi nên lượt này không bị tính.', false);
       } else if (data.creditCharged > 0 && !shared) {
