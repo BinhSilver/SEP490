@@ -7,4 +7,5 @@ import org.springframework.stereotype.Repository;
 /** [JLAS-W0108] JLPT mock attempts applied to paths (key = mock attempt id). Queries are added by the task that uses them. */
 @Repository
 public interface JpathMockResultRepository extends JpaRepository<JpathMockResult, Long> {
+    java.util.Optional<JpathMockResult> findTopByPathIdAndLevelOrderBySubmittedAtDesc(Long pathId, String level);
 }

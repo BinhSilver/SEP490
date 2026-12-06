@@ -44,13 +44,13 @@
   /** The path "Học hết hôm nay" opens next, or null when every ACTIVE path is done today. */
   function nextToday(view) {
     var list = active(view);
-    for (var i = 0; i < list.length; i++) if (!list[i].todayDone && !list[i].restDay) return list[i];
+    for (var i = 0; i < list.length; i++) if (!list[i].mockExamUrl && !list[i].todayDone && !list[i].restDay) return list[i];
     return null;
   }
 
   /** {done, total} of ACTIVE paths finished today. */
   function todayProgress(view) {
-    var list = active(view).filter(function (p) { return !p.restDay; });
+    var list = active(view).filter(function (p) { return !p.restDay && !p.mockExamUrl; });
     return { done: list.filter(function (p) { return !!p.todayDone; }).length, total: list.length };
   }
 
@@ -72,6 +72,7 @@
     if (p.awaitingFinalTest) return p.role === 'SECONDARY'
       ? 'Đã học hết · Nâng chính để kiểm tra cuối'
       : 'Đã học hết · Còn bài kiểm tra cuối';
+    if (p.mockExamUrl) return 'Đã học hết · Sẵn sàng thi thử';
     if (p.restDay) return 'Hôm nay: ngày nghỉ'; // owner 28/11: a rest day is not "done"
     if (p.todayDone) return 'Hôm nay: đã xong';
     var left = num(p.todayMinutesLeft);
@@ -109,16 +110,18 @@
   function cardHtml(p, single) {
     var key = esc(p.key);
     var meta = [];
-    if (num(p.minutesPerDay) > 0) meta.push(num(p.minutesPerDay) + ' phút/ngày');
-    if (p.finishDate && p.status !== 'FINISHED' && !p.awaitingFinalTest) meta.push('xong ' + esc(dateVi(p.finishDate)));
+    if (num(p.minutesPerDay) > 0 && !p.mockExamUrl) meta.push(num(p.minutesPerDay) + ' phút/ngày');
+    if (p.finishDate && p.status !== 'FINISHED' && !p.awaitingFinalTest && !p.mockExamUrl) meta.push('xong ' + esc(dateVi(p.finishDate)));
     var extra = [];
-    if (p.focusTopic) extra.push('<p class="mp-card__topic">Tuần này: ' + esc(p.focusTopic) + '</p>');
+    if (p.focusTopic && !p.mockExamUrl) extra.push('<p class="mp-card__topic">Tuần này: ' + esc(p.focusTopic) + '</p>');
     if (p.io && ioCore()) extra.push(ioCore().lineHtml(p.io));
     var actions = [];
     if (p.status === 'ACTIVE') {
       var todayHref = safeUrl(p.todayUrl, safeUrl(p.url));
-      var showToday = !p.todayDone && !p.restDay && !single;
-      var hasPrimary = showToday || p.awaitingFinalTest;
+      var examBtn = mockExamLink(p);
+      var showToday = !examBtn && !p.todayDone && !p.restDay && !single;
+      var hasPrimary = showToday || p.awaitingFinalTest || !!examBtn;
+      if (examBtn) actions.push(examBtn);
       if (showToday) actions.push('<a class="jp-btn jp-btn--primary" href="' + esc(todayHref) + '" data-mp-today="' + key + '">Học hôm nay</a>');
       if (p.awaitingFinalTest) actions.push(p.role === 'SECONDARY'
         ? '<a class="jp-btn jp-btn--primary" href="' + esc(safeUrl(p.url)) + '">Nâng lên lộ trình chính</a>'
@@ -138,11 +141,18 @@
       + '<h3>' + esc(p.title) + '</h3></header>'
       + stepsHtml(p.io)
       + bar(p.percent)
-      + '<p class="mp-card__today' + (p.todayDone ? ' is-done' : '') + '">' + todayLine(p) + '</p>'
+      + '<p class="mp-card__today' + (p.todayDone || p.mockExamUrl ? ' is-done' : '') + '">' + todayLine(p) + '</p>'
       + (meta.length ? '<p class="mp-card__meta">' + meta.join(' · ') + '</p>' : '')
       + (extra.length ? '<details class="mp-card__more"><summary>Chi tiết</summary><div class="mp-card__more-body">' + extra.join('') + '</div></details>' : '')
       + '<div class="mp-card__actions">' + actions.join('') + '</div>'
       + '</article>';
+  }
+
+  function mockExamLink(p) {
+    var url = String(p && p.mockExamUrl || '');
+    if (!/^\/(?![/\\])|^https:\/\//i.test(url)) return '';
+    return '<a class="jp-btn jp-btn--primary" href="' + esc(url)
+      + '">Thi thử JLPT ' + esc(p.mockExamLevel || p.openLevel || '') + '</a>';
   }
 
   /** One compact row of a paused or finished path. */
@@ -153,8 +163,10 @@
     var act = paused
       ? '<button type="button" class="jp-btn" data-mp-resume="' + key + '">Học tiếp</button>'
         + (p.kind === 'JLPT' ? '' : '<a class="mp-link" href="' + esc(safeUrl(p.url)) + '">Xem</a>')
-      : (p.kind !== 'JLPT' && /^COMM:[A-Z_]+$/.test(String(p.key || ''))
-        ? '<a class="mp-link" href="/learning/comm/certificate?goal=' + esc(String(p.key).slice(5)) + '">Xem chứng chỉ</a>' : '')
+      : (p.kind === 'JLPT' && p.certificateUrl
+        ? '<a class="mp-link" href="' + esc(safeUrl(p.certificateUrl)) + '">Chứng nhận lộ trình</a>'
+        : (p.kind !== 'JLPT' && /^COMM:[A-Z_]+$/.test(String(p.key || ''))
+          ? '<a class="mp-link" href="/learning/comm/certificate?goal=' + esc(String(p.key).slice(5)) + '">Xem chứng chỉ</a>' : ''))
         + '<a class="mp-link" href="' + esc(safeUrl(p.url)) + '">Xem lại</a>';
     var pct = Math.max(0, Math.min(100, Math.round(num(p.percent))));
     return '<li class="mp-row mp-kind--' + (p.kind === 'JLPT' ? 'jlpt' : 'comm') + '" data-mp-card="' + key + '"><span class="mp-row__name">'
@@ -176,7 +188,7 @@
     }
     var pr = todayProgress(view);
     var next = nextToday(view);
-    var minutesLeft = list.reduce(function (sum, p) { return sum + (p.todayDone || p.restDay ? 0 : num(p.todayMinutesLeft)); }, 0);
+    var minutesLeft = list.reduce(function (sum, p) { return sum + (p.todayDone || p.restDay || p.mockExamUrl ? 0 : num(p.todayMinutesLeft)); }, 0);
     var sub = [];
     // owner 01/12 (1-1-1): one short status line; the cards below already name each path and what is left
     if (pr.total > 1) sub.push('Đã xong ' + pr.done + '/' + pr.total + ' lộ trình');
@@ -208,7 +220,8 @@
       ? '<a class="mp-add" href="/survey?add=1" data-mp-add title="Thêm lộ trình JLPT hoặc giao tiếp">'
         + '<span class="mp-add__plus" aria-hidden="true">+</span>Thêm lộ trình</a>'
       : '';
-    return todayHtml(view)
+    var allAwaitingExam = studying.length > 0 && studying.every(function (p) { return !!(p.mockExamUrl || p.awaitingFinalTest); });
+    return (allAwaitingExam ? '' : todayHtml(view))
       + '<section class="mp-list" aria-label="Đang học"><div class="mp-list__head"><h2>Đang học <span class="mp-count">'
       + studying.length + '/' + max + '</span></h2>' + add + '</div>'
       + '<div class="mp-grid">' + studying.map(function (p) { return cardHtml(p, studying.length === 1); }).join('') + '</div></section>'
@@ -227,7 +240,8 @@
         var cur = p.key === currentKey;
         return '<a class="mp-switch__tab' + (cur ? ' is-current' : '') + '" href="' + esc(safeUrl(p.url)) + '"'
           + (cur ? ' aria-current="page"' : '') + '>' + esc(p.title)
-          + (p.todayDone ? '<span class="mp-switch__done">Xong hôm nay</span>' : '') + '</a>';
+          + (p.mockExamUrl ? '<span class="mp-switch__done">Sẵn sàng thi</span>'
+            : (p.todayDone ? '<span class="mp-switch__done">Xong hôm nay</span>' : '')) + '</a>';
       }).join('') + '</span></nav>';
   }
 
