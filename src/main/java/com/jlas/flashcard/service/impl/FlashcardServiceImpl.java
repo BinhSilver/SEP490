@@ -51,6 +51,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @Transactional
 public class FlashcardServiceImpl implements FlashcardService {
+    private static final int MAX_CARDS_PER_SET = 1_000;
     private static final String TARGET = "FLASHCARD_SET";
     private final FlashcardSetRepository sets; private final FlashcardCardRepository cards; private final FlashcardFolderRepository folders;
     private final FlashcardCardProgressRepository progress; private final FlashcardUserSetStateRepository states;
@@ -129,8 +130,9 @@ public class FlashcardServiceImpl implements FlashcardService {
         replaceCards(set, request.getCards()); moderateSetIfPublic(set, userId); return detail(set, userId);
     }
     @Override public SetDetailDto update(Long id, SetRequest request, Long userId) {
+        FlashcardSet set = ownerForCardUpdate(id, userId);
         if ("PUBLIC".equals(visibility(request.getVisibility()))) actionPolicy.assertCanAct(login(userId));
-        FlashcardSet set = owner(id, userId); validateComplete(request, set); set.setTitle(required(request.getTitle(), "Tên bộ thẻ"));
+        validateComplete(request, set); set.setTitle(required(request.getTitle(), "Tên bộ thẻ"));
         set.setDescription(blank(request.getDescription())); set.setThumbnailUrl(blank(request.getThumbnail())); set.setVisibility(visibility(request.getVisibility()));
         set.setFolder(folderOrNull(request.getFolderId(), userId));
         set.setDraft(false); sets.save(set); if (request.getCards() != null) replaceCards(set, request.getCards()); moderateSetIfPublic(set, userId); return detail(set, userId);
@@ -149,7 +151,7 @@ public class FlashcardServiceImpl implements FlashcardService {
     @Override public SetDetailDto updateDraft(Long id, DraftRequest request, Long userId) {
         DraftRequest value = request == null ? new DraftRequest() : request;
         validateDraft(value);
-        FlashcardSet set = owner(id, userId);
+        FlashcardSet set = ownerForCardUpdate(id, userId);
         set.setTitle(draftTitle(value.getTitle()));
         set.setDescription(blank(value.getDescription()));
         set.setThumbnailUrl(blank(value.getThumbnail()));
@@ -183,19 +185,26 @@ public class FlashcardServiceImpl implements FlashcardService {
         return detail(sets.save(set), userId);
     }
     @Override public SetDetailDto cloneSet(Long id, Long userId) {
-        FlashcardSet source = readable(id, userId); FlashcardSet copy = sets.save(FlashcardSet.builder().owner(user(userId)).title(source.getTitle()+" (copy)")
+        FlashcardSet source = readable(id, userId);
+        List<FlashcardCard> sourceCards = cards.findBySetIdOrderByPositionAscIdAsc(source.getId());
+        validateCardCount(sourceCards.size());
+        FlashcardSet copy = sets.save(FlashcardSet.builder().owner(user(userId)).title(source.getTitle()+" (copy)")
                 .description(source.getDescription()).thumbnailUrl(source.getThumbnailUrl()).visibility("PRIVATE").sourceSet(source).clonedAt(LocalDateTime.now()).build());
-        List<CardInput> inputs = cards.findBySetIdOrderByPositionAscIdAsc(source.getId()).stream().map(this::input).toList(); replaceCards(copy, inputs); return detail(copy, userId);
+        List<CardInput> inputs = sourceCards.stream().map(this::input).toList(); replaceCards(copy, inputs); return detail(copy, userId);
     }
     @Override @Transactional(readOnly = true) public SyncPreviewResponse syncPreview(Long id, Long userId) {
         FlashcardSet copy=owner(id,userId); FlashcardSet source=copy.getSourceSet(); if(source==null) throw bad("Bộ thẻ này không phải bản sao");
         source = readable(source.getId(), userId);
-        return SyncPreviewResponse.builder().newCardCount(missingSourceCards(copy,source).size()).originalTitle(source.getTitle()).build();
+        List<FlashcardCard> current = cards.findBySetIdOrderByPositionAscIdAsc(copy.getId());
+        return SyncPreviewResponse.builder().newCardCount(missingSourceCards(current,source).size()).originalTitle(source.getTitle()).build();
     }
     @Override public SyncResponse sync(Long id, Long userId) {
-        FlashcardSet copy=owner(id,userId); FlashcardSet source=copy.getSourceSet(); if(source==null) throw bad("Bộ thẻ này không phải bản sao");
+        FlashcardSet copy=ownerForCardUpdate(id,userId); FlashcardSet source=copy.getSourceSet(); if(source==null) throw bad("Bộ thẻ này không phải bản sao");
         source = readable(source.getId(), userId);
-        List<FlashcardCard> additions=missingSourceCards(copy,source); int position=cards.findBySetIdOrderByPositionAscIdAsc(copy.getId()).size();
+        List<FlashcardCard> current = cards.findBySetIdOrderByPositionAscIdAsc(copy.getId());
+        List<FlashcardCard> additions = missingSourceCards(current, source);
+        if (!additions.isEmpty()) validateCardCount((long) current.size() + additions.size());
+        int position = current.size();
         for(FlashcardCard card:additions){CardInput input=input(card); input.setPosition(position++); addCard(copy,input);}
         copy.setLastSyncedAt(LocalDateTime.now()); sets.save(copy); return SyncResponse.builder().addedCount(additions.size()).build();
     }
@@ -429,7 +438,15 @@ public class FlashcardServiceImpl implements FlashcardService {
     private FlashcardSet active(Long id){FlashcardSet set=sets.findById(id).orElseThrow(()->missing("Không tìm thấy bộ thẻ"));if(set.getDeletedAt()!=null)throw missing("Không tìm thấy bộ thẻ");return set;}
     private FlashcardSet readable(Long id,Long userId){return studyAccess.readable(id,userId);}
     private FlashcardSet studyable(Long id,Long userId){return studyAccess.studyable(id,userId);}
-    private FlashcardSet owner(Long id,Long userId){FlashcardSet set=active(id);if(set.getOwner().getId().equals(login(userId)))return set;throw forbidden("Chỉ chủ sở hữu được thay đổi");}
+    private FlashcardSet owner(Long id, Long userId) { return requireOwner(active(id), userId); }
+    private FlashcardSet ownerForCardUpdate(Long id, Long userId) {
+        FlashcardSet set = sets.findActiveForCardUpdate(id).orElseThrow(() -> missing("Không tìm thấy bộ thẻ"));
+        return requireOwner(set, userId);
+    }
+    private FlashcardSet requireOwner(FlashcardSet set, Long userId) {
+        if (set.getOwner().getId().equals(login(userId))) return set;
+        throw forbidden("Chỉ chủ sở hữu được thay đổi");
+    }
     private FlashcardFolder folder(Long id,Long userId){return folders.findByIdAndOwnerId(id,login(userId)).orElseThrow(()->missing("Không tìm thấy thư mục"));}
     private FlashcardFolder folderOrNull(Long id,Long userId){return id==null||id==0?null:folder(id,userId);}
     private FlashcardStudySession quiz(Long id,Long userId){FlashcardStudySession session=sessions.findById(id).orElseThrow(()->missing("Không tìm thấy phiên quiz"));if(!"QUIZ".equals(session.getSessionType())||!session.getUser().getId().equals(login(userId)))throw forbidden("Không có quyền truy cập");return session;}
@@ -439,12 +456,23 @@ public class FlashcardServiceImpl implements FlashcardService {
     private String draftTitle(String value){String title=blank(value);return title==null?"":title;}
     private void validateDraft(DraftRequest request){
         length(request.getTitle(),100,"Tên bộ thẻ"); length(request.getDescription(),500,"Mô tả"); length(request.getThumbnail(),500,"Ảnh đại diện");
-        if(request.getCards()==null)return;int row=1;for(CardInput input:request.getCards()){if(input!=null){length(input.getFront(),500,"Từ vựng thẻ "+row);length(input.getBack(),500,"Mặt sau thẻ "+row);length(input.getReading(),255,"Cách đọc thẻ "+row);length(input.getMeaning(),500,"Nghĩa thẻ "+row);length(input.getHanViet(),255,"Hán Việt thẻ "+row);length(input.getImage(),500,"Ảnh thẻ "+row);}row++;}
+        if (request.getCards() == null) return;
+        validateCardCount(request.getCards().stream().filter(Objects::nonNull).count());
+        int row=1;for(CardInput input:request.getCards()){if(input!=null){length(input.getFront(),500,"Từ vựng thẻ "+row);length(input.getBack(),500,"Mặt sau thẻ "+row);length(input.getReading(),255,"Cách đọc thẻ "+row);length(input.getMeaning(),500,"Nghĩa thẻ "+row);length(input.getHanViet(),255,"Hán Việt thẻ "+row);length(input.getImage(),500,"Ảnh thẻ "+row);}row++;}
+    }
+    private void validateCardCount(long count) {
+        if (count > MAX_CARDS_PER_SET) throw new ApiException(ErrorCode.FLASHCARD_SET_CARD_LIMIT);
     }
     private void length(String value,int max,String label){if(value!=null&&value.length()>max)throw bad(label+" không được vượt quá "+max+" ký tự");}
     private void validateComplete(SetRequest request,FlashcardSet current){
         if(request==null)throw bad("Thiếu dữ liệu bộ thẻ");required(request.getTitle(),"Tên bộ thẻ");
-        if(request.getCards()!=null){if(request.getCards().isEmpty())throw bad("Bộ thẻ phải có ít nhất 1 thẻ");int row=1;for(CardInput input:request.getCards()){validateCompleteCard(input,row++);}return;}
+        if (request.getCards() != null) {
+            validateCardCount(request.getCards().size());
+            if (request.getCards().isEmpty()) throw bad("Bộ thẻ phải có ít nhất 1 thẻ");
+            int row = 1;
+            for (CardInput input : request.getCards()) validateCompleteCard(input, row++);
+            return;
+        }
         if(current==null)throw bad("Bộ thẻ phải có ít nhất 1 thẻ");List<FlashcardCard> existing=cards.findBySetIdOrderByPositionAscIdAsc(current.getId());if(existing.isEmpty())throw bad("Bộ thẻ phải có ít nhất 1 thẻ");int row=1;for(FlashcardCard card:existing){if(!StringUtils.hasText(card.getFront())||!StringUtils.hasText(card.getMeaning()))throw bad("Thẻ "+row+" còn thiếu từ vựng hoặc nghĩa");row++;}
     }
     /** Only the word and its meaning are required; reading, Hán Việt and image are optional. */
@@ -495,7 +523,11 @@ public class FlashcardServiceImpl implements FlashcardService {
     }
     private void applyCard(FlashcardCard card,CardInput input,int position,boolean allowIncomplete){String front=blank(input.getFront()),reading=blank(input.getReading()),meaning=blank(input.getMeaning()),value=blank(input.getBack());if(value==null)value=back(reading,meaning);if(!allowIncomplete&&value==null)value=front;card.setFront(front);card.setBack(value);card.setReading(reading);card.setMeaning(meaning);card.setHanViet(blank(input.getHanViet()));card.setImageUrl(blank(input.getImage()));card.setJlptLevel(blank(input.getJlptLevel()));card.setWordType(blank(input.getWordType()));card.setExampleJa(blank(input.getExampleJa()));card.setExampleVi(blank(input.getExampleVi()));card.setPosition(position);}
     private void addCard(FlashcardSet set,CardInput input){FlashcardCard card=FlashcardCard.builder().set(set).build();applyCard(card,input,input.getPosition()==null?0:input.getPosition(),false);cards.save(card);}
-    private List<FlashcardCard> missingSourceCards(FlashcardSet copy,FlashcardSet source){Set<String> existing=cards.findBySetIdOrderByPositionAscIdAsc(copy.getId()).stream().map(this::cardKey).collect(java.util.stream.Collectors.toSet());return cards.findBySetIdOrderByPositionAscIdAsc(source.getId()).stream().filter(card->!existing.contains(cardKey(card))).toList();}
+    private List<FlashcardCard> missingSourceCards(List<FlashcardCard> current, FlashcardSet source) {
+        Set<String> existing = current.stream().map(this::cardKey).collect(java.util.stream.Collectors.toSet());
+        return cards.findBySetIdOrderByPositionAscIdAsc(source.getId()).stream()
+                .filter(card -> !existing.contains(cardKey(card))).toList();
+    }
     private String cardKey(FlashcardCard card){return card.getFront()+"\u0000"+Optional.ofNullable(card.getReading()).orElse("")+"\u0000"+card.getBack();}
     private String back(String reading,String meaning){if(!StringUtils.hasText(reading))return meaning;if(!StringUtils.hasText(meaning))return reading;return reading+" — "+meaning;}private String display(FlashcardCard card){return StringUtils.hasText(card.getMeaning())?card.getMeaning():card.getBack();}
     private static final Set<String> QUIZ_FIELDS = Set.of("KANJI", "HIRAGANA", "MEANING", "HAN_VIET");

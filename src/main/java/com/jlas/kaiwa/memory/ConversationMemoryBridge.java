@@ -32,10 +32,10 @@ public class ConversationMemoryBridge {
     }
 
     @Transactional
-    public MemoryContext.Context context(ConversationSession session, String query) {
+    public MemoryContext.Context context(ConversationSession session, String query, boolean shortAcknowledgment) {
         Link link = link(session);
         synchronize(session, link);
-        return context.retrieve(store.session(session.getUserId(), link.memorySessionId()), query);
+        return context.retrieve(store.session(session.getUserId(), link.memorySessionId()), query, shortAcknowledgment);
     }
 
     @Transactional
@@ -46,7 +46,7 @@ public class ConversationMemoryBridge {
         if (session.getEngineStateJson() != null)
             jdbc.update("UPDATE kaiwa_conversation_memory SET engine_state_json=? WHERE conversation_session_id=? AND user_id=?",
                     session.getEngineStateJson(), session.getId(), session.getUserId());
-        // The next turn's memory search then finds this reply already embedded.
+        // A short acknowledgment can reuse this reply's vector on the next turn.
         try { context.prefetchNext(store.session(session.getUserId(), link.memorySessionId())); }
         catch (RuntimeException e) { log.warn("Memory prefetch skipped ({})", e.getClass().getSimpleName()); }
     }

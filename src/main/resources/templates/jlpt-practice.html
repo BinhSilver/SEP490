@@ -8,6 +8,7 @@
         <div class="jp-hero-copy"><h1>Luyện JLPT theo dạng</h1><div class="jp-hero-actions"><button id="jlpt-practice-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button></div></div>
     </header>
 
+    <div data-jlpt-ai-allowance hidden></div>
     <p id="practicePresetNotice" class="jr-preset" role="status" hidden></p>
     <section id="practiceSetup" class="jlpt-practice-setup jp-setup-v2" aria-label="Thiết lập bài luyện">
         <div class="jp-setup-intro">
@@ -99,6 +100,9 @@
 <script th:src="@{/js/pages/jlpt-sentence-order.js?v=2}"></script>
 <script th:src="@{/js/components/practice-result-ui.js?v=20261205-practice-results}"></script>
 <script th:src="@{/js/pages/jlpt-review-audio.js?v=20261205-review-audio}"></script>
-<script th:src="@{/js/pages/jlpt-practice.js?v=20261205-inline-review}"></script><script th:src="@{/js/components/page-guide.js?v=20261203-ready}"></script><script th:src="@{/js/pages/jlpt-practice-guide.js?v=20261203-guide}"></script>
+<script th:src="@{/js/components/cp-confirm.js(v=20261204-aibar05)}"></script>
+<script th:src="@{/js/components/quota-meter.js(v=20261203-aibar)}"></script>
+<script th:src="@{/js/pages/jlpt-ai-explanation.js(v=20261206-jlpt)}"></script>
+<script th:src="@{/js/pages/jlpt-practice.js?v=20261206-ai-allowance}"></script><script th:src="@{/js/components/page-guide.js?v=20261203-ready}"></script><script th:src="@{/js/pages/jlpt-practice-guide.js?v=20261203-guide}"></script>
 </body>
 </html>

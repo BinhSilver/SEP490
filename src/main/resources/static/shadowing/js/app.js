@@ -219,15 +219,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /** Reactions a learner can leave on a comment (same list as CommentThreadRepository.REACTIONS). */
     const COMMENT_REACTIONS = [
-        { key: 'LIKE', icon: 'fa-thumbs-up', label: 'Thích' },
-        { key: 'LOVE', icon: 'fa-heart', label: 'Yêu thích' },
-        { key: 'HAHA', icon: 'fa-face-laugh-squint', label: 'Haha' },
-        { key: 'WOW', icon: 'fa-face-surprise', label: 'Wow' },
-        { key: 'SAD', icon: 'fa-face-sad-tear', label: 'Buồn' },
-        { key: 'CLAP', icon: 'fa-hands-clapping', label: 'Hoan hô' }
+        { key: 'LIKE', emoji: '👍', label: 'Thích' },
+        { key: 'LOVE', emoji: '❤️', label: 'Yêu thích' },
+        { key: 'HAHA', emoji: '😂', label: 'Haha' },
+        { key: 'WOW', emoji: '😮', label: 'Wow' },
+        { key: 'SAD', emoji: '😢', label: 'Buồn' },
+        { key: 'CLAP', emoji: '👏', label: 'Hoan hô' }
     ];
     const reactionOf = key => COMMENT_REACTIONS.find(r => r.key === key);
-    const reactionIcon = reaction => reaction ? `<i class="fa-solid ${reaction.icon}" aria-hidden="true"></i>` : '';
+    const reactionIcon = reaction => reaction ? `<span class="comment-reaction-icon" aria-hidden="true">${reaction.emoji}</span>` : '';
 
     function renderComments(comments) {
         if (!commentList) return;
