@@ -105,6 +105,11 @@
 
   function showAllowance(element, data) {
     if (!element) return;
+    // JLPT screens do not show the shared AI balance/refill bar.
+    if (root.location && /^\/jlpt(?:\/|$)/.test(root.location.pathname)) {
+      element.hidden = true;
+      return;
+    }
     element.hidden = !data || !data.enabled || data.legacy;
     if (element.hidden) return;
     const percent = Math.max(0, Math.min(100, Number(data.percentLeft) || 0));
