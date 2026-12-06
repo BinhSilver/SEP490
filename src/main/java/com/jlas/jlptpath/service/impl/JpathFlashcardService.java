@@ -191,7 +191,7 @@ public class JpathFlashcardService {
         return ids.isEmpty() ? null : ids.get(0);
     }
 
-    private Long folder(Long userId, String name) {
+    Long folder(Long userId, String name) {
         for (FolderDto f : flashcards.folders(userId)) {
             if (name.equals(f.getName())) return f.getId();
         }
@@ -211,18 +211,25 @@ public class JpathFlashcardService {
 
     /** Card faces by type (owner 18/11): word → reading, meaning, Hán Việt; kanji → Hán Việt, on/kun, meaning. */
     private List<CardInput> cards(JpathTab tab, String level, JpathPartsService.Part part) {
-        List<String> codes = part.items().stream().map(JpathPartsService.Item::code).toList();
-        List<CardInput> out = new ArrayList<>();
+        List<CardInput> out = new ArrayList<>(faces(tab, level, part.items()).values());
+        if (out.isEmpty()) throw new ApiException(ErrorCode.VALIDATION_FAILED, "Phần này chưa có từ để làm thẻ.");
+        return out;
+    }
+
+    /** Item code → its card, in the order of {@code items}; an item with no content has no card. */
+    Map<String, CardInput> faces(JpathTab tab, String level, List<JpathPartsService.Item> items) {
+        List<String> codes = items.stream().map(JpathPartsService.Item::code).toList();
+        Map<String, CardInput> out = new LinkedHashMap<>();
         int pos = 0;
         if (tab == JpathTab.KANA) {
             // owner 18/11: front the kana, back its romaji
-            for (JpathPartsService.Item it : part.items()) {
+            for (JpathPartsService.Item it : items) {
                 if (it.label() == null || it.label().isBlank()) continue;
                 CardInput card = new CardInput();
                 card.setFront(it.label());
                 card.setMeaning(cut(it.reading() == null || it.reading().isBlank() ? it.label() : it.reading(), 500));
                 card.setPosition(pos++);
-                out.add(card);
+                out.put(it.code(), card);
             }
         } else if (tab == JpathTab.GRAMMAR) {
             // F241 câu 3: front the pattern (～です), back its meaning and one example
@@ -241,7 +248,7 @@ public class JpathFlashcardService {
                 }
                 card.setJlptLevel(level);
                 card.setPosition(pos++);
-                out.add(card);
+                out.put(c, card);
             }
         } else if (tab == JpathTab.KANJI) {
             Map<String, JpathKanji> byCode = new LinkedHashMap<>();
@@ -258,7 +265,7 @@ public class JpathFlashcardService {
                 card.setHanViet(k.getHanViet() == null ? null : cut(k.getHanViet().toUpperCase(java.util.Locale.ROOT), 255));
                 card.setJlptLevel(level);
                 card.setPosition(pos++);
-                out.add(card);
+                out.put(c, card);
             }
         } else {
             Map<String, JpathVocabulary> byCode = new LinkedHashMap<>();
@@ -273,10 +280,9 @@ public class JpathFlashcardService {
                 card.setWordType(v.getWordTypeLabel());
                 card.setJlptLevel(level);
                 card.setPosition(pos++);
-                out.add(card);
+                out.put(c, card);
             }
         }
-        if (out.isEmpty()) throw new ApiException(ErrorCode.VALIDATION_FAILED, "Phần này chưa có từ để làm thẻ.");
         return out;
     }
 
@@ -306,7 +312,7 @@ public class JpathFlashcardService {
         return s == null || s.length() <= max ? s : s.substring(0, max);
     }
 
-    private void ready() {
+    void ready() {
         if (!tableReady) {
             db.execute(TABLE_DDL);
             tableReady = true;

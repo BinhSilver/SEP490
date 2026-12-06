@@ -80,6 +80,10 @@ public class JpathPathServiceImpl implements JpathPathService {
     private JpathEntryConsentService entryConsents;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathAddDraftService addDrafts;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.cpath.CpathService commPaths;
 
     public JpathPathServiceImpl(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, UserLearningSurveyRepository surveys,
@@ -147,14 +151,18 @@ public class JpathPathServiceImpl implements JpathPathService {
         if (source == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Thiếu nguồn vào lộ trình.");
         }
-        Optional<UserLearningSurvey> survey = surveys.findById(userId);
-        Optional<JpathEntryPreference> preference = preferences.findById(userId);
+        JpathAddDraftService.Answers draft = source == JpathEntrySource.ADD_PATH && addDrafts != null
+                ? addDrafts.require(userId) : null;
+        Optional<UserLearningSurvey> survey = draft == null ? surveys.findById(userId)
+                : Optional.of(draft.survey());
+        Optional<JpathEntryPreference> preference = draft == null ? preferences.findById(userId)
+                : Optional.of(draft.preference());
 
         JpathSmartTestSnapshot snapshot = switch (source) {
             case SMART_TEST -> assessmentAttemptId != null ? smartTests.read(userId, assessmentAttemptId)
                     : smartTests.latest(userId).orElse(null);
             case ABANDONED_TEST -> assessmentAttemptId != null ? smartTests.read(userId, assessmentAttemptId) : null;
-            case FROM_ZERO -> null;
+            case FROM_ZERO, ADD_PATH -> null;
         };
         JpathPathRules.requireJlptAttempt(snapshot);
         Long attemptId = snapshot == null ? null : snapshot.attemptId();
@@ -164,8 +172,21 @@ public class JpathPathServiceImpl implements JpathPathService {
         JpathSmartTestSummary summary = JpathPathRules.usableResult(source, snapshot) ? summary(userId, snapshot)
                 : null;
 
-        String assessed = JpathPathRules.openLevelFor(summary == null ? null : snapshot);
+        String assessed = source == JpathEntrySource.ADD_PATH
+                ? JpathPathRules.releasedLevel(catalog, survey.map(UserLearningSurvey::getSelfReportedLevel)
+                        .map(level -> "FROM_ZERO".equals(level) || "UNKNOWN".equals(level) ? "N5" : level).orElse(null))
+                : JpathPathRules.openLevelFor(summary == null ? null : snapshot);
         String targetLevel = targetLevel(survey.map(UserLearningSurvey::getTargetLevel).orElse(null), assessed);
+        if (source == JpathEntrySource.ADD_PATH) {
+            int first = LEVELS.indexOf(assessed), last = LEVELS.indexOf(targetLevel);
+            List<JpathUserPath> existing = paths.findByUserIdAndStatusIn(userId,
+                    List.of(JpathPathStatus.ACTIVE, JpathPathStatus.PAUSED));
+            if (existing.stream().anyMatch(p -> first <= LEVELS.indexOf(p.getTargetLevel())
+                            && LEVELS.indexOf(p.getOpenLevel()) <= last)) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                        "Cấp này đã nằm trong lộ trình JLPT khác.");
+            }
+        }
         var consent = source == JpathEntrySource.SMART_TEST && attemptId != null && entryConsents != null
                 ? entryConsents.read(userId, attemptId) : null;
         var decision = source == JpathEntrySource.SMART_TEST ? JpathPathRules.decision(snapshot, targetLevel,
@@ -205,7 +226,9 @@ public class JpathPathServiceImpl implements JpathPathService {
                 snapshot == null ? null : snapshot.readingScore(), snapshot == null ? null : snapshot.listeningScore(),
                 snapshot != null && snapshot.weakReadingOrListening()
                         ? JpathDays.format(List.of(com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays))) : null,
-                premiumGate != null && !premiumGate.allows(userId, openLevel));
+                premiumGate != null && !premiumGate.allows(userId, openLevel),
+                source == JpathEntrySource.ADD_PATH && commPaths != null
+                        && commPaths.activeCount(userId) >= com.jlas.cpath.CpathService.MAX_ACTIVE);
     }
 
     @Override
@@ -227,7 +250,7 @@ public class JpathPathServiceImpl implements JpathPathService {
             if (decision.requiresCompletion()) throw new ApiException(ErrorCode.VALIDATION_FAILED,
                     "Hãy hoàn thành đánh giá đủ năm kỹ năng trước khi tạo lộ trình.");
             openLevel = JpathPathRules.releasedLevel(catalog, decision.studyStartLevel());
-        } else if (request.source() != null) {
+        } else if (request.source() != null && request.source() != JpathEntrySource.ADD_PATH) {
             openLevel = "N5";
         }
         if (LEVELS.indexOf(targetLevel) < LEVELS.indexOf(openLevel)) {
@@ -256,7 +279,9 @@ public class JpathPathServiceImpl implements JpathPathService {
     @Override
     @Transactional
     public JpathPathView create(Long userId, JpathCreateRequest request) {
-        return views.view(creator.create(userId, request));
+        JpathPathView made = views.view(creator.create(userId, request));
+        if (request.source() == JpathEntrySource.ADD_PATH && addDrafts != null) addDrafts.clear(userId);
+        return made;
     }
 
     @Override

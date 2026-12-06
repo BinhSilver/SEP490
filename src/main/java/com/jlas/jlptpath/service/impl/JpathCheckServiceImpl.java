@@ -672,6 +672,7 @@ public class JpathCheckServiceImpl implements JpathCheckService {
                 codes.add(st.itemCode());
             }
         }
+        List<String> lesson = List.copyOf(codes);
         for (String orphan : orphans(userId, type, level)) {
             if (!codes.contains(orphan)) {
                 codes.add(orphan);
@@ -680,11 +681,13 @@ public class JpathCheckServiceImpl implements JpathCheckService {
         return switch (tab) {
             case VOCAB -> {
                 List<JpathVocabulary> words = content.vocabs(codes);
-                yield builder.vocabCheck(words, picker.vocabPool(userId, spec.q(), level, words), timerOn, seed);
+                yield coveringLesson(builder.vocabCheck(words, picker.vocabPool(userId, spec.q(), level, words),
+                        timerOn, seed), lesson, words.stream().map(JpathVocabulary::getCode).toList());
             }
             case KANJI -> {
                 List<JpathKanji> kanji = codes.stream().map(content::kanji).flatMap(Optional::stream).toList();
-                yield builder.kanjiCheck(kanji, picker.kanjiPool(userId, level, kanji), timerOn, seed);
+                yield coveringLesson(builder.kanjiCheck(kanji, picker.kanjiPool(userId, level, kanji), timerOn, seed),
+                        lesson, kanji.stream().map(JpathKanji::getCode).toList());
             }
             default -> {
                 // A retry avoids the bank questions of the failed attempt (their codes are in its answer keys).
@@ -696,6 +699,20 @@ public class JpathCheckServiceImpl implements JpathCheckService {
                 yield builder.grammarCheck(patterns, bank, used, timerOn, seed);
             }
         };
+    }
+
+    /**
+     * Bug 02/12: the check asks a sample (5 pairs + 8 questions), and only the asked items were counted when it was
+     * passed, so 17 of a 30-word day came back as "new" the next day. Every item of the lesson is covered; an orphan
+     * of an earlier day still counts only when it is asked.
+     */
+    static BuiltCheck coveringLesson(BuiltCheck check, List<String> lesson, List<String> visible) {
+        if (check.questions().isEmpty()) {
+            return check;
+        }
+        List<String> covered = visible.stream()
+                .filter(c -> lesson.contains(c) || check.itemCodes().contains(c)).distinct().toList();
+        return new BuiltCheck(check.questions(), check.answers(), covered);
     }
 
     private static boolean isNew(JpathQueueStep st, JpathTab tab) {
@@ -765,9 +782,15 @@ public class JpathCheckServiceImpl implements JpathCheckService {
     // ---- read ----------------------------------------------------------------------------------------------
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public JpathCheckView get(Long userId, String token) {
-        return view(owned(userId, token));
+        JpathCheckSet set = owned(userId, token);
+        // owner 04/12: the open question's clock starts when the check is shown again. Time away from the page
+        // (another page, a closed tab) no longer makes every later answer "too late", which kept a learner stuck.
+        if (set.isTimerOn() && ISSUED.equals(set.getStatus())) {
+            set.setLastAnswerAt(clock.now());
+        }
+        return view(set);
     }
 
     private JpathCheckSet owned(Long userId, String token) {
@@ -948,8 +971,9 @@ public class JpathCheckServiceImpl implements JpathCheckService {
         long serverElapsed = since == null ? 0L : Math.max(0L, Duration.between(since, now).toMillis());
         long floor = r.elapsedMs() == null ? serverElapsed : Math.max(0L, serverElapsed - TIMER_GRACE_MS);
         long elapsed = r.elapsedMs() == null ? floor : Math.max(r.elapsedMs(), floor);
+        // a retry after a miss is not timed (the page does not time it either): only a blank answer is late
         boolean timedOut = r.value() == null || r.value().isBlank()
-                || (qv.timerSec() != null && elapsed > qv.timerSec() * 1000L + TIMER_GRACE_MS);
+                || (!retry && qv.timerSec() != null && elapsed > qv.timerSec() * 1000L + TIMER_GRACE_MS);
         boolean correct = !timedOut && correct(qv, key, r.value());
         set.setLastAnswerAt(now);
         if (retry) {

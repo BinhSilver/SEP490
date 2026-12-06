@@ -13,6 +13,8 @@ import org.springframework.stereotype.Repository;
 /** [JLAS-W0108] Levels inside learner paths. */
 @Repository
 public interface JpathUserLevelRepository extends JpaRepository<JpathUserLevel, JpathUserLevelId> {
+    @org.springframework.data.jpa.repository.Query("select l.level from JpathUserLevel l where l.pathId = :pathId")
+    java.util.List<String> levelsOfPath(@org.springframework.data.repository.query.Param("pathId") Long pathId);
 
     /** The level row locked for writing (SELECT … FOR UPDATE) until the transaction ends. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

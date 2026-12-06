@@ -180,9 +180,19 @@
     state.goal = data.goal || state.goal;
     if (data.status === 'SUBMITTED' && data.result) {
       localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+      // Keep the submitted attempt addressable after refresh; the active key is for unfinished tests only.
+      if (window.history && window.history.replaceState && data.attemptId) {
+        window.history.replaceState(null, '', '/smart-test?attempt=' + encodeURIComponent(data.attemptId));
+      }
       state.result = data.result;
       renderResult(data.result);
       return;
+    }
+    if (data.status === 'IN_PROGRESS' && data.attemptId) {
+      localStorage.setItem(ACTIVE_ATTEMPT_KEY, data.attemptId);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', '/smart-test?attempt=' + encodeURIComponent(data.attemptId));
+      }
     }
     state.currentQuestion = data.currentQuestion;
     renderQuestion(data);
@@ -293,16 +303,20 @@
   // F240 (owner 24/11): entry and exit of the JLPT path with this result, plus the stages in between
   function renderPathIo() {
     var box = document.getElementById('pathIoPreview');
-    if (!box || !window.PathIoCore || !state.attemptId) return;
+    if (!box) return;
+    box.hidden = true;
+    if (!window.PathIoCore || !state.attemptId || !state.result || state.result.partial) return;
     api('/api/learning/path-io?attemptId=' + encodeURIComponent(state.attemptId)).then(function (data) {
       var p = data && data.preview;
       if (!p || !p.entry || !p.exit) return;
       var esc = window.PathIoCore.esc;
       var steps = (p.steps || []).map(function (s) { return '<span class="result-io__step">' + esc(s) + '</span>'; }).join('');
-      box.innerHTML = '<h2 id="pathIoTitle" class="result-io__title">Lộ trình JLPT với kết quả này</h2>'
-        + window.PathIoCore.lineHtml(Object.assign({}, p, { retestUrl: null }))
-        + (steps ? '<div class="result-io__steps" aria-label="Các chặng">' + steps + '</div>' : '')
-        + (p.hasPath ? '<p class="result-io__note">Đã có lộ trình JLPT. Kết quả mới chỉ đổi khi bạn chọn cập nhật.</p>' : '');
+      // owner 02/12: "Bắt đầu N5 … Kết thúc N4" read like the test reached N4; say result and goal apart
+      var resultLv = state.result && state.result.estimatedOverallLevel ? String(state.result.estimatedOverallLevel).toUpperCase() : (p.entry.level || '');
+      box.innerHTML = '<h2 id="pathIoTitle" class="result-io__title">Lộ trình gợi ý</h2>'
+        + '<p class="mp-io__row">Kết quả của bạn: <b>' + esc(resultLv) + '</b> · Mục tiêu bạn chọn: <b>' + esc(p.exit.level || p.exit.label) + '</b></p>'
+        + (steps ? '<div class="result-io__steps" aria-label="Các chặng">Học lần lượt: ' + steps + '</div>' : '')
+        + (p.hasPath ? '<p class="result-io__note">Lộ trình đang học giữ nguyên.</p>' : '');
       box.hidden = false;
       box.addEventListener('click', function (e) {
         var lv = e.target.closest('[data-io-level]');
@@ -319,8 +333,10 @@
     var skillsByName = {};
     (result.skills || []).forEach(function (skill) { skillsByName[skill.skill] = skill; });
     var testedSkills = skillOrder.map(function (name) { return skillsByName[name]; }).filter(Boolean);
-    document.getElementById('resultSummary').textContent = result.partial
-      ? 'Kết quả tạm tính (' + testedSkills.length + '/5 kỹ năng).'
+    document.getElementById('resultSummary').textContent = !result.totalQuestions
+      ? 'Bạn chưa trả lời câu nào nên chưa có kết quả đánh giá.'
+      : result.partial
+      ? 'Kết quả tạm tính: ' + testedSkills.length + '/5 kỹ năng có câu trả lời.'
       : '';
     var positions = testedSkills.map(skillPosition);
     var overallPosition = positions.length
@@ -330,16 +346,20 @@
     renderPathIo();
     var overallBand = document.getElementById('overallBand');
     // QA 27/11 ST3: an early submit is a provisional guess — never call it "Thành thạo"
-    overallBand.textContent = result.partial || result.readinessLevel === 'PROVISIONAL'
+    overallBand.textContent = !result.totalQuestions ? 'Chưa đánh giá' : result.partial || result.readinessLevel === 'PROVISIONAL'
       ? 'Tạm tính' : masteryStage(result.estimatedOverallLevel, overallPosition);
     overallBand.hidden = false;
-    document.getElementById('overallScope').textContent = testedSkills.length === 5
+    document.getElementById('overallScope').textContent = testedSkills.length === 5 && !result.partial
       ? 'Tổng hợp đủ 5 kỹ năng.'
-      : 'Từ ' + testedSkills.length + '/5 kỹ năng đã làm.';
+      : 'Có câu trả lời ở ' + testedSkills.length + '/5 kỹ năng.';
+    var noteBox = document.getElementById('resultNote');
+    if (noteBox) noteBox.hidden = !hasUsablePathResult(result);
     var noteText = document.querySelector('#resultNote p');
     if (noteText) {
-      noteText.textContent = (result.partial || result.readinessLevel === 'PROVISIONAL')
-        ? 'Kết quả tạm tính — làm đủ kỹ năng để chính xác hơn.'
+      noteText.textContent = !result.totalQuestions
+        ? 'Bạn chưa trả lời câu nào. Hãy làm lại Smart Test để có kết quả và tạo lộ trình.'
+        : (result.partial || result.readinessLevel === 'PROVISIONAL')
+        ? 'Đây là kết quả tạm tính, chưa thể tạo lộ trình. Hãy làm lại và hoàn thành đủ 5 kỹ năng.'
         : 'Mức JLPT là ước lượng từ bài làm; chưa phải chứng chỉ chính thức.';
     }
     renderSpiderChart(testedSkills, positions, overallPosition);
@@ -378,6 +398,18 @@
       : '/learning');
   }
 
+  function hasUsablePathResult(result) {
+    if (window.SmartTestResultRoute && window.SmartTestResultRoute.canCreatePath) {
+      return window.SmartTestResultRoute.canCreatePath(result);
+    }
+    return !!(result && !result.partial && result.estimatedOverallLevel && result.totalQuestions > 0
+      && (result.skills || []).length === 5
+      && result.skills.every(function (skill) {
+        return skill.totalQuestions >= 5 && (skill.batches || []).length > 0
+          && skill.batches.every(function (batch) { return batch.totalQuestions === 5; });
+      }));
+  }
+
   function updatePathActions() {
     var createButton = document.getElementById('createPathButton');
     var updateButton = document.getElementById('updatePathButton');
@@ -385,9 +417,10 @@
     createButton.querySelector('span').textContent = existingPathUrl ? 'Vào lộ trình học'
       : pathLookupState === 'none' ? 'Tạo lộ trình học' : 'Vào trang học';
     createButton.href = existingPathUrl || (pathLookupState === 'none' ? smartTestConfirmUrl() : '/learning');
-    createButton.hidden = pathLookupState === 'none' && Boolean(window.SmartTestResultRoute && window.SmartTestResultRoute.notice(state.result).blockCreate);
+    createButton.hidden = pathLookupState === 'none' && (!hasUsablePathResult(state.result)
+      || Boolean(window.SmartTestResultRoute.notice(state.result).blockCreate));
     if (updateButton) {
-      updateButton.hidden = !existingPathUrl || !state.attemptId;
+      updateButton.hidden = !existingPathUrl || !state.attemptId || !hasUsablePathResult(state.result);
       // The confirm page only serves learners without an ACTIVE path, so a learner who already has a JLPT path
       // updates it right here: the result level is compared with the path and the matching level move is offered.
       if (!updateButton.hidden) {
@@ -411,8 +444,30 @@
     return { kind: LEVEL_ORDER.indexOf(lvl) > LEVEL_ORDER.indexOf(open) ? 'higher' : 'unavailable', level: lvl, open: open };
   }
 
+  function pathUpdatePlanForPaths(resultLevel, rows) {
+    var level = resultLevel ? String(resultLevel).toUpperCase() : null;
+    var jlpt = (rows || []).filter(function (path) {
+      return path.kind === 'JLPT' && (path.status === 'ACTIVE' || path.status === 'PAUSED');
+    });
+    var active = jlpt.filter(function (path) { return path.status === 'ACTIVE'; });
+    var matching = active.find(function (path) { return path.openLevel === level; });
+    if (matching) {
+      var id = /^JLPT:(\d+)$/.exec(String(matching.key || ''));
+      return { kind: 'already-active', level: level, open: level,
+        pathUrl: id ? '/learning?view=jlpt&pathId=' + id[1] : '/learning' };
+    }
+    if (active.length > 1) return { kind: 'choose-path', level: level };
+    if (jlpt.some(function (path) { return path.status === 'PAUSED' && path.openLevel === level; })) {
+      return { kind: 'paused-path', level: level };
+    }
+    return null;
+  }
+
   function pathUpdateText(plan) {
     switch (plan.kind) {
+      case 'already-active': return 'Bạn đang học cấp ' + plan.level + ' trong một lộ trình hiện có. Không cần đổi cấp.';
+      case 'choose-path': return 'Bạn đang học hai lộ trình JLPT. Chọn lộ trình muốn điều chỉnh trong Lộ trình của tôi.';
+      case 'paused-path': return 'Lộ trình cấp ' + plan.level + ' đang tạm dừng. Mở Lộ trình của tôi để học tiếp.';
       case 'same': return 'Kết quả ' + plan.level + ' khớp với cấp bạn đang học. Lộ trình hiện tại đã đúng, không cần đổi.';
       case 'lower': return 'Kết quả ' + plan.level + ' thấp hơn cấp đang học (' + plan.open + '). Chuyển sang học ' + plan.level
         + ' trước; tiến độ ' + plan.open + ' vẫn được giữ để quay lại sau.';
@@ -425,6 +480,7 @@
   }
 
   function planPathUpdate() {
+    if (!hasUsablePathResult(state.result)) return;
     var box = document.getElementById('pathUpdateBox');
     if (!box) {
       box = document.createElement('div');
@@ -435,10 +491,20 @@
       if (actions) actions.insertAdjacentElement('afterend', box); else return;
     }
     box.textContent = 'Đang so kết quả với lộ trình của bạn…';
-    fetch('/api/learning/jlpt/settings', { headers: window.JlasAuth.authHeaders() })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Chưa đọc được lộ trình hiện tại.')); })
-      .then(function (payload) {
-        var plan = pathUpdatePlan(state.result && state.result.estimatedOverallLevel, payload && payload.data);
+    fetch('/api/learning/my-paths', { headers: window.JlasAuth.authHeaders() })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Chưa đọc được các lộ trình hiện tại.')); })
+      .then(function (overview) {
+        if (!overview || !overview.data || !Array.isArray(overview.data.paths)) {
+          throw new Error('Chưa đọc được các lộ trình hiện tại.');
+        }
+        var resultLevel = state.result && state.result.estimatedOverallLevel;
+        var direct = pathUpdatePlanForPaths(resultLevel, overview.data.paths);
+        if (direct) return direct;
+        return fetch('/api/learning/jlpt/settings', { headers: window.JlasAuth.authHeaders() })
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Chưa đọc được lộ trình hiện tại.')); })
+          .then(function (payload) { return pathUpdatePlan(resultLevel, payload && payload.data); });
+      })
+      .then(function (plan) {
         box.innerHTML = '';
         var p = document.createElement('p'); p.textContent = pathUpdateText(plan); box.appendChild(p);
         var row = document.createElement('div'); row.className = 'result-actions';
@@ -456,7 +522,9 @@
           });
           row.appendChild(go);
         }
-        var open = document.createElement('a'); open.className = 'smart-test-secondary'; open.href = '/learning'; open.textContent = 'Vào lộ trình';
+        var open = document.createElement('a'); open.className = 'smart-test-secondary';
+        open.href = plan.pathUrl || (plan.kind === 'choose-path' || plan.kind === 'paused-path' ? '/learning/my' : '/learning');
+        open.textContent = plan.kind === 'choose-path' || plan.kind === 'paused-path' ? 'Lộ trình của tôi' : 'Vào lộ trình';
         row.appendChild(open);
         if (plan.kind === 'unknown' || plan.kind === 'unavailable') {
           var st = document.createElement('a'); st.className = 'smart-test-secondary'; st.href = '/learning/jlpt/settings'; st.textContent = 'Cài đặt lộ trình';
@@ -466,7 +534,7 @@
       })
       .catch(function (err) { box.textContent = err.message || 'Chưa đọc được lộ trình hiện tại.'; });
   }
-  if (typeof window !== 'undefined') window.SmartTestPathUpdate = { plan: pathUpdatePlan, text: pathUpdateText };
+  if (typeof window !== 'undefined') window.SmartTestPathUpdate = { plan: pathUpdatePlan, paths: pathUpdatePlanForPaths, text: pathUpdateText };
 
   function refreshPathActions() {
     var version = ++pathLookupVersion;
@@ -518,7 +586,7 @@
     var route = window.SmartTestResultRoute ? window.SmartTestResultRoute.notice(result) : { kind: null };
     var createButton = document.getElementById('createPathButton');
     if (createButton) createButton.hidden = Boolean(route.blockCreate);
-    var copy = route.kind === 'PENDING_RELEASE' || route.kind === 'UNKNOWN_FAR'
+    var copy = route.kind === 'INCOMPLETE' || route.kind === 'PENDING_RELEASE' || route.kind === 'UNKNOWN_FAR'
       ? function () { return route.text; }
       : isLowerThanSelfReport(result)
       ? function () { return 'Kết quả Smart Test của bạn là ' + assessedLevel + ', thấp hơn mức bạn tự khai ' + selfLevel +
@@ -781,8 +849,14 @@
 
   document.getElementById('finishButton').addEventListener('click', async function () {
     if (!state.attemptId) return;
-    var accepted = await askConfirmation('Kết thúc bài thi?', 'Kết quả sẽ được tính từ những câu bạn đã trả lời. Bạn vẫn có thể ở lại để hoàn thành kỹ năng hiện tại.', 'Kết thúc bài');
-    if (!accepted) return;
+    var action = await askChoice('Tạm dừng hay nộp bài?',
+      'Tạm dừng sẽ giữ câu đã trả lời và mở lại đúng câu dở. Nộp bài sẽ chốt kết quả hiện tại.', [
+        { label: 'Tạm dừng, làm tiếp sau', value: 'PAUSE', primary: true },
+        { label: 'Nộp bài hiện tại', value: 'SUBMIT',
+          warning: 'Nếu chưa đủ 5 kỹ năng, kết quả chỉ tạm tính và không tạo được lộ trình.' }
+      ]);
+    if (action === 'PAUSE') { window.location.assign('/'); return; }
+    if (action !== 'SUBMIT') return;
     var finishButton = document.getElementById('finishButton');
     var answerButton = document.getElementById('answerButton');
     finishButton.disabled = true; answerButton.disabled = true;
@@ -1039,6 +1113,30 @@
       // [JLAS-W0108] Decision 34: a JLPT learner with the path on goes straight to the confirmation page, never
       // through the old entry questions below.
       var jpathUrl = window.JpathSurveyFlow && window.JpathSurveyFlow.smartTestHandoffUrl(jpathConfig, state.goal, state.attemptId);
+      // [JLAS-W0108] owner 02/12: a weak result first shows the short suggestion dialog (agree / commit)
+      if (jpathUrl && window.JpathEntryOffer && state.attemptId) {
+        var label = createPathButton.querySelector('span');
+        var labelText = label ? label.textContent : '';
+        if (label) label.textContent = 'Đang mở…';
+        try {
+          var view = await api('/api/learning/jlpt/confirmation?source=SMART_TEST&assessmentAttemptId='
+            + encodeURIComponent(state.attemptId));
+          var offer = window.JpathEntryOffer.offerOf(view);
+          if (label) label.textContent = labelText;
+          if (offer && !offer.answered) {
+            window.JpathEntryOffer.show(document, {
+              offer: offer, attemptId: state.attemptId,
+              send: function (body) {
+                return api('/api/learning/jlpt/entry-consent', { method: 'PUT',
+                  headers: Object.assign({ 'Content-Type': 'application/json' }, window.JlasAuth.authHeaders()),
+                  body: JSON.stringify(body) });
+              },
+              done: function () { window.location.assign(jpathUrl); }
+            });
+            return;
+          }
+        } catch (ignore) { /* the confirm page still asks */ }
+      }
       if (jpathUrl) return window.location.assign(jpathUrl);
       // [JLAS-W0108] Owner 07/11: only the new paths remain; /learning/path hands a Smart Test to the JLPT confirmation.
       if (state.attemptId) return window.location.assign('/learning/path?assessmentAttemptId=' + encodeURIComponent(state.attemptId));
@@ -1058,7 +1156,7 @@
 
   document.getElementById('restartButton').addEventListener('click', function () {
     if (pastResultShown) { window.location.assign('/survey?retake=1'); return; }
-    state = { attemptId: null, currentQuestion: null, goal: null, result: null }; localStorage.removeItem(ACTIVE_ATTEMPT_KEY); window.location.assign('/survey');
+    state = { attemptId: null, currentQuestion: null, goal: null, result: null }; localStorage.removeItem(ACTIVE_ATTEMPT_KEY); window.location.assign('/survey?retake=1');
   });
 
   // [JLAS-W0108] JLPT path flag for the "Tạo lộ trình" hand-off; any failure keeps the old flow.
@@ -1089,7 +1187,9 @@
       formatWeakLevelNotice: formatWeakLevelNotice,
       askEntryQuestions: askEntryQuestions,
       askChoice: askChoice,
-      fetchEstimate: fetchEstimate
+      fetchEstimate: fetchEstimate,
+      hasUsablePathResult: hasUsablePathResult,
+      pathUpdatePlanForPaths: pathUpdatePlanForPaths
     };
   }
 })();

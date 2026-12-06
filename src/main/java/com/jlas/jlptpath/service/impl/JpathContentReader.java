@@ -223,13 +223,22 @@ public class JpathContentReader {
             return List.of();
         }
         Set<String> started = new HashSet<>(userItems.findCodesByUserIdAndItemType(userId, type));
+        Set<String> waiting = new HashSet<>(userItems.findWaitingCodes(userId, type));
         return candidates.stream()
                 .filter(c -> !started.contains(c.code()))
                 .filter(c -> extraFilter == null || extraFilter.test(c.code()))
-                .sorted(candidateOrder(priorityMode))
+                .sorted(Comparator.comparing((Candidate c) -> !waiting.contains(c.code()))
+                        .thenComparing(candidateOrder(priorityMode)))
                 .limit(limit)
                 .map(Candidate::code)
                 .toList();
+    }
+
+    /** {@code codes} with the Smart Test misses still to be taught first, as {@link #nextNewCodes} gives them. */
+    public List<String> waitingFirst(Long userId, JpathItemType type, List<String> codes) {
+        Set<String> waiting = new HashSet<>(userItems.findWaitingCodes(userId, type));
+        return waiting.isEmpty() ? codes
+                : codes.stream().sorted(Comparator.comparing((String c) -> !waiting.contains(c))).toList();
     }
 
     private static Comparator<Candidate> candidateOrder(boolean priorityMode) {
