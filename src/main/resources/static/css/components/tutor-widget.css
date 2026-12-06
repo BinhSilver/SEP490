@@ -11,6 +11,7 @@
   font-family: var(--font-body);
 }
 
+.tutor-widget[hidden],
 body.page-guide-active .tutor-widget { display: none; }
 
 .tutor-toggle {
@@ -283,7 +284,7 @@ html[data-theme="dark"] .tutor-bubble {
 /* Trên điện thoại, đứng trên thanh điều hướng dưới đáy (khoảng 72px). */
 @media (max-width: 560px) {
   .tutor-widget { right: 0.75rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
-  .tutor-toggle span { display: none; }
+  .tutor-toggle:not(.tutor-toggle--fox) > span { display: none; }
   .tutor-toggle { width: 3.25rem; padding: 0; justify-content: center; }
   .tutor-panel { width: calc(100vw - 1.5rem); height: calc(100vh - 10.625rem); }
 }
