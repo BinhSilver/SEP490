@@ -272,21 +272,6 @@ public class MyPathsService {
         m.put("focusField", null);
         m.put("targetLevel", row.get("target_level"));
         m.put("openLevel", row.get("open_level"));
-        if (active && java.util.Objects.equals(row.get("open_level"), row.get("target_level"))) {
-            Integer passed = db.queryForObject("SELECT COUNT(*) FROM jpath_user_level WHERE path_id = ? AND level = ? AND stage = 'PASSED'",
-                    Integer.class, pathId, row.get("target_level"));
-            if (passed != null && passed > 0) {
-                m.put("status", "FINISHED");
-                m.put("percent", 100);
-                m.put("todayDone", true);
-                m.put("todayMinutesLeft", 0);
-                m.put("url", "/learning?view=jlpt&pathId=" + pathId);
-                m.put("todayUrl", m.get("url"));
-                m.put("certificateUrl", "/learning/jlpt/levels/" + row.get("target_level")
-                        + "/certificate?pathId=" + pathId);
-                return m;
-            }
-        }
         if (!active) {
             // #87 (25/11): a paused path kept its progress; the card showed 0% because only the active path was read
             try {
@@ -306,10 +291,6 @@ public class MyPathsService {
                 JpathPathView v = JpathPathSelection.with(pathId, () -> jpath.current(userId));
                 int pct = openLevelPercent(v);
                 m.put("percent", pct);
-                if (v.mockExamUrl() != null) {
-                    m.put("mockExamUrl", v.mockExamUrl());
-                    m.put("mockExamLevel", v.openLevel());
-                }
                 boolean targetPassedComplete = v.stage() == com.jlas.jlptpath.enums.JpathStage.PASSED
                         && java.util.Objects.equals(v.openLevel(), v.targetLevel()) && pct >= 100;
                 m.put("finishDate", targetPassedComplete || v.levelFinish() == null ? null : v.levelFinish().toString());
@@ -329,9 +310,6 @@ public class MyPathsService {
                 // no plan built yet today: the day is still ahead, so count the daily minutes
                 m.put("todayMinutesLeft", m.get("minutesPerDay"));
             }
-        }
-        if (m.containsKey("mockExamUrl")) {
-            m.put("todayMinutesLeft", 0);
         }
         m.put("url", "/learning?view=jlpt&pathId=" + pathId);
         m.put("todayUrl", "/learning?view=jlpt&pathId=" + pathId);

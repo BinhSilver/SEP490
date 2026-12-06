@@ -527,15 +527,6 @@
   }
 
   function todayHtml(today, path, activeTab, extra) {
-    if (path && path.stage === 'PASSED' && path.openLevel === path.targetLevel) {
-      return '<section class="jp-card jp-today"><h2 class="jp-section-title">Đã hoàn thành lộ trình JLPT '
-        + esc(path.targetLevel) + '</h2><p>Bạn có thể xem lại và ôn tập trong Tự chọn bài.</p></section>';
-    }
-    var examUrl = safeUrl(path && path.mockExamUrl);
-    if (examUrl) {
-      return '<section class="jp-card jp-today"><h2 class="jp-section-title">Sẵn sàng thi thử JLPT '
-        + esc(path.openLevel) + '</h2><p>Bạn có thể ôn lại trong Tự chọn bài.</p></section>';
-    }
     if (!today) return '';
     var t = today;
     var p = path || {};
