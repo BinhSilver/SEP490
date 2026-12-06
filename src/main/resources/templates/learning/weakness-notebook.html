@@ -6,8 +6,8 @@
 <main id="notebookApp" class="notebook-page" data-inline-dictionary>
     <section id="notebookOverview" aria-labelledby="notebookHeading">
         <header class="notebook-heading">
-            <div class="notebook-heading-copy"><div><h1 id="notebookHeading">Sổ tay của tôi</h1><p>Quản lý các từ đã lưu</p></div><button id="notebook-overview-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button></div>
-            <div class="notebook-heading-actions"><button id="notebookCreate" class="notebook-primary" type="button">＋ Tạo sổ tay</button></div>
+            <div class="notebook-heading-copy"><div><h1 id="notebookHeading">Sổ tay của tôi</h1><p>Quản lý các từ đã lưu</p></div></div>
+            <div class="notebook-heading-actions"><button id="notebookCreate" class="notebook-primary" type="button">＋ Tạo sổ tay</button><button id="notebook-overview-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button></div>
         </header>
         <p id="notebookNotice" class="notebook-notice" role="status" hidden></p>
         <div id="notebookBooks" class="notebook-books" aria-label="Danh sách sổ tay" aria-busy="true"></div>
@@ -16,12 +16,13 @@
     <section id="notebookDetail" hidden aria-labelledby="notebookTitle">
         <header class="notebook-detail-heading">
             <span class="notebook-detail-icon material-symbols-outlined" aria-hidden="true">menu_book</span>
-            <div class="notebook-detail-title"><h1 id="notebookTitle"></h1><p id="notebookTotal"></p></div><button id="notebook-detail-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button>
+            <div class="notebook-detail-title"><h1 id="notebookTitle"></h1><p id="notebookTotal"></p></div>
             <div id="notebookManage" class="notebook-manage" hidden>
                 <button id="notebookChooseFlashcards" type="button" aria-controls="notebookFlashcardToolbar" aria-expanded="false" hidden>Tạo flashcard</button>
                 <button id="notebookRename" type="button" aria-label="Đổi tên sổ tay" title="Đổi tên sổ tay"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5Z"/></svg></button>
                 <button id="notebookDelete" type="button" aria-label="Xóa sổ tay" title="Xóa sổ tay"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button>
             </div>
+            <button id="notebook-detail-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button>
         </header>
         <div id="notebookFlashcardToolbar" class="notebook-flashcard-toolbar" role="group" aria-label="Tạo flashcard từ sổ tay" hidden>
             <div class="notebook-selection-tools">
