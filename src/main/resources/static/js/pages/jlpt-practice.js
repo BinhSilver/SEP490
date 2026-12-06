@@ -270,8 +270,8 @@
     if(answer.explanation&&!answer.aiError){renderQuestion();return;}
     pending[q.id]=true;renderQuestion();
     function stillCurrent(){return state.aiPending===pending&&current().id===q.id&&!$('practiceRunner').hidden;}
-    fetchData('/api/jlpt/explanations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,selectedChoice:hasAnswer(q)?answer.selected:null})})
-      .then(function(data){answer.aiGenerated=!!data.aiGenerated;answer.aiError=false;answer.explanation=String(data.explanation||'').replace(/\*\*/g,'');})
+    window.JlptAiExplanation.request({questionId:q.id,selectedChoice:hasAnswer(q)?answer.selected:null})
+      .then(function(data){if(!data)return;answer.aiGenerated=data.aiGenerated;answer.aiError=!data.aiGenerated;answer.explanation=String(data.explanation||'').replace(/\*\*/g,'');})
       .catch(function(error){answer.aiGenerated=false;answer.aiError=true;answer.explanation=error.message;})
       .finally(function(){delete pending[q.id];if(stillCurrent())renderQuestion();else if(state.aiPending===pending&&state.finished)updateReviewExplanation(q.id);});
   }
@@ -348,8 +348,8 @@
     var answer=state.answers[q.id]||(state.answers[q.id]={}),pending=state.aiPending;
     if(answer.explanation&&!answer.aiError){updateReviewExplanation(q.id);return;}
     pending[q.id]=true;updateReviewExplanation(q.id);
-    fetchData('/api/jlpt/explanations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({questionId:q.id,selectedChoice:hasAnswer(q)?answer.selected:null})})
-      .then(function(data){answer.aiGenerated=!!data.aiGenerated;answer.aiError=false;answer.explanation=String(data.explanation||'').replace(/\*\*/g,'');})
+    window.JlptAiExplanation.request({questionId:q.id,selectedChoice:hasAnswer(q)?answer.selected:null})
+      .then(function(data){if(!data)return;answer.aiGenerated=data.aiGenerated;answer.aiError=!data.aiGenerated;answer.explanation=String(data.explanation||'').replace(/\*\*/g,'');})
       .catch(function(error){answer.aiGenerated=false;answer.aiError=true;answer.explanation=error.message;})
       .finally(function(){delete pending[q.id];if(state.aiPending===pending&&state.finished)updateReviewExplanation(q.id);});
   }
@@ -383,6 +383,7 @@
   $('practiceLimit').addEventListener('change',updateSummary);
   $('practiceFurigana').addEventListener('click',function(){setFurigana(!$('practiceRunner').classList.contains('is-furigana-on'));});
   setFurigana(false);renderLevels();loadTypes();prefetchTypes();
+  window.JlptAiExplanation?.refreshAllowance();
   if(window.LearningReport){
     window.LearningReport.register('practice-question',function(id){var q=state.questions.find(function(item){return String(item.id)===id;});return q?{targetType:'JLPT_QUESTION',page:'JLPT_PRACTICE',questionId:String(q.id),label:q.examCode+' · Câu '+q.number}:null;});
     window.LearningReport.register('practice-ai',function(id){var q=state.questions.find(function(item){return String(item.id)===id;}),a=state.answers[id];return q&&a&&a.aiGenerated&&a.explanation?{targetType:'AI_EXPLANATION',page:'JLPT_PRACTICE',questionId:String(q.id),explanation:a.explanation,label:q.examCode+' · Câu '+q.number}:null;});

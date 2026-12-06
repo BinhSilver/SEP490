@@ -116,74 +116,6 @@
   background: var(--fc-primary-soft);
 }
 
-#jlabBasePage.flashcard-page--study .flip-card {
-  width: 100%;
-  height: 22.5rem;
-  perspective: 87.5rem;
-}
-
-#jlabBasePage.flashcard-page--study .flip-card__inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transition: transform .5s cubic-bezier(.4,0,.2,1);
-  transform-style: preserve-3d;
-}
-
-#jlabBasePage.flashcard-page--study .flip-card__inner.is-flipped { transform: rotateY(180deg); }
-
-#jlabBasePage.flashcard-page--study .flip-card__face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2.625rem;
-  overflow: hidden;
-  color: var(--fc-on-surface);
-  background: var(--fc-surface-lowest);
-  border: 0.0625rem solid rgba(203,196,210,.45);
-  border-radius: var(--fc-radius-lg);
-  box-shadow: 0 1.125rem 2.875rem rgba(33,49,69,.13);
-  backface-visibility: hidden;
-  text-align: center;
-}
-
-#jlabBasePage.flashcard-page--study .flip-card__back { transform: rotateY(180deg); }
-
-#jlabBasePage.flashcard-page--study .flip-label {
-  position: absolute;
-  top: 1.25rem;
-  left: 1.375rem;
-  color: var(--fc-primary);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-#jlabBasePage.flashcard-page--study .flip-text {
-  color: var(--fc-on-surface);
-  font-family: var(--font-jp);
-  font-size: clamp(1.875rem, 5vw, 2.875rem);
-  font-weight: 500;
-  line-height: 1.55;
-}
-
-#jlabBasePage.flashcard-page--study .flip-card__front:has(.flip-image:not([hidden])) {
-  padding-top: 4rem;
-}
-
-#jlabBasePage.flashcard-page--study .flip-image {
-  flex: none;
-  max-width: 78%;
-  max-height: min(8.125rem, 40%);
-  margin-top: 1.125rem;
-  object-fit: contain;
-  border-radius: var(--fc-radius-sm);
-}
-
 #jlabBasePage.flashcard-page--study .study-quality-help {
   margin: 0 0 0.5rem;
   color: var(--fc-on-variant);
@@ -514,8 +446,6 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study #settings-modal .stu
 #jlabBasePage.flashcard-page--study #settings-modal .study-face-picker__note { color: var(--color-on-surface-variant); }
 #jlabBasePage.flashcard-page--study #settings-modal .study-face-picker__error { color: var(--color-error, #b3261e); font-weight: 600; }
 
-#jlabBasePage.flashcard-page--study :is(#face-front, #face-back) { white-space: pre-line; }
-
 #jlabBasePage.flashcard-page--study #settings-modal .select {
   min-height: 2.75rem;
 }
@@ -551,8 +481,6 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study #settings-modal .stu
     gap: 0.5rem;
   }
   #jlabBasePage.flashcard-page--study .study-nav-btn { width: 2.5rem; height: 2.5rem; }
-  #jlabBasePage.flashcard-page--study .flip-card { height: 20rem; }
-  #jlabBasePage.flashcard-page--study .flip-card__face { padding: 1.875rem; }
   #jlabBasePage.flashcard-page--study .study-actions {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -668,18 +596,6 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study #settings-modal .stu
   margin-bottom: 1.25rem;
 }
 
-#jlabBasePage.flashcard-page--study .flip-card {
-  height: 23.75rem;
-}
-
-#jlabBasePage.flashcard-page--study .flip-card__face {
-  padding: 2.25rem;
-}
-
-#jlabBasePage.flashcard-page--study .flip-text {
-  font-size: clamp(1.875rem, 4vw, 3rem);
-}
-
 #jlabBasePage.flashcard-page--study .study-nav-btn {
   width: 2.5rem;
   height: 2.5rem;
@@ -689,26 +605,6 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study #settings-modal .stu
   min-height: 3.5rem !important;
   padding: 0.4375rem 0.625rem;
   font-size: var(--text-sm);
-}
-
-#jlabBasePage.flashcard-page--study .study-speak-btn {
-  position: absolute;
-  top: 1rem;
-  right: 1.125rem;
-  display: inline-grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  place-items: center;
-  color: var(--fc-primary);
-  background: var(--fc-primary-soft);
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-#jlabBasePage.flashcard-page--study .study-speak-btn:hover {
-  color: #fff;
-  background: var(--fc-primary);
 }
 
 #jlabBasePage.flashcard-page--study .study-quality-help {
@@ -738,8 +634,6 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study #settings-modal .stu
   #jlabBasePage.flashcard-page--study .study-settings-label { display: none; }
   #jlabBasePage.flashcard-page--study .study-session-progress { margin-bottom: 0.625rem; }
   #jlabBasePage.flashcard-page--study .study-stage { margin-bottom: 1.5rem; }
-  #jlabBasePage.flashcard-page--study .flip-card { height: 20rem; }
-  #jlabBasePage.flashcard-page--study .flip-card__face { padding: 1.875rem; }
 }
 
 /* Study mode controls: the two modes share the same compact card stage. */
@@ -967,6 +861,11 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study #settings-modal .stu
 }
 
 #settings-modal .modal-body { gap: var(--space-2); }
+
+#reset-error:not(:empty) {
+  margin-top: var(--space-2);
+  color: var(--color-error);
+}
 #settings-modal .settings-description { margin: 0 0 var(--space-2); }
 #settings-modal .study-quick-setting { padding: var(--space-3); }
 #settings-modal .field { gap: 0.25rem; }
@@ -1602,10 +1501,6 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study {
 html[data-theme="dark"] #jlabBasePage.flashcard-page--study #jlabBaseContent {
     background: var(--dm-flashcard-surface)
 }
-html[data-theme="dark"] #jlabBasePage.flashcard-page--study .flip-card__face {
-    border: 0.0625rem solid var(--dm-flashcard-line);
-    box-shadow: 0 1.125rem 2.875rem rgba(0, 0, 0, 0.25)
-}
 html[data-theme="dark"] #jlabBasePage.flashcard-page--study .study-actions .btn-wrong {
     background: var(--dm-flashcard-danger-bg)
 }
@@ -1636,9 +1531,6 @@ html[data-theme="dark"] #jlabBasePage.flashcard-page--study .study-mode-tab.is-a
     background: var(--dm-flashcard-action);
     color: #ffffff;
     box-shadow: none
-}
-html[data-theme="dark"] #jlabBasePage.flashcard-page--study .study-speak-btn:hover {
-    color: var(--dm-flashcard-on-accent)
 }
 html[data-theme="dark"] #jlabBasePage.flashcard-page--study .study-browse-actions .btn-wrong {
     color: var(--dm-flashcard-danger);

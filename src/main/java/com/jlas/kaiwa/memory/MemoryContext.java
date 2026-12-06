@@ -43,21 +43,25 @@ public class MemoryContext {
 
     /** Memory data for the existing AI Call prompt; it keeps its own dialogue/history pipeline. */
     public Context retrieve(Session session, String query) {
+        return retrieve(session, query, false);
+    }
+
+    Context retrieve(Session session, String query, boolean shortAcknowledgment) {
         List<Memory> memories = store.contextMemories(session.userId());
         // A store that fits the budget goes in whole: there is nothing to choose, so the reply
         // does not wait for a search and its embedding round trip.
         Data whole = memoryData(session, memories.stream().sorted(IMPORTANT_FIRST).toList());
         if (whole.complete()) return new Context(whole.text(), !memories.isEmpty());
         LinkedHashMap<Long, Memory> selected = new LinkedHashMap<>();
+        String reply = shortAcknowledgment ? lastReply(session) : null;
         String retrievalQuery = query;
-        if (query.length() < 100) {
+        if (reply != null) {
             List<Turn> recent = session.turns();
             for (int i = Math.max(0, recent.size() - 2); i < recent.size(); i++)
                 retrievalQuery += "\n" + truncate(recent.get(i).content(), 300);
         }
-        // The semantic side uses the reply this message answers, embedded while the learner read it
-        // (prefetchNext); without that vector the search embeds the query itself.
-        String reply = lastReply(session);
+        // Only a short acknowledgment borrows the previous reply's topic. A substantive turn can
+        // change subjects, so its own words and embedding must drive retrieval.
         double[] vector = reply == null ? null : search.prefetched(session.id(), reply);
         List<Hit> hits = search.search(session.userId(), retrievalQuery, properties.searchLimit(), vector);
         hits.forEach(h -> selected.putIfAbsent(h.memory().id(), h.memory()));
@@ -70,7 +74,7 @@ public class MemoryContext {
         return new Context(memoryData(session, selected.values()).text(), !hits.isEmpty());
     }
 
-    /** After a reply: when the next turn will have to search, embed that reply now, off the reply path. */
+    /** Prefetch a reply's vector for a later acknowledgment when the memory store is large. */
     public void prefetchNext(Session session) {
         List<Turn> turns = session.turns();
         if (turns.isEmpty() || !"assistant".equals(turns.getLast().role())) return;

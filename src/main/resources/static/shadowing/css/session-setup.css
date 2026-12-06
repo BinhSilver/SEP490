@@ -2,6 +2,7 @@
 .page-shadowing-session-setup #practice-session-controls { display: block; }
 .page-shadowing-session-setup #practice-options { padding: 1.75rem; border: 0.0625rem solid #ccd5e0; border-radius: 1.25rem; background: #fff; }
 .page-shadowing-session-setup .practice-options-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 1.25rem; }
+.page-shadowing-session-setup .practice-options-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
 .page-shadowing-session-setup #practice-options-heading { font-size: 1.5rem; margin: 0; }
 .page-shadowing-session-setup #practice-kind-options .practice-kind-list { gap: 1.25rem 1rem; }
 .page-shadowing-session-setup #practice-options #practice-kind-options .practice-kind-card { padding: 0; border: 0; border-radius: 0; background: transparent; }
@@ -17,7 +18,7 @@
 /* One row per question kind (no Dễ/Vừa/Khó columns). */
 .page-shadowing-session-setup #practice-kind-options .practice-level-list { grid-template-columns: minmax(0, 1fr); }
 .page-shadowing-session-setup .practice-level-list label { flex-wrap: wrap; white-space: normal !important; }
-.page-shadowing-session-setup #practice-guide-open { float: right; min-height: 2.75rem; padding: 0.5rem 1rem; border: 0.0625rem solid #ccd5e0; border-radius: 0.75rem; color: #643396; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.page-shadowing-session-setup #practice-guide-open { min-height: 2.75rem; padding: 0.5rem 1rem; border: 0.0625rem solid #ccd5e0; border-radius: 0.75rem; color: #643396; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 html[data-theme="dark"] .page-shadowing-session-setup #practice-options,
 html[data-theme="dark"] .page-shadowing-session-setup #practice-guide-open { background: var(--dark-surface); border-color: var(--dark-line); color: var(--dark-ink); }
 .session-guide-scrim { position: fixed; inset: 0; background: #07101bab; z-index: 5000; }
@@ -36,7 +37,6 @@ html[data-theme="dark"] .session-guide p { color: var(--dark-muted); }
 html[data-theme="dark"] .session-guide small { color: var(--dark-accent); }
 html[data-theme="dark"] .session-guide button { border-color: var(--dark-input-line); }
 @media (max-width: 40rem) {
-  .page-shadowing-session-setup #practice-select-header { grid-template-columns: 1fr; }
   .page-shadowing-session-setup #practice-kitsu { display: none; }
   .page-shadowing-session-setup #practice-options { padding: 1.25rem 1rem; }
   .page-shadowing-session-setup #practice-kind-options .practice-kind-list { grid-template-columns: 1fr; }

@@ -49,8 +49,9 @@ public class SampleConversationService {
         if (dialogue == null || dialogue.isEmpty()) {
             throw new ApiException(ErrorCode.NOT_FOUND, "Kịch bản chưa có hội thoại mẫu.");
         }
+        var tokens = annotations.annotateFuriganaBatch(scenario, dialogue.stream().map(line -> line.text().trim()).toList());
         var lines = dialogue.stream().map(line -> new SampleLine(line.speaker(), line.text().trim(),
-                line.translation().trim(), annotations.annotateFurigana(scenarioId, line.text().trim(), false))).toList();
+                line.translation().trim(), tokens.getOrDefault(line.text().trim(), List.of()))).toList();
         String background = content.flow(scenario).stream()
                 .flatMap(flow -> flow.stages() == null ? java.util.stream.Stream.empty() : flow.stages().stream())
                 .filter(stage -> code.equals(stage.code())).map(stage -> stage.imageUrl())
