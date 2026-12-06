@@ -147,7 +147,7 @@
     try {
       localStorage.setItem(lastViewKey, JSON.stringify({
         version: 1, branch: $('branch').value, level: $('level').value, status: $('status').value,
-        selected: state.selected, collapsed: Array.from(state.collapsed), limits: Array.from(state.limits), expanded: state.expanded
+        selected: state.selected, detailOpen: !detail.hidden, collapsed: Array.from(state.collapsed), limits: Array.from(state.limits), expanded: state.expanded
       }));
     } catch (_) { /* The map remains usable when browser storage is unavailable. */ }
   }
@@ -171,11 +171,12 @@
     }));
     state.expanded = saved.expanded === true;
     if (typeof saved.selected === 'string' && state.graph.nodes.has(saved.selected)) {
-      revealPath(saved.selected);
+      revealPath(saved.selected, saved.detailOpen === false);
       // A catalog/progress update may have moved the last character outside its old filters.
       if (!model.filter(activeGraph(), options()).included.has(saved.selected)) { $('level').value = ''; $('status').value = ''; }
       $('search').value = saved.selected;
-      select(saved.selected);
+      if (saved.detailOpen === false) { state.selected = saved.selected; render(false); }
+      else select(saved.selected);
       requestAnimationFrame(function () { center(saved.selected); });
     } else render(true);
     return true;
@@ -507,23 +508,27 @@
     $('study-feedback').innerHTML = '<p class="' + (correct ? 'km-answer-correct' : 'km-answer-wrong') + '">' + (correct ? 'Đúng rồi! ' : 'Chưa đúng. Đáp án: ') + '<b lang="ja">' + esc(q.character) + '</b> · ' + esc(node.hanViet || '') + ' · ' + esc(meaning(node)) + '</p>';
     $('study-next').hidden = false; $('study-next').focus();
   }
-  function revealPath(character) {
+  function revealPath(character, ancestorsOnly) {
     var graph = activeGraph();
     if (!graph.nodes.has(character)) {
       var originalPath = model.ancestors(state.graph, character); chooseBranch(originalPath[originalPath.length - 1]); graph = activeGraph();
     }
     var path = model.ancestors(graph, character);
     path.forEach(function (ch) {
-      state.collapsed.delete(ch);
+      if (!ancestorsOnly || ch !== character) state.collapsed.delete(ch);
       var parent = graph.nodes.get(ch).parent, siblings = graph.children.get(parent) || [], position = siblings.findIndex(function (n) { return n.character === ch; });
       if (parent) state.limits.set(parent, Math.max(state.limits.get(parent) || 12, position + 1));
     });
+    if (ancestorsOnly) model.descendants(graph, character).forEach(function (ch) { state.collapsed.add(ch); });
   }
-  function focus(character) {
-    resetHint(); revealPath(character);
+  function focus(character, showDetail) {
+    resetHint();
+    if (showDetail === false) closeDetail();
+    revealPath(character, showDetail === false);
     $('level').value = ''; $('status').value = '';
     $('search-results').hidden = true; $('filters').classList.remove('is-open'); $('filters-toggle').setAttribute('aria-expanded', 'false');
-    select(character);
+    if (showDetail === false) { state.selected = character; render(false); }
+    else select(character);
     requestAnimationFrame(function () { center(character); });
   }
   function searchResults() {
@@ -624,8 +629,8 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveLastView(); });
   if (window.speechSynthesis) window.speechSynthesis.getVoices();
   $('search').addEventListener('input', searchResults);
-  $('search-form').addEventListener('submit', function (event) { event.preventDefault(); var rows = searchResults(); if (rows.length) focus(rows[0].character); });
-  $('search-results').addEventListener('click', function (event) { var button = event.target.closest('[data-search-character]'); if (button) focus(button.dataset.searchCharacter); });
+  $('search-form').addEventListener('submit', function (event) { event.preventDefault(); var rows = searchResults(); if (rows.length) focus(rows[0].character, false); });
+  $('search-results').addEventListener('click', function (event) { var button = event.target.closest('[data-search-character]'); if (button) focus(button.dataset.searchCharacter, false); });
   ['level', 'branch', 'status'].forEach(function (id) { $(id).addEventListener('change', function () {
     resetHint();
     if (id === 'level') { chooseBranch(''); refreshBranches(); }
@@ -668,7 +673,7 @@
       chooseBranch('一'); $('level').value = ''; initialBranches();
       render(true); await loadProgress();
       var initial = new URLSearchParams(location.search).get('kanji');
-      if (initial && state.graph.nodes.has(initial)) { $('search').value = initial; focus(initial); }
+      if (initial && state.graph.nodes.has(initial)) { $('search').value = initial; focus(initial, false); }
       else if (!restoreLastView() && $('search').value.trim()) searchResults();
       lastViewReady = true; rememberView();
       try { await notebook.load(); } catch (_) { /* The picker retries loading on demand. */ }
