@@ -95,6 +95,7 @@ public class JlptAccessService {
                 """.formatted(FREE_EXAMS_PER_LEVEL);
     }
 
+    @Transactional(readOnly = true)
     public boolean hasUnrestrictedAccess(UserPrincipal principal) {
         if (principal == null || principal.userId() == null) return false;
         boolean staff = principal.getAuthorities().stream()
