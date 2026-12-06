@@ -63,6 +63,10 @@
     <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-furigana.css?v=20261126-rem}" />
     <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-controls.css?v=20261205-inline-furigana}" />
     <link th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-sentence-order.css?v=20261126-rem}" />
+    <th:block th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice'}">
+        <link rel="stylesheet" th:href="@{/css/components/cp-confirm.css(v=20261203-aibar)}" />
+        <link rel="stylesheet" th:href="@{/css/components/ai-allowance.css(v=20261206-jlpt)}" />
+    </th:block>
     <link th:if="${pageCss == 'weakness-notebook'}" rel="stylesheet" th:href="@{/css/pages/weakness-notebook.css?v=20261206-guide-right}" />
     <th:block th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice' or pageCss == 'verb-practice' or pageCss == 'kanji-map'}">
         <link rel="stylesheet" th:href="@{/css/components/learning-report.css(v=20261120-report-fix)}" />

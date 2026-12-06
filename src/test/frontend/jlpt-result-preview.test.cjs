@@ -93,9 +93,11 @@ test('simulated results keep AI review usable without showing a history-save not
       assert.equal(url, '/api/jlpt/explanations');
       assert.equal(options.method, 'POST');
       assert.deepEqual(JSON.parse(options.body), payload);
-      return { ok: true, json: async () => ({ success: true, data: { explanation: 'Giải thích câu nghe' } }) };
+      return { ok: true, json: async () => ({ success: true, data: { explanation: 'Giải thích câu nghe', aiGenerated: true } }) };
     }
   };
+  sandbox.window = { fetch: sandbox.fetch };
+  vm.runInNewContext(fs.readFileSync(path.join(base, 'jlpt-ai-explanation.js'), 'utf8'), sandbox);
   for (const name of ['showSimulatedResult', 'handleReviewAction']) {
     const start = source.indexOf('  function ' + name + '(');
     const end = source.indexOf('\n  function ', start + 1);

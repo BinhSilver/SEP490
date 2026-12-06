@@ -37,7 +37,8 @@ public final class JpathQueueBuilder {
     }
 
     private static final Comparator<Card> REVIEW_ORDER = Comparator
-            .comparing((Card c) -> !c.card().notebook())
+            .comparing((Card c) -> !c.card().hard())
+            .thenComparing(c -> !c.card().notebook())
             .thenComparing(c -> c.card().nextReviewAt(), Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder()))
             .thenComparing(c -> c.tab().ordinal())
             .thenComparing(c -> c.card().code());
@@ -93,12 +94,23 @@ public final class JpathQueueBuilder {
                 room.put(c.tab(), left - 1);
             }
             taken++;
-            JpathStepKind kind = !notebookOnly && c.card().retype() ? JpathStepKind.RETYPE : JpathStepKind.REVIEW;
-            q.add(new JpathQueueStep(0, kind, c.tab(), c.card().type(), c.card().code(), null, null, false));
+            // Owner 03/12: reviews are done with the shared flashcard, no typed-reading cards any more
+            q.add(new JpathQueueStep(0, JpathStepKind.REVIEW, c.tab(), c.card().type(), c.card().code(), null, null, false));
         }
         if (!notebookOnly && !in.grammarDue().isEmpty() && reviewTabs(in.tab()).contains(JpathTab.GRAMMAR)) {
             q.add(check(JpathTab.GRAMMAR, JpathCheckKind.GRAMMAR_REVIEW, null));
         }
+    }
+
+    /** Keeps the first {@code max} review cards (often forgotten first, then oldest due); checks and new items stay. */
+    public static List<JpathQueueStep> limitReviews(List<JpathQueueStep> q, int max) {
+        List<JpathQueueStep> out = new ArrayList<>(q.size());
+        int cards = 0;
+        for (JpathQueueStep s : q) {
+            if (s.kind() == JpathStepKind.REVIEW && ++cards > max) continue;
+            out.add(s);
+        }
+        return renumber(out);
     }
 
     private static List<JpathTab> newTabs(JpathQueueInput in) {

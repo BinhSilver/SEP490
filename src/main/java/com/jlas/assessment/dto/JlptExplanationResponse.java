@@ -4,5 +4,6 @@ public record JlptExplanationResponse(
         String explanation,
         int correctChoice,
         boolean correct,
-        boolean aiGenerated) {
+        boolean aiGenerated,
+        int creditCharged) {
 }

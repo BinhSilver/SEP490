@@ -9,11 +9,31 @@
   // OD-34 unreleased target, OD-35 UNKNOWN far below the target, OD-37 why a Nhập môn result starts one stage lower.
   // The server still decides every route; this only words the result it already sent.
   var LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+  var SKILLS = ['VOCABULARY', 'KANJI', 'GRAMMAR', 'READING', 'LISTENING'];
 
   function rank(level) { return LEVELS.indexOf(String(level || '').toUpperCase()); }
 
+  function canCreatePath(result) {
+    return !!(result && !result.partial && result.estimatedOverallLevel && result.totalQuestions > 0
+      && /(Thành thạo|Căn bản|Nhập môn)$/.test(result.abilityBand || '')
+      && (result.skills || []).length === 5
+      && SKILLS.every(function (name) {
+        return result.skills.some(function (skill) {
+          return skill.skill === name && skill.masteryScore != null && skill.totalQuestions >= 5
+            && (skill.batches || []).length > 0
+            && skill.batches.every(function (batch) { return batch.totalQuestions === 5; });
+        });
+      }));
+  }
+
   function notice(result) {
     var none = { kind: null, text: '', askConsent: false, blockCreate: false, stages: [] };
+    if (result && (result.partial || result.totalQuestions === 0 || Array.isArray(result.skills) && !canCreatePath(result))) {
+      return { kind: 'INCOMPLETE', askConsent: false, blockCreate: true, stages: [],
+        text: result.totalQuestions === 0
+          ? 'Bạn chưa làm bài. Hãy làm Smart Test đủ 5 kỹ năng để tạo lộ trình.'
+          : 'Kết quả tạm tính. Hãy làm lại và hoàn thành đủ 5 kỹ năng để tạo lộ trình.' };
+    }
     if (!result || !result.targetLevel) return none;
     var target = String(result.targetLevel).toUpperCase();
     var assessed = String(result.estimatedOverallLevel || '').toUpperCase();
@@ -48,5 +68,5 @@
     return none;
   }
 
-  return { notice: notice };
+  return { notice: notice, canCreatePath: canCreatePath };
 });

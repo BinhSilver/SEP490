@@ -133,7 +133,8 @@
             }, gap * 1000 / rate);
         });
         listen('error', () => { clearGap(); wantPlay = false; token++; phase = 'error'; emit(); });
-        audio.preload = 'none';
+        // Start fetching the first clip as soon as the sample is ready, without starting playback.
+        audio.preload = 'auto';
         loadClip(0); emit();
         return {
             toggle: () => wantPlay ? pause() : play(),

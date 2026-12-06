@@ -215,12 +215,18 @@
 
   /** A sentence list: one sentence per line; hover/tap shows its translation right below (light floating label). */
   function senListHtml(lines, withWho, viOn) {
+    // a notice keeps its lines: inner line breaks, and a new line before each ・ ※ ■ item
+    var jaHtml = function (ja, i) {
+      var s = String(ja == null ? '' : ja);
+      return (!withWho && i > 0 && /^\s*[・※■●○◆【]/.test(s) ? '<br>' : '')
+        + esc(s.trim()).replace(/\s*\n\s*/g, '<br>');
+    };
     if (!list(lines).length) return '';
     var spans = list(lines).map(function (l, i) {
       var vi = l.vi ? '<span class="jp-sen__vi">' + esc(l.vi) + '</span>' : '';
       var who = withWho ? '<span class="jp-sen__who">' + esc(SPEAKER[l.speaker] || l.speaker) + '</span>' : '';
       return '<span class="jp-sen' + (l.vi ? ' has-vi' : '') + '" tabindex="0" data-sen="' + i + '">'
-        + who + '<span class="jp-sen__ja" lang="ja">' + esc(l.ja) + '</span>' + vi + '</span>';
+        + who + '<span class="jp-sen__ja" lang="ja">' + jaHtml(l.ja, i) + '</span>' + vi + '</span>';
     });
     var inner = withWho ? spans.join('') : paragraphs(spans);
     return '<div class="jp-skill-passage jp-sen-list' + (withWho ? '' : ' jp-sen-list--prose') + (viOn ? ' is-vi' : '')
@@ -438,12 +444,11 @@
       + doneActions(s) + '</section>';
   }
 
-  /** After a session: a skill day goes on in the Đọc · Nghe tab (the other skill, then today's summary). */
+  /** After a session: a skill day goes on in the Đọc · Nghe tab (the next unfinished part; the summary shows there once the day is done). */
   function doneActions(s) {
     if (s && s.kind === 'DAY') {
-      return '<div class="jp-flow"><div class="jp-flow__lead"><a class="jp-btn jp-btn--ghost" href="/learning?view=jlpt&mode=today&saved=1">'
-        + 'Xem tổng kết hôm nay</a></div><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=today">'
-        + 'Làm tiếp ngày kỹ năng</a></div></div>';
+      return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=today">'
+        + 'Học tiếp</a></div></div>';
     }
     return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=free&tab=skills">'
       + 'Về Đọc · Nghe</a></div></div>';

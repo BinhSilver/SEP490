@@ -115,7 +115,7 @@ public class PathIoService {
         m.put("current", current);
         m.put("passed", passedList);
         m.put("progress", progressLine(current, passedList, doneDay));
-        m.put("retestUrl", "/survey");
+        m.put("retestUrl", "/survey?retake=1");
         return m;
     }
 
@@ -220,7 +220,7 @@ public class PathIoService {
         m.put("steps", steps(entry, target));
         m.put("hasPath", jlpt != null);
         m.put("pathEntry", jlpt == null ? null : jlpt.get("entry"));
-        m.put("retestUrl", "/survey");
+        m.put("retestUrl", "/survey?retake=1");
         return m;
     }
 

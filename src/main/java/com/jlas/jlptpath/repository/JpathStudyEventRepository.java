@@ -28,6 +28,12 @@ public interface JpathStudyEventRepository extends JpaRepository<JpathStudyEvent
     @Query("delete from JpathStudyEvent e where e.userId = :userId")
     int deleteByUserId(@Param("userId") Long userId);
 
+    @Modifying(flushAutomatically = true)
+    @Query("delete from JpathStudyEvent e where e.userId = :userId and e.sessionId in "
+            + "(select s.id from JpathStudySession s where s.planId in "
+            + "(select p.id from JpathDailyPlan p where p.pathId = :pathId))")
+    int deleteByUserAndPath(@Param("userId") Long userId, @Param("pathId") Long pathId);
+
     /**
      * True when the learner already forgot this item on {@code day}: a FIRST_RATE / REVIEW_RATE rated FORGOT or a
      * WRONG RETYPE (stored with rating FORGOT), so the forget counter moves once per day.

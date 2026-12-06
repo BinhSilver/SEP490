@@ -61,6 +61,11 @@ public class JpathItemStateMachine {
                                        JpathRating firstRating) {
         JpathUserItem i = items.findByUserIdAndItemTypeAndItemCode(userId, t, code)
                 .orElseGet(() -> newRow(userId, t, code, level));
+        if (i.getState() == JpathItemState.NOTEBOOK) {
+            // a Smart Test miss taught now leaves the notebook
+            clearNotebook(i);
+            publish(i, false);
+        }
         i.setState(JpathItemState.LEARNING);
         i.setFirstLearnedAt(clock.localNow(userId));
         i.setRepetitions(0);
@@ -213,6 +218,12 @@ public class JpathItemStateMachine {
         if (!wasIn) {
             publish(i, true);
         }
+    }
+
+    /** Owner 03/12: a Smart Test miss the path will teach as a new item (no review before that). */
+    public void waitToBeTaught(JpathUserItem i) {
+        i.setNextReviewAt(null);
+        items.save(i);
     }
 
     /** Leaves the notebook back to LEARNING (3 hits, or removed by the learner) and clears the notebook fields. */

@@ -1,6 +1,7 @@
 package com.jlas.kaiwa.repository;
 
 import com.jlas.kaiwa.model.ConversationSession;
+import com.jlas.kaiwa.model.SessionStatus;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +29,9 @@ public interface ConversationSessionRepository extends JpaRepository<Conversatio
     Optional<ConversationSession> findDetail(@Param("id") Long id);
 
     List<ConversationSession> findByUserIdAndScenario_IdOrderByStartedAtDescIdDesc(Long userId,Long scenarioId);
+
+    List<ConversationSession> findByUserIdAndScenario_IdAndStatusOrderByStartedAtDescIdDesc(
+            Long userId, Long scenarioId, SessionStatus status);
 
     /** Sorted and paged on IDs only: sorting rows that fetch scenario JSON overflows MySQL's sort buffer. */
     @Query("""

@@ -8,6 +8,7 @@ import com.jlas.jlptpath.dto.JpathPathView;
 import com.jlas.jlptpath.dto.JpathTodayView;
 import com.jlas.jlptpath.service.JpathDailyPlanService;
 import com.jlas.jlptpath.service.JpathPathService;
+import com.jlas.jlptpath.util.JpathPathSelection;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
@@ -37,6 +38,8 @@ public class MyPathsService {
     private final JpathDailyPlanService jpathDay;
     private final MyPathsNotifier notifier;
     private final com.jlas.jlptpath.service.JpathClock clock;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.auth.repository.UserRepository pathSlotUsers;
 
     public MyPathsService(JdbcTemplate db, CpathService comm, JpathPathService jpath, JpathDailyPlanService jpathDay,
             MyPathsNotifier notifier, com.jlas.jlptpath.service.JpathClock clock) {
@@ -90,11 +93,10 @@ public class MyPathsService {
     private Map<String, Object> overviewOnce(Long userId) {
         List<Map<String, Object>> paths = new ArrayList<>();
         // the JLPT card and the communication cards read separate tables: fetch them side by side (remote DB latency)
-        java.util.concurrent.CompletableFuture<Map<String, Object>> jlpt =
-                java.util.concurrent.CompletableFuture.supplyAsync(() -> jlptRow(userId));
+        java.util.concurrent.CompletableFuture<List<Map<String, Object>>> jlpt =
+                java.util.concurrent.CompletableFuture.supplyAsync(() -> jlptRows(userId));
         List<Map<String, Object>> commRows = comm.myPathsRows(userId);
-        Map<String, Object> j = jlpt.join();
-        if (j != null) paths.add(j);
+        paths.addAll(jlpt.join());
         paths.addAll(commRows);
         paths.sort((a, b) -> rank(a) - rank(b));
         int active = 0, total = 0;
@@ -124,7 +126,7 @@ public class MyPathsService {
         int n = 0;
         try {
             Integer j = db.queryForObject("SELECT COUNT(*) FROM jpath_user_path WHERE user_id = ? AND status IN ('ACTIVE','PAUSED')", Integer.class, userId);
-            n += j == null ? 0 : Math.min(1, j);
+            n += j == null ? 0 : j;
         } catch (DataAccessException e) {
             // JLPT tables missing: nothing to count
         }
@@ -145,11 +147,12 @@ public class MyPathsService {
     /** Pauses one path; returns its title. */
     @Transactional
     public String pause(Long userId, String key) {
-        if (JLPT.equals(key)) {
-            String status = jlptStatus(userId);
+        if (isJlptKey(key)) {
+            Long pathId = jlptId(userId, key);
+            String status = JpathPathSelection.with(pathId, () -> jlptStatus(userId));
             if (!"ACTIVE".equals(status)) throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND);
-            jpath.pauseForGoalChange(userId);
-            return "Lộ trình JLPT";
+            JpathPathSelection.with(pathId, () -> { jpath.pauseForGoalChange(userId); return null; });
+            return titleOf(userId, key);
         }
         String goal = commGoal(key);
         if (!comm.pauseGoal(userId, goal)) throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND);
@@ -159,12 +162,16 @@ public class MyPathsService {
     /** Resumes one path, pausing {@code pauseKey} first when two already run; returns its title. */
     @Transactional
     public String resume(Long userId, String key, String pauseKey) {
+        if (pathSlotUsers != null) pathSlotUsers.findForCreditUpdate(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
         if (pauseKey != null && pauseKey.equals(key)) pauseKey = null;
-        if (JLPT.equals(key)) {
-            if (!"PAUSED".equals(jlptStatus(userId))) throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND);
+        if (isJlptKey(key)) {
+            Long pathId = jlptId(userId, key);
+            if (!"PAUSED".equals(JpathPathSelection.with(pathId, () -> jlptStatus(userId))))
+                throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND);
             comm.makeRoomFor(userId, pauseKey);
-            jpath.resumePaused(userId);
-            return "Lộ trình JLPT";
+            JpathPathSelection.with(pathId, () -> { jpath.resumePaused(userId); return null; });
+            return titleOf(userId, key);
         }
         if (comm.resumeGoal(userId, commGoal(key), pauseKey) == null) throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND);
         return titleOf(userId, key);
@@ -181,7 +188,11 @@ public class MyPathsService {
     }
 
     public String titleOf(Long userId, String key) {
-        if (JLPT.equals(key)) return "Lộ trình JLPT";
+        if (isJlptKey(key)) {
+            Long pathId = jlptId(userId, key);
+            return db.queryForObject("SELECT CONCAT('JLPT ', open_level, ' → ', target_level) FROM jpath_user_path WHERE id = ? AND user_id = ?",
+                    String.class, pathId, userId);
+        }
         for (Map<String, Object> p : comm.myPathsRows(userId)) if (key.equals(p.get("key"))) return (String) p.get("title");
         return key;
     }
@@ -198,30 +209,57 @@ public class MyPathsService {
 
     private String jlptStatus(Long userId) {
         try {
-            List<String> s = db.queryForList("SELECT status FROM jpath_user_path WHERE user_id = ? AND status IN ('ACTIVE','PAUSED') "
-                    + "ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id DESC LIMIT 1", String.class, userId);
+            Long selected = JpathPathSelection.current();
+            List<String> s = selected == null
+                    ? db.queryForList("SELECT status FROM jpath_user_path WHERE user_id = ? AND status IN ('ACTIVE','PAUSED') "
+                            + "ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id DESC LIMIT 1", String.class, userId)
+                    : db.queryForList("SELECT status FROM jpath_user_path WHERE id = ? AND user_id = ? AND status IN ('ACTIVE','PAUSED')",
+                            String.class, selected, userId);
             return s.isEmpty() ? null : s.get(0);
         } catch (DataAccessException e) {
             return null;
         }
     }
 
-    private Map<String, Object> jlptRow(Long userId) {
-        Map<String, Object> row;
-        try {
-            List<Map<String, Object>> rows = db.queryForList("SELECT status, target_level, daily_minutes, updated_at FROM jpath_user_path "
-                    + "WHERE user_id = ? AND status IN ('ACTIVE','PAUSED') ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id DESC LIMIT 1", userId);
-            if (rows.isEmpty()) return null;
-            row = rows.get(0);
-        } catch (DataAccessException e) {
-            return null;
+    private static boolean isJlptKey(String key) {
+        return JLPT.equals(key) || key != null && key.matches("JLPT:[1-9][0-9]*");
+    }
+
+    private Long jlptId(Long userId, String key) {
+        if (!isJlptKey(key)) throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND);
+        Long requestedId = null;
+        if (!JLPT.equals(key)) {
+            try { requestedId = Long.parseLong(key.substring(5)); }
+            catch (NumberFormatException e) { throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND); }
         }
+        List<Long> ids = JLPT.equals(key)
+                ? db.queryForList("SELECT id FROM jpath_user_path WHERE user_id = ? AND status IN ('ACTIVE','PAUSED') ORDER BY id DESC LIMIT 1",
+                        Long.class, userId)
+                : db.queryForList("SELECT id FROM jpath_user_path WHERE user_id = ? AND id = ?", Long.class,
+                        userId, requestedId);
+        if (ids.isEmpty()) throw new ApiException(ErrorCode.MY_PATH_NOT_FOUND);
+        return ids.get(0);
+    }
+
+    private List<Map<String, Object>> jlptRows(Long userId) {
+        List<Map<String, Object>> rows;
+        try {
+            rows = db.queryForList("SELECT id, status, open_level, target_level, daily_minutes, updated_at FROM jpath_user_path "
+                    + "WHERE user_id = ? AND status IN ('ACTIVE','PAUSED') ORDER BY CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END, id DESC", userId);
+        } catch (DataAccessException e) {
+            return List.of();
+        }
+        return rows.stream().map(row -> jlptRow(userId, row)).toList();
+    }
+
+    private Map<String, Object> jlptRow(Long userId, Map<String, Object> row) {
+        Long pathId = ((Number) row.get("id")).longValue();
         boolean active = "ACTIVE".equals(row.get("status"));
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("key", JLPT);
+        m.put("key", JLPT + ":" + pathId);
         m.put("kind", "JLPT");
         m.put("goal", "JLPT");
-        m.put("title", "Lộ trình JLPT");
+        m.put("title", "JLPT " + row.get("open_level") + " → " + row.get("target_level"));
         m.put("status", row.get("status"));
         m.put("percent", null);
         m.put("minutesPerDay", ((Number) row.get("daily_minutes")).intValue());
@@ -233,10 +271,11 @@ public class MyPathsService {
         m.put("focusTopic", null);
         m.put("focusField", null);
         m.put("targetLevel", row.get("target_level"));
+        m.put("openLevel", row.get("open_level"));
         if (!active) {
             // #87 (25/11): a paused path kept its progress; the card showed 0% because only the active path was read
             try {
-                JpathPathView v = jpath.paused(userId);
+                JpathPathView v = JpathPathSelection.with(pathId, () -> jpath.paused(userId));
                 if (v != null) {
                     m.put("percent", openLevelPercent(v));
                 }
@@ -246,9 +285,10 @@ public class MyPathsService {
         }
         if (active) {
             java.util.concurrent.CompletableFuture<JpathTodayView> todayF = java.util.concurrent.CompletableFuture
-                    .supplyAsync(() -> { try { return jpathDay.today(userId); } catch (RuntimeException e) { return null; } });
+                    .supplyAsync(() -> JpathPathSelection.with(pathId,
+                            () -> { try { return jpathDay.today(userId); } catch (RuntimeException e) { return null; } }));
             try {
-                JpathPathView v = jpath.current(userId);
+                JpathPathView v = JpathPathSelection.with(pathId, () -> jpath.current(userId));
                 int pct = openLevelPercent(v);
                 m.put("percent", pct);
                 boolean targetPassedComplete = v.stage() == com.jlas.jlptpath.enums.JpathStage.PASSED
@@ -271,9 +311,9 @@ public class MyPathsService {
                 m.put("todayMinutesLeft", m.get("minutesPerDay"));
             }
         }
-        m.put("url", "/learning?view=jlpt");
-        m.put("todayUrl", "/learning?view=jlpt");
-        m.put("settingsUrl", "/learning/jlpt/settings");
+        m.put("url", "/learning?view=jlpt&pathId=" + pathId);
+        m.put("todayUrl", "/learning?view=jlpt&pathId=" + pathId);
+        m.put("settingsUrl", "/learning/jlpt/settings?pathId=" + pathId);
         return m;
     }
 
@@ -284,7 +324,7 @@ public class MyPathsService {
             String key = (String) p.get("key");
             String title = (String) p.get("title");
             if ("FINISHED".equals(p.get("status"))) {
-                notifier.finished(userId, key, title, JLPT.equals(key) ? null : "thêm một nhu cầu giao tiếp khác hoặc lộ trình JLPT");
+                notifier.finished(userId, key, title, isJlptKey(key) ? null : "thêm một nhu cầu giao tiếp khác hoặc lộ trình JLPT");
                 continue;
             }
             Object last = p.get("lastStudied");

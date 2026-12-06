@@ -640,7 +640,7 @@
       // owner 24/11: the real reason — kanji and grammar open after the kana stage, not after today's part
       actions = '<span class="jp-parts__locked-note">' + esc(TAB_NAME[String(tabKey || '').toLowerCase()] || 'Phần này')
         + ' mở sau khi học xong Nhập môn (chữ cái)</span>'
-        + '<a class="jp-btn jp-btn--primary jp-parts__pop-main-btn" href="/learning?tab=kana">Học Nhập môn</a>';
+        + '<a class="jp-btn jp-btn--primary jp-parts__pop-main-btn" href="/learning?mode=free&tab=kana">Học Nhập môn</a>';
     } else {
       // owner 27/11: a coming part opens the study page too (study ahead); flashcard lives inside the study page
       var next0 = items[0];

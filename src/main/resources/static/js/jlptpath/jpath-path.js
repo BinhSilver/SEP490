@@ -347,7 +347,7 @@
     var fmt = function (iso) { return D() && D().fmtDate ? D().fmtDate(iso) : String(iso || ''); };
     var tabs = list(t.tabs);
     var fresh = tabs.reduce(function (n, x) { return n + (Number(x && x.newTarget) || 0); }, 0);
-    var due = tabs.reduce(function (n, x) { return n + (Number(x && x.reviewDue) || 0); }, 0);
+    var due = C.reviewDue(t);
     var level = p.openLevel || '';
     var out = [];
     if (t.kanaPhase && !p.kanaCompleted) out.push('Bạn đang học bảng chữ cái trước, vì bạn chọn bắt đầu từ chữ cái. Xong chữ cái là vào từ vựng.');
@@ -366,7 +366,7 @@
           + fmt(a.milestone) : '') + '.');
       }
     }
-    if (due > 0) out.push('Có ' + due + ' thẻ đến lúc ôn: ôn đúng lúc giúp bạn nhớ lâu hơn.');
+    if (due > 0) out.push('Có ' + C.reviewText(t) + ' đến lúc ôn: ôn đúng lúc giúp bạn nhớ lâu hơn.');
     var change = todayReason(p, t);
     if (change) out.push(change);
     if (t.allDone && out.length) out.push('Bạn đã xong hôm nay. Ngày mai lộ trình đi tiếp từ phần kế.');
@@ -478,7 +478,7 @@
     // owner 18/11: the kana stage sits at the start of the Từ vựng map, so that map needs no note
     if (!info || tab === 'vocab' || (info.open !== false && !kanaFirst)) return '';
     var text = 'Học xong <strong>chặng Chữ cái</strong> để mở tab này.';
-    return '<p class="jp-band jp-locked-note" role="note">' + text + ' <a href="/learning?tab=vocab">Về chặng Chữ cái</a></p>';
+    return '<p class="jp-band jp-locked-note" role="note">' + text + ' <a href="/learning?mode=free&tab=vocab">Về chặng Chữ cái</a></p>';
   }
 
   // tab buttons are updated in place so focus stays on the activated tab
@@ -627,7 +627,7 @@
       if (p.display && rootEl.classList) D().applyDisplay(displayTarget(rootEl), p.display);
       setHtml(rootEl, 'hero', heroHtml(p, state.today)); // owner 18/11: the … menu repeated the side links
       // the stage and the week sit in the today panel's footer; this region keeps the week guide
-      setHtml(rootEl, 'stage', weekGuideHtml(p, state.today));
+      setHtml(rootEl, 'stage', ''); // owner 04/12: the map stays plain; what each day holds is in the today panel
       setHtml(rootEl, 'levels', levelBand() + levelBarHtml(p));
       paintTab(false);
     }

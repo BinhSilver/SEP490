@@ -269,6 +269,9 @@ public class JpathStudyServiceImpl implements JpathStudyService {
         List<JpathQueueStep> q = JpathQueueBuilder.build(new JpathQueueInput(st, JpathSessionMode.TODAY,
                 plan.getDayKind(), plan.isKanaPhase(), due, room, grammarDue, newCodes,
                 practiceCodes(newCodes.getOrDefault(JpathTab.GRAMMAR, List.of())), rows, skillQuizNeeded));
+        int cardsDone = reviewTabs(st).stream().filter(t -> t != JpathTab.GRAMMAR).map(tabs::get)
+                .filter(java.util.Objects::nonNull).mapToInt(JpathDailyTab::getReviewDone).sum();
+        q = JpathQueueBuilder.limitReviews(q, JpathDayRules.reviewLimit(plan.getDayKind()) - cardsDone);
         if (skillDay && skillQuizNeeded) {
             q = kanaRowFallback(userId, plan, q);
         }
@@ -822,7 +825,8 @@ public class JpathStudyServiceImpl implements JpathStudyService {
         } else if (start != null) {
             // owner 27/11: "Học trước phần này" on the map sends the part's first item; take the part's items in
             // map order from there (JpathPartsService uses the same learnable order), not that single item
-            List<String> ordered = content.learnableOrderedCodes(level, type, false);
+            List<String> ordered = content.waitingFirst(userId, type,
+                    content.learnableOrderedCodes(level, type, false));
             int at = ordered.indexOf(start);
             codes = at < 0 ? List.of(start) : ordered.subList(at, Math.min(ordered.size(), at + count + rows.size()));
         } else {
@@ -1007,7 +1011,9 @@ public class JpathStudyServiceImpl implements JpathStudyService {
     JpathSessionView view(Long userId, JpathStudySession s) {
         List<JpathQueueStep> q = parse(s.getQueueJson());
         int position = Math.max(0, Math.min(s.getPosition(), q.size()));
-        int end = Math.min(q.size(), position + 1 + UPCOMING);
+        // a long review run is drawn from /flashcards/review: only the next card is built, in case it is done one by one
+        int ahead = JpathReviewFlashcardService.reviewRun(q, position).size() <= 5 ? UPCOMING : 1;
+        int end = Math.min(q.size(), position + 1 + ahead);
         List<JpathQueueStep> shown = q.subList(position, end);
         Map<String, JpathUserItem> rows = rowsOf(userId, shown);
         LocalDateTime localNow = clock.localNow(userId);
