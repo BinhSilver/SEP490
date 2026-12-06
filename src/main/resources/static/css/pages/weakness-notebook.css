@@ -7,7 +7,9 @@
 .notebook-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.625rem; }
 .notebook-heading-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 0.875rem 1.25rem; min-width: 0; }
 .notebook-heading-copy .page-guide-button { margin: 0; }
-.notebook-heading-actions { display: flex; align-items: center; flex: 0 0 auto; }
+.notebook-heading-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.75rem; flex: 0 0 auto; }
+.notebook-heading-actions .page-guide-button { margin: 0; }
+.notebook-detail-heading > .page-guide-button { margin-left: auto; }
 .notebook-heading h1 { margin: 0 0 0.5rem; font-size: var(--text-3xl); line-height: 1.2; }
 .notebook-heading p { margin: 0; color: var(--color-on-surface-variant); }
 .notebook-page button { font: inherit; cursor: pointer; }
@@ -184,6 +186,9 @@
 .notebook-component-diagram .km-detail-graph-node.is-current { background: var(--color-primary); color: var(--color-on-primary); }
 .notebook-component-diagram .km-detail-graph-node.is-cdp { font: var(--text-xs)/1.2 var(--font-body); overflow-wrap:anywhere; }
 .notebook-component-diagram .km-detail-graph-node:hover { box-shadow: var(--shadow-1); }
+.notebook-component-diagram .km-detail-graph-node,
+.notebook-component-diagram .km-detail-graph-node:hover,
+.notebook-component-diagram .km-detail-graph-node:active { transform:translate(-50%,-50%); transition:background-color .15s,box-shadow .15s,border-color .15s; }
 .notebook-component-diagram.is-dragging, .notebook-component-diagram.is-dragging .km-detail-graph-node { cursor:grabbing; }
 .notebook-component-diagram .km-detail-flow { fill: var(--color-primary); stroke: var(--color-surface-lowest); stroke-width:.7; }
 .notebook-kanji-structure .notebook-diagram-motion { display:grid; place-items:center; width:1.625rem; height:1.625rem; padding:0; border: 0.0625rem solid var(--color-outline-variant); border-radius: var(--radius-sm); background: var(--color-surface-lowest); color: var(--color-primary); }
@@ -195,7 +200,7 @@
   .notebook-heading { flex-wrap: wrap; }
   .notebook-heading-copy { width: 100%; }
   .notebook-heading-actions { width: 100%; }
-  .notebook-heading .notebook-primary { width: 100%; }
+  .notebook-heading .notebook-primary { width: auto; }
   .notebook-progress-legend { gap: 0.5rem 0.625rem; }
   .notebook-page--studying { width: 100%; margin: 0; }
   .notebook-study { min-height: calc(100vh - 4rem); padding: 0.625rem 1rem 4rem; }
