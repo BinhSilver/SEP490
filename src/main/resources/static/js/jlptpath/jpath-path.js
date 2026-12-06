@@ -162,10 +162,20 @@
     var tone = !p.examDate ? '' : (p.onTrack ? ' jp-hero__target--ok' : ' jp-hero__target--late');
     var html = '<div class="jp-hero__text"><h1 class="jp-hero__title">Lộ trình JLPT</h1>'
       + (p.examDate ? '<p class="jp-hero__target' + tone + '">Kỳ thi: ' + esc(p.examDate) + '</p>' : '');
-    if (t.resume && t.resume.total) {
+    if (!p.mockExamUrl && t.resume && t.resume.total) {
       html += '<p class="jp-hero__resume">' + esc('Tiếp tục từ bước ' + t.resume.position + '/' + t.resume.total) + '</p>';
     }
     html += '</div>';
+    var examUrl = String(p.mockExamUrl || '');
+    if (/^\/(?![/\\])|^https:\/\//i.test(examUrl)) {
+      html += '<a class="jp-btn jp-btn--primary" href="' + esc(examUrl) + '">Thi thử JLPT '
+        + esc(p.openLevel) + '</a>';
+    }
+    if (p.stage === 'PASSED' && p.openLevel === p.targetLevel) {
+      html += '<a class="jp-btn jp-btn--primary" href="/learning/jlpt/levels/'
+        + encodeURIComponent(p.targetLevel) + '/certificate?pathId=' + encodeURIComponent(p.pathId)
+        + '">Chứng nhận lộ trình</a>';
+    }
     // owner 04/11: the suggested-word stack is gone from the hero; "Học hôm nay" in the today panel starts the day
     return html;
   }
@@ -196,7 +206,7 @@
 
   var LEVEL_STEP = { PASSED: 'done', OPEN: 'now', NEXT_AFTER_KANA: 'todo', LOCKED: 'todo', COMING_SOON: 'off' };
 
-  function levelCellHtml(cell) {
+  function levelCellHtml(cell, pathId) {
     var c = cell || {};
     var state = String(c.state || 'COMING_SOON');
     var name = esc(c.level);
@@ -206,7 +216,8 @@
     if (state === 'PASSED') sub = '<button type="button" class="jp-level-cell__preview" data-action="view-level" data-view-level="'
       + name + '">Ôn lại</button>'
       // AI 1 #13: a passed level also opens its level summary
-      + '<a class="jp-level-cell__summary" href="/learning/jlpt/levels/' + encodeURIComponent(c.level) + '/summary">Xem tổng kết</a>';
+      + '<a class="jp-level-cell__summary" href="/learning/jlpt/levels/' + encodeURIComponent(c.level)
+      + '/summary' + (pathId ? '?pathId=' + encodeURIComponent(pathId) : '') + '">Xem tổng kết</a>';
     // owner 01/12: a level whose mock test is passed but still has items left says so instead of "Đang học"
     else if (state === 'OPEN') sub = '<span class="jp-level-cell__state">' + (/^Đã đậu/.test(String(c.note || '')) ? 'Đã đậu thi thử' : 'Đang học')
       + ' · ' + esc(Number(c.percent) || 0) + '%</span>'
@@ -248,7 +259,7 @@
       + '<h2 class="jp-sidenav__title" id="jp-levels-title">Cấp độ của bạn</h2>'
       + '<ol class="jp-stepper jp-stepper--vertical jp-level-bar">' + kanaCellHtml(path)
       + list(path && path.levels).map(function (c) { return levelCellHtml(kanaPhase(path) && c && c.state === 'OPEN'
-        ? Object.assign({}, c, { state: 'NEXT_AFTER_KANA' }) : c); }).join('')
+        ? Object.assign({}, c, { state: 'NEXT_AFTER_KANA' }) : c, path && path.pathId); }).join('')
       + '</ol></section>';
   }
 
@@ -278,16 +289,17 @@
     }).join('');
     return '<div class="jp-stage"><h2 class="jp-sr">Chặng ' + esc(p.openLevel) + '</h2>'
       + '<ol class="jp-stepper jp-stage__steps" aria-label="' + esc('Chặng ' + (p.openLevel || '')) + '">' + marks + '</ol>'
-      + (at > 2 && p.openLevel ? passedLinksHtml(p.openLevel) : '')
+      + (at > 2 && p.openLevel ? passedLinksHtml(p.openLevel, p.pathId) : '')
       + '</div>';
   }
 
   /** Owner 18/11: a passed mock test shows where its result and the certificate are. */
-  function passedLinksHtml(level) {
+  function passedLinksHtml(level, pathId) {
     var lv = encodeURIComponent(level);
+    var query = pathId ? '?pathId=' + encodeURIComponent(pathId) : '';
     return '<p class="jp-stage__passed">Bạn đã đậu thi thử ' + esc(level)
-      + '<a href="/learning/jlpt/levels/' + lv + '/summary">Xem kết quả</a>'
-      + '<a href="/learning/jlpt/levels/' + lv + '/certificate">Xem chứng nhận</a></p>';
+      + '<a href="/learning/jlpt/levels/' + lv + '/summary' + query + '">Xem kết quả</a>'
+      + '<a href="/learning/jlpt/levels/' + lv + '/certificate' + query + '">Xem chứng nhận</a></p>';
   }
 
   function weekday(iso) {
@@ -556,10 +568,11 @@
         root.JpathToolsNudge.paint(slot(rootEl, 'tools-nudge'), { warnings: p.warnings, learning: !p.stage || p.stage === 'STUDY', doc: doc });
       }
       // F216: the schedule-change line moved into the "Vì sao hôm nay" card under the today block
+      var finished = p.stage === 'PASSED' && p.openLevel === p.targetLevel;
       setSlot(rootEl, 'today', C.todayHtml(state.today, p, state.tab,
         { skills: state.skills, why: '',
           side: stageLineHtml(p).replace('jp-stepper jp-stage__steps', 'jp-stepper jp-stepper--vertical jp-stage__steps') })
-        + autoPaceHtml(state.autoPace) + whyTodayHtml(p, state.today, state.autoPace) + carryHtml(state.carry));
+        + (p.mockExamUrl || finished ? '' : autoPaceHtml(state.autoPace) + whyTodayHtml(p, state.today, state.autoPace) + carryHtml(state.carry)));
       filterWeeklyButtons(slot(rootEl, 'today'), p, state.today);
     }
 
