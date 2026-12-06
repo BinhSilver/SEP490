@@ -45,6 +45,18 @@ public interface VocabularyEntryRepository extends JpaRepository<VocabularyEntry
         return containedIn(text, true);
     }
 
+    /** Shares indexed lookups across lines, with the same ordering and limit per line. */
+    default Map<String, List<VocabularyEntry>> findPublishedContainedInTexts(Collection<String> texts) {
+        Map<String, Set<String>> keysByText = new LinkedHashMap<>();
+        Set<String> allKeys = new LinkedHashSet<>();
+        for (String text : texts) allKeys.addAll(keysByText.computeIfAbsent(text, VocabularyEntryRepository::containedKeys));
+        List<VocabularyEntry> entries = sortedEntries(allKeys, true);
+        Map<String, List<VocabularyEntry>> results = new LinkedHashMap<>();
+        keysByText.forEach((text, keys) -> results.put(text, entries.stream()
+                .filter(entry -> keys.contains(entry.getNormalizedExpression())).limit(CONTAINED_LIMIT).toList()));
+        return results;
+    }
+
     /**
      * Looks every substring of the text up through the normalized_expression index instead of testing
      * "text LIKE %expression%" against the whole table, which scanned every row for every sentence.
@@ -52,8 +64,11 @@ public interface VocabularyEntryRepository extends JpaRepository<VocabularyEntry
      * ha = ba = pa comparison the old LIKE got from the column collation.
      */
     private List<VocabularyEntry> containedIn(String text, boolean publishedOnly) {
+        return sortedEntries(containedKeys(text), publishedOnly).stream().limit(CONTAINED_LIMIT).toList();
+    }
+
+    private static Set<String> containedKeys(String text) {
         String normalized = DictionaryUtil.normalizeReading(text);
-        if (normalized.isEmpty()) return List.of();
         int[] points = normalized.codePoints().toArray();
         Set<String> keys = new LinkedHashSet<>();
         for (int start = 0; start < points.length; start++) {
@@ -63,6 +78,10 @@ public interface VocabularyEntryRepository extends JpaRepository<VocabularyEntry
                 keys.add(new String(points, start, end - start));
             }
         }
+        return keys;
+    }
+
+    private List<VocabularyEntry> sortedEntries(Set<String> keys, boolean publishedOnly) {
         List<String> all = new ArrayList<>(keys);
         Map<Long, VocabularyEntry> found = new LinkedHashMap<>();
         for (int from = 0; from < all.size(); from += CONTAINED_BATCH) {
@@ -73,7 +92,6 @@ public interface VocabularyEntryRepository extends JpaRepository<VocabularyEntry
         return found.values().stream()
                 .sorted(Comparator.comparingInt((VocabularyEntry entry) -> length(entry.getExpression())).reversed()
                         .thenComparing(VocabularyEntry::getId))
-                .limit(CONTAINED_LIMIT)
                 .toList();
     }
 

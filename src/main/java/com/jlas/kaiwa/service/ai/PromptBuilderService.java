@@ -275,6 +275,7 @@ public class PromptBuilderService {
                 +"Authored route: "+stage.stateCodes()+"; route position: "+session.getStageCursor()+". "
                 +"Practice this specific situation; introduce its event naturally when its scene is reached. "
                 +"Only the next route beat or a listed clarification return is allowed. Do not skip the selected situation or open another stage. "
+                +"Your reply must stay on this route as well as nextStateCode. Do not introduce events, questions, or obstacles from excluded branches. "
                 +"Required stage goals: "+stage.requiredGoalCodes()+". Do not end before the route and evidence are complete.\n";
         return stageGuidance+"\nBRANCHING CONVERSATION (overrides linear next=END instructions):\n"
                 + "Current node: " + code + "\nAllowed outgoing edges ONLY:\n" + edges + "\n"
@@ -292,7 +293,9 @@ public class PromptBuilderService {
                 + "Do not end merely because a subset of goals is done. Terminal targets: " + flow.terminalStateCodes() + ". "
                 + "At a terminal, say a fitting goodbye for the actual outcome. "
                 + ("restaurant-order-and-pay".equals(scenario.getSlug())
-                    ? "At SERVED, a taste complaint may open QUALITY_REPORT before RECEIVE. Retain the agreed remake, taste, wait and fees. "
+                    ? "At GREETING, a clear answer giving the party size earns TABLE, even if it is as short as 一人です. "
+                      + "If the selected route goes directly to SEATING, offer the guest a seat without announcing a wait. "
+                      + "At SERVED, a taste complaint may open QUALITY_REPORT before RECEIVE. Retain the agreed remake, taste, wait and fees. "
                       + "Recheck a replacement before resuming the meal; repeated dissatisfaction may reopen QUALITY_REPORT. "
                       + "Use sold-out/wrong-dish at most once each. END_LEAVE means leaving without a meal or payment. " : "")
                 + "Respond to the current beat then naturally introduce the selected next beat with at most one question.\n"

@@ -127,7 +127,7 @@
       : 'Mua ' + allowance.packLookups + ' lượt tra cần ' + price + ' CP. Bạn có ' + balance + ' CP, còn thiếu <strong>' + (price - balance) + ' CP</strong>.';
     var buy = enough
       ? '<button type="button" data-inline-buy data-price="' + escapeHtml(price) + '" data-balance="' + escapeHtml(balance)
-        + '" data-lookups="' + escapeHtml(allowance.packLookups) + '">Mua ' + allowance.packLookups + ' lượt (' + price + ' CP)</button>'
+        + '" data-lookups="' + escapeHtml(allowance.packLookups) + '"><span>Mua ' + allowance.packLookups + ' lượt (' + price + ' CP)</span></button>'
       : '<a href="/credits">Nạp CP</a>';
     var auto = typeof window !== 'undefined' ? window.JlasCpAutoPay : null;
     var capNote = auto && auto.capReached(AUTO_PAY)
@@ -138,15 +138,15 @@
     var confirmBox = enough
       ? '<div class="inline-dict__confirm" data-inline-confirm-box hidden>'
         + '<p>Xác nhận dùng <strong>' + price + ' CP</strong> mua ' + allowance.packLookups + ' lượt tra từ? (Còn lại: ' + (balance - price) + ' CP)</p>'
-        + '<label class="inline-dict__auto"><input type="checkbox" data-inline-skip-confirm> Không hỏi lại lần sau (chỉ cần bấm Mua là xong)</label>'
+        + '<label class="inline-dict__auto"><input type="checkbox" data-inline-skip-confirm><span>Không hỏi lại lần sau (chỉ cần bấm Mua là xong)</span></label>'
         + '<div class="inline-dict__actions">'
         + '<button type="button" data-inline-confirm-yes>Xác nhận mua</button>'
         + '<button type="button" class="inline-dict__notebook-btn" data-inline-confirm-no>Hủy</button>'
         + '</div></div>'
       : '';
     var autoOption = auto && enough
-      ? '<label class="inline-dict__auto"><input type="checkbox" data-inline-auto> Không hỏi lại hôm nay (tự mua khi hết lượt, tối đa '
-        + auto.DAILY_CAP + ' CP/ngày)</label>' : '';
+      ? '<label class="inline-dict__auto"><input type="checkbox" data-inline-auto><span>Không hỏi lại hôm nay (tự mua khi hết lượt, tối đa '
+        + auto.DAILY_CAP + ' CP/ngày)</span></label>' : '';
     return '<div class="inline-dict__paywall"><strong>Bạn đã hết lượt tra từ nhanh</strong><p>' + detail + '</p>' + capNote +
       '<p class="inline-dict__hint">Tài khoản thường có 1 lượt dùng thử đầu tiên; tài khoản Cao cấp tra từ không giới hạn. Tra lại cùng từ trong ngày không tốn lượt.</p>' +
       skipHint + '</div>' +
@@ -393,17 +393,25 @@
       var saveButton = panel.querySelector('[data-inline-save]');
       saveButton.serverSaved = word.saved === true;
       if (chargeNote) panel.querySelector('.inline-dict__status').textContent = chargeNote;
+      return true;
     } catch (error) {
-      if (current !== requestNumber || error.code !== 'QUICK_LOOKUP_EXHAUSTED') { close(); return; }
+      if (current !== requestNumber) return;
       var auto = window.JlasCpAutoPay;
-      if (!chargeNote && auto && auto.covers(AUTO_PAY)) {
+      if (chargeNote) {
+        if (auto && auto.state(AUTO_PAY).on) auto.disable(AUTO_PAY);
+        showPanel('<p class="inline-dict__status" role="status">Đã dùng CP để mua lượt, nhưng chưa tra được từ. '
+          + 'Vui lòng kiểm tra số lượt trước khi mua lại.</p>', rect);
+        return;
+      }
+      if (error.code !== 'QUICK_LOOKUP_EXHAUSTED') { close(); return; }
+      if (auto && auto.covers(AUTO_PAY)) {
         try {
           var pack = await request('/api/dictionary/inline/pack', { method: 'POST' });
           auto.add(AUTO_PAY, pack.packPrice);
+          if (current !== requestNumber) return;
           var paid = auto.state(AUTO_PAY);
-          await lookupText(text, rect, '−' + pack.packPrice + ' CP: đã tự mua ' + pack.packLookups
+          return lookupText(text, rect, '−' + pack.packPrice + ' CP: đã tự mua ' + pack.packLookups
             + ' lượt tra (tự dùng hôm nay: ' + paid.spent + '/' + paid.cap + ' CP)');
-          return;
         } catch (buyError) {
           // Không đủ CP: tắt tự mua và hiện bảng mua để báo số còn thiếu.
           auto.disable(AUTO_PAY);
@@ -432,13 +440,20 @@
   }
 
   async function executeBuyPack(button) {
+    if (button.disabled) return;
     var status = popup.querySelector('.inline-dict__status');
     var autoBox = popup.querySelector('[data-inline-auto]');
     var auto = window.JlasCpAutoPay;
+    var lookup = pendingLookup;
+    var current = requestNumber;
     button.disabled = true;
     try {
       var pack = await request('/api/dictionary/inline/pack', { method: 'POST' });
-      if (auto) {
+      if (current !== requestNumber || !lookup) return;
+      pendingLookup = null;
+      var success = await lookupText(lookup.text, lookup.rect,
+        '−' + pack.packPrice + ' CP: đã mua ' + pack.packLookups + ' lượt tra');
+      if (success && auto) {
         if (autoBox && autoBox.checked) {
           auto.enable(AUTO_PAY, pack.packPrice);
           auto.add(AUTO_PAY, pack.packPrice);
@@ -446,8 +461,6 @@
           auto.disable(AUTO_PAY);
         }
       }
-      if (pendingLookup) await lookupText(pendingLookup.text, pendingLookup.rect);
-      pendingLookup = null;
     } catch (error) {
       button.disabled = false;
       if (status) status.textContent = error.message;

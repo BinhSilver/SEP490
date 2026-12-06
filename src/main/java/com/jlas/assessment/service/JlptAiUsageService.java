@@ -17,7 +17,7 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Monthly Pro allowance and pay-as-you-go CP billing for JLPT AI explanations. */
+/** Legacy JLPT billing retained for accounts still using the old allowance. */
 @Service
 @RequiredArgsConstructor
 public class JlptAiUsageService {

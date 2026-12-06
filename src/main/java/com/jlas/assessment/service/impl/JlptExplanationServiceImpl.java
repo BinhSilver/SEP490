@@ -1,10 +1,14 @@
 package com.jlas.assessment.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jlas.allowance.service.AiAllowanceService;
+import com.jlas.allowance.service.AiAllowanceService.Reference;
+import com.jlas.allowance.service.AllowanceFeature;
 import com.jlas.assessment.dto.JlptExplanationRequest;
 import com.jlas.assessment.dto.JlptExplanationResponse;
 import com.jlas.assessment.service.JlptAiUsageService;
 import com.jlas.assessment.service.JlptExplanationService;
+import com.jlas.common.security.ContentReviewAccess;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -17,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,9 +30,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class JlptExplanationServiceImpl implements JlptExplanationService {
+    private static final AllowanceFeature FEATURE = AllowanceFeature.JLPT_EXPLAIN;
 
     private static final String SYSTEM_PROMPT = """
-            Bạn là giáo viên JLPT N3 đang chữa bài trực tiếp cho học viên Việt Nam.
+            Bạn là giáo viên JLPT đang chữa bài trực tiếp cho học viên Việt Nam.
             Hãy giải thích chính xác, tận tình, dễ ôn lại và chỉ dựa trên dữ liệu được cung cấp.
             Không bịa cách đọc, nghĩa, bằng chứng hoặc nội dung audio. Nếu dữ liệu chưa đủ, phải nói rõ.
 
@@ -56,12 +62,13 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
             """;
 
     private final JdbcTemplate jdbc;
-    private final JlptAiUsageService usage;
+    private final JlptAiUsageService legacyUsage;
+    private final AiAllowanceService allowance;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
-    private final Map<String, JlptExplanationResponse> cache = new ConcurrentHashMap<>();
+    private final Map<Long, Explanation> cache = new ConcurrentHashMap<>();
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.jlas.common.ai.AiUsageRecorder usageLog;
 
@@ -77,33 +84,29 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
     @Value("${openrouter.model:openai/gpt-4o-mini}")
     private String model;
 
-    public JlptExplanationServiceImpl(JdbcTemplate jdbc, JlptAiUsageService usage) {
+    public JlptExplanationServiceImpl(JdbcTemplate jdbc, JlptAiUsageService legacyUsage, AiAllowanceService allowance) {
         this.jdbc = jdbc;
-        this.usage = usage;
+        this.legacyUsage = legacyUsage;
+        this.allowance = allowance;
     }
 
     @Override
     public JlptExplanationResponse explain(JlptExplanationRequest request, Long userId) {
-        String key = request.questionId() + ":" + request.selectedChoice() + ":han-viet-v1";
-        if (apiKey == null || apiKey.isBlank()) {
-            return cache.computeIfAbsent(key, ignored -> createExplanation(request));
+        // The cached explanation covers every choice. Only the request generating it can incur a charge.
+        AtomicInteger creditCharged = new AtomicInteger();
+        Explanation explanation = cache.computeIfAbsent(request.questionId(),
+                id -> createExplanation(request, userId, creditCharged));
+        if (!explanation.aiGenerated()) {
+            cache.remove(request.questionId(), explanation);
         }
-        JlptAiUsageService.Reservation reservation = usage.reserve(userId);
-        boolean released = false;
-        try {
-            JlptExplanationResponse response = cache.computeIfAbsent(key, ignored -> createExplanation(request));
-            if (!response.aiGenerated()) {
-                usage.release(reservation);
-                released = true;
-            }
-            return response;
-        } catch (RuntimeException exception) {
-            if (!released) usage.release(reservation);
-            throw exception;
-        }
+        boolean correct = request.selectedChoice() != null && request.selectedChoice() == explanation.correctChoice();
+        return new JlptExplanationResponse(explanation.text(), explanation.correctChoice(), correct,
+                explanation.aiGenerated(), creditCharged.get());
     }
 
-    private JlptExplanationResponse createExplanation(JlptExplanationRequest request) {
+    private record Explanation(String text, int correctChoice, boolean aiGenerated) { }
+
+    private Explanation createExplanation(JlptExplanationRequest request, long userId, AtomicInteger creditCharged) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT q.id,q.question_number,q.question_text,q.correct_option,
                        m.id AS mondai_id,COALESCE(qt.type_code,m.format_code) AS format_code,p.part_code,
@@ -127,35 +130,44 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
                 SELECT option_number,option_text FROM jlpt_option
                 WHERE question_id=? ORDER BY order_index
                 """, request.questionId());
+        if (apiKey == null || apiKey.isBlank()) {
+            return new Explanation(fallback(options, correctChoice), correctChoice, false);
+        }
         List<Map<String, Object>> transcript = jdbc.queryForList("""
                 SELECT t.text_ja,t.text_vi FROM jlpt_transcript_segment t
                 LEFT JOIN jlpt_audio_clip c ON c.id=t.audio_clip_id
                 WHERE t.mondai_id=? AND (t.audio_clip_id IS NULL OR c.question_id=?)
                 ORDER BY t.order_index
                 """, question.get("mondai_id"), request.questionId());
-        boolean correct = request.selectedChoice() != null && request.selectedChoice().equals(correctChoice);
-        if (apiKey == null || apiKey.isBlank()) {
-            return new JlptExplanationResponse(
-                    fallback(options, request.selectedChoice(), correctChoice), correctChoice, correct, false);
-        }
+        Reference reference = Reference.operation("JLPT_EXPLANATION", null);
+        var charge = allowance.charge(userId, FEATURE, 1, reference, request.maxCp(), request.autoPay());
+        var reservation = charge == null && !(allowance.enabled() && ContentReviewAccess.allowed(userId))
+                ? legacyUsage.reserve(userId) : null;
+
+        String explanation = "";
         try {
-            String explanation = callAi(questionContext(question, options, transcript,
-                    request.selectedChoice(), correctChoice));
-            if (!explanation.isBlank()) {
-                return new JlptExplanationResponse(explanation, correctChoice, correct, true);
-            }
+            explanation = callAi(questionContext(question, options, transcript, correctChoice));
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         } catch (Exception ignored) {
             // Keep practice usable when the configured AI provider is temporarily unavailable.
+        } finally {
+            if (explanation.isBlank()) {
+                if (charge != null) allowance.refund(userId, FEATURE, reference);
+                if (reservation != null) legacyUsage.release(reservation);
+            }
         }
-        return new JlptExplanationResponse(
-                fallback(options, request.selectedChoice(), correctChoice), correctChoice, correct, false);
+        if (explanation.isBlank()) {
+            return new Explanation(fallback(options, correctChoice), correctChoice, false);
+        }
+        if (charge != null) creditCharged.set(charge.cpPaid());
+        return new Explanation(explanation, correctChoice, true);
     }
 
     private String questionContext(
             Map<String, Object> question,
             List<Map<String, Object>> options,
             List<Map<String, Object>> transcript,
-            Integer selectedChoice,
             int correctChoice) {
         StringBuilder context = new StringBuilder()
                 .append("Phần thi: ").append(text(question.get("part_code")))
@@ -165,8 +177,7 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
         options.forEach(option -> context.append("\n")
                 .append(number(option.get("option_number")).intValue()).append(". ")
                 .append(text(option.get("option_text"))));
-        context.append("\nHọc viên chọn: ").append(selectedChoice == null ? "chưa chọn" : selectedChoice)
-                .append("\nĐáp án chuẩn: ").append(correctChoice);
+        context.append("\nĐáp án chuẩn: ").append(correctChoice);
         String passage = text(question.get("passage_ja"));
         if (!passage.isBlank()) context.append("\nPassage:\n").append(limit(passage, 9000));
         if (!transcript.isEmpty()) {
@@ -216,7 +227,7 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
                 .orElse("");
     }
 
-    private String callAi(String context) throws Exception {
+    String callAi(String context) throws Exception {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("model", model);
         payload.put("temperature", 0.2);
@@ -243,7 +254,7 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
                 .path("message").path("content").asText("").trim();
     }
 
-    private String fallback(List<Map<String, Object>> options, Integer selectedChoice, int correctChoice) {
+    private String fallback(List<Map<String, Object>> options, int correctChoice) {
         String correctText = options.stream()
                 .filter(option -> number(option.get("option_number")).intValue() == correctChoice)
                 .map(option -> text(option.get("option_text"))).findFirst().orElse("");

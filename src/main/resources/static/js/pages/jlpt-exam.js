@@ -380,6 +380,7 @@
     renderTabs();
     render();
     if (isExamMode) startTimer();
+    else window.JlptAiExplanation?.refreshAllowance();
     initAdminResultTool();
   }
 
@@ -740,9 +741,13 @@
     var button = block.querySelector('[data-action="explain"]');
     button.disabled = true;
     button.innerHTML = '<span class="material-symbols-outlined">progress_activity</span>Đang phân tích…';
-    fetch('/api/jlpt/explanations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(explanationPayload(question)) })
-      .then(function (response) { return response.json().then(function (body) { if (!response.ok || body.success === false) throw new Error(body.message || 'Không tạo được giải thích.'); return body.data; }); })
-      .then(function (data) { explanations[question.id] = data; renderExplanation(question); })
+    window.JlptAiExplanation.request(explanationPayload(question))
+      .then(function (data) {
+        if (!data) return;
+        explanations[question.id] = data;
+        renderExplanation(question);
+        if (!data.aiGenerated) delete explanations[question.id];
+      })
       .catch(function (error) { var currentBlock = questionBlock(question); if (currentBlock) currentBlock.querySelector('.jlpt-exam-feedback').textContent = error.message; })
       .finally(function () {
         delete explaining[question.id];
@@ -948,6 +953,7 @@
 
   function finishExam(restored) {
     clearInterval(timerHandle);
+    window.JlptAiExplanation?.refreshAllowance();
     if (!restored && !reviewMode) completedAt = new Date().toISOString();
     examFinished = true;
     deadline = null;
@@ -1300,11 +1306,18 @@
     if (explanations[questionId]) { showReviewExplanation(panel, explanations[questionId]); return; }
     button.disabled = true;
     button.innerHTML = '<span class="material-symbols-outlined">progress_activity</span>Đang phân tích…';
-    fetch('/api/jlpt/explanations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(explanationPayload(row.question)) })
-      .then(function (response) { return response.json().then(function (body) { if (!response.ok || body.success === false) throw new Error(body.message || 'Không tạo được giải thích.'); return body.data; }); })
-      .then(function (data) { explanations[questionId] = data; showReviewExplanation(panel, data); })
+    window.JlptAiExplanation.request(explanationPayload(row.question))
+      .then(function (data) {
+        if (!data) return;
+        if (data.aiGenerated) explanations[questionId] = data;
+        showReviewExplanation(panel, data);
+      })
       .catch(function (error) { panel.hidden = false; panel.textContent = error.message; })
-      .finally(function () { button.disabled = false; button.innerHTML = '<span class="material-symbols-outlined">lightbulb</span>Xem lại giải thích'; });
+      .finally(function () {
+        button.disabled = false;
+        button.innerHTML = '<span class="material-symbols-outlined">lightbulb</span>'
+          + (explanations[questionId] ? 'Xem lại giải thích' : 'Giải thích AI');
+      });
   }
 
   function showReviewExplanation(panel, data) {
