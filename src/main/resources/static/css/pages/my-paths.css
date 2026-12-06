@@ -2,7 +2,12 @@
    the side-menu link. Team UI standard: tokens only, weights 400/500/600, no arrows or emoji. */
 
 /* ---- Dashboard ---- */
-.mp-page { max-width: 960px; margin: 0 auto; padding: var(--space-6, 24px) var(--space-4, 16px) var(--space-10, 48px); display: grid; gap: 28px; }
+.mp-page { max-width: min(1440px, 96vw); margin: 0 auto; padding: clamp(14px, 2.2dvh, 20px) clamp(12px, 3vw, 40px) clamp(32px, 6dvh, 48px); display: grid; gap: 28px; }
+.mp-workspace { grid-template-areas: "side" "main"; }
+@media (min-width: 900px) {
+  .mp-workspace { grid-template-areas: "side main"; }
+}
+html body main.jp-page.mp-page .jp-ws__side > .jp-sidenav:first-child { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
 .mp-page__head h1 { margin: 0; font-size: var(--text-2xl, 1.6rem); font-weight: 600; color: var(--color-on-surface); }
 .mp-root { display: grid; gap: 32px; }
 .mp-root[aria-busy="true"] { min-height: 320px; }

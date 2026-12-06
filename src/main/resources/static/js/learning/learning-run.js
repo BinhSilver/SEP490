@@ -48,7 +48,7 @@
   /** Today's parts still to do: ACTIVE, not a rest day, not done. */
   function stepsOf(view) {
     return list(view && view.paths).filter(function (p) {
-      return p && p.status === 'ACTIVE' && !p.restDay && !p.todayDone;
+      return p && p.status === 'ACTIVE' && !p.mockExamUrl && !p.restDay && !p.todayDone;
     }).map(function (p) {
       return { key: String(p.key), title: p.title || '', url: safe(p.todayUrl) || safe(p.url) || '/learning',
         kind: kindOf(p), minutes: Number(p.todayMinutesLeft) || 0 };
