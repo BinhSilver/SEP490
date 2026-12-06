@@ -110,7 +110,12 @@ public final class ScenarioIcons {
     }
 
     public static String topic(Scenario scenario) {
-        IconSet icons = lookup(scenario);
+        Scenario root = scenario.getParentScenario() == null ? scenario : scenario.getParentScenario();
+        return topic(root.getSlug());
+    }
+
+    public static String topic(String slug) {
+        IconSet icons = CATALOG.get(slug);
         return icons != null ? icons.topic() : "fa-solid fa-comments";
     }
 

@@ -5,6 +5,8 @@
   var params = new URLSearchParams(location.search);
   var setId = params.get('id') ? Number(params.get('id')) : null;
   var viewOnly = params.get('view') === '1';
+  var MAX_CARDS_PER_SET = 1000;
+  var cardLimitLabel = MAX_CARDS_PER_SET.toLocaleString('vi-VN');
   var cards = [];
   var ownedByMe = true;
   var validationTimer = null;
@@ -244,7 +246,7 @@
     var list = document.getElementById('card-list');
     var ro = viewOnly ? 'readonly' : '';
     var dis = viewOnly ? 'disabled' : '';
-    document.getElementById('card-count').textContent = cards.length + (cards.length === 1 ? ' thẻ' : ' thẻ');
+    document.getElementById('card-count').textContent = cards.length.toLocaleString('vi-VN') + ' / ' + cardLimitLabel + ' thẻ';
     list.innerHTML =
       cards.map(function (c, i) {
           ensureBackFields(c);
@@ -386,6 +388,7 @@
   }
 
   function addCardAndFocus() {
+    if (!checkCardCount(cards.length + 1)) return;
     cards.push({ front: '', back: '', hanViet: '', image: '', _selected: false });
     render();
     scheduleDraftSave();
@@ -394,6 +397,12 @@
       var input = document.querySelector('[data-f="front"][data-i="' + row + '"]');
       if (input) input.focus();
     }, 0);
+  }
+
+  function checkCardCount(count) {
+    if (count <= MAX_CARDS_PER_SET) return true;
+    FlashShell.showToast('Mỗi bộ flashcard có tối đa ' + cardLimitLabel + ' thẻ.', 'err');
+    return false;
   }
 
   async function uploadImg(i, file) {
@@ -1000,6 +1009,7 @@
     var nonEmpty = cards.filter(function (c) {
       return (c.front && c.front.trim()) || (c.back && c.back.trim()) || (c.hanViet && c.hanViet.trim());
     });
+    if (!checkCardCount(nonEmpty.length + parsed.length)) return;
     cards = nonEmpty.concat(parsed);
     render();
     scheduleDraftSave();
@@ -1103,6 +1113,7 @@
 
   async function save() {
     if (!FlashShell.requireLogin()) return;
+    if (!checkCardCount(cards.length)) return;
     var title = document.getElementById('set-title').value.trim();
     if (title.length < 3 || title.length > 100) {
       // BR-11 — highlight trước khi báo lỗi

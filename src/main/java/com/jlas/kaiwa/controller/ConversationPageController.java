@@ -132,7 +132,7 @@ public class ConversationPageController {
         model.addAttribute("legacyAiRoleName", scenario.getAiRole() != null ? scenario.getAiRole().getName() : "AI");
         List<ScenarioObjective> objectives = freeChat
                 ? List.of()
-                : scenarioEngine.trackedObjectives(scenarioId, completed);
+                : scenarioEngine.trackedObjectives(scenario, completed);
         List<ScenarioVocabulary> vocab = freeChat
                 ? List.of()
                 : scenarioContent.vocabulary(scenario);
@@ -166,10 +166,13 @@ public class ConversationPageController {
         Map<Long, List<FuriganaTokenDto>> furiganaByMessageId = new HashMap<>();
         Map<Long, Boolean> furiganaCompleteByMessageId = new HashMap<>();
         if (!freeChat) {
-            for (ConversationMessage message : messages) {
-                if (!"assistant".equals(message.getRole()) || message.getId() == null) continue;
-                List<FuriganaTokenDto> tokens = annotationService.annotateFurigana(
-                        scenarioId, message.getContent(), false);
+            var assistantMessages = messages.stream()
+                    .filter(message -> "assistant".equals(message.getRole()) && message.getId() != null).toList();
+            var annotations = annotationService.annotateFuriganaBatch(scenario,
+                    assistantMessages.stream().map(ConversationMessage::getContent).toList());
+            for (ConversationMessage message : assistantMessages) {
+                String text = message.getContent();
+                List<FuriganaTokenDto> tokens = text == null ? List.of() : annotations.getOrDefault(text, List.of());
                 furiganaByMessageId.put(message.getId(), tokens);
                 furiganaCompleteByMessageId.put(message.getId(),
                         tokens.stream().allMatch(FuriganaTokenDto::isKanjiReadingComplete));
@@ -207,13 +210,13 @@ public class ConversationPageController {
             }
         }
         model.addAttribute("feedbackByMessageId", feedbackByMessageId);
-        model.addAttribute("progressPercent", freeChat ? 0 : scenarioEngine.progressPercent(scenarioId, completed));
+        model.addAttribute("progressPercent", freeChat ? 0 : scenarioEngine.progressPercent(objectives, completed));
         model.addAttribute("completedObjectives", freeChat
                 ? List.of()
-                : scenarioEngine.objectiveTitles(scenarioId, completed, true));
+                : scenarioEngine.objectiveTitles(objectives, completed, true));
         model.addAttribute("remainingObjectives", freeChat
                 ? List.of()
-                : scenarioEngine.objectiveTitles(scenarioId, completed, false));
+                : scenarioEngine.objectiveTitles(objectives, completed, false));
         model.addAttribute("objectives", objectives);
         model.addAttribute("completedCodes", completed);
         model.addAttribute("missions", missions);

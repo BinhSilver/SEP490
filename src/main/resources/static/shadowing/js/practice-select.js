@@ -6,9 +6,6 @@
   // Lịch sử: mở trang luyện một video là một lần ghé (bỏ qua khi chưa đăng nhập hay lỗi mạng).
   fetch('/api/videos/' + encodeURIComponent(videoId) + '/visit', { method: 'POST', headers: headers() }).catch(() => {});
 
-  const title = document.getElementById('practice-video-title');
-  const countLabel = document.getElementById('practice-subtitle-count');
-  const videoJlpt = document.getElementById('practice-video-jlpt');
   const cards = Array.from(document.querySelectorAll('.practice-mode-card'));
   const options = document.getElementById('practice-options');
   const startButton = document.getElementById('practice-start-button');
@@ -22,7 +19,6 @@
   const selectAllButton = document.getElementById('practice-select-all');
   const clearAllButton = document.getElementById('practice-clear-all');
   let selectedMode = 'LISTENING';
-  let subtitleCount = 0;
   let availability = {};
   let creatingSession = false;
   let creationPaused = false;
@@ -306,30 +302,10 @@
 
   async function loadLesson() {
     try {
-      const responses = await Promise.all([
-        fetch('/api/videos/' + encodeURIComponent(videoId), { headers: headers() }),
-        fetch('/api/videos/' + encodeURIComponent(videoId) + '/subtitles', { headers: headers() })
-      ]);
-      if (!responses[0].ok || !responses[1].ok) throw new Error('Không tải được bài học');
-      const video = await responses[0].json();
-      const subtitles = await responses[1].json();
-      title.textContent = video.title || 'Bài luyện nghe';
-      subtitleCount = Array.isArray(subtitles) ? subtitles.filter(item => item.text?.trim()).length : 0;
-      countLabel.textContent = subtitleCount + ' câu';
-    } catch (error) {
-      message(error.message || 'Không tải được bài học', true);
-      startButton.disabled = true;
-      return;
-    }
-    try {
       const availabilityResponse = await fetch('/api/videos/' + encodeURIComponent(videoId)
         + '/practice-preparation/availability', { headers: headers() });
       if (!availabilityResponse.ok) throw new Error('Không tải được bộ câu hỏi đã chuẩn bị');
       availability = await availabilityResponse.json();
-      if (availability.videoJlptLevel) {
-        videoJlpt.textContent = ' · Cấp độ video: ' + availability.videoJlptLevel;
-        videoJlpt.hidden = false;
-      }
       syncPreparedFilters();
       updateAvailability();
       const hasQuestions = window.ShadowingEmptyExercises.hasQuestions(availability);

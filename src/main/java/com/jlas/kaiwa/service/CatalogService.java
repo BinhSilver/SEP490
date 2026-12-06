@@ -1,5 +1,6 @@
 package com.jlas.kaiwa.service;
 
+import com.jlas.kaiwa.dto.ScenarioCatalogItem;
 import com.jlas.kaiwa.model.*;
 import com.jlas.kaiwa.repository.*;
 import com.jlas.kaiwa.service.scenario.ScenarioContentService;
@@ -8,6 +9,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +43,13 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public List<Scenario> listScenarios(Long categoryId) {
         return scenarioRepository.findByCategoryIdAndActiveTrueOrderByIdAsc(categoryId);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<ScenarioCatalogItem>> catalogByCategory(List<Long> categoryIds) {
+        if (categoryIds.isEmpty()) return Map.of();
+        return scenarioRepository.findCatalogRoots(categoryIds).stream()
+                .collect(Collectors.groupingBy(ScenarioCatalogItem::categoryId));
     }
 
     @Transactional(readOnly = true)
@@ -103,8 +112,6 @@ public class CatalogService {
                 .orElseThrow(() -> new IllegalArgumentException("Scenario not found"));
         Map<String, Object> map = new HashMap<>();
         map.put("scenario", s);
-        Long rootId = s.getParentScenario() == null ? s.getId() : s.getParentScenario().getId();
-        map.put("practiceCases", scenarioRepository.findActiveCases(rootId));
         map.put("context", scenarioContent.context(s));
         map.put("missions", scenarioContent.missions(s));
         List<ScenarioObjective> objectives = scenarioContent.objectives(s);
