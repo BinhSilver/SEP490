@@ -110,10 +110,43 @@
       (v.paths || []).forEach(function (p) { if (io.paths[p.key]) p.io = io.paths[p.key]; });
       return v;
     }
+    function syncSideNav(v) {
+      var doc = root.document;
+      if (!doc || !doc.querySelector) return;
+      var list = (v && Array.isArray(v.paths) ? v.paths : []).filter(function (p) { return p && p.status === 'ACTIVE'; });
+      var jlpt = list.filter(function (p) { return p.kind === 'JLPT'; })[0]
+        || (v && Array.isArray(v.paths) ? v.paths : []).filter(function (p) { return p && p.kind === 'JLPT' && p.status === 'FINISHED'; })[0];
+      var comm = !jlpt ? list.filter(function (p) { return p.kind === 'COMM'; })[0] : null;
+      var setHref = function (name, href, hide) {
+        var a = doc.querySelector('[data-mp-nav="' + name + '"]');
+        if (!a) return;
+        a.hidden = !!hide;
+        if (href) a.setAttribute('href', href);
+      };
+      if (comm) {
+        var goal = comm.goal ? '?goal=' + encodeURIComponent(comm.goal) : '';
+        setHref('path', core().safeUrl(comm.url, '/learning/comm/path' + goal), false);
+        setHref('notebook', '/learning/comm/notebook' + goal, false);
+        setHref('confusables', null, true);
+        setHref('settings', '/learning/comm/settings' + goal, false);
+        setHref('tour', '/learning/comm/path' + (goal ? goal + '&tour=1' : '?tour=1'), false);
+        return;
+      }
+      var pathUrl = jlpt ? core().safeUrl(jlpt.url, '/learning?view=jlpt') : '/learning?view=jlpt';
+      var pidMatch = /[?&]pathId=([1-9]\d*)/.exec(pathUrl);
+      var pid = pidMatch ? pidMatch[1] : null;
+      setHref('path', pathUrl, false);
+      setHref('notebook', '/learning/jlpt/notebook' + (pid ? '?pathId=' + pid : ''), false);
+      setHref('confusables', '/learning/jlpt/confusables' + (pid ? '?pathId=' + pid : ''), false);
+      setHref('settings', jlpt && jlpt.settingsUrl ? core().safeUrl(jlpt.settingsUrl, '/learning/jlpt/settings')
+        : '/learning/jlpt/settings' + (pid ? '?pathId=' + pid : ''), false);
+      setHref('tour', '/learning?view=jlpt' + (pid ? '&pathId=' + pid : '') + '&tour=1', false);
+    }
     function draw(v) {
       view = withIo(v);
       el.setAttribute('aria-busy', 'false');
       el.innerHTML = core().dashboardHtml(v);
+      syncSideNav(v);
     }
     function fail(err) {
       el.setAttribute('aria-busy', 'false');
