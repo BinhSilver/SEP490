@@ -113,6 +113,15 @@
     return payload.data;
   }
 
+  async function purchasePack() {
+    var pack = await request('/api/dictionary/inline/pack', { method: 'POST' });
+    var rewards = window.RewardFX;
+    if (rewards && typeof rewards.setChip === 'function') {
+      rewards.setChip({ credits: pack.creditBalance }, false);
+    }
+    return pack;
+  }
+
   /**
    * Hết lượt tra từ nhanh: báo trước số CP sẽ trừ và số dư sau khi mua, hoặc số CP còn thiếu.
    * {@code allowance} is GET /api/dictionary/inline/allowance.
@@ -406,7 +415,7 @@
       if (error.code !== 'QUICK_LOOKUP_EXHAUSTED') { close(); return; }
       if (auto && auto.covers(AUTO_PAY)) {
         try {
-          var pack = await request('/api/dictionary/inline/pack', { method: 'POST' });
+          var pack = await purchasePack();
           auto.add(AUTO_PAY, pack.packPrice);
           if (current !== requestNumber) return;
           var paid = auto.state(AUTO_PAY);
@@ -448,7 +457,7 @@
     var current = requestNumber;
     button.disabled = true;
     try {
-      var pack = await request('/api/dictionary/inline/pack', { method: 'POST' });
+      var pack = await purchasePack();
       if (current !== requestNumber || !lookup) return;
       pendingLookup = null;
       var success = await lookupText(lookup.text, lookup.rect,
