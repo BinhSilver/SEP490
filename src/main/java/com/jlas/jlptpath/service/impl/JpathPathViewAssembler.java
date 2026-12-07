@@ -66,6 +66,10 @@ public class JpathPathViewAssembler {
     private final JpathContentReader content;
     private final JpathClock clock;
     private final MockTestDestinationProvider mockTests;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathWarmupService warmups;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
 
     public JpathPathViewAssembler(JpathUserLevelRepository userLevels, JpathUserSettingsRepository settings,
             JpathDailyTabRepository dailyTabs, UserRepository users, JpathCatalogService catalog,
@@ -181,7 +185,21 @@ public class JpathPathViewAssembler {
                 path.getSuggestedMode(), path.getSuggestionReason(), path.isKanaTab(),
                 path.isKanaTab() && p.kanaCompleted(), JpathDays.codes(p.skillDays()), JpathDays.codes(p.restDays()),
                 userSettings != null && userSettings.getTourDoneAt() != null,
-                JpathDisplaySettings.from(userSettings, open), pace.warnings());
+                JpathDisplaySettings.from(userSettings, open), pace.warnings(), mockExamUrl(path, level, p, noNewLeft));
+    }
+
+    private String mockExamUrl(JpathUserPath path, JpathUserLevel level, Pacing pacing, boolean noNewLeft) {
+        if (level.getStage() == JpathStage.PASSED || pacing.kanaPhase()
+                || !(noNewLeft || level.getStage() == JpathStage.EXAM
+                    || JpathTabCount.levelPercent(pacing.counts()) == 100)
+                || (warmups != null && warmups.mockLocked(path))
+                || (premiumGate != null && !premiumGate.allows(path.getUserId(), path.getOpenLevel()))) {
+            return null;
+        }
+        MockTestDestination destination = mockTests.resolveDestination(path.getOpenLevel());
+        if (destination == null || !destination.available() || destination.url() == null) return null;
+        String url = destination.url();
+        return url.startsWith("/jlpt/exam?") ? url + "&pathId=" + path.getId() + "&restart=1" : url;
     }
 
     /**

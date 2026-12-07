@@ -527,11 +527,45 @@
   }
 
   function todayHtml(today, path, activeTab, extra) {
-    if (!today) return '';
-    var t = today;
     var p = path || {};
     var x = extra || {};
     var compactSide = x.side ? String(x.side).replace('jp-stepper--vertical', '') : '';
+    if (p.stage === 'PASSED' && p.openLevel && p.openLevel === p.targetLevel) {
+      var pid = p.pathId ? '?pathId=' + encodeURIComponent(p.pathId) : '';
+      var certHref = '/learning/jlpt/levels/' + encodeURIComponent(p.targetLevel) + '/certificate' + pid;
+      var sumHref = '/learning/jlpt/levels/' + encodeURIComponent(p.targetLevel) + '/summary' + pid;
+      return '<section class="jp-card jp-today" data-tour="today" aria-labelledby="jp-today-title">'
+        + '<div class="jp-today__top"><div class="jp-today__lead">'
+        + '<div class="jp-today__title-row"><h2 class="jp-section-title" id="jp-today-title">Đã hoàn thành lộ trình JLPT '
+        + esc(p.targetLevel) + '</h2></div>'
+        + '<p class="jp-today__subtitle">Bạn đã học xong và vượt qua bài thi thử của cấp này. Bạn có thể xem lại hoặc ôn tập bất cứ lúc nào.</p>'
+        + '</div>' + todayKitsuHtml({ allDone: true }) + '</div>'
+        + '<div class="jp-today__body"><div class="jp-today__main"><div class="jp-today__go">'
+        + '<a class="jp-btn jp-btn--primary jp-btn--lg" href="' + esc(certHref) + '">Chứng nhận lộ trình</a> '
+        + '<a class="jp-btn jp-btn--lg" href="' + esc(sumHref) + '">Xem tổng kết</a> '
+        + '<button type="button" class="jp-btn jp-btn--lg" data-action="open-free">Ôn lại bài học</button>'
+        + '</div></div></div>'
+        + (compactSide ? '<div class="jp-today__bottom"><aside class="jp-today__side" aria-label="Tiến trình">' + compactSide + '</aside></div>' : '')
+        + '</section>';
+    }
+    var examUrl = safeUrl(p.mockExamUrl);
+    if (examUrl) {
+      return '<section class="jp-card jp-today" data-tour="today" aria-labelledby="jp-today-title">'
+        + '<div class="jp-today__top"><div class="jp-today__lead">'
+        + '<div class="jp-today__title-row"><h2 class="jp-section-title" id="jp-today-title">Đã học hết cấp '
+        + esc(p.openLevel) + ' · Sẵn sàng thi thử</h2></div>'
+        + '<p class="jp-today__subtitle">Bạn đã hoàn thành toàn bộ phần học của cấp ' + esc(p.openLevel)
+        + '. Hãy làm bài thi thử để kiểm tra và hoàn thành lộ trình, hoặc ôn lại kiến thức.</p>'
+        + '</div>' + todayKitsuHtml({ allDone: true }) + '</div>'
+        + '<div class="jp-today__body"><div class="jp-today__main"><div class="jp-today__go">'
+        + '<a class="jp-btn jp-btn--primary jp-btn--lg" href="' + esc(examUrl) + '">Thi thử JLPT ' + esc(p.openLevel) + '</a> '
+        + '<button type="button" class="jp-btn jp-btn--lg" data-action="open-free">Ôn lại bài học</button>'
+        + '</div></div></div>'
+        + (compactSide ? '<div class="jp-today__bottom"><aside class="jp-today__side" aria-label="Tiến trình">' + compactSide + '</aside></div>' : '')
+        + '</section>';
+    }
+    if (!today) return '';
+    var t = today;
     var weeklyBox = todayWeeklyHtml(p.week, t.day);
 
     var html = '<section class="jp-card jp-today" data-tour="today" aria-labelledby="jp-today-title">'
