@@ -159,10 +159,9 @@
   function restoreLastView() {
     var saved;
     try { saved = JSON.parse(localStorage.getItem(lastViewKey)); } catch (_) { return false; }
-    if (!saved || saved.version !== 1 || typeof saved.branch !== 'string' || (saved.branch && !state.graph.nodes.has(saved.branch))) return false;
-    ['level', 'status'].forEach(function (id) {
-      $(id).value = Array.from($(id).options).some(function (option) { return option.value === saved[id]; }) ? saved[id] : '';
-    });
+    if (!saved || saved.version !== 1 || saved.level !== $('level').value ||
+        typeof saved.branch !== 'string' || (saved.branch && !state.graph.nodes.has(saved.branch))) return false;
+    $('status').value = Array.from($('status').options).some(function (option) { return option.value === saved.status; }) ? saved.status : '';
     refreshBranches(); chooseBranch(saved.branch); initialBranches();
     var graph = activeGraph();
     if (Array.isArray(saved.collapsed)) state.collapsed = new Set(saved.collapsed.filter(function (ch) { return graph.nodes.has(ch); }));
@@ -172,8 +171,11 @@
     state.expanded = saved.expanded === true;
     if (typeof saved.selected === 'string' && state.graph.nodes.has(saved.selected)) {
       revealPath(saved.selected, saved.detailOpen === false);
-      // A catalog/progress update may have moved the last character outside its old filters.
-      if (!model.filter(activeGraph(), options()).included.has(saved.selected)) { $('level').value = ''; $('status').value = ''; }
+      // A catalog or progress update may put the saved character outside the opening view.
+      if (!model.filter(activeGraph(), options()).included.has(saved.selected)) {
+        $('status').value = '';
+        if (!model.filter(activeGraph(), options()).included.has(saved.selected)) { render(true); return true; }
+      }
       $('search').value = saved.selected;
       if (saved.detailOpen === false) { state.selected = saved.selected; render(false); }
       else select(saved.selected);
@@ -669,8 +671,7 @@
       if (quotaLocked) return;
       lastViewKey = viewStorageKey();
       state.data = await request('/api/dictionary/kanji-map/catalog'); state.graph = model.index(state.data);
-      refreshBranches();
-      chooseBranch('一'); $('level').value = ''; initialBranches();
+      $('level').value = 'N5'; chooseBranch(''); initialBranches();
       render(true); await loadProgress();
       var initial = new URLSearchParams(location.search).get('kanji');
       if (initial && state.graph.nodes.has(initial)) { $('search').value = initial; focus(initial, false); }

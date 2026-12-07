@@ -63,7 +63,9 @@
     display: none;
 }
 
-.jlpt-exam-page:not(.is-furigana-on) ruby rt {
+.jlpt-exam-page:not(.is-furigana-on) ruby rt,
+.jlpt-exam-page u rt,
+.jlpt-exam-page ruby:has(u) > rt {
     display: none;
 }
 

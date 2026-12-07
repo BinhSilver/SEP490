@@ -17,7 +17,7 @@
       <label for="km-level">Cấp độ JLPT</label>
       <select data-jl-select id="km-level">
         <option value="">Tất cả cấp độ</option>
-        <option value="N5">N5</option><option value="N4">N4</option><option value="N3">N3</option>
+        <option value="N5" selected>N5</option><option value="N4">N4</option><option value="N3">N3</option>
         <option value="N2">N2</option><option value="N1">N1</option>
         <option value="UNCLASSIFIED">Chưa xếp cấp</option>
       </select>
@@ -29,7 +29,7 @@
       <p id="km-stat-context" class="km-caption"></p><p id="km-progress-state" class="km-caption">Đăng nhập để lưu tiến độ theo tài khoản.</p>
       <div id="km-stat-levels" class="km-stat-levels" aria-label="Thống kê theo cấp độ"></div>
       <div class="km-legend"><h2>Đọc lược đồ</h2><p><span class="km-type-badge">BC</span> Vừa bộ thủ vừa chữ Kanji</p><p><span class="km-type-badge">BT</span> Bộ thủ</p><p><span class="km-type-badge">TP</span> Thành phần</p><p><span class="km-dot km-dot-mastered"></span> Đã thành thạo</p><p><span class="km-line-sample"></span> Thành phần / biến thể</p></div>
-      <details class="km-guide"><summary>Cách sử dụng</summary><p>Kéo nền để di chuyển, cuộn chuột để thu phóng. Trên điện thoại có thể kéo và chụm hai ngón tay.</p><p>Nút + mở thêm một tầng, số + trên chữ báo số nhánh con. Nút ↗ cho phép lấy chữ đó làm gốc để khám phá thêm liên kết.</p><p>Ban đầu hiển thị đủ cấp độ. Khi lọc N5–N1, nút + ở chữ cuối nhánh vẫn cho phép mở tiếp ở các cấp khác.</p><p>Đường nối liền thể hiện quan hệ thành phần hoặc biến thể. Lược đồ lớn bố trí mỗi chữ một lần theo cây. Trong phần Chi tiết Kanji, mục Sơ đồ liên kết hiển thị chữ đang chọn và các thành phần trực tiếp, với mũi tên chỉ quan hệ giữa chúng; bấm một chữ trong sơ đồ nhỏ để xem tiếp.</p></details>
+      <details class="km-guide"><summary>Cách sử dụng</summary><p>Kéo nền để di chuyển, cuộn chuột để thu phóng. Trên điện thoại có thể kéo và chụm hai ngón tay.</p><p>Nút + mở thêm một tầng, số + trên chữ báo số nhánh con. Nút ↗ cho phép lấy chữ đó làm gốc để khám phá thêm liên kết.</p><p>Lược đồ mở ở cấp độ N5. Khi lọc N5–N1, nút + ở chữ cuối nhánh vẫn cho phép mở tiếp ở các cấp khác.</p><p>Đường nối liền thể hiện quan hệ thành phần hoặc biến thể. Lược đồ lớn bố trí mỗi chữ một lần theo cây. Trong phần Chi tiết Kanji, mục Sơ đồ liên kết hiển thị chữ đang chọn và các thành phần trực tiếp, với mũi tên chỉ quan hệ giữa chúng; bấm một chữ trong sơ đồ nhỏ để xem tiếp.</p></details>
     </aside>
     <div class="km-map-area">
       <div id="km-board" class="km-board" tabindex="0" aria-label="Lược đồ Kanji. Kéo để di chuyển hoặc dùng các nút thu phóng." aria-busy="true">
@@ -74,6 +74,6 @@
 <script th:src="@{/js/pages/kanji-map-model.js}"></script>
 <script th:src="@{/js/pages/kanji-map-diagram.js(v='20261206-hover-stable')}"></script>
 <script th:src="@{/js/pages/kanji-map-notebook.js(v='20261119-notebook-clean')}"></script>
-<script th:src="@{/js/pages/kanji-map.js(v='20261206-search-ancestors')}"></script>
+<script th:src="@{/js/pages/kanji-map.js(v='20261207-default-n5')}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script><script th:src="@{/js/components/page-guide.js?v=20261204-tour}"></script><script th:src="@{/js/pages/kanji-map-guide.js?v=20261204-tour}"></script>
 </body></html>
