@@ -56,6 +56,15 @@
   color: var(--color-primary); background: transparent; border-color: var(--color-outline-variant);
 }
 .inline-dict__actions a:hover { background: color-mix(in srgb, var(--color-primary) 9%, transparent); }
+.inline-dict__actions[data-inline-main-actions] {
+  flex-wrap: wrap;
+}
+.inline-dict__actions[data-inline-main-actions] > :is(button, a) {
+  flex: 1 1 max-content;
+  box-sizing: border-box;
+  max-width: 100%;
+  text-align: center;
+}
 .inline-dict__status:empty { display: none; }
 .inline-dict__status { margin: 0.5rem 0 0; color: var(--color-on-surface-variant); font-size: var(--text-xs); }
 .inline-dict :is(button, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
