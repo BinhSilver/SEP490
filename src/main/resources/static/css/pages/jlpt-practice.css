@@ -79,6 +79,8 @@
 /* Furigana is opt-in for each new practice session; source ruby remains intact. */
 .jlpt-practice-runner ruby { ruby-align:center; }
 .jlpt-practice-runner ruby rp, .jlpt-practice-runner:not(.is-furigana-on) ruby rt { display:none; }
+.jlpt-practice-page u :is(rt, rp),
+.jlpt-practice-page ruby:has(u) > :is(rt, rp) { display:none; }
 .jlpt-practice-runner ruby rt { color: var(--color-on-surface-variant); font: 500 .54em/1.15 var(--font-body); }
 .jlpt-practice-runner>header { grid-template-columns:auto minmax(0,1fr) auto minmax(6.25rem,11.25rem); }
 .jlpt-practice-runner>header>#practiceFurigana { display:inline-flex; align-items:center; gap:0.5rem; width:auto; min-height:2.375rem; padding:0.4375rem 0.625rem; border: 0.0625rem solid var(--color-outline-variant); border-radius: var(--radius-control); background: var(--color-surface-lowest); color: var(--color-on-surface-variant); font: 600 var(--text-xs) var(--font-body); }
