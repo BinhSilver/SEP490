@@ -43,7 +43,7 @@
     <link rel="stylesheet" th:href="@{/css/components/footer.css(v=20261125-largescreen)}" />
     <link rel="stylesheet" th:href="@{/css/components/user-menu.css?v=20261125-largescreen}" />
     <link rel="stylesheet" th:href="@{/css/components/kitsu-guide.css(v=20261125-phase1)}" />
-    <link rel="stylesheet" th:href="@{/css/components/inline-dictionary.css(v=20261125-largescreen)}" />
+    <link rel="stylesheet" th:href="@{/css/components/inline-dictionary.css(v=20261207-paywall-wrap)}" />
     <link rel="stylesheet" th:href="@{/css/components/retention-live.css?v=20261125-phase1}" />
     <link rel="stylesheet" th:href="@{/css/components/avatar-frame.css?v=20261021-catalog}" />
 
@@ -59,8 +59,8 @@
     <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-result-preview.css?v=20261204-inline-only}" />
     <link th:if="${pageCss == 'profile'}" rel="stylesheet" th:href="@{/css/pages/retention-demo.css?v=20261125-phase2a}" />
     <link th:if="${pageCss == 'register' or pageCss == 'profile'}" rel="stylesheet" th:href="@{/css/components/date-wheel.css?v=20261102-wheel2}" />
-    <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice.css?v=20261126-rem}" />
-    <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-furigana.css?v=20261126-rem}" />
+    <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice.css?v=20261207-underline}" />
+    <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-furigana.css?v=20261207-underline}" />
     <link th:if="${pageCss == 'jlpt-exam'}" rel="stylesheet" th:href="@{/css/pages/jlpt-exam-controls.css?v=20261205-inline-furigana}" />
     <link th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-sentence-order.css?v=20261126-rem}" />
     <th:block th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice'}">
@@ -84,7 +84,7 @@
     <script th:src="@{/js/components.js}"></script>
     <script defer th:src="@{/js/sakura-background.js}"></script>
     <script th:src="@{/js/components/cp-auto-pay.js(v=20261203-aibar)}"></script>
-    <script defer th:src="@{/js/inline-dictionary.js(v=20261206-pack-retry)}"></script>
+    <script defer th:src="@{/js/inline-dictionary.js(v=20261207-pack-balance)}"></script>
     <!-- Chatbot gia sư ở trang chủ và công tắc hiển thị trong hồ sơ -->
     <link rel="stylesheet" th:href="@{/css/components/tutor-widget.css(v=20261206-icon-only)}" />
     <script defer th:src="@{/js/pages/home-mascot.js?v=20261115-f129}"></script>
@@ -141,11 +141,11 @@
     <link rel="stylesheet" th:href="@{/css/components/brand.css(v=20261125-largescreen)}" />
     <link rel="stylesheet" th:href="@{/css/components/platform-nav.css(v=20261125-largescreen)}" />
     <link rel="stylesheet" th:href="@{/css/components/kitsu-guide.css(v=20261125-phase1)}" />
-    <link rel="stylesheet" th:href="@{/css/components/inline-dictionary.css(v=20261125-largescreen)}" />
+    <link rel="stylesheet" th:href="@{/css/components/inline-dictionary.css(v=20261207-paywall-wrap)}" />
     <link th:if="${extraCss != null and !#strings.isEmpty(extraCss)}" rel="stylesheet" th:href="@{${extraCss}}" />
     <script defer th:src="@{/js/sakura-background.js}"></script>
     <script th:src="@{/js/components/cp-auto-pay.js(v=20261203-aibar)}"></script>
-    <script defer th:src="@{/js/inline-dictionary.js(v=20261206-pack-retry)}"></script>
+    <script defer th:src="@{/js/inline-dictionary.js(v=20261207-pack-balance)}"></script>
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold" />
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
     <link rel="icon" th:href="@{/images/jlab.png}" type="image/png" />

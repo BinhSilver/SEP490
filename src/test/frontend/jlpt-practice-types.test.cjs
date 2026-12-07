@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.resolve(__dirname, '../../main/resources/static/js/pages/jlpt-practice.js'), 'utf8');
+const furiganaSource = fs.readFileSync(path.resolve(__dirname, '../../main/resources/static/js/pages/jlpt-furigana.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const catalog = level => [{ code: 'READ_' + level, section: 'vocabulary', nameVi: 'Dạng ' + level, nameJa: '漢字', questionCount: 20 }];
 
@@ -20,12 +21,14 @@ function page(search = '') {
     return nodes.get(id);
   }
   const requests = [];
+  const window = { scrollTo() {}, location: {search} };
+  vm.runInNewContext(furiganaSource, { window });
   vm.runInNewContext(source, {
     document: { getElementById: node, querySelector(selector) {
       assert.equal(selector, '#practiceLimit input:checked'); return { value: '20' };
     } },
     URLSearchParams,
-    window: { scrollTo() {}, location: {search} },
+    window,
     fetch(url) { return new Promise((resolve, reject) => requests.push({ url, resolve, reject, settled: false })); }
   });
   function metadataRequests(level) {
