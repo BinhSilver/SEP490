@@ -5,9 +5,11 @@
 <div id="jlabBaseShellMount"></div>
 <main class="jlpt-practice-page" data-inline-dictionary>
     <header class="jlpt-practice-hero jp-compact-heading">
-        <div class="jp-hero-copy"><h1>Luyện JLPT theo dạng</h1><p>Chọn cấp độ và dạng câu hỏi để bắt đầu.</p></div>
+        <div class="jp-hero-copy"><h1>Luyện JLPT theo dạng</h1><div class="jp-hero-actions"><button id="jlpt-practice-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button></div></div>
     </header>
 
+    <div data-jlpt-ai-allowance hidden></div>
+    <p id="practicePresetNotice" class="jr-preset" role="status" hidden></p>
     <section id="practiceSetup" class="jlpt-practice-setup jp-setup-v2" aria-label="Thiết lập bài luyện">
         <div class="jp-setup-intro">
         <div class="jp-setup-filters">
@@ -46,31 +48,62 @@
         <p id="practiceSetupNotice" class="jlpt-practice-notice" role="alert" hidden></p>
     </section>
 
-    <section id="practiceRunner" class="jlpt-practice-runner jp-player" hidden>
-        <header class="jp-player-header"><div><span id="practiceTypeLabel"></span><h1>Luyện tập theo dạng</h1></div><div class="jp-player-tools"><button id="practiceFurigana" class="jp-furigana-switch" type="button" aria-label="Bật Furigana" aria-pressed="false"><span>Furigana</span><i aria-hidden="true"><b></b></i></button></div></header>
+    <section id="practiceRunner" class="jlpt-practice-runner jp-player" hidden aria-label="Bài luyện theo dạng">
         <div class="jp-player-workspace">
-            <aside class="jp-player-sidebar"><div><strong id="practiceAnswered">0</strong><span>Đã kiểm tra</span></div><div id="practicePaletteFilters" class="jp-player-filters" role="group" aria-label="Lọc câu hỏi"><button type="button" data-practice-filter="all" aria-pressed="true">Tất cả</button><button type="button" data-practice-filter="unanswered" aria-pressed="false">Chưa làm</button><button type="button" data-practice-filter="marked" aria-pressed="false">Đánh dấu</button></div><nav id="practicePalette" aria-label="Danh sách câu luyện"></nav></aside>
+            <aside class="jp-player-sidebar"><div><strong id="practiceAnswered">0</strong><span>Đã trả lời</span></div><div id="practicePaletteFilters" class="jp-player-filters" role="group" aria-label="Lọc câu hỏi"><button type="button" data-practice-filter="all" aria-pressed="true">Tất cả</button><button type="button" data-practice-filter="unanswered" aria-pressed="false">Chưa làm</button><button type="button" data-practice-filter="marked" aria-pressed="false">Đánh dấu</button></div><nav id="practicePalette" aria-label="Danh sách câu luyện"></nav><button id="practiceSubmit" type="button">Nộp bài luyện tập</button></aside>
             <article class="jlpt-practice-question">
             <header class="jlpt-practice-meta"><span id="practiceSource"></span><strong id="practiceProgress"></strong><span id="practiceClipBadge" hidden>Clip ước lượng</span></header>
             <div id="practiceInstruction" class="jlpt-practice-instruction" lang="ja"></div>
             <section id="practicePassage" class="jlpt-practice-passage" lang="ja" hidden></section>
             <section id="practiceAudio" class="jlpt-practice-audio" hidden></section>
-            <div class="jp-question-tools"><span id="practiceReport"></span><button id="practiceMark" type="button" aria-pressed="false"><svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M2 1h12v16L8 13l-6 4Z"/></svg><span>Đánh dấu</span></button></div>
+            <div class="jp-question-tools"><span id="practiceReport"></span><button id="practiceFurigana" class="jp-furigana-switch" type="button" aria-label="Bật Furigana" aria-pressed="false"><span>Furigana</span><i aria-hidden="true"><b></b></i></button><button id="practiceMark" type="button" aria-pressed="false"><svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M2 1h12v16L8 13l-6 4Z"/></svg><span>Đánh dấu</span></button><span id="practiceFuriganaStatus" role="status" aria-live="polite"></span></div>
             <h2 id="practicePrompt" lang="ja"></h2>
+            <div id="practiceImage" class="jlpt-practice-question-image" hidden></div>
             <div id="practiceChoices" class="jlpt-practice-choices"></div>
-            <div class="jlpt-practice-actions"><span id="practiceFeedback" role="status"></span><button id="practiceExplain" type="button" hidden>✦ Giải thích AI</button><button id="practiceCheck" type="button">Kiểm tra</button></div>
+            <div class="jlpt-practice-actions"><span id="practiceFeedback" role="status"></span><button id="practiceCheck" type="button"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>Đáp án</button><button id="practiceExplain" type="button"><span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>Giải thích AI</button></div>
             <section id="practiceExplanation" class="jlpt-practice-explanation" hidden><div id="practiceExplanationText"></div><div id="practiceAiReport" class="learning-report-footer" hidden></div></section>
-            <footer><button id="practicePrevious" type="button">Câu trước</button><button id="practiceNext" type="button">Câu tiếp</button></footer>
+            <footer><button id="practicePrevious" type="button">Câu trước</button><div><button id="practiceNext" type="button">Câu tiếp</button><button id="practiceSubmitBottom" type="button">Nộp bài luyện tập</button></div></footer>
             </article>
         </div>
     </section>
 
-    <section id="practiceResult" class="jlpt-practice-result" hidden>
-        <span class="jp-result-symbol" aria-hidden="true">✦</span><span class="jp-eyebrow">THÊM MỘT PHIÊN, THÊM TỰ TIN</span><h2>Bạn vừa tiến thêm một bước!</h2><div class="jp-score-ring"><strong id="practiceScore"></strong><small>câu trả lời đúng</small></div><p id="practiceResultText"></p><p id="practiceResultDetail"></p><div><button id="practiceRetry" type="button">Luyện bộ câu khác →</button><button id="practiceBackSetup" type="button">Đổi dạng câu</button></div>
+    <section id="practiceResult" class="jlpt-practice-result pr-results" hidden aria-labelledby="practiceResultTitle">
+        <div class="pr-overview">
+            <article class="pr-card">
+                <header class="pr-title"><span class="pr-icon" aria-hidden="true"><i class="fa-solid fa-chart-pie"></i></span><h2 id="practiceResultTitle" tabindex="-1">Bài luyện của bạn</h2></header>
+                <div class="pr-score-body">
+                    <div id="practiceResultRing" class="pr-ring"><div><strong id="practiceScore"></strong><small>câu đúng</small></div></div>
+                    <dl class="pr-legend" aria-label="Số câu trả lời"><div class="is-correct"><dt>Đúng</dt><dd id="practiceResultCorrect">0</dd></div><div class="is-wrong"><dt>Sai</dt><dd id="practiceResultWrong">0</dd></div><div><dt>Chưa làm</dt><dd id="practiceResultUnanswered">0</dd></div></dl>
+                </div>
+                <div class="pr-meta"><span id="practiceResultBadge" class="pr-badge"></span><span id="practiceResultContext"></span></div>
+                <p id="practiceResultDetail" class="pr-meta"></p>
+            </article>
+            <article class="pr-card">
+                <header class="pr-title"><span class="pr-icon is-blue" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span><h2>Luyện tiếp thế nào?</h2></header>
+                <div class="pr-coach"><div><h3 id="practiceResultType"></h3><p id="practiceResultText"></p></div><img id="practiceResultMascot" src="/images/mascots/kitsu/kitsu-encouraging.webp" alt="" width="104" height="104" /></div>
+                <div class="pr-buttons"><button id="practiceRetry" class="pr-button is-primary" type="button">Luyện bộ câu khác</button></div>
+                <div class="pr-buttons"><button id="practiceBackSetup" class="pr-button" type="button">Đổi dạng câu</button></div>
+            </article>
+        </div>
+        <details id="practiceReviewSection" class="pr-card pr-review" open>
+            <summary>Xem lại đáp án đã làm</summary>
+            <div class="pr-review-toolbar">
+                <label>Lọc câu trả lời <select id="practiceReviewFilter"><option value="all">Tất cả</option><option value="wrong">Câu sai</option><option value="unanswered">Chưa làm</option><option value="correct">Câu đúng</option><option value="marked">Đã đánh dấu</option></select></label>
+                <span id="practiceReviewCount" role="status"></span>
+            </div>
+            <div id="practiceReviewQuestions"></div>
+        </details>
     </section>
 </main>
-<script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script>
+<dialog id="practiceSubmitDialog" class="jp-submit-dialog" aria-labelledby="practiceSubmitTitle"><h2 id="practiceSubmitTitle">Nộp bài luyện tập?</h2><p id="practiceSubmitText"></p><footer><button id="practiceSubmitCancel" type="button" autofocus>Tiếp tục làm</button><button id="practiceSubmitConfirm" type="button">Nộp bài</button></footer></dialog>
+<script th:src="@{/js/jlab-base-shell.js?v=20261205-learning-reports}"></script>
 <script th:src="@{/js/pages/jlpt-sentence-order.js?v=2}"></script>
-<script th:src="@{/js/pages/jlpt-practice.js?v=20261120-reports}"></script>
+<script th:src="@{/js/components/practice-result-ui.js?v=20261205-practice-results}"></script>
+<script th:src="@{/js/pages/jlpt-review-audio.js?v=20261205-review-audio}"></script>
+<script th:src="@{/js/components/cp-confirm.js(v=20261204-aibar05)}"></script>
+<script th:src="@{/js/components/quota-meter.js(v=20261203-aibar)}"></script>
+<script th:src="@{/js/pages/jlpt-ai-explanation.js(v=20261206-jlpt)}"></script>
+<script th:src="@{/js/pages/jlpt-furigana.js?v=20261207-underline}"></script>
+<script th:src="@{/js/pages/jlpt-practice.js?v=20261207-underline}"></script><script th:src="@{/js/components/page-guide.js?v=20261203-ready}"></script><script th:src="@{/js/pages/jlpt-practice-guide.js?v=20261203-guide}"></script>
 </body>
 </html>

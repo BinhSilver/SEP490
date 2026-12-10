@@ -13,6 +13,7 @@
     { value: 'MEANING', label: 'Nghĩa' }
   ];
   var MAX_PER_FACE = 3;
+  var STORAGE_KEY = 'jlab.flashcard.faceFields';
   var DEFAULTS = { front: ['FRONT'], back: ['HIRAGANA', 'MEANING'] };
   // Older single-field settings (select values) map onto the new field names.
   var LEGACY = { BACK: ['HIRAGANA', 'MEANING'], READING: ['HIRAGANA'] };
@@ -97,9 +98,20 @@
 
   function text(card, fields, separator) {
     return normalize(fields).map(function (field) { return value(card, field); })
-      .filter(Boolean).join(separator == null ? '\n' : separator);
+      // Composed form (NFC): a meaning saved with separate accent marks ("gâ" + grave) otherwise shows the
+      // accent beside the letter instead of on it.
+      .filter(Boolean).join(separator == null ? '\n' : separator).normalize('NFC');
   }
 
-  return { FIELDS: FIELDS, MAX_PER_FACE: MAX_PER_FACE, DEFAULTS: DEFAULTS, value: value, available: available,
-    missingCount: missingCount, blankCount: blankCount, normalize: normalize, validate: validate, sanitize: sanitize, text: text };
+  function readSaved() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.front && saved.back) return { front: normalize(saved.front), back: normalize(saved.back) };
+    } catch (e) { /* Storage may be blocked. */ }
+    return { front: DEFAULTS.front.slice(), back: DEFAULTS.back.slice() };
+  }
+
+  return { FIELDS: FIELDS, MAX_PER_FACE: MAX_PER_FACE, DEFAULTS: DEFAULTS, STORAGE_KEY: STORAGE_KEY, readSaved: readSaved,
+    value: value, available: available, missingCount: missingCount, blankCount: blankCount, normalize: normalize,
+    validate: validate, sanitize: sanitize, text: text };
 });

@@ -244,6 +244,12 @@
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(REFRESH_KEY);
       localStorage.removeItem(USER_KEY);
+      try {
+        for (var i = sessionStorage.length - 1; i >= 0; i--) {
+          var key = sessionStorage.key(i);
+          if (key && key.indexOf('jlas-tutor-chat') === 0) sessionStorage.removeItem(key);
+        }
+      } catch (e) { /* sessionStorage may be unavailable */ }
       document.cookie = 'accessToken=; path=/; max-age=0';
       document.cookie = 'access_token=; path=/; max-age=0';
       document.cookie = 'auth_status=; path=/; max-age=0';
@@ -314,7 +320,7 @@
 
     roleLabel: function (user) {
       if (!user || !user.role) return 'Học viên';
-      if (user.role === 'PREMIUM') return 'Thành viên Pro';
+      if (user.role === 'PREMIUM') return 'Thành viên Cao cấp';
       if (user.role === 'ADMIN') return 'Quản trị viên';
       if (user.role === 'MODERATOR') return 'Kiểm duyệt viên';
       if (user.role === 'CONTENT_CREATOR') return 'Người biên soạn';

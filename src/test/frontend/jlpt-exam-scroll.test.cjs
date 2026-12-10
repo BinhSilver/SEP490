@@ -19,7 +19,7 @@ function page(index) {
     $: node, pageIndex: index, partIndex: 0, pendingFocus: null, scriptOpen: false, furiganaOn: false,
     isExamMode: false, pages: () => pages, currentPart: () => ({}), partShortName: () => 'GOI',
     questionRows: () => [1, 2, 3], questionPosition: id => id - 1, questionTypeLabel: () => '',
-    pageIndexForQuestion: id => Number(id) - 1, safeHtml: value => value,
+    pageIndexForQuestion: id => Number(id) - 1, safeHtml: value => value, furiganaHtml: value => value,
     savePracticeSession() {}, renderTabs() {}, renderPassage() {}, renderAudio() {},
     renderQuestionGroup() {}, renderPalette() {}, applyFurigana() {},
     handleAudioClick() {}, handleReviewAction() {}, applyReviewFilters() {},

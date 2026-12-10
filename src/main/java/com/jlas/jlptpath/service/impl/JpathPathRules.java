@@ -70,7 +70,22 @@ final class JpathPathRules {
 
     /** The SMART_TEST attempt counts as a Smart Test result: SUBMITTED and with a stored result. */
     static boolean usableResult(JpathEntrySource source, JpathSmartTestSnapshot s) {
-        return source == JpathEntrySource.SMART_TEST && s != null && SUBMITTED.equals(s.status()) && hasResult(s);
+        return source == JpathEntrySource.SMART_TEST && s != null && SUBMITTED.equals(s.status())
+                && !s.partial() && s.completeEvidence() && s.estimatedLevel() != null
+                && com.jlas.jlptpath.util.JpathEntryDecision.band(s.abilityBand()) != null;
+    }
+
+    static com.jlas.jlptpath.util.JpathEntryDecision decision(JpathSmartTestSnapshot s, String target) {
+        return decision(s, target, null);
+    }
+
+    /** {@code keepTarget}: the learner's answer to "vẫn học cấp mục tiêu" (jpath_entry_consent.reinforcement). */
+    static com.jlas.jlptpath.util.JpathEntryDecision decision(JpathSmartTestSnapshot s, String target,
+            Boolean keepTarget) {
+        return com.jlas.jlptpath.util.JpathEntryDecision.decide(s == null ? null : s.estimatedLevel(),
+                s == null ? null : com.jlas.jlptpath.util.JpathEntryDecision.band(s.abilityBand()), target,
+                s == null ? List.of() : s.weakFoundationSkills(), usableResult(JpathEntrySource.SMART_TEST, s),
+                keepTarget);
     }
 
     /**

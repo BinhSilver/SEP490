@@ -52,6 +52,8 @@
 
   function summaryHtml(s) {
     if (!s) return '';
+    var selected = root.location && new URLSearchParams(root.location.search || '').get('pathId');
+    var pathQuery = selected && /^[1-9]\d*$/.test(selected) ? '?pathId=' + selected : '';
     var lvl = esc(s.level);
     var passed = !!s.passedOn;
     var acc = s.accuracyPct == null ? '—' : Math.round(Number(s.accuracyPct)) + '%';
@@ -61,9 +63,10 @@
     var next = '';
     if (s.targetReached) {
       next = '<p><strong>Bạn đã đạt mục tiêu.</strong> Muốn học tiếp, hãy đổi cấp mục tiêu trong '
-        + '<a href="/learning/jlpt/settings">Cài đặt</a>.</p>';
+        + '<a href="/learning/jlpt/settings' + pathQuery + '">Cài đặt</a>.</p>';
     } else if (s.nextLevel) {
-      next = '<a class="jp-btn jp-btn--primary" href="/learning?view=jlpt">Học tiếp ' + esc(s.nextLevel) + '</a>';
+      next = '<a class="jp-btn jp-btn--primary" href="/learning?view=jlpt' + (pathQuery ? '&pathId=' + selected : '')
+        + '">Học tiếp ' + esc(s.nextLevel) + '</a>';
     } else if (s.nextLevelComing) {
       next = '<p class="jp-muted">Cấp sau sắp có.</p>';
     }
@@ -74,12 +77,12 @@
       }).join('') + '</ul></details>' : '';
     return head
       + '<section class="jp-side-card"><h2>Kết quả ' + lvl + '</h2><div class="jp-side-tiles">'
-      + tile(s.learned || 0, 'Đã học') + tile(s.known || 0, 'Đã biết') + tile(acc, 'Độ chính xác micro-check')
+      + tile(s.learned || 0, 'Đã học') + tile(s.known || 0, 'Đã biết') + tile(acc, 'Độ chính xác')
       + tile((s.studyDays || 0) + ' ngày', 'Ngày học xong') + '</div></section>'
       + weak
       + verbReview(s.level, passed)
       + '<div class="jp-side__range">' + (passed ? '<a class="jp-btn" href="/learning/jlpt/levels/' + encodeURIComponent(s.level)
-        + '/certificate">Xem chứng nhận</a>' : '') + next + '</div>';
+        + '/certificate' + pathQuery + '">Xem chứng nhận</a>' : '') + next + '</div>';
   }
 
   var mounted = false;

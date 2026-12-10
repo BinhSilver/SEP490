@@ -127,7 +127,7 @@ public class JpathDayCompletion {
             }
         }
 
-        boolean reviewsDone = reviewsDone(userId, rows);
+        boolean reviewsDone = reviewsDone(userId, plan, rows);
         boolean reviewsCleared = false;
         if (plan.getReviewsClearedAt() == null && reviewsDone
                 && rows.stream().mapToInt(JpathDailyTab::getReviewDone).sum() >= 1) {
@@ -172,10 +172,13 @@ public class JpathDayCompletion {
     }
 
     /** Every V/K/G/KANA tab has reached its review cap or has no card due now. */
-    private boolean reviewsDone(Long userId, List<JpathDailyTab> rows) {
+    private boolean reviewsDone(Long userId, JpathDailyPlan plan, List<JpathDailyTab> rows) {
         LocalDateTime localNow = clock.localNow(userId);
+        boolean cardsDone = rows.stream().filter(t -> t.getTab() != JpathTab.SKILL && t.getTab() != JpathTab.GRAMMAR)
+                .mapToInt(JpathDailyTab::getReviewDone).sum() >= JpathDayRules.reviewLimit(plan.getDayKind());
         for (JpathDailyTab t : rows) {
-            if (t.getTab() == JpathTab.SKILL || t.getReviewDone() >= t.getReviewCap()) {
+            if (t.getTab() == JpathTab.SKILL || t.getReviewDone() >= t.getReviewCap()
+                    || cardsDone && t.getTab() != JpathTab.GRAMMAR) {
                 continue;
             }
             if (userItems.countDue(userId, JpathItemType.valueOf(t.getTab().name()), localNow) > 0) {

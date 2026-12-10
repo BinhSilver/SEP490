@@ -34,6 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class ShadowingPracticeService {
     private static final int DEFAULT_QUESTION_COUNT = 10;
+    private static final String ANY_LEVEL = "ANY";
     private static final int MAX_CREATE_REQUESTS_PER_MINUTE = 5;
     private final VideoRepository videoRepository;
     private final SubtitleRepository subtitleRepository;
@@ -76,14 +77,10 @@ public class ShadowingPracticeService {
                 ? DEFAULT_QUESTION_COUNT : request.questionCount());
         List<QuestionSeed> available;
         Map<String, Integer> selectionCounts = null;
+        Map<String, Integer> limits = new HashMap<>();
         if (request.mode() == PracticeMode.LISTENING) {
             boolean pairSelection = request.selections() != null;
-            if (pairSelection ? request.selections().isEmpty() || request.selections().stream().anyMatch(pair -> {
-                    String[] parts = pair == null ? new String[0] : pair.split(":", -1);
-                    return parts.length != 2
-                            || !ShadowingQuestionPreparationService.LEVELS.contains(parts[0])
-                            || !ShadowingQuestionPreparationService.KINDS.contains(parts[1]);
-                }) : request.levels() == null || request.levels().isEmpty()
+            if (pairSelection ? request.selections().isEmpty() || request.selections().stream().anyMatch(pair -> !validPair(pair)) : request.levels() == null || request.levels().isEmpty()
                     || !ShadowingQuestionPreparationService.LEVELS.containsAll(request.levels())
                     || request.kinds() == null || request.kinds().isEmpty()
                     || !ShadowingQuestionPreparationService.KINDS.containsAll(request.kinds())) {
@@ -100,6 +97,7 @@ public class ShadowingPracticeService {
                     .validQuestions(video.getId(), subtitles).stream()
                     .filter(question -> pairSelection
                             ? request.selections().contains(question.level() + ":" + question.kind())
+                                    || request.selections().contains(ANY_LEVEL + ":" + question.kind())
                             : request.levels().contains(question.level())
                                     && request.kinds().contains(question.kind()))
                     .toList());
@@ -117,17 +115,23 @@ public class ShadowingPracticeService {
             if (selectionCounts != null) {
                 // Mỗi "MỨC:DẠNG" có tối đa riêng như màn chọn hiển thị; câu khác dạng trùng đoạn không lấy mất suất của nhau.
                 Map<String, List<QuestionSeed>> byPair = new LinkedHashMap<>();
-                byEnd.forEach(seedItem -> byPair.computeIfAbsent(pairOf(seedItem), ignored -> new ArrayList<>()).add(seedItem));
+                Set<String> pairs = selectionCounts.keySet();
+                byEnd.forEach(seedItem -> byPair.computeIfAbsent(pairOf(seedItem, pairs), ignored -> new ArrayList<>()).add(seedItem));
                 available = new ArrayList<>();
-                for (List<QuestionSeed> group : byPair.values()) available.addAll(nonOverlapping(group));
+                // Lựa chọn "mọi mức" giữ cả nhóm: nonOverlapping ưu tiên câu ngắn nên câu khó sẽ không bao giờ được bốc.
+                for (Map.Entry<String, List<QuestionSeed>> group : byPair.entrySet()) {
+                    List<QuestionSeed> distinct = nonOverlapping(group.getValue());
+                    limits.put(group.getKey(), distinct.size());
+                    available.addAll(group.getKey().startsWith(ANY_LEVEL + ":") ? group.getValue() : distinct);
+                }
             } else {
                 available = nonOverlapping(byEnd);
             }
             if (selectionCounts != null) {
                 for (Map.Entry<String, Integer> entry : selectionCounts.entrySet()) {
-                    long ofPair = available.stream().filter(seedItem -> entry.getKey().equals(pairOf(seedItem))).count();
+                    int ofPair = limits.getOrDefault(entry.getKey(), 0);
                     if (entry.getValue() > ofPair) {
-                        throw new ApiException(ErrorCode.BAD_REQUEST, "Mức này chỉ còn " + ofPair
+                        throw new ApiException(ErrorCode.BAD_REQUEST, "Dạng câu này chỉ còn " + ofPair
                                 + " câu phù hợp; hãy chọn ít câu hơn");
                     }
                 }
@@ -623,11 +627,8 @@ public class ShadowingPracticeService {
         if (request.selectionCounts() == null || request.selectionCounts().isEmpty()) return null;
         Map<String, Integer> counts = new LinkedHashMap<>();
         request.selectionCounts().forEach((pair, count) -> {
-            String[] parts = pair == null ? new String[0] : pair.split(":", -1);
-            if (parts.length != 2 || !ShadowingQuestionPreparationService.LEVELS.contains(parts[0])
-                    || !ShadowingQuestionPreparationService.KINDS.contains(parts[1])
-                    || count == null || count < 0 || count > 500) {
-                throw new ApiException(ErrorCode.BAD_REQUEST, "Số câu của từng mức không hợp lệ");
+            if (!validPair(pair) || count == null || count < 0 || count > 500) {
+                throw new ApiException(ErrorCode.BAD_REQUEST, "Số câu của từng dạng không hợp lệ");
             }
             if (count > 0) counts.put(pair, count);
         });
@@ -636,8 +637,38 @@ public class ShadowingPracticeService {
         return counts;
     }
 
-    private static String pairOf(QuestionSeed question) {
-        return question.prepared().level() + ":" + question.prepared().kind();
+    /** "MỨC:DẠNG", hoặc "ANY:DẠNG" để bốc ngẫu nhiên trong mọi mức của dạng đó. */
+    private static boolean validPair(String pair) {
+        String[] parts = pair == null ? new String[0] : pair.split(":", -1);
+        return parts.length == 2
+                && (ANY_LEVEL.equals(parts[0]) || ShadowingQuestionPreparationService.LEVELS.contains(parts[0]))
+                && ShadowingQuestionPreparationService.KINDS.contains(parts[1]);
+    }
+
+    /** Lựa chọn mà câu này thuộc về: "ANY:DẠNG" khi người học chọn mọi mức của dạng, ngược lại là "MỨC:DẠNG". */
+    private static String pairOf(QuestionSeed question, Set<String> pairs) {
+        String any = ANY_LEVEL + ":" + question.prepared().kind();
+        return pairs.contains(any) ? any : question.prepared().level() + ":" + question.prepared().kind();
+    }
+
+    /**
+     * Bốc lần lượt theo thứ tự của {@code pool}, chỉ nhận câu không trùng đoạn với câu đã bốc và vẫn còn chỗ cho đủ
+     * {@code count} câu. Không có bước kiểm tra này, một câu dài bốc sớm có thể làm phiên thiếu câu.
+     */
+    static List<QuestionSeed> randomStops(List<QuestionSeed> pool, int count) {
+        List<QuestionSeed> picked = new ArrayList<>();
+        List<QuestionSeed> left = new ArrayList<>(pool);
+        left.sort(Comparator.comparingDouble(question -> question.prepared().endTime()));
+        for (QuestionSeed question : pool) {
+            if (picked.size() >= count) break;
+            if (picked.stream().anyMatch(taken -> overlaps(taken, question))) continue;
+            List<QuestionSeed> rest = left.stream()
+                    .filter(other -> other != question && !overlaps(other, question)).toList();
+            if (picked.size() + 1 + nonOverlapping(rest).size() < count) continue;
+            picked.add(question);
+            left = rest;
+        }
+        return picked;
     }
 
     /** Giữ các câu không chồng thời gian, ưu tiên câu kết thúc sớm (đầu vào đã xếp theo endTime). */
@@ -667,10 +698,11 @@ public class ShadowingPracticeService {
         List<QuestionSeed> selected = new ArrayList<>();
         counts.forEach((pair, count) -> {
             List<QuestionSeed> pool = new ArrayList<>(available.stream()
-                    .filter(question -> pair.equals(pairOf(question))).toList());
+                    .filter(question -> pair.equals(pairOf(question, counts.keySet()))).toList());
             java.util.Collections.shuffle(pool, random);
             pool.sort(Comparator.comparing(question -> selected.stream().anyMatch(taken -> overlaps(taken, question))));
-            selected.addAll(pool.subList(0, Math.min(count, pool.size())));
+            selected.addAll(pair.startsWith(ANY_LEVEL + ":") ? randomStops(pool, count)
+                    : pool.subList(0, Math.min(count, pool.size())));
         });
         selected.sort(Comparator.comparingDouble(question -> question.subtitle().getStartTime()));
         return selected;

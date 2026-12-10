@@ -142,6 +142,34 @@
     }
 
     function enrich(card) {
+      // Keep the selected sentence while the lookup card takes focus. The tutor receives this exact text.
+      var selected = '';
+      try {
+        var selection = root.getSelection && root.getSelection();
+        var dictionary = root.JlasInlineDictionary;
+        selected = selection && selection.rangeCount
+          ? String(dictionary && dictionary.rangeText
+            ? dictionary.rangeText(selection.getRangeAt(0)) : selection.toString()).trim() : '';
+        var anchor = selection && selection.anchorNode;
+        var element = anchor && (anchor.nodeType === 3 ? anchor.parentElement : anchor);
+        var example = element && element.closest && element.closest('.jp-ex-ja');
+        if (example && sentenceLike(selected)) {
+          var sentence = example.cloneNode(true);
+          Array.prototype.forEach.call(sentence.querySelectorAll('rt,rp'), function (n) { n.remove(); });
+          selected = sentence.textContent.trim();
+        }
+      } catch (e) { selected = ''; }
+      if (sentenceLike(selected) && /[\u3040-\u30ff\u3400-\u9fff]/u.test(selected)
+          && !card.querySelector('[data-lu-ask-tutor]')) {
+        var ask = doc.createElement('div');
+        ask.className = 'jp-lu__ask';
+        ask.innerHTML = '<button type="button" class="inline-dict__notebook-btn" data-lu-ask-tutor>Hỏi gia sư về câu này</button>';
+        ask.querySelector('button').addEventListener('click', function () {
+          var tutor = root.JlasTutorWidget;
+          if (tutor && typeof tutor.open === 'function') tutor.open('Dịch và giải thích câu: ' + selected);
+        });
+        card.appendChild(ask);
+      }
       var save = card.querySelector('[data-inline-save]');
       var id = save && save.getAttribute('data-inline-save');
       var head0 = card.querySelector('.inline-dict__word');

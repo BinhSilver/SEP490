@@ -192,6 +192,13 @@
   animation: auth-spin 700ms linear infinite;
 }
 
+/* One spinner only: the shared kit also draws one before the label for aria-busy buttons; keep the one after it. */
+.page-login .btn[aria-busy="true"]::before,
+.page-register-body .btn[aria-busy="true"]::before {
+  content: none;
+  display: none;
+}
+
 @keyframes auth-spin {
   to { transform: rotate(360deg); }
 }

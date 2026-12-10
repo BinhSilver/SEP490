@@ -7,18 +7,35 @@
 <body id="jlabBasePage" class="app-body jp-body">
 <div id="jlabBaseShellMount"></div>
 <main id="jlabBaseContent" class="jp-page mp-page" data-inline-dictionary>
-    <header class="mp-page__head">
-        <h1>Lộ trình của tôi</h1>
-    </header>
-    <div class="mp-root" data-mp-root aria-busy="true" aria-live="polite">
-        <p class="jp-skel jp-skel--map" role="status"><span class="jp-skel__sr">Đang tải lộ trình của bạn…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
+    <div class="jp-ws jp-ws--norail mp-workspace">
+        <aside class="jp-ws__side jp-path__side" aria-label="Điều hướng lộ trình">
+            <nav class="jp-sidenav" aria-label="Trang của lộ trình">
+                <p class="jp-sidenav__title">Theo dõi việc học</p>
+                <a class="jp-sidenav__link" href="/learning/my" aria-current="page"><svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-route"/></svg> Lộ trình của tôi</a>
+                <a class="jp-sidenav__link" href="/learning?view=jlpt" data-mp-nav="path"><svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-route"/></svg> Lộ trình</a>
+                <a class="jp-sidenav__link" href="/learning/jlpt/notebook" data-mp-nav="notebook"><svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-notebook"/></svg> Sổ tay</a>
+                <a class="jp-sidenav__link" href="/learning/jlpt/confusables" data-mp-nav="confusables"><svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-git-compare-arrows"/></svg> Phân biệt dễ nhầm</a>
+                <a class="jp-sidenav__link" href="/learning/jlpt/settings" data-mp-nav="settings"><svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-settings"/></svg> Cài đặt lộ trình</a>
+                <a class="jp-sidenav__link" href="/learning?view=jlpt&amp;tour=1" data-mp-nav="tour"><svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-lightbulb"/></svg> Xem hướng dẫn</a>
+                <div data-jpath-extra-links="nav" class="jp-sidenav__extra"></div>
+            </nav>
+        </aside>
+        <div class="jp-ws__main">
+            <header class="mp-page__head">
+                <h1>Lộ trình của tôi</h1>
+            </header>
+            <div class="mp-root" data-mp-root aria-busy="true" aria-live="polite">
+                <p class="jp-skel jp-skel--map" role="status"><span class="jp-skel__sr">Đang tải lộ trình của bạn…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
+            </div>
+            <p class="jp-skel__sr" data-mp-status role="status" aria-live="polite"></p>
+        </div>
     </div>
-    <p class="jp-skel__sr" data-mp-status role="status" aria-live="polite"></p>
 </main>
 <!-- F220: the team's shared site footer -->
 <th:block th:replace="~{fragments/site-footer :: footer}"></th:block>
 <th:block th:replace="~{jlptpath/fragments/jpath :: scripts}"></th:block>
 <script th:src="@{/js/learning/path-io-core.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/learning/learning-run.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/learning/my-paths-page.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 <th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>

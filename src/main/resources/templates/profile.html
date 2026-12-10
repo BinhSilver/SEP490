@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html class="light" lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: standard('Hồ sơ cá nhân - KotsuKotsu', 'profile')}"></head>
+<head th:replace="~{fragments/head :: standard('Hồ sơ cá nhân - KotsuKotsu', 'profile')}">
+</head>
+<link rel="stylesheet" th:href="@{/css/components/ai-allowance.css(v=20261203-aibar02)}">
 <body data-mobile-adapt="owned" id="jlabBasePage" class="app-body page-profile-body"
       th:attr="data-google-client-id=${googleClientId != null ? googleClientId : ''}">
 
@@ -56,13 +58,13 @@
                 </div>
             </div>
             <button type="button" class="profile-nav__item" data-tab="premium">
-                        <span class="material-symbols-outlined">workspace_premium</span> Gói cao cấp
+                        <span class="material-symbols-outlined">workspace_premium</span> Gói Cao cấp
             </button>
         </nav>
 
         <button type="button" class="btn btn--primary btn--block" data-tab="premium">
             <span class="material-symbols-outlined">rocket_launch</span>
-            Nâng cấp lên Pro
+            Nâng cấp gói Cao cấp
         </button>
         <button type="button" class="btn btn--primary btn--block" data-auth-logout>
             <span class="material-symbols-outlined" aria-hidden="true">logout</span>
@@ -211,6 +213,11 @@
                         <span>Hạn dùng gói cao cấp</span>
                         <strong id="stPremium">—</strong>
                     </div>
+                    <label class="status-row jl-check">
+                        <span>Hiện Gia sư AI ở trang chủ</span>
+                        <input type="checkbox" role="switch" class="jl-switch" data-tutor-visibility checked disabled>
+                    </label>
+                    <p class="field__hint" data-tutor-visibility-feedback role="status"></p>
                 </div>
             </div>
 
@@ -326,17 +333,29 @@
         <section class="profile-panel" id="panel-security" data-panel="security" hidden>
             <div class="profile-security-view" data-security-view="password"
                  th:hidden="${securitySection != 'password'}">
-                <h1 class="profile-main__title">Đổi mật khẩu</h1>
+                <h1 class="profile-main__title" id="passwordViewTitle">Đổi mật khẩu</h1>
                 <div class="profile-card profile-security-detail">
                     <div class="profile-card__head">
                         <div class="profile-card__icon"><span class="material-symbols-outlined">password</span></div>
                         <h2 class="profile-card__title">Thông tin mật khẩu</h2>
                     </div>
                     <div id="securityAlert" class="alert" role="alert"></div>
-                    <form id="changePasswordForm" class="form" novalidate>
-                        <div class="field">
+                    <!-- Accounts that sign in with Google only have no password yet: they create one, proven by an
+                         emailed code instead of the current password (profile-account.js switches the form). -->
+                    <form id="changePasswordForm" class="form" novalidate data-mode="change">
+                        <p class="field__hint" id="passwordSetupIntro" hidden>Tài khoản của bạn đang đăng nhập bằng Google và chưa có mật khẩu.
+                            Tạo mật khẩu để có thể đăng nhập bằng email, hoặc để hủy liên kết Google.</p>
+                        <div class="field" id="currentPasswordField">
                             <label class="field__label" for="currentPassword">Mật khẩu hiện tại</label>
                             <input class="input" id="currentPassword" type="password" required autocomplete="current-password"/>
+                        </div>
+                        <div class="field" id="passwordSetupCodeField" hidden>
+                            <label class="field__label" for="passwordSetupOtp">Mã xác nhận gửi qua email</label>
+                            <div class="profile-setup-code">
+                                <input class="input" id="passwordSetupOtp" type="text" inputmode="numeric" maxlength="6"
+                                       pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6 chữ số"/>
+                                <button type="button" class="btn btn--secondary" id="sendSetupCodeBtn">Gửi mã</button>
+                            </div>
                         </div>
                         <div class="field">
                             <label class="field__label" for="newPassword">Mật khẩu mới</label>
@@ -409,6 +428,8 @@
                     </div>
                     <div id="googleLinkAlert" class="alert" role="alert"></div>
                     <div id="googleLinkButton" class="google-link-button"></div>
+                    <p class="field__hint" id="googleNeedsPassword" hidden>Bạn đang đăng nhập chỉ bằng Google, nên chưa thể hủy liên kết.
+                        <a th:href="@{/profile/security/password}">Tạo mật khẩu</a> trước để không mất quyền vào tài khoản.</p>
                     <button type="button" class="btn btn--secondary" id="unlinkGoogleBtn" hidden>Hủy liên kết Google</button>
                 </div>
             </div>
@@ -450,11 +471,11 @@
                 </div>
                 <div class="status-row">
                     <span>Trạng thái gói</span>
-                    <span class="status-pill status-pill--ok" id="premiumStatus">Miễn phí (Free)</span>
+                    <span class="status-pill status-pill--ok" id="premiumStatus">—</span>
                 </div>
                 <div class="status-row">
                     <span>Tên gói</span>
-                    <strong id="premiumPlanName">Miễn phí</strong>
+                    <strong id="premiumPlanName">—</strong>
                 </div>
                 <div class="status-row">
                     <span>Ngày hết hạn</span>
@@ -463,12 +484,12 @@
                 <ul style="margin:var(--space-4) 0;padding-left:1.2rem;color:var(--color-secondary);font-size:var(--text-sm);line-height:1.7">
                     <li>Hệ thống bài học JLPT lộ trình chuẩn hóa</li>
                     <li>Theo dõi và phân tích tiến độ học chi tiết</li>
-                    <li>Hỗ trợ ưu tiên riêng biệt (Gói Pro)</li>
+                    <li>Hỗ trợ ưu tiên riêng biệt (gói Cao cấp)</li>
                 </ul>
-                <button type="button" class="btn btn--primary"
-                        onclick="JlasUI.toast('Tính năng đăng ký gói Pro đang được phát triển!', 'info')">
-                    Nâng cấp lên Pro
-                </button>
+                <div class="profile-card__footer-actions">
+                    <a class="btn btn--primary" id="premiumPlanAction" th:href="@{/premium}">Nâng cấp gói Cao cấp</a>
+                    <a class="btn btn--secondary" th:href="@{/premium/billing}">Xem hóa đơn</a>
+                </div>
             </div>
 
             <div class="profile-card profile-payment-history">
@@ -551,7 +572,8 @@
     window.INITIAL_SECURITY_SECTION = /*[[${securitySection}]]*/ 'home';
 </script>
 <script th:src="@{/js/pages/profile-navigation.js?v=20261011-mobile-popup}"></script>
-<script defer th:src="@{/js/pages/profile-usage.js?v=20261116-no-left}"></script>
+<script defer src="/js/components/quota-meter.js?v=20261203-aibar"></script>
+<script defer th:src="@{/js/pages/profile-usage.js?v=20261203-aibar}"></script>
 <script th:src="@{/js/components/date-wheel.js?v=20261105-age-range}"></script>
 <script>
 (function () {
@@ -632,10 +654,6 @@
         document.getElementById('avatarUrl').value = user.avatar || '';
         syncRemoveAvatar();
         document.getElementById('emailReadonly').value = user.email || '';
-
-        var premiumActive = user.premiumExpiredAt && new Date(user.premiumExpiredAt) > new Date();
-        document.getElementById('premiumStatus').textContent = premiumActive ? 'Gói Pro (Đang dùng)' : 'Gói Miễn phí';
-        document.getElementById('premiumExpires').textContent = fmtDate(user.premiumExpiredAt);
     }
 
     document.getElementById('japaneseLevel').addEventListener('change', function (event) {
@@ -847,16 +865,25 @@
             if (window.JlasUI) JlasUI.showAlert(alertEl, 'Mật khẩu xác nhận không trùng khớp', 'error');
             return;
         }
+        // Google-only account: first password, confirmed by the emailed code.
+        var setup = this.dataset.mode === 'setup';
+        var otp = document.getElementById('passwordSetupOtp').value.trim();
+        if (setup && !/^\d{6}$/.test(otp)) {
+            if (window.JlasUI) JlasUI.showAlert(alertEl, 'Nhập mã xác nhận gồm 6 chữ số đã gửi tới email của bạn.', 'error');
+            return;
+        }
         btn.disabled = true;
         try {
-            var res = await fetch('/api/auth/change-password', {
+            var res = await fetch(setup ? '/api/auth/password/setup' : '/api/auth/change-password', {
                 method: 'POST',
                 headers: JlasAuth.authHeaders(),
-                body: JSON.stringify({
-                    currentPassword: document.getElementById('currentPassword').value,
-                    password: password,
-                    confirmPassword: confirmPassword
-                })
+                body: JSON.stringify(setup
+                    ? { otp: otp, password: password, confirmPassword: confirmPassword }
+                    : {
+                        currentPassword: document.getElementById('currentPassword').value,
+                        password: password,
+                        confirmPassword: confirmPassword
+                    })
             });
             var json = await res.json();
             if (!res.ok || !json.success) {
@@ -867,9 +894,11 @@
             }
             if (window.JlasUI) {
                 JlasUI.showAlert(alertEl, json.message || 'Đổi mật khẩu thành công', 'success');
-                JlasUI.toast('Đã cập nhật mật khẩu', 'success');
+                JlasUI.toast(setup ? 'Đã tạo mật khẩu' : 'Đã cập nhật mật khẩu', 'success');
             }
             document.getElementById('changePasswordForm').reset();
+            // The account now has a password: back to the normal form, and unlinking Google is allowed.
+            if (setup && json.data && window.JlasProfileSecurity) window.JlasProfileSecurity.apply(json.data);
         } catch (err) {
             if (window.JlasUI) JlasUI.showAlert(alertEl, 'Không thể kết nối đến máy chủ', 'error');
         } finally {
@@ -885,9 +914,9 @@
 </template>
 <script th:src="@{/js/components/retention-reward.js?v=20260903-motion}"></script>
 <script th:src="@{/js/pages/retention-demo.js?v=13-live}"></script>
-<script th:src="@{/js/components/reward-fx.js?v=20260927c}"></script>
+<script th:src="@{/js/components/reward-fx.js?v=20261207-credit-revision}"></script>
 <script th:src="@{/js/pages/profile-retention.js?v=20261031-pro-cp}"></script>
-<script th:src="@{/js/pages/profile-account.js?v=20261012-profile-summary}"></script>
+<script th:src="@{/js/pages/profile-account.js?v=20261206-premium-actions}"></script>
 <script th:src="@{/js/pages/profile-cosmetics.js?v=20261031-popup}"></script>
 <script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script>
 </body>

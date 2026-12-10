@@ -43,6 +43,11 @@
     return m ? m[3] + '/' + m[2] : '';
   }
 
+  function pathHref() {
+    var m = /(?:^|[?&])goal=([A-Z_]+)/.exec(String(root && root.location && root.location.search || ''));
+    return '/learning/comm/path' + (m ? '?goal=' + encodeURIComponent(m[1]) : '');
+  }
+
   // [JLAS-W0108] F154: refresh header CP chip after earning CP on weekly/roleplay submit
   function refreshRewardHeader(cp) {
     if (cp && root && root.RewardFX && typeof root.RewardFX.refreshChip === 'function') {
@@ -91,13 +96,13 @@
     if (REVIEW) return '';
     var wrong = (r.review || []).filter(function (x) { return !x.correct; }).length;
     var tip = !wrong ? 'Tuần này bạn nắm chắc hết các mẫu câu. Giữ nhịp này nhé!'
-      : 'Mẫu còn yếu: ' + wrong + ' câu sai bên dưới. Ôn lại trong Sổ tay trước khi sang tuần mới.';
+      : 'Mẫu còn yếu: ' + wrong + ' câu sai bên dưới. Các câu này sẽ tự quay lại trong phần Ôn.';
     var score = Number(r.score);
     var support = score < 70
       ? 'Bật Furigana và Bản dịch ở đầu trang tình huống nếu câu Nhật còn khó đọc.'
       : (score >= 90 ? 'Bạn có thể thử tắt Furigana và Bản dịch ở đầu trang tình huống để tự luyện đọc.' : '');
     return '<p class="jp-result__note" data-part="week-tip">' + esc(tip)
-      + (wrong ? ' <a href="/learning/comm/notebook">Mở Sổ tay</a>' : '') + '</p>'
+      + (wrong ? ' <a href="/learning/comm/notebook">Xem Sổ tay</a>' : '') + '</p>'
       + (support ? '<p class="jp-result__note" data-part="week-support-tip">' + esc(support) + '</p>' : '');
   }
 
@@ -132,14 +137,31 @@
     return '<section class="jp-result" aria-labelledby="cpWeeklyResult">'
       + '<div class="jp-result__score' + (ok ? ' jp-ok' : '') + '">' + esc(r.score) + '%</div>'
       + '<h2 id="cpWeeklyResult" class="jp-result__title" tabindex="-1">'
-      + esc(REVIEW ? ('Ôn xong: đúng ' + r.correct + '/' + r.total + ' câu.' + (Number(r.correct) < Number(r.total) ? ' Mục sai đã vào Sổ tay.' : ' Không sai câu nào.')) : ok ? ('Đạt kiểm tra tuần: đúng ' + r.correct + '/' + r.total + ' câu.' + (r.cp ? (' +' + r.cp + ' CP.') : r.cpLater ? (' +' + r.cpLater + ' CP cộng chung khi xong ngày học hôm nay.') : ''))
+      + esc(REVIEW ? ('Ôn xong: đúng ' + r.correct + '/' + r.total + ' câu.' + (Number(r.correct) < Number(r.total) ? ' Mục sai sẽ tự quay lại trong phần Ôn.' : ' Không sai câu nào.')) : ok ? ('Đạt kiểm tra tuần: đúng ' + r.correct + '/' + r.total + ' câu.' + (r.cp ? (' +' + r.cp + ' CP.') : r.cpLater ? (' +' + r.cpLater + ' CP cộng chung khi xong ngày học hôm nay.') : ''))
         : ('Đúng ' + r.correct + '/' + r.total + ' câu, cần từ 80% để đạt. Ôn lại các câu sai rồi làm lại nhé.')) + '</h2>'
       + weekTipHtml(r) + scheduleNoteHtml()
       + '<ul class="jp-review">' + rows + '</ul>'
       + '<div class="jp-result__actions">'
       + (ok || REVIEW ? '' : '<button type="button" class="jp-btn" data-weekly-retry>Làm lại</button>')
-      + '<a class="cp-btn-primary" href="/learning/comm/path">Về lộ trình giao tiếp</a></div>'
+      + '<a class="cp-btn-primary" href="' + esc(pathHref()) + '">' + (REVIEW ? 'Học tiếp' : 'Về lộ trình giao tiếp') + '</a></div>'
       + '</section>';
+  }
+
+  /** Owner 02/12: today's review opens the team flashcard, like the JLPT path; the questions stay as another way. */
+  function reviewCardHtml(set, opening) {
+    return '<section class="jp-card jp-wlist" aria-label="Mục cần ôn">'
+      + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + esc(set.total) + ' mục cần ôn</h2></div>'
+      + scheduleNoteHtml()
+      + '<div class="jp-wlist__actions"><button type="button" class="jp-link-btn" data-review-quiz>Làm trắc nghiệm</button>'
+      + '<button type="button" class="jp-btn jp-btn--primary" data-review-fc' + (opening ? ' aria-busy="true" disabled' : '') + '>'
+      + (opening ? 'Đang mở' : 'Ôn bằng flashcard') + '</button></div>'
+      // folded: the meanings are the answers of the review
+      + '<details><summary class="jp-link-btn">Xem danh sách</summary><ul class="jp-wlist__list">'
+      + (set.items || []).map(function (x) {
+        return '<li class="jp-wlist__row"><span class="jp-wlist__head"><span class="jp-wlist__word" lang="ja">' + esc(x.ja) + '</span>'
+          + (x.reading ? '<span class="jp-wlist__reading" lang="ja">' + esc(x.reading) + '</span>' : '') + '</span>'
+          + '<span class="jp-wlist__meaning">' + esc(x.vi) + '</span></li>';
+      }).join('') + '</ul></details></section>';
   }
 
   function infoHtml(text, title) {
@@ -148,13 +170,17 @@
       + '<img class="cp-state-card__pic" src="/images/mascots/fox/kitsu-thinking-30-128.webp" alt="" width="112" height="112" loading="lazy">'
       + '<h2 class="cp-state-card__title">' + esc(title || 'Kiểm tra tuần chưa mở') + '</h2>'
       + '<p class="cp-state-card__text">' + esc(text) + '</p>'
-      + '<a class="cp-btn-primary cp-state-card__btn" href="/learning/comm/path">Về lộ trình giao tiếp</a>'
+      + '<a class="cp-btn-primary cp-state-card__btn" href="' + esc(pathHref()) + '">Về lộ trình giao tiếp</a>'
       + '</section>';
   }
 
   function mount(el) {
     var client = root && root.JpathApi;
     if (!el || !client) return null;
+    if (root.document && typeof root.document.querySelector === 'function') {
+      var backEl = root.document.querySelector('.jp-back[href^="/learning/comm/path"]');
+      if (backEl && backEl.setAttribute) backEl.setAttribute('href', pathHref());
+    }
     if (ROLEPLAY) return mountRoleplay(el, client);
     var state = { data: null, i: 0, answers: {}, result: null, speechOnly: false, speechIndex: 0, speechClips: [], recorder: null, stream: null, timer: null, chunks: [] };
 
@@ -194,9 +220,30 @@
       var q = qs[state.i];
       el.innerHTML = questionHtml(q, state.i, qs.length, state.answers[q.id]);
     }
-    function submit() {
+    /** Today's review: a finished Recall is saved at once, else the card with "Ôn bằng flashcard". */
+    function showReview() {
+      Promise.resolve(client.get(BASE + '/flashcards')).then(function (set) {
+        if (!set || !set.total) { show(); return; }
+        state.review = set;
+        if (set.complete && !set.doneToday) { submit(BASE + '/flashcards/finish'); return; }
+        el.innerHTML = reviewCardHtml(set);
+      }).catch(show); // no set: the questions still work
+    }
+    function openFlashcards() {
+      el.innerHTML = reviewCardHtml(state.review, true);
+      Promise.resolve(client.send('POST', BASE + '/flashcards/open', {})).then(function (set) {
+        if (!set || !set.url) throw new Error('no set');
+        state.dirty = false;
+        root.location.assign(set.url + '&back=' + encodeURIComponent(root.location.pathname + root.location.search));
+      }).catch(function () {
+        el.innerHTML = reviewCardHtml(state.review)
+          + '<p class="jp-alert" role="alert">Chưa mở được bộ thẻ, thử lại sau ít phút.</p>';
+      });
+    }
+    function submit(url) {
       el.innerHTML = '<p class="jp-status" role="status">Đang chấm…</p>';
-      Promise.resolve(client.send('POST', BASE, { answers: state.answers })).then(function (r) {
+      state.submitUrl = url || BASE;
+      Promise.resolve(client.send('POST', state.submitUrl, { answers: state.answers })).then(function (r) {
         state.dirty = false;
         clearDraft();
         state.result = r || {};
@@ -204,13 +251,14 @@
         el.innerHTML = resultHtml(state.result, state.data && state.data.questions, state.answers)
           + ((state.data.speakingQuestions || []).length
             ? '<button type="button" class="jp-btn" data-weekly-speech-start>Tiếp tục phần Nói</button>' : '');
+        if (REVIEW && root.LearningRun && !(state.data.speakingQuestions || []).length) root.LearningRun.stepDone(root.document);
         var h = el.querySelector('#cpWeeklyResult');
         if (h && h.focus) h.focus();
       }, function (e) {
         // F110: keep the answers; show the server's reason and let the learner send the same answers again
         el.innerHTML = '<p class="jp-alert" role="alert">' + esc(e && (e.code || e.status) && e.message || 'Chưa chấm được bài. Thử lại sau.') + '</p>'
           + '<p><button type="button" class="jp-btn" data-weekly-resubmit>Gửi lại bài</button> '
-          + '<a class="cp-btn-primary" href="/learning/comm/path">Về lộ trình giao tiếp</a></p>';
+          + '<a class="cp-btn-primary" href="' + esc(pathHref()) + '">Về lộ trình giao tiếp</a></p>';
       });
     }
     function showSpeech() {
@@ -250,6 +298,11 @@
           el.innerHTML = infoHtml('Kiểm tra tuần mở vào ' + ddmm(state.data.testDay) + ', hoặc sớm hơn khi bạn học xong các tình huống của tuần này.');
           return;
         }
+        if (REVIEW && state.data.doneToday && !(state.data.speakingQuestions || []).length) {
+          el.innerHTML = infoHtml('Bạn đã ôn xong hôm nay. Mục sai sẽ tự quay lại trong phần Ôn ngày mai.', 'Đã ôn xong');
+          return;
+        }
+        if (REVIEW && state.data.doneToday) state.data.questions = []; // only the speaking part is left
         if (!(state.data.questions || []).length) {
           if ((state.data.speakingQuestions || []).length) {
             state.speechOnly = true;
@@ -271,8 +324,13 @@
         } else {
           state.data.questions = shuffled(qs.length).map(function (k) { return qs[k]; });
         }
-        show();
+        if (REVIEW && !state.dirty) showReview(); else show();
       }, function (e) {
+        // QA 27/11 G2: 403 offered "Thử lại"; it is a Premium part
+        if (e && (e.status === 403 || e.code === 'CPATH_PREMIUM_REQUIRED')) { el.innerHTML = '<section class="jp-premium-box" role="note"><img src="/images/mascots/kitsu/kitsu-announcing.webp" alt="" width="56" height="56">'
+          + '<div><p class="jp-premium-box__title">Phần này dành cho tài khoản Premium</p>'
+          + '<p class="jp-premium-box__text">Nâng cấp Premium để luyện phần này, hoặc quay về lộ trình để học tiếp.</p></div>'
+          + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a> <a class="jp-btn" href="/learning?view=comm">Về lộ trình</a></section>'; return; }
         el.innerHTML = infoHtml(e && (e.code || e.status) && e.message || 'Chưa tải được bài kiểm tra tuần. Tải lại trang hoặc thử lại sau.', 'Chưa tải được bài');
       });
     }
@@ -295,7 +353,9 @@
       if (!t || !t.closest) return;
       if (t.closest('[data-weekly-play]')) { play(); return; }
       if (t.closest('[data-weekly-retry]')) { load(); return; }
-      if (t.closest('[data-weekly-resubmit]')) { submit(); return; }
+      if (t.closest('[data-weekly-resubmit]')) { submit(state.submitUrl); return; }
+      if (t.closest('[data-review-fc]')) { openFlashcards(); return; }
+      if (t.closest('[data-review-quiz]')) { show(); return; }
       if (t.closest('[data-weekly-speech-start]')) { state.speechIndex = 0; state.speechClips = []; showSpeech(); return; }
       if (t.closest('[data-weekly-speech-skip]')) {
         if (state.timer) root.clearTimeout(state.timer);
@@ -423,13 +483,18 @@
       root.document.title = (scope === 'goal' ? 'Bài test cuối mục tiêu' : scope === 'topic' ? 'Nhập vai cuối chủ đề' : 'Luyện nhanh tình huống')
         + ' - KotsuKotsu';
     }
-    var state = { questions: [], goal: '', index: 0, answers: {}, clips: [], recorder: null, stream: null, timer: null, chunks: [], busy: false, picking: false };
-    function error(message) {
+    var state = { questions: [], goal: '', index: 0, answers: {}, pickFeedback: {}, pendingPick: null, clips: [], recorder: null, stream: null, timer: null, chunks: [], busy: false, picking: false };
+    function error(message, e) {
+      if (e && (e.status === 403 || e.code === 'CPATH_PREMIUM_REQUIRED')) { el.innerHTML = '<section class="jp-premium-box" role="note"><img src="/images/mascots/kitsu/kitsu-announcing.webp" alt="" width="56" height="56">'
+          + '<div><p class="jp-premium-box__title">Phần này dành cho tài khoản Premium</p>'
+          + '<p class="jp-premium-box__text">Nâng cấp Premium để luyện phần này, hoặc quay về lộ trình để học tiếp.</p></div>'
+          + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a> <a class="jp-btn" href="/learning?view=comm">Về lộ trình</a></section>'; return; }
       el.innerHTML = '<p class="jp-alert" role="alert">' + esc(message) + '</p><button type="button" class="jp-btn" data-rp-retry>Thử lại</button>';
     }
     function render() {
       var q = state.questions[state.index];
       if (!q) { submit(); return; }
+      var pickFeedback = state.pickFeedback[q.id];
       el.innerHTML = '<section class="jp-check" aria-labelledby="cpRoleplayQ">'
         + '<header class="jp-check__head"><span class="jp-check__count">Câu ' + (state.index + 1) + '/' + state.questions.length + '</span></header>'
         + '<p class="jp-check__dir">Người đối diện nói:</p><div class="jp-check__prompt">'
@@ -443,8 +508,17 @@
             + '<button type="button" class="jp-btn" data-rp-next disabled>Câu tiếp theo</button> '
             + '<button type="button" class="jp-btn" data-rp-skip>Bỏ qua phần nói</button>'
           : '<p class="jp-check__dir">Chọn câu đáp phù hợp</p><div class="jp-check__opts">'
-            + (q.options || []).map(function (o, i) { return '<button type="button" class="jp-check-opt" lang="ja" data-rp-pick="' + i + '">'
+            + (q.options || []).map(function (o, i) {
+              var cls = 'jp-check-opt';
+              if (pickFeedback && i === Number(pickFeedback.correctOptionIndex)) cls += ' jp-ok';
+              else if (pickFeedback && i === Number(pickFeedback.selectedOptionIndex)) cls += ' jp-bad';
+              else if (state.pendingPick && state.pendingPick.questionId === q.id && i === state.pendingPick.optionIndex) cls += ' is-picked';
+              return '<button type="button" class="' + cls + '" lang="ja" data-rp-pick="' + i + '"'
+                + (state.picking ? ' disabled aria-busy="true"' : '')
+                + (state.pendingPick && state.pendingPick.questionId === q.id && i === state.pendingPick.optionIndex ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>'
               + '<span class="jp-check-opt__key">' + (i + 1) + '</span> <span class="cp-rp-opt">' + ruby((q.optionsFurigana && q.optionsFurigana[i]) || o, state.furigana) + '</span></button>'; }).join('') + '</div>')
+        + (!q.speaking && state.picking ? '<p class="cp-quick-feedback" role="status">Đang kiểm tra lựa chọn…</p>' : '')
+        + (!q.speaking && pickFeedback ? '<div class="cp-quick-feedback cp-quick-feedback--wrong" role="status"><strong>Chưa đúng.</strong> Đáp án phù hợp là <span lang="ja">' + ruby((q.optionsFurigana && q.optionsFurigana[pickFeedback.correctOptionIndex]) || pickFeedback.correctAnswer, state.furigana) + '</span>. Đáp án của bạn đã được đánh dấu đỏ.</div>' : '')
         + '</section>';
     }
     function submit() {
@@ -475,16 +549,16 @@
           + (scope === 'goal' && result.passed ? '<nav class="jp-result__note" aria-label="Bước học tiếp"><h3>Gợi ý bước tiếp</h3>'
             + '<p><a href="/learning/comm/survey">Chọn mục tiêu giao tiếp khác</a></p>'
             + (state.goal === 'WORK' || state.goal === 'BA' ? '<p><a href="/learning/comm/survey?goal=WORK">Chọn lĩnh vực Công việc khác</a></p>' : '')
-            + '<p><a href="/learning/jlpt/start">Bắt đầu lộ trình JLPT</a></p></nav>' : '')
+            + '<p><a href="/learning?view=jlpt">Mở lộ trình JLPT</a></p></nav>' : '')
           + '<div class="jp-result__actions">'
           + (scope === 'situation' || !result.passed ? '<button type="button" class="jp-btn" data-rp-retry>Làm lại</button>' : '')
-          + '<a class="cp-btn-primary" href="/learning/comm/path">Về lộ trình giao tiếp</a></div></section>';
+          + '<a class="cp-btn-primary" href="' + esc(pathHref()) + '">Về lộ trình giao tiếp</a></div></section>';
         var head = el.querySelector('#cpRoleplayResult');
         if (head && head.focus) head.focus();
       }).catch(function (e) { state.busy = false; error(e && (e.code || e.status) && e.message || 'Chưa chấm được bài.'); });
     }
     function load() {
-      state.index = 0; state.answers = {}; state.clips = [];
+      state.index = 0; state.answers = {}; state.pickFeedback = {}; state.pendingPick = null; state.picking = false; state.clips = [];
       el.innerHTML = '<p class="jp-skel jp-skel--list" role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải bài nhập vai…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--line"></i><i class="jp-skel__b jp-skel__b--line"></i><i class="jp-skel__b jp-skel__b--short"></i></p>';
       client.get(base).then(function (data) {
         if (!data || !data.open) { error('Bài kiểm tra chưa đến giờ làm lại hoặc đã đạt.'); return; }
@@ -494,7 +568,7 @@
         SHOW_RO = !!(data.display && (data.display.romaji || data.display.fullRomaji));
         if (!state.questions.length) { error('Chưa có câu thoại để luyện nhập vai.'); return; }
         render();
-      }).catch(function (e) { error(e && (e.code || e.status) && e.message || 'Chưa tải được bài nhập vai.'); });
+      }).catch(function (e) { error(e && (e.code || e.status) && e.message || 'Chưa tải được bài nhập vai.', e); });
     }
     el.addEventListener('click', function (ev) {
       var target = ev.target;
@@ -515,18 +589,25 @@
           state.answers[q.id] = optionIndex; state.index++; render(); return;
         }
         state.picking = true;
-        el.querySelectorAll('[data-rp-pick]').forEach(function (button) { button.disabled = true; });
+        state.pendingPick = { questionId: q.id, optionIndex: optionIndex };
+        render();
         client.send('POST', '/api/learning/comm/roleplay/pick?code=' + encodeURIComponent(code)
           + '&questionId=' + encodeURIComponent(q.id) + '&optionIndex=' + optionIndex).then(function (verdict) {
           state.picking = false;
+          state.pendingPick = null;
           if (verdict && verdict.correct) {
             state.answers[q.id] = optionIndex; state.index++; render();
           } else {
+            state.pickFeedback[q.id] = {
+              selectedOptionIndex: optionIndex,
+              correctOptionIndex: Number(verdict && verdict.correctOptionIndex),
+              correctAnswer: verdict && verdict.correctAnswer
+            };
             render();
-            el.insertAdjacentHTML('beforeend', '<p class="jp-status" role="status">Chưa đúng. Chọn lại để tiếp tục.</p>');
           }
         }, function (err) {
           state.picking = false;
+          state.pendingPick = null;
           render();
           el.insertAdjacentHTML('beforeend', '<p class="jp-alert" role="alert">' + esc(err && (err.code || err.status) && err.message || 'Chưa kiểm tra được. Thử lại.') + '</p>');
         });

@@ -80,7 +80,7 @@ public class CpathFlashcardService {
             StudySummaryDto sum = flashcards.summary(setId, userId);
             out.put("remembered", sum.getRemembered());
             out.put("total", sum.getTotal());
-            out.put("url", "/flashcard/study.html?setId=" + setId + "&from=comm");
+            out.put("url", "/flashcard/study.html?setId=" + setId + "&from=comm&studyMode=RECALL&learningPath=1");
         }
         return out;
     }
@@ -147,7 +147,7 @@ public class CpathFlashcardService {
         return setId;
     }
 
-    private Long folder(Long userId, String name) {
+    Long folder(Long userId, String name) {
         for (FolderDto f : flashcards.folders(userId)) {
             if (name.equals(f.getName())) return f.getId();
         }
@@ -158,11 +158,11 @@ public class CpathFlashcardService {
         return o == null ? "" : String.valueOf(o);
     }
 
-    private static String cut(String s, int max) {
+    static String cut(String s, int max) {
         return s == null || s.length() <= max ? s : s.substring(0, max);
     }
 
-    private void ready() {
+    void ready() {
         if (!tableReady) {
             db.execute(TABLE_DDL);
             tableReady = true;

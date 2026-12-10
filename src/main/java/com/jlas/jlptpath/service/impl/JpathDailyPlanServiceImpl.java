@@ -42,7 +42,7 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
 
     private static final Logger log = LoggerFactory.getLogger(JpathDailyPlanServiceImpl.class);
     /** Unique key of jpath_daily_plan (user_id, study_day): the only integrity error a parallel insert may cause. */
-    static final String PLAN_DAY_KEY = "uk_jpath_plan_user_day";
+    static final String PLAN_DAY_KEY = "uk_jpath_plan_path_day";
 
     private final JpathPathService pathService;
     private final JpathDailyPlanInserter inserter;
@@ -119,7 +119,7 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
             return new ApiException(ErrorCode.INTERNAL_ERROR);
         });
         LocalDate today = clock.today(userId);
-        return plans.findForUpdate(userId, today)
+        return plans.lockSelected(userId, lockedPath.getId(), today)
                 .orElseThrow(() -> JpathDailyPlanInserter.missingPlan(plans, userId, today));
     }
 
@@ -159,7 +159,7 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
         JpathUserPath path = active.get();
         JpathUserLevel level = levels.findForUpdate(path.getId(), path.getOpenLevel())
                 .orElseThrow(() -> new ApiException(ErrorCode.INTERNAL_ERROR));
-        Optional<JpathDailyPlan> found = plans.findForUpdate(userId, clock.today(userId));
+        Optional<JpathDailyPlan> found = plans.lockSelected(userId, path.getId(), clock.today(userId));
         if (found.isEmpty()) {
             return EnumSet.noneOf(JpathTab.class);
         }
@@ -168,7 +168,15 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
             plan.setLevel(path.getOpenLevel());
         }
         Set<String> openTabs = new LinkedHashSet<>();
-        views.openTodaySessions(userId, plan).forEach(s -> openTabs.add(s.getTab()));
+        // [JLAS-W0108] C2: an open session nobody has started yet would keep the old counts ("0/59" while the card
+        // says 49); drop it so the next "Học hôm nay" builds a session from the new targets
+        views.openTodaySessions(userId, plan).forEach(s -> {
+            if (s.getPosition() == null || s.getPosition() == 0) {
+                s.setStatus("ABANDONED");
+            } else {
+                openTabs.add(s.getTab());
+            }
+        });
         List<JpathDailyTab> tabs = dailyTabs.findForUpdateByPlanId(plan.getId());
         Set<JpathTab> kept = EnumSet.noneOf(JpathTab.class);
         for (JpathDailyTab t : tabs) {

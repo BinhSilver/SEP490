@@ -33,11 +33,10 @@
       .map(function (t) {
         return '<div class="jp-side-tile"><strong>' + esc(t[1]) + '</strong><span>' + esc(t[0]) + '</span></div>';
       }).join('');
-    return '<p>Kết quả Smart Test: <b>' + esc(x.abilityBand || x.estimatedLevel || '—') + '</b>'
-      + (x.partial ? ' (làm chưa hết bài)' : '') + ' · lộ trình mở ở <b>' + esc(x.openLevel || '') + '</b>'
-      + (x.pathCreatedOn ? ' từ ' + esc(date(x.pathCreatedOn)) : '') + '.</p>'
-      + (tiles ? '<div class="jp-side-tiles">' + tiles + '</div>' : '')
-      + '<p class="jp-side__note">Điểm là mức nắm vững của từng kỹ năng lúc làm bài. Tiến độ hiện tại xem ở các số liệu phía trên.</p>';
+    return '<p>Smart Test: <b>' + esc(x.abilityBand || x.estimatedLevel || '—') + '</b>'
+      + (x.partial ? ' (chưa hết)' : '') + ' · mở ở <b>' + esc(x.openLevel || '') + '</b>'
+      + (x.pathCreatedOn ? ' (' + esc(date(x.pathCreatedOn)) + ')' : '') + '.</p>'
+      + (tiles ? '<div class="jp-side-tiles">' + tiles + '</div>' : '');
   }
 
   function mount() {

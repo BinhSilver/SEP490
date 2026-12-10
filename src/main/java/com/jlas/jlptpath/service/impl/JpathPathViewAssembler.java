@@ -66,6 +66,10 @@ public class JpathPathViewAssembler {
     private final JpathContentReader content;
     private final JpathClock clock;
     private final MockTestDestinationProvider mockTests;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathWarmupService warmups;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
 
     public JpathPathViewAssembler(JpathUserLevelRepository userLevels, JpathUserSettingsRepository settings,
             JpathDailyTabRepository dailyTabs, UserRepository users, JpathCatalogService catalog,
@@ -176,12 +180,26 @@ public class JpathPathViewAssembler {
         JpathUserSettings userSettings = settings.findById(userId).orElse(null);
         return new JpathPathView(path.getId(), displayName(userId), open, path.getTargetLevel(),
                 JpathPaceService.usableExamDate(path.getExamDate(), p.today()), !pace.late(), level.getStage(),
-                levelCells(userId, open, p.counts()), List.copyOf(tabs), calendar.week(userId, p.today(), noNewLeft),
+                levelCells(userId, open, p.counts(), level.getStage() != null && "PASSED".equals(level.getStage().name())), List.copyOf(tabs), calendar.week(userId, p.today(), noNewLeft),
                 pace.tabFinish(), pace.levelFinish(), sliderView(path, level, p, appliesFromTomorrow), p.mode(),
                 path.getSuggestedMode(), path.getSuggestionReason(), path.isKanaTab(),
                 path.isKanaTab() && p.kanaCompleted(), JpathDays.codes(p.skillDays()), JpathDays.codes(p.restDays()),
                 userSettings != null && userSettings.getTourDoneAt() != null,
-                JpathDisplaySettings.from(userSettings, open), pace.warnings());
+                JpathDisplaySettings.from(userSettings, open), pace.warnings(), mockExamUrl(path, level, p, noNewLeft));
+    }
+
+    private String mockExamUrl(JpathUserPath path, JpathUserLevel level, Pacing pacing, boolean noNewLeft) {
+        if (level.getStage() == JpathStage.PASSED || pacing.kanaPhase()
+                || !(noNewLeft || level.getStage() == JpathStage.EXAM
+                    || JpathTabCount.levelPercent(pacing.counts()) == 100)
+                || (warmups != null && warmups.mockLocked(path))
+                || (premiumGate != null && !premiumGate.allows(path.getUserId(), path.getOpenLevel()))) {
+            return null;
+        }
+        MockTestDestination destination = mockTests.resolveDestination(path.getOpenLevel());
+        if (destination == null || !destination.available() || destination.url() == null) return null;
+        String url = destination.url();
+        return url.startsWith("/jlpt/exam?") ? url + "&pathId=" + path.getId() + "&restart=1" : url;
     }
 
     /**
@@ -194,7 +212,7 @@ public class JpathPathViewAssembler {
         Set<JpathTab> tabs = appliesFromTomorrow;
         if (tabs == null) {
             tabs = EnumSet.noneOf(JpathTab.class);
-            tabs.addAll(dailyTabs.findStartedTabs(path.getUserId(), p.today()));
+            tabs.addAll(dailyTabs.findStartedTabs(path.getUserId(), path.getId(), p.today()));
         }
         List<JpathTab> fromTomorrow = Arrays.stream(SLIDER_TABS).filter(tabs::contains).toList();
         JpathSliderValues s = p.sliders();
@@ -231,17 +249,23 @@ public class JpathPathViewAssembler {
     }
 
     /** Level bar N5→N1 (policy #16, preflight C36: percent = level %, learned/total = vocabulary). */
-    private List<JpathLevelCell> levelCells(Long userId, String open, Map<JpathTab, JpathTabCount> openCounts) {
+    private List<JpathLevelCell> levelCells(Long userId, String open, Map<JpathTab, JpathTabCount> openCounts,
+                                            boolean openPassed) {
         List<JpathLevelCell> cells = new ArrayList<>(LEVELS.size());
         for (String level : LEVELS) {
             JpathLevelCellState state = cellState(level, open);
             switch (state) {
-                case OPEN -> cells.add(cell(level, state, openCounts, "Đang học"));
+                case OPEN -> cells.add(cell(level, state, openCounts,
+                        openPassed ? (JpathTabCount.levelPercent(openCounts) < 100
+                                ? "Đã đậu thi thử · đang học tiếp" : "Đã đậu thi thử") : "Đang học"));
                 case PASSED -> cells.add(catalog.isReleased(level)
                         ? cell(level, state, tabCounts.read(userId, level), "Đã vượt qua")
                         : new JpathLevelCell(level, state, 0, catalog.info(level).vocabCount(), 0, "Đã vượt qua"));
                 case LOCKED -> cells.add(new JpathLevelCell(level, state, 0, catalog.info(level).vocabCount(), 0,
-                        "Xem trước · Thi thử " + previous(level) + " để mở"));
+                        // QA 27/11 L1: the target level is already passed; its mock opens nothing more
+                        openPassed && open.equals(previous(level))
+                                ? "Xem trước · Đổi mục tiêu trong Cài đặt để học tiếp"
+                                : "Xem trước · Thi thử " + previous(level) + " để mở"));
                 case COMING_SOON -> cells.add(new JpathLevelCell(level, state, 0, catalog.info(level).vocabCount(),
                         0, "Sắp có"));
             }

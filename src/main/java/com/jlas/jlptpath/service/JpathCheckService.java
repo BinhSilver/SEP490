@@ -39,4 +39,10 @@ public interface JpathCheckService {
 
     /** The audio file of the AUDIO_MCQ question with {@code slot}, resolved under the content audio store. */
     Path audio(Long userId, String token, int slot);
+
+    /**
+     * Owner 01/12: "Chưa nhớ" on an open grammar question of a practice check → the pattern code to read again.
+     * Not for other check kinds, answered questions or non-grammar questions (404).
+     */
+    String forgotPattern(Long userId, String token, String questionId);
 }

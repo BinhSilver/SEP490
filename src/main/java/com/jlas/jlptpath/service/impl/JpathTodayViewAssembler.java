@@ -164,7 +164,7 @@ public class JpathTodayViewAssembler {
                 ? tabRows.stream().filter(t -> t.getTab() == JpathTab.KANA).findFirst()
                         .map(JpathDailyTab::getNewTarget).orElse(0)
                 : 0;
-        return newRefs(userId, open.getLevel(), tab, day.kanaPhase(), open.isPriorityMode(), remaining, kanaRemaining);
+        return newRefs(userId, open.getLevel(), day.kind(), tab, day.kanaPhase(), open.isPriorityMode(), remaining, kanaRemaining);
     }
 
     @Transactional(readOnly = true)
@@ -184,6 +184,26 @@ public class JpathTodayViewAssembler {
 
     // ---- view --------------------------------------------------------------------------------------------------
 
+    /**
+     * owner 27/11: the level today's new items were learned at. A level-up the same day rewrites the plan's level,
+     * so the plan alone hid that the 30 words of the day were N5 words while the map already showed N3.
+     */
+    private String studiedLevel(Long userId, JpathDailyPlan plan) {
+        LocalDateTime start = plan.getStudyDay().atStartOfDay();
+        java.util.Map<String, Long> byLevel = new java.util.HashMap<>();
+        for (JpathItemType t : new JpathItemType[] {JpathItemType.VOCAB, JpathItemType.KANJI, JpathItemType.GRAMMAR}) {
+            for (JpathUserItem u : userItems
+                    .findByUserIdAndItemTypeAndFirstLearnedAtGreaterThanEqualOrderByFirstLearnedAtAsc(userId, t, start)) {
+                if (u.getLevel() != null && u.getFirstLearnedAt() != null
+                        && u.getFirstLearnedAt().toLocalDate().equals(plan.getStudyDay())) {
+                    byLevel.merge(u.getLevel(), 1L, Long::sum);
+                }
+            }
+        }
+        return byLevel.entrySet().stream().max(java.util.Map.Entry.comparingByValue())
+                .map(java.util.Map.Entry::getKey).orElse(plan.getLevel());
+    }
+
     private JpathTodayView view(Long userId, JpathUserPath path, JpathUserLevel level, JpathDailyPlan plan,
             List<JpathDailyTab> rows, LocalDate today) {
         LocalDateTime localNow = clock.localNow(userId);
@@ -192,9 +212,21 @@ public class JpathTodayViewAssembler {
         Set<JpathTab> required = requiredTabs(plan);
         int kanaRemaining = path.getStudyMode() == JpathStudyMode.COMBINED ? plannedKanaRows(plan, rows) : 0;
         Map<JpathTab, JpathTodayTab> tabs = new EnumMap<>(JpathTab.class);
+        int limit = JpathDayRules.reviewLimit(plan.getDayKind());
+        boolean split = plan.getDayKind() == JpathDayKind.STUDY && path.getStudyMode() == JpathStudyMode.SPLIT;
+        int cardRoom = limit - rows.stream().filter(t -> t.getTab() != JpathTab.SKILL && t.getTab() != JpathTab.GRAMMAR)
+                .mapToInt(JpathDailyTab::getReviewDone).sum();
+        boolean reviewDayHint = false;
         for (JpathDailyTab t : rows) {
             int due = t.getTab() == JpathTab.SKILL ? 0
                     : (int) userItems.countDue(userId, JpathItemType.valueOf(t.getTab().name()), localNow);
+            reviewDayHint |= t.getReviewCap() > 0 && due > 3 * t.getReviewCap();
+            if (t.getTab() != JpathTab.SKILL && t.getTab() != JpathTab.GRAMMAR) {
+                // what today still asks: the day's review cards are shared by the tabs (each tab its own when Tách)
+                int room = Math.max(0, split ? limit - t.getReviewDone() : cardRoom);
+                due = Math.min(due, Math.min(room, Math.max(0, t.getReviewCap() - t.getReviewDone())));
+                cardRoom -= due;
+            }
             tabs.put(t.getTab(), new JpathTodayTab(t.getTab(), effectiveTarget(plan, t, priority, kanaRemaining),
                     t.getNewDone(), due, t.getReviewCap(), t.getReviewDone(), t.getCheckPassedAt() != null,
                     t.getDoneAt() != null, required.contains(t.getTab())));
@@ -203,17 +235,19 @@ public class JpathTodayViewAssembler {
         int minutes = study ? minutesLeft(tabs.values()) : 0;
         JpathTodayTab skillLeft = tabs.get(JpathTab.SKILL);
         if (plan.getDayKind() == JpathDayKind.SKILL && skillLeft != null && skillLeft.required() && !skillLeft.done()) {
-            minutes = Math.max(minutes, SKILL_QUIZ_MINUTES);
+            // the skill sessions left (required minimum each), then reviews and the quiz
+            int sessionsLeft = Math.max(0, skillLeft.newTarget() - skillLeft.newDone());
+            minutes = sessionsLeft * SKILL_SESSION_MINUTES + minutesLeft(tabs.values()) + SKILL_QUIZ_MINUTES;
         }
-        boolean reviewDayHint = study && tabs.values().stream()
-                .anyMatch(t -> t.reviewCap() > 0 && t.reviewDue() > 3 * t.reviewCap());
+        reviewDayHint &= study;
         List<JpathStudySession> open = openTodaySessions(userId, plan);
         return new JpathTodayView(plan.getStudyDay(), plan.getDayKind(), plan.isKanaPhase(), plan.isSkillMakeup(),
                 List.copyOf(tabs.values()), combinedSteps(plan, path, tabs), minutes,
                 heroCards(userId, plan, rows, priority, localNow), plan.getAllDoneAt() != null, reviewDayHint,
                 skillDayMissed(path, level, Optional.of(plan), today),
                 open.stream().findFirst().map(s -> new JpathResumeView(s.getId(), s.getPosition(), s.getTotal()))
-                        .orElse(null));
+                        .orElse(null),
+                studiedLevel(userId, plan), path == null ? null : path.getOpenLevel());
     }
 
     /**
@@ -223,6 +257,8 @@ public class JpathTodayViewAssembler {
      */
     /** A 10-question skill quiz still to pass: about 3 minutes. */
     static final int SKILL_QUIZ_MINUTES = 3;
+    /** One skill session at its required minimum (2 passages with 6 questions, or 10 listening questions). */
+    static final int SKILL_SESSION_MINUTES = 12;
 
     static int minutesLeft(java.util.Collection<JpathTodayTab> tabs) {
         double total = 0;
@@ -235,6 +271,9 @@ public class JpathTodayViewAssembler {
                 case KANA -> JpathStudyServiceImpl.MIN_KANA_ROW;
                 case SKILL -> 0.0;
             };
+            if (left == 0 && t.newTarget() > 0 && !t.done() && !t.checkPassed() && t.tab() != JpathTab.SKILL) {
+                total += 2.0;
+            }
             if (t.tab() != JpathTab.SKILL) {
                 int room = t.reviewCap() > 0 ? Math.max(0, t.reviewCap() - t.reviewDone()) : t.reviewDue();
                 total += Math.min(t.reviewDue(), room) * JpathStudyServiceImpl.MIN_REVIEW;
@@ -289,7 +328,7 @@ public class JpathTodayViewAssembler {
                 JpathTodayTab t = tabs.get(JpathTab.valueOf(key));
                 done = t == null ? 0 : t.newDone();
                 total = t == null ? 0 : t.newTarget();
-                complete = t == null || t.done() || done >= total;
+                complete = t == null || t.done() || (done >= total && !t.required());
             }
             boolean active = !complete && !activeGiven;
             activeGiven |= active;
@@ -330,8 +369,8 @@ public class JpathTodayViewAssembler {
         }
         int available = tab.getTab() == JpathTab.KANA
                 ? Math.max(0, JpathTabCountsReader.KANA_ROWS - (int) kanaRows.countCompletedRows(plan.getUserId()))
-                : newCodes(plan.getUserId(), plan.getLevel(), tab.getTab(), plan.isKanaPhase(), priority, remaining,
-                        plannedKanaRows).size();
+                : newCodesForDay(plan.getUserId(), plan.getLevel(), plan.getDayKind(), tab.getTab(), plan.isKanaPhase(),
+                        priority, remaining, plannedKanaRows).size();
         return tab.getNewDone() + Math.min(remaining, available);
     }
 
@@ -345,7 +384,7 @@ public class JpathTodayViewAssembler {
         int remaining = rows.stream().filter(t -> t.getTab() == tab).findFirst()
                 .map(t -> t.getNewTarget() - t.getNewDone()).orElse(0);
         int kanaRemaining = plan.isKanaPhase() && tab == JpathTab.VOCAB ? plannedKanaRows(plan, rows) : 0;
-        return newRefs(userId, plan.getLevel(), tab, plan.isKanaPhase(), priority, remaining, kanaRemaining);
+        return newRefs(userId, plan.getLevel(), plan.getDayKind(), tab, plan.isKanaPhase(), priority, remaining, kanaRemaining);
     }
 
     /** [JLAS-W0108] F148: remaining Kana rows on today's Kana-phase plan so VOCAB counts words unlocked today. */
@@ -443,14 +482,38 @@ public class JpathTodayViewAssembler {
         }
     }
 
-    private List<JpathItemRef> newRefs(Long userId, String level, JpathTab tab, boolean kanaPhase, boolean priority,
-            int remaining, int plannedKanaRows) {
+    private List<JpathItemRef> newRefs(Long userId, String level, JpathDayKind dayKind, JpathTab tab, boolean kanaPhase,
+            boolean priority, int remaining, int plannedKanaRows) {
         if (remaining <= 0 || tab == JpathTab.KANA || tab == JpathTab.SKILL) {
             return List.of();
         }
         JpathItemType type = JpathItemType.valueOf(tab.name());
-        return newCodes(userId, level, tab, kanaPhase, priority, remaining, plannedKanaRows).stream()
+        return newCodesForDay(userId, level, dayKind, tab, kanaPhase, priority, remaining, plannedKanaRows).stream()
                 .map(code -> new JpathItemRef(type, code)).toList();
+    }
+
+    private List<String> newCodesForDay(Long userId, String level, JpathDayKind dayKind, JpathTab tab, boolean kanaPhase,
+            boolean priority, int limit, int plannedKanaRows) {
+        if (limit <= 0) {
+            return List.of();
+        }
+        List<String> carried = (!kanaPhase && dayKind == JpathDayKind.STUDY)
+                ? userItems.unfinishedBefore(userId, JpathItemType.valueOf(tab.name()), level,
+                        clock.localNow(userId).plusSeconds(1), PageRequest.of(0, limit))
+                : List.of();
+        if (carried.size() >= limit) {
+            return carried;
+        }
+        List<String> fresh = newCodes(userId, level, tab, kanaPhase, priority, limit - carried.size(), plannedKanaRows);
+        if (carried.isEmpty()) {
+            return fresh;
+        }
+        List<String> out = new ArrayList<>(carried);
+        for (String c : fresh) {
+            if (out.size() >= limit) break;
+            if (!out.contains(c)) out.add(c);
+        }
+        return out;
     }
 
     /**

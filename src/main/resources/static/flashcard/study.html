@@ -17,15 +17,16 @@
   <link rel="stylesheet" href="/css/components/inputs.css" />
   <link rel="stylesheet" href="/css/components/forms.css" />
   <link rel="stylesheet" href="/css/components/toast.css" />
-  <link rel="stylesheet" href="/flashcard/styles.css?v=20261123-ui" />
-  <link rel="stylesheet" href="/flashcard/flashcard-ui.css?v=20261123-ui" />
+  <link rel="stylesheet" href="/flashcard/styles.css?v=20261126-rem" />
+  <link rel="stylesheet" href="/flashcard/flashcard-ui.css?v=20261126-rem" />
   <link rel="icon" href="/images/jlab.png" type="image/png" />
-  <link rel="stylesheet" href="/flashcard/study-theme.css?v=20261126-guide-meta" />
-  <link rel="stylesheet" href="/flashcard/stitch-learning-skin.css?v=20261116-quiz-fill" />
+  <link rel="stylesheet" href="/flashcard/study-theme.css?v=20261205-shared-card" />
+  <link rel="stylesheet" href="/flashcard/stitch-learning-skin.css?v=20261205-shared-card" />
   <link rel="stylesheet" href="/css/jlab-base-shell.css?v=20261125-largescreen" />
     <link rel="stylesheet" href="/css/owned-mobile.css?v=20261009-compact-2">
   <link rel="stylesheet" href="/css/components/ui-kit.css?v=20261123-ghost">
-  <link rel="stylesheet" href="/flashcard/ui-standard.css?v=20261123-ghost">
+  <link rel="stylesheet" href="/flashcard/ui-standard.css?v=20261205-shared-card">
+  <link rel="stylesheet" href="/flashcard/study-card.css?v=20261205-shared-card">
   <link rel="stylesheet" href="/css/components/page-guide.css?v=20261117-bullets" />
 </head>
 
@@ -69,6 +70,7 @@
             </button>
           </div>
         </section>
+        <p class="study-path-required" id="study-path-required" hidden role="note">Bộ thẻ này thuộc lộ trình học. Hãy hoàn tất chế độ Ghi nhớ để ghi nhận tiến độ.</p>
         <nav class="study-mode-nav" id="study-mode-nav" aria-label="Chế độ học">
           <button type="button" class="study-mode-tab" data-study-mode="BROWSE"><i class="fa-solid fa-clone"></i> Lướt thẻ</button>
           <button type="button" class="study-mode-tab" data-study-mode="RECALL"><i class="fa-solid fa-brain"></i> Ghi nhớ</button>
@@ -102,7 +104,7 @@
                 <div class="flip-text" id="face-front"></div>
                 <img id="face-image" class="flip-image" alt="" hidden />
               </div>
-              <div class="flip-card__face flip-card__back">
+              <div class="flip-card__face flip-card__back" inert>
                 <div class="flip-label">Mặt sau</div>
                 <div class="flip-text" id="face-back"></div>
               </div>
@@ -181,6 +183,8 @@
         </section>
 
         <section id="study-complete" class="study-complete" hidden>
+          <p class="study-path-complete-status" id="study-path-complete-status" hidden role="status"></p>
+          <button type="button" class="btn btn--secondary" id="btn-retry-path-complete" hidden>Thử lưu lại</button>
           <div class="complete-grid">
             <div class="complete-col complete-col--progress card">
               <!-- Danh ngôn JP — cùng box Tiến độ, phía trên -->
@@ -230,7 +234,7 @@
                   <span>Học lại toàn bộ</span>
                   <small>Phiên mới · giữ tiến độ</small>
                 </button>
-                <button type="button" class="next-btn next-btn--danger" id="btn-reset-progress">
+                <button type="button" class="next-btn next-btn--danger" id="btn-reset-progress" aria-haspopup="dialog">
                   <i class="fa-solid fa-trash-can"></i>
                   <span>Đặt lại tiến độ</span>
                   <small>Mọi thẻ về trạng thái mới</small>
@@ -298,21 +302,21 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="reset-modal" hidden>
-    <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <h3><i class="fa-solid fa-triangle-exclamation"></i> Đặt lại tiến độ</h3>
-        <button type="button" class="btn-icon" id="btn-close-reset" aria-label="Đóng"><i
-            class="fa-solid fa-xmark"></i></button>
+  <div class="jl-ui-kit">
+    <dialog class="jl-modal jl-modal--float is-open" id="reset-modal" aria-labelledby="reset-title" aria-describedby="reset-description">
+      <div class="jl-modal__head">
+        <h2 class="jl-h2" id="reset-title">Đặt lại tiến độ</h2>
+        <button type="button" class="jl-icon-btn" id="btn-close-reset" aria-label="Đóng">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
       </div>
-      <div class="modal-body">
-        <p>Bạn có chắc muốn đặt lại toàn bộ tiến độ? Mọi thẻ sẽ trở về trạng thái <strong>Mới</strong>.</p>
+      <p class="jl-body" id="reset-description">Bạn có chắc muốn đặt lại toàn bộ tiến độ? Mọi thẻ sẽ trở về trạng thái <strong>Mới</strong>.</p>
+      <p class="jl-body" id="reset-error" role="alert"></p>
+      <div class="jl-modal__actions">
+        <button type="button" class="btn btn--ghost" id="btn-cancel-reset" autofocus>Hủy</button>
+        <button type="button" class="btn btn--danger" id="btn-confirm-reset">Đặt lại</button>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" id="btn-cancel-reset">Hủy</button>
-        <button type="button" class="btn btn-wrong" id="btn-confirm-reset">Đặt lại</button>
-      </div>
-    </div>
+    </dialog>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -324,8 +328,9 @@
   <script src="/flashcard/js/study-clock.js?v=20261005-summary-time"></script>
   <script src="/flashcard/js/study-swipe.js?v=20261011-touch-capture"></script>
   <script src="/flashcard/js/study-fit-text.js?v=20261015-fit-scale"></script>
-  <script src="/flashcard/js/study-face-fields.js?v=20261015-blank-rule"></script>
-  <script src="/flashcard/js/study-page.js?v=20261114-card-pages"></script>
+  <script src="/flashcard/js/study-face-fields.js?v=20261205-shared-card"></script>
+  <script src="/flashcard/js/study-card.js?v=20261205-shared-card"></script>
+  <script src="/flashcard/js/study-page.js?v=20261205-shared-card"></script>
   <script src="/js/components/page-guide.js?v=20261117-bullets"></script>
   <script src="/flashcard/js/study-guide.js?v=20261126-guide"></script>
   <script src="/js/jlptpath/flashcard-back-to-path.js?v=20261124"></script>

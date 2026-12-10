@@ -1,0 +1,39 @@
+.jl-allowance:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--color-on-surface, #1d1b20);
+  font-size: .8125rem;
+}
+.jl-allowance[data-jlpt-ai-allowance] {
+  max-width: 22rem;
+  margin-block: .75rem;
+}
+.jl-allowance__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.jl-allowance__line > span { color: var(--color-on-surface-variant, #49454f); }
+.jl-allowance__track {
+  display: block;
+  overflow: hidden;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--color-surface-high);
+}
+.jl-allowance__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary, #5e43a2);
+  transition: width .28s ease-out;
+  animation: jl-allowance-fill .32s ease-out both;
+  transform-origin: left;
+}
+@keyframes jl-allowance-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

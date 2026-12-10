@@ -37,7 +37,8 @@ public final class JpathQueueBuilder {
     }
 
     private static final Comparator<Card> REVIEW_ORDER = Comparator
-            .comparing((Card c) -> !c.card().notebook())
+            .comparing((Card c) -> !c.card().hard())
+            .thenComparing(c -> !c.card().notebook())
             .thenComparing(c -> c.card().nextReviewAt(), Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder()))
             .thenComparing(c -> c.tab().ordinal())
             .thenComparing(c -> c.card().code());
@@ -93,12 +94,23 @@ public final class JpathQueueBuilder {
                 room.put(c.tab(), left - 1);
             }
             taken++;
-            JpathStepKind kind = !notebookOnly && c.card().retype() ? JpathStepKind.RETYPE : JpathStepKind.REVIEW;
-            q.add(new JpathQueueStep(0, kind, c.tab(), c.card().type(), c.card().code(), null, null, false));
+            // Owner 03/12: reviews are done with the shared flashcard, no typed-reading cards any more
+            q.add(new JpathQueueStep(0, JpathStepKind.REVIEW, c.tab(), c.card().type(), c.card().code(), null, null, false));
         }
         if (!notebookOnly && !in.grammarDue().isEmpty() && reviewTabs(in.tab()).contains(JpathTab.GRAMMAR)) {
             q.add(check(JpathTab.GRAMMAR, JpathCheckKind.GRAMMAR_REVIEW, null));
         }
+    }
+
+    /** Keeps the first {@code max} review cards (often forgotten first, then oldest due); checks and new items stay. */
+    public static List<JpathQueueStep> limitReviews(List<JpathQueueStep> q, int max) {
+        List<JpathQueueStep> out = new ArrayList<>(q.size());
+        int cards = 0;
+        for (JpathQueueStep s : q) {
+            if (s.kind() == JpathStepKind.REVIEW && ++cards > max) continue;
+            out.add(s);
+        }
+        return renumber(out);
     }
 
     private static List<JpathTab> newTabs(JpathQueueInput in) {
@@ -145,13 +157,14 @@ public final class JpathQueueBuilder {
         if (!codes.isEmpty()) q.add(check(tab, JpathCheckKind.MICRO_CHECK, null));
     }
 
+    /**
+     * Owner 01/12: the day's patterns are read one after the other (a book), then one grammar check covers them all;
+     * the per-pattern "Luyện ngay" step is no longer queued (it stays on the lesson page). {@code practice} is kept
+     * for the callers.
+     */
     private static void grammar(List<String> codes, Set<String> practice, List<JpathQueueStep> q) {
         for (String code : codes) {
             q.add(card(JpathTab.GRAMMAR, JpathItemType.GRAMMAR, code));
-            if (practice.contains(code)) {
-                q.add(new JpathQueueStep(0, JpathStepKind.MICRO_CHECK, JpathTab.GRAMMAR, JpathItemType.GRAMMAR, code,
-                        JpathCheckKind.GRAMMAR_PRACTICE, null, false));
-            }
         }
         if (!codes.isEmpty()) q.add(check(JpathTab.GRAMMAR, JpathCheckKind.MICRO_CHECK, null));
     }

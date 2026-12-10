@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const playIcon = document.getElementById('play-icon');
     const translationToggleBtn = document.getElementById('translation-toggle-btn');
     const furiganaToggleBtn = document.getElementById('furigana-toggle-btn');
+    const subtitleToggleBtn = document.getElementById('subtitle-toggle-btn');
     const viewerJapanese = document.getElementById('viewer-japanese');
     const viewerTranslation = document.getElementById('viewer-translation');
     const speedToggleBtn = document.getElementById('speed-toggle-btn');
@@ -218,15 +219,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /** Reactions a learner can leave on a comment (same list as CommentThreadRepository.REACTIONS). */
     const COMMENT_REACTIONS = [
-        { key: 'LIKE', icon: 'fa-thumbs-up', label: 'Thích' },
-        { key: 'LOVE', icon: 'fa-heart', label: 'Yêu thích' },
-        { key: 'HAHA', icon: 'fa-face-laugh-squint', label: 'Haha' },
-        { key: 'WOW', icon: 'fa-face-surprise', label: 'Wow' },
-        { key: 'SAD', icon: 'fa-face-sad-tear', label: 'Buồn' },
-        { key: 'CLAP', icon: 'fa-hands-clapping', label: 'Hoan hô' }
+        { key: 'LIKE', emoji: '👍', label: 'Thích' },
+        { key: 'LOVE', emoji: '❤️', label: 'Yêu thích' },
+        { key: 'HAHA', emoji: '😂', label: 'Haha' },
+        { key: 'WOW', emoji: '😮', label: 'Wow' },
+        { key: 'SAD', emoji: '😢', label: 'Buồn' },
+        { key: 'CLAP', emoji: '👏', label: 'Hoan hô' }
     ];
     const reactionOf = key => COMMENT_REACTIONS.find(r => r.key === key);
-    const reactionIcon = reaction => reaction ? `<i class="fa-solid ${reaction.icon}" aria-hidden="true"></i>` : '';
+    const reactionIcon = reaction => reaction ? `<span class="comment-reaction-icon" aria-hidden="true">${reaction.emoji}</span>` : '';
 
     function renderComments(comments) {
         if (!commentList) return;
@@ -620,6 +621,25 @@ document.addEventListener('DOMContentLoaded', () => {
         playerContainer.classList.toggle('hide-furigana', !isFuriganaVisible);
         playerContainer.classList.toggle('show-furigana', isFuriganaVisible);
         fitSubtitleViewer();
+    });
+
+    // Live subtitle under the video: hidden to train listening; the choice is remembered on this device.
+    const SUBTITLE_KEY = 'jlas.shadowing.player.subtitleHidden';
+    function showLiveSubtitle(visible) {
+        playerContainer.classList.toggle('hide-live-subtitle', !visible);
+        if (!subtitleToggleBtn) return;
+        subtitleToggleBtn.classList.toggle('active', visible);
+        subtitleToggleBtn.setAttribute('aria-pressed', String(visible));
+        subtitleToggleBtn.title = visible ? 'Ẩn phụ đề' : 'Hiện phụ đề';
+    }
+    let subtitleHidden = false;
+    try { subtitleHidden = localStorage.getItem(SUBTITLE_KEY) === '1'; } catch (_) { /* Optional preference. */ }
+    showLiveSubtitle(!subtitleHidden);
+    subtitleToggleBtn?.addEventListener('click', () => {
+        subtitleHidden = !subtitleHidden;
+        showLiveSubtitle(!subtitleHidden);
+        try { localStorage.setItem(SUBTITLE_KEY, subtitleHidden ? '1' : '0'); } catch (_) { /* Optional preference. */ }
+        if (!subtitleHidden) fitSubtitleViewer();
     });
 
     translationToggleBtn.addEventListener('click', () => {

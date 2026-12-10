@@ -220,8 +220,8 @@ aicall:
   # Giới hạn một lượt (kế hoạch mục 2): tin nhắn N ký tự, nói vào micro tối đa vài giây, giọng đọc K ký tự mỗi câu.
   # Câu trả lời của AI tối đa 900 token (M, trong OpenRouterClient).
   turn-limits:
-    message-max-chars: ${AICALL_MESSAGE_MAX_CHARS:150}
-    voice-max-seconds: ${AICALL_VOICE_MAX_SECONDS:30}
+    message-max-chars: ${AICALL_MESSAGE_MAX_CHARS:300}
+    voice-max-seconds: ${AICALL_VOICE_MAX_SECONDS:300}
     tts-max-chars: ${AICALL_TTS_MAX_CHARS:200}
 
 # Gia sư AI: tìm nội dung giáo trình (RAG). Embedding bge-m3 qua OpenRouter (key chung hoặc
@@ -242,6 +242,7 @@ tutor:
   max-concurrent: ${TUTOR_MAX_CONCURRENT:10}
   wait-seconds: ${TUTOR_WAIT_SECONDS:30}
   questions-per-hour: ${TUTOR_QUESTIONS_PER_HOUR:60}
+  questions-per-day: ${TUTOR_QUESTIONS_PER_DAY:5}
   max-question-chars: 500
   history-messages: 6
   # Tầng 2: J-LAS không có nội dung cho một câu hỏi có chữ Nhật thì AI tổng hợp câu trả lời có nhãn "chưa có trong tài liệu
@@ -260,9 +261,32 @@ tutor:
 #   OPENROUTER_FEATURE_KEYS_AI_CALL_REPLY, OPENROUTER_FEATURE_KEYS_SHADOWING_SUBTITLES, OPENROUTER_FEATURE_KEYS_JLPT_EXPLAIN
 # Dù có key riêng hay không, mỗi lần gọi đều được ghi vào ai_usage_log theo tên tính năng (trang admin "Chi phí AI").
 
+# Dung lượng AI dùng chung và mức điểm cho từng tính năng.
+ai-allowance:
+  enabled: ${AI_ALLOWANCE_ENABLED:true}
+  pro-points: ${AI_ALLOWANCE_PRO_POINTS:1600}
+  free-points: ${AI_ALLOWANCE_FREE_POINTS:40}
+  period-days: ${AI_ALLOWANCE_PERIOD_DAYS:30}
+  earned-cp-per-period: ${AI_ALLOWANCE_EARNED_CP_PER_PERIOD:40}
+  ai-call-turn: ${AI_ALLOWANCE_AI_CALL_TURN:5}
+  pronunciation-10s: ${AI_ALLOWANCE_PRONUNCIATION_10S:4}
+  video-minute: ${AI_ALLOWANCE_VIDEO_MINUTE:3}
+  video-minute-stt: ${AI_ALLOWANCE_VIDEO_MINUTE_STT:7}
+  video-question: ${AI_ALLOWANCE_VIDEO_QUESTION:4}
+  ai-explain: ${AI_ALLOWANCE_AI_EXPLAIN:4}
+  tutor-question: ${AI_ALLOWANCE_TUTOR_QUESTION:2}
+  jlpt-explain: ${AI_ALLOWANCE_JLPT_EXPLAIN:2}
+  flashcard-lookup: ${AI_ALLOWANCE_FLASHCARD_LOOKUP:2}
+  flashcard-han-viet-5: ${AI_ALLOWANCE_FLASHCARD_HAN_VIET_5:1}
+
 # Bảng giá nhà cung cấp để quy chi phí AI ra tiền ở báo cáo admin (kế hoạch mục 2, bước "Quy ra tiền").
 # OpenRouter tự trả chi phí USD mỗi lần gọi; Fish Audio và Azure thì tính ở đây. Sửa khi nhà cung cấp đổi giá.
 ai-pricing:
+  # Nova-2 chép lời file; giá Deploy cho model Gia sư AI mặc định.
+  deepgram-nova2-usd-per-minute: ${AI_PRICING_DEEPGRAM_NOVA2_USD_PER_MINUTE:0.0043}
+  tutor-deploy-input-usd-per-million: ${AI_PRICING_TUTOR_DEPLOY_INPUT_USD_PER_MILLION:0.10}
+  tutor-deploy-output-usd-per-million: ${AI_PRICING_TUTOR_DEPLOY_OUTPUT_USD_PER_MILLION:0.35}
+  tutor-deploy-cached-usd-per-million: ${AI_PRICING_TUTOR_DEPLOY_CACHED_USD_PER_MILLION:0.003}
   usd-to-vnd: ${AI_PRICING_USD_TO_VND:26000}
   # s2.1-pro-free: 0; bản trả phí s2.1-pro: 15
   fish-audio-usd-per-million-bytes: ${AI_PRICING_FISH_AUDIO_USD_PER_MILLION_BYTES:0}

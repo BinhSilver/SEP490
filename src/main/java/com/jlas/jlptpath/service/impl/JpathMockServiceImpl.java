@@ -69,6 +69,11 @@ public class JpathMockServiceImpl implements JpathMockService {
     private final JlptService exams;
     /** Task 18 provides the implementation; until then complete/sync report JPATH_MOCK_UNAVAILABLE. */
     private final ObjectProvider<JpathLevelUpService> levelUp;
+    /** Owner 28/11: the mock test of the open level stays locked while a Smart Test warm-up is pending. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathWarmupService warmups;
+    static final String WARMUP_PENDING = "WARMUP_PENDING";
+    static final String NOTICE_WARMUP = "Đạt các bài Khởi động để mở Thi thử cấp này.";
 
     @Override
     public JpathMockStatus status(Long userId, String level) {
@@ -98,6 +103,9 @@ public class JpathMockServiceImpl implements JpathMockService {
             throw new ApiException(ErrorCode.JPATH_MOCK_NOT_APPLICABLE);
         }
         JpathUserLevel userLevel = userLevel(path, path.getOpenLevel());
+        if (warmups != null && warmups.mockLocked(path)) {
+            throw new ApiException(ErrorCode.JPATH_MOCK_NOT_APPLICABLE);
+        }
         if (!applicable(result, path, userLevel)) {
             throw new ApiException(ErrorCode.JPATH_MOCK_NOT_APPLICABLE);
         }
@@ -118,7 +126,8 @@ public class JpathMockServiceImpl implements JpathMockService {
         String lvl = level == null || level.isBlank() ? path.getOpenLevel() : level.trim().toUpperCase(Locale.ROOT);
         JpathUserLevel userLevel = userLevel(path, lvl);
         JlptMockResultResponse latest = attempts.latest(userId, lvl);
-        if (latest == null || !applicable(latest, path, userLevel) || results.existsById(latest.attemptId())) {
+        if (latest == null || !applicable(latest, path, userLevel) || results.existsById(latest.attemptId())
+                || warmups != null && warmups.mockLocked(path)) {
             return build(userId, path, userLevel, latest, null);
         }
         return complete(userId, new CompleteFromMockRequest(latest.attemptId()));
@@ -130,8 +139,27 @@ public class JpathMockServiceImpl implements JpathMockService {
             JlptMockResultResponse latest, JlptExamResponse exam) {
         String level = userLevel.getLevel();
         MockTestDestination destination = destinations.resolveDestination(level);
+        if (warmups != null && level.equalsIgnoreCase(path.getOpenLevel()) && warmups.mockLocked(path)) {
+            destination = new MockTestDestination(false, MockTestDestination.STATUS_LOCKED_PROGRESS, null, level,
+                    WARMUP_PENDING, null);
+            return new JpathMockStatus(level, destination, JpathMockResultState.NONE, NOTICE_WARMUP, null, null, null,
+                    List.of(), null, List.of(), userLevel.getStage() == JpathStage.PASSED, null);
+        }
         boolean levelPassed = userLevel.getStage() == JpathStage.PASSED;
         String nextLevel = levelPassed && !level.equalsIgnoreCase(path.getOpenLevel()) ? path.getOpenLevel() : null;
+
+        if (latest == null) {
+            JpathMockResult historyResult = results.findTopByPathIdAndLevelOrderBySubmittedAtDesc(path.getId(), level)
+                    .orElse(null);
+            if (historyResult != null) {
+                boolean failedHistory = historyResult.getOutcome() == JpathMockOutcome.FAILED;
+                return new JpathMockStatus(level, destination, JpathMockResultState.APPLIED,
+                        failedHistory ? NOTICE_FAILED : NOTICE_PASSED, historyResult.getMockAttemptId(),
+                        historyResult.getOutcome(), historyResult.getScorePct(), List.of(),
+                        failedHistory ? historyResult.getSubmittedAt().plusHours(RETAKE_HOURS) : null,
+                        List.of(), levelPassed, nextLevel);
+            }
+        }
 
         JpathMockResult applied = latest == null ? null : results.findById(latest.attemptId()).orElse(null);
         JpathMockResultState state;

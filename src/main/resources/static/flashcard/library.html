@@ -15,17 +15,18 @@
   <link rel="stylesheet" href="/css/components/cards.css" />
   <link rel="stylesheet" href="/css/components/inputs.css" />
   <link rel="stylesheet" href="/css/components/toast.css" />
-  <link rel="stylesheet" href="/flashcard/styles.css?v=20261123-ui" />
-  <link rel="stylesheet" href="/flashcard/flashcard-ui.css?v=20261123-ui" />
+  <link rel="stylesheet" href="/flashcard/styles.css?v=20261126-rem" />
+  <link rel="stylesheet" href="/flashcard/flashcard-ui.css?v=20261126-rem" />
   <link rel="icon" href="/images/jlab.png" type="image/png" />
-  <link rel="stylesheet" href="/flashcard/library-theme.css?v=20261118-unslop" />
-  <link rel="stylesheet" href="/flashcard/review-theme.css?v=20261025-review-tab" />
+  <link rel="stylesheet" href="/flashcard/library-theme.css?v=20261126-rem" />
+  <link rel="stylesheet" href="/flashcard/review-theme.css?v=20261206-side-grades" />
   <link rel="stylesheet" href="/css/jlab-base-shell.css?v=20261125-largescreen" />
     <link rel="stylesheet" href="/css/owned-mobile.css?v=20261009-compact-2">
     <link rel="stylesheet" href="/css/components/select.css?v=20261125-largescreen">
     <script defer src="/js/components/select.js?v=20261111-select2"></script>
   <link rel="stylesheet" href="/css/components/ui-kit.css?v=20261123-ghost">
-  <link rel="stylesheet" href="/flashcard/ui-standard.css?v=20261123-ghost">
+  <link rel="stylesheet" href="/flashcard/ui-standard.css?v=20261205-shared-card">
+  <link rel="stylesheet" href="/flashcard/study-card.css?v=20261205-shared-card">
 </head>
 <body data-mobile-adapt="owned" id="jlabBasePage" class="flashcard-page flashcard-page--library">
   <div id="jlabBaseShellMount"></div>
@@ -106,20 +107,28 @@
           <div class="srs-card__meta">
             <a id="srs-card-set" class="srs-chip" href="#"></a>
             <span id="srs-card-relearn" class="srs-chip srs-chip--warn" hidden>Xem lại</span>
-            <button type="button" class="srs-icon-btn" id="srs-speak" title="Nghe phát âm" aria-label="Nghe phát âm"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></button>
           </div>
-          <div class="srs-card__front" id="srs-front" lang="ja"></div>
-          <div class="srs-card__back" id="srs-back" hidden>
-            <div class="srs-card__reading" id="srs-reading" lang="ja"></div>
-            <div class="srs-card__meaning" id="srs-meaning"></div>
-            <div class="srs-card__hanviet" id="srs-hanviet"></div>
-            <div class="srs-card__example" id="srs-example"></div>
+          <div class="flip-card" id="srs-flip-card" tabindex="0" role="button" aria-label="Lật thẻ">
+            <div class="flip-card__inner">
+              <div class="flip-card__face flip-card__front">
+                <div class="flip-label">Mặt trước</div>
+                <button type="button" class="study-speak-btn" id="srs-speak" title="Đọc tiếng Nhật" aria-label="Đọc tiếng Nhật">
+                  <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+                <div class="flip-text"></div>
+                <img class="flip-image" alt="" hidden />
+              </div>
+              <div class="flip-card__face flip-card__back" inert>
+                <div class="flip-label">Mặt sau</div>
+                <div class="flip-text"></div>
+              </div>
+            </div>
           </div>
           <div class="srs-actions">
-            <button type="button" class="btn btn-primary srs-reveal" id="srs-reveal">Hiện đáp án <kbd>Space</kbd></button>
-            <div class="srs-grades" id="srs-grades" hidden role="group" aria-label="Bạn nhớ thẻ này thế nào?"></div>
-            <button type="button" class="btn btn-primary srs-reveal" id="srs-relearn-next" hidden>Nhớ rồi, tiếp tục <kbd>Space</kbd></button>
+            <button type="button" class="btn btn-ghost srs-flip" id="srs-flip"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Lật</button>
+            <button type="button" class="btn btn-primary" id="srs-relearn-next" hidden>Nhớ rồi, tiếp tục</button>
           </div>
+          <div class="srs-grades" id="srs-grades" hidden role="group" aria-label="Bạn nhớ thẻ này thế nào?"></div>
         </article>
 
         <div class="srs-empty" id="srs-empty" hidden>
@@ -261,7 +270,10 @@
   <script src="/flashcard/js/api-client.js?v=20261109-kotsu"></script>
   <script src="/flashcard/js/shell.js"></script>
   <script src="/flashcard/js/srs-review.js?v=20261014-srs"></script>
-  <script src="/flashcard/js/review-page.js?v=20261025-review-tab"></script>
+  <script src="/flashcard/js/study-fit-text.js?v=20261015-fit-scale"></script>
+  <script src="/flashcard/js/study-face-fields.js?v=20261205-shared-card"></script>
+  <script src="/flashcard/js/study-card.js?v=20261205-shared-card"></script>
+  <script src="/flashcard/js/review-page.js?v=20261205-review-card"></script>
   <script src="/flashcard/js/library-page.js?v=20261118-unslop"></script>
 </body>
 </html>

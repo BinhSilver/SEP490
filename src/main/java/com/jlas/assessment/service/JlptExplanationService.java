@@ -4,5 +4,5 @@ import com.jlas.assessment.dto.JlptExplanationResponse;
 import com.jlas.assessment.dto.JlptExplanationRequest;
 
 public interface JlptExplanationService {
-    JlptExplanationResponse explain(JlptExplanationRequest request);
+    JlptExplanationResponse explain(JlptExplanationRequest request, Long userId);
 }

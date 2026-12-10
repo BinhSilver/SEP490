@@ -241,7 +241,9 @@ public class JpathStudyEventApplier {
         return switch (kind) {
             case NEW -> action == JpathStudyAction.FIRST_RATE || action == JpathStudyAction.SKIP_KNOWN;
             case REVIEW -> action == JpathStudyAction.REVIEW_RATE || action == JpathStudyAction.MARK_KNOWN;
-            case RETYPE -> action == JpathStudyAction.RETYPE || action == JpathStudyAction.MARK_KNOWN;
+            // a queue frozen before 03/12 still has RETYPE steps: the flashcard grades (REVIEW_RATE) pass them too
+            case RETYPE -> action == JpathStudyAction.RETYPE || action == JpathStudyAction.MARK_KNOWN
+                    || action == JpathStudyAction.REVIEW_RATE;
             case GROUP_EXERCISE, MICRO_CHECK -> false;
         };
     }
@@ -268,6 +270,12 @@ public class JpathStudyEventApplier {
             }
             if (rating != null) {
                 states.rate(existing.get(), rating);
+            }
+            // Items started earlier via Flashcard Recall sync (no sessionId yet) still count toward today's target on FIRST_RATE.
+            if (!step.repeat() && existing.get().getCountedAt() == null
+                    && existing.get().getState() != JpathItemState.KNOWN
+                    && !events.existsSessionFirstRateOnDay(b.userId, type, step.itemCode(), b.plan.getStudyDay())) {
+                countNew(b, step, existing.get().getLevel());
             }
         } else {
             Optional<Visible> item = visible(type, step.itemCode());
@@ -299,7 +307,8 @@ public class JpathStudyEventApplier {
         states.rate(row, rating);
         countReview(b, step, due);
         record(b, e, rating, rating != JpathRating.FORGOT);
-        if (rating == JpathRating.FORGOT) {
+        // Flashcard Ghi nhớ already repeated a forgotten card until it was remembered: no second repeat here
+        if (rating == JpathRating.FORGOT && !e.clientEventId().startsWith(JpathReviewFlashcardService.EVENT_PREFIX)) {
             b.queue = JpathQueueBuilder.appendRepeat(b.queue, step, MAX_REPEATS);
         }
         return advance(b, e, null, null);

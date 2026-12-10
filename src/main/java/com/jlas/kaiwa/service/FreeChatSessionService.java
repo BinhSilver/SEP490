@@ -35,9 +35,9 @@ public class FreeChatSessionService {
     /** Today's session: the one still current, else a new one after closing those left from earlier days. */
     public ConversationSession open(long userId) {
         LocalDateTime now = LocalDateTime.now();
-        List<ConversationSession> open = sessions
-                .findByUserIdAndScenario_IdOrderByStartedAtDescIdDesc(userId, scenarios.ensureFreeChatScenario().getId())
-                .stream().filter(s -> s.getStatus() == SessionStatus.IN_PROGRESS).toList();
+        var scenario = scenarios.ensureFreeChatScenario();
+        List<ConversationSession> open = sessions.findByUserIdAndScenario_IdAndStatusOrderByStartedAtDescIdDesc(
+                userId, scenario.getId(), SessionStatus.IN_PROGRESS);
         ConversationSession today = open.stream().filter(s -> current(s, now)).findFirst().orElse(null);
         for (ConversationSession earlier : open) {
             if (current(earlier, now)) continue;
@@ -46,7 +46,7 @@ public class FreeChatSessionService {
             try { conversationService.endSession(earlier.getId()); }
             catch (RuntimeException e) { log.warn("Free chat {} not closed ({})", earlier.getId(), e.getClass().getSimpleName()); }
         }
-        return today != null ? today : conversationService.startFreeChat(userId);
+        return today != null ? today : conversationService.startFreeChat(userId, scenario);
     }
 
     /** True while a session is still today's: started today, or the learner wrote in the last 30 minutes. */

@@ -67,6 +67,7 @@ public class VideoService {
     @Autowired private ApplicationEventPublisher eventPublisher;
     @Autowired private ShadowingAgeGate ageGate;
     @Autowired private ShadowingCreateQuotaService createQuota;
+    @Autowired private SubtitleRegenerationService regeneration;
 
     @Value("${upload.path.video}")
     private String videoDir;
@@ -91,14 +92,14 @@ public class VideoService {
     @Transactional
     public Video uploadVideo(MultipartFile file, MultipartFile thumbnail, String title,
                              String category, List<String> tagNames, String targetLanguage) throws Exception {
-        return uploadVideoInternal(file, thumbnail, title, category, tagNames, targetLanguage, false, null, null, false);
+        return uploadVideoInternal(file, thumbnail, title, category, tagNames, targetLanguage, false, null, null, false, null, false, null);
     }
 
     @Transactional
     public Video uploadVideo(MultipartFile file, MultipartFile thumbnail, String title,
                              String category, List<String> tagNames, String targetLanguage,
                              Boolean generateFurigana) throws Exception {
-        return uploadVideoInternal(file, thumbnail, title, category, tagNames, targetLanguage, generateFurigana, null, null, false);
+        return uploadVideoInternal(file, thumbnail, title, category, tagNames, targetLanguage, generateFurigana, null, null, false, null, false, null);
     }
 
     @Transactional
@@ -106,7 +107,7 @@ public class VideoService {
                              String category, List<String> tagNames, String targetLanguage,
                              Boolean generateFurigana, List<String> genres, Integer minAge) throws Exception {
         return uploadVideoInternal(file, thumbnail, title, category, tagNames, targetLanguage, generateFurigana, genres, minAge,
-                false);
+                false, null, false, null);
     }
 
     /**
@@ -119,13 +120,22 @@ public class VideoService {
                              Boolean generateFurigana, List<String> genres, Integer minAge,
                              boolean useCredit) throws Exception {
         return uploadVideoInternal(file, thumbnail, title, category, tagNames, targetLanguage, generateFurigana, genres, minAge,
-                useCredit);
+                useCredit, null, false, null);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Video uploadVideo(MultipartFile file, MultipartFile thumbnail, String title,
+                             String category, List<String> tagNames, String targetLanguage,
+                             Boolean generateFurigana, List<String> genres, Integer minAge,
+                             boolean useCredit, Integer maxCp, boolean autoPay, UUID requestId) throws Exception {
+        return uploadVideoInternal(file, thumbnail, title, category, tagNames, targetLanguage, generateFurigana, genres,
+                minAge, useCredit, maxCp, autoPay, requestId);
     }
 
     private Video uploadVideoInternal(MultipartFile file, MultipartFile thumbnail, String title,
                              String category, List<String> tagNames, String targetLanguage,
                              Boolean generateFurigana, List<String> genres, Integer minAge,
-                             boolean useCredit) throws Exception {
+                             boolean useCredit, Integer maxCp, boolean autoPay, UUID requestId) throws Exception {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng chọn file video hoặc âm thanh.");
         }
@@ -165,9 +175,20 @@ public class VideoService {
         }
         // An uploaded file is always transcribed (speech to text), so its minutes count three times; taken in this
         // transaction, so a file that fails to start gives them back.
+        Long ownerId = CurrentUser.currentUserId().orElse(null);
+        boolean shared;
         ShadowingCreateQuotaService.Charge charge;
         try {
-            charge = createQuota.reserve(CurrentUser.currentUserId().orElse(null),
+            shared = createQuota.usesShared(ownerId);
+            if (shared) {
+                Long existing = createQuota.existingVideo(ownerId, requestId);
+                if (existing != null) {
+                    targetFile.delete();
+                    return videoRepository.findById(existing)
+                            .orElseThrow(() -> new ApiException(ErrorCode.CONFLICT, "Video từ lần gửi này đã bị xóa."));
+                }
+            }
+            charge = shared ? null : createQuota.reserve(ownerId,
                     ShadowingCreateQuotaService.billableMinutes(duration, wantAi, true), useCredit);
         } catch (RuntimeException notStarted) {
             targetFile.delete();
@@ -184,7 +205,6 @@ public class VideoService {
         video.setTargetLanguage(targetLanguage != null ? targetLanguage : "vi");
         video.setGenerateFurigana(wantAi);
         // Owner + default private (owner can switch to PUBLIC when ready)
-        Long ownerId = CurrentUser.currentUserId().orElse(null);
         video.setOwnerId(ownerId);
         video.setVisibility(VideoVisibility.PRIVATE);
         video.setMinAge(ageRating);
@@ -202,17 +222,27 @@ public class VideoService {
         video = videoRepository.save(video);
 
         Long videoId = video.getId();
-        createQuota.attach(charge, videoId);
+        if (shared) {
+            try {
+                createQuota.chargeVideo(ownerId, videoId, duration, wantAi, true, maxCp, autoPay, requestId);
+            } catch (RuntimeException notStarted) {
+                deleteFileIfExists(video.getVideoPath());
+                deleteFileIfExists(video.getThumbnailPath());
+                throw notStarted;
+            }
+        } else {
+            createQuota.attach(charge, videoId);
+        }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    processingJobService.processVideo(videoId);
+                    dispatchInitial(videoId, () -> processingJobService.processVideo(videoId));
                 }
             });
         } else {
             // Fallback if called outside a transaction (should not happen with @Transactional)
-            processingJobService.processVideo(videoId);
+            dispatchInitial(videoId, () -> processingJobService.processVideo(videoId));
         }
         return video;
     }
@@ -719,11 +749,24 @@ public class VideoService {
 
     @Transactional
     public void deleteVideo(Long id) {
-        Video video = videoRepository.findById(NullSafe.longId(id)).orElseThrow();
+        boolean sharedEnabled = createQuota != null && createQuota.sharedEnabled();
+        Video video = (regeneration != null || sharedEnabled ? videoRepository.findForRemoval(NullSafe.longId(id))
+                : videoRepository.findById(NullSafe.longId(id))).orElseThrow();
         requireOwner(video);
-        // A video that never finished processing gives back the minutes and CP it used.
-        if (video.getStatus() == VideoStatus.PROCESSING || video.getStatus() == VideoStatus.FAILED) {
-            createQuota.refundUnfinished(id);
+        boolean completedBefore = regeneration != null && regeneration.beforeDelete(video);
+        boolean initialCost = regeneration != null && regeneration.initialCostIncurred(video);
+        // Xóa sau mốc nhận kết quả không hoàn khoản tạo. Lỗi hệ thống quyết toán ở worker.
+        if (!completedBefore && !initialCost
+                && (video.getStatus() == VideoStatus.PROCESSING || video.getStatus() == VideoStatus.FAILED)) {
+            if (sharedEnabled) createQuota.refundUnfinished(id, video.getOwnerId());
+            else createQuota.refundUnfinished(id);
+        }
+        if (sharedEnabled) {
+            if (video.getStatus() == VideoStatus.PROCESSING) {
+                processingJobService.cancel(id);
+                youtubeImportJobService.cancel(id);
+            }
+            createQuota.finishQuestions(id);
         }
         subtitleRepository.deleteByVideoId(id);
         commentRepository.deleteByVideoId(id);
@@ -737,12 +780,11 @@ public class VideoService {
     }
 
     public void retryProcessing(Long id) {
-        Video video = videoRepository.findById(NullSafe.longId(id)).orElseThrow();
-        requireOwner(video);
+        Video video = regeneration.claimRetry(id, false);
         if (video.getSourceUrl() != null && !video.getSourceUrl().isBlank()) {
-            youtubeImportService.retryImport(id);
+            youtubeImportService.retryClaimedImport(video);
         } else {
-            processingJobService.retryProcessing(id);
+            dispatchInitial(id, () -> processingJobService.retryProcessing(id));
         }
     }
 
@@ -754,19 +796,30 @@ public class VideoService {
                 || !video.getErrorMessage().startsWith(USER_CANCELLED_MESSAGE)) {
             throw new IllegalStateException("Chỉ có thể tiếp tục bài học đã được bạn dừng.");
         }
+        if (regeneration != null) regeneration.requireOriginalJob(video);
         video.setStatus(VideoStatus.PROCESSING);
         video.setErrorMessage(null);
         videoRepository.save(video);
         if (video.getSourceUrl() != null && !video.getSourceUrl().isBlank()) {
             youtubeImportService.resumeImport(id);
         } else {
-            processingJobService.resumeProcessing(id);
+            dispatchInitial(id, () -> processingJobService.resumeProcessing(id));
+        }
+    }
+
+    private void dispatchInitial(Long id, Runnable dispatch) {
+        try {
+            dispatch.run();
+        } catch (org.springframework.core.task.TaskRejectedException rejected) {
+            if (regeneration == null || !regeneration.enabled()) throw rejected;
+            regeneration.failInitial(id, () -> true, "Chưa thể bắt đầu xử lý phụ đề. Hãy thử lại.");
         }
     }
 
     @Transactional
     public void abandonProcessing(Long id) {
-        Video video = videoRepository.findById(NullSafe.longId(id)).orElseThrow();
+        Video video = (regeneration == null ? videoRepository.findById(NullSafe.longId(id))
+                : videoRepository.findForRemoval(NullSafe.longId(id))).orElseThrow();
         requireOwner(video);
         boolean isRunning = video.getStatus() == VideoStatus.PROCESSING;
         boolean isPaused = video.getStatus() == VideoStatus.FAILED
@@ -776,6 +829,7 @@ public class VideoService {
             throw new IllegalStateException("Chỉ có thể bỏ một tiến trình đang chạy hoặc đang tạm dừng.");
         }
         if (isRunning) {
+            if (regeneration != null) regeneration.stopAll(video);
             processingJobService.cancel(id);
             youtubeImportJobService.cancel(id);
         }
@@ -786,17 +840,21 @@ public class VideoService {
     }
 
     @Transactional
-    public void cancelProcessing(Long id) {
-        Video video = videoRepository.findById(NullSafe.longId(id)).orElseThrow();
+    public boolean cancelProcessing(Long id) {
+        Video video = (regeneration == null ? videoRepository.findById(NullSafe.longId(id))
+                : videoRepository.findForRemoval(NullSafe.longId(id))).orElseThrow();
         requireOwner(video);
         if (video.getStatus() != VideoStatus.PROCESSING) {
             throw new IllegalStateException("Bài học này không còn trong quá trình xử lý.");
         }
+        boolean regenerating = regeneration != null && regeneration.stopAll(video);
         processingJobService.cancel(id);
         youtubeImportJobService.cancel(id);
         video.setStatus(VideoStatus.FAILED);
-        video.setErrorMessage(USER_CANCELLED_MESSAGE + " Bạn có thể tiếp tục với thiết lập hiện tại hoặc tạo bài mới.");
+        video.setErrorMessage(regenerating ? "Đã dừng tạo lại. Hãy mở trình chỉnh sửa phụ đề để tạo lại."
+                : USER_CANCELLED_MESSAGE + " Bạn có thể tiếp tục với thiết lập hiện tại hoặc tạo bài mới.");
         videoRepository.save(video);
+        return regenerating;
     }
 
     /** Falls back to the level chosen (or suggested by AI) on the question preparation page. */

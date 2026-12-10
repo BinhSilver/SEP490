@@ -40,7 +40,6 @@
   var SKILL_CARRY_URL = '/api/learning/jlpt/skills/carry';
   // owner 22/11 (F229): "Học hôm nay" on a skill day runs Đọc → Nghe → Ôn in a row; the run lives for this tab and day
   var DAY_RUN_KEY = 'jlasDayRun';
-  var DAY_RUN_DELAY_MS = 2500;
   var TODAY_URL = '/api/learning/jlpt/today';
   // F237 (owner 23/11): today's words raised after missed study days, and its "Hoàn tác"
   var AUTO_PACE_URL = '/api/learning/jlpt/auto-pace';
@@ -157,31 +156,27 @@
     return line + ' trước ' + D().fmtMonth(p.examDate) + (p.onTrack ? ' · kịp tiến độ' : ' · chậm tiến độ');
   }
 
-  function heroCardHtml(card, index) {
-    var c = card || {};
-    var back = index > 0;
-    return '<li class="jp-hero-card jp-hero-card--' + index + '" data-start-item="' + esc(c.itemCode) + '"'
-      + (back ? ' aria-hidden="true"' : '') + '>'
-      + '<button type="button" class="jp-hero-card__face" data-flip aria-pressed="false" aria-label="Lật xem nghĩa"'
-      + (back ? ' tabindex="-1"' : '') + '>'
-      + '<span class="jp-hero-card__word" lang="ja">' + esc(c.expression) + '</span>'
-      + '<span class="jp-hero-card__reading" lang="ja">' + esc(c.reading) + '</span>'
-      + '<span class="jp-hero-card__meaning">' + esc(c.meaning) + '</span></button></li>';
-  }
-
   function heroHtml(path, today) {
     var p = path || {};
     var t = today || {};
-    var cards = list(t.heroCards).slice(0, 3);
+    var finished = p.stage === 'PASSED' && p.openLevel && p.openLevel === p.targetLevel;
+    var examUrl = String(p.mockExamUrl || '');
+    var validExam = /^\/(?![/\\])|^https:\/\//i.test(examUrl);
     var tone = !p.examDate ? '' : (p.onTrack ? ' jp-hero__target--ok' : ' jp-hero__target--late');
-    var html = '<div class="jp-hero__text"><h1 class="jp-hero__title">Lộ trình của ' + esc(p.displayName || 'bạn') + '</h1>'
-      + '<p class="jp-hero__target' + tone + '">' + esc(targetLine(p)) + '</p>';
-    if (t.resume && t.resume.total) {
-      html += '<p class="jp-hero__resume">' + esc('Tiếp tục từ thẻ ' + t.resume.position + '/' + t.resume.total) + '</p>';
+    var html = '<div class="jp-hero__text"><h1 class="jp-hero__title">Lộ trình JLPT</h1>'
+      + (p.examDate && !finished && !validExam ? '<p class="jp-hero__target' + tone + '">Kỳ thi: ' + esc(p.examDate) + '</p>' : '');
+    if (!validExam && !finished && t.resume && t.resume.total) {
+      html += '<p class="jp-hero__resume">' + esc('Tiếp tục từ bước ' + t.resume.position + '/' + t.resume.total) + '</p>';
     }
     html += '</div>';
+    if (validExam) {
+      html += '<a class="jp-btn jp-btn--primary" href="' + esc(examUrl) + '">Thi thử JLPT ' + esc(p.openLevel) + '</a>';
+    } else if (finished) {
+      html += '<a class="jp-btn jp-btn--primary" href="/learning/jlpt/levels/'
+        + encodeURIComponent(p.targetLevel) + '/certificate' + (p.pathId ? '?pathId=' + encodeURIComponent(p.pathId) : '')
+        + '">Chứng nhận lộ trình</a>';
+    }
     // owner 04/11: the suggested-word stack is gone from the hero; "Học hôm nay" in the today panel starts the day
-    void cards;
     return html;
   }
 
@@ -211,7 +206,7 @@
 
   var LEVEL_STEP = { PASSED: 'done', OPEN: 'now', NEXT_AFTER_KANA: 'todo', LOCKED: 'todo', COMING_SOON: 'off' };
 
-  function levelCellHtml(cell) {
+  function levelCellHtml(cell, pathId) {
     var c = cell || {};
     var state = String(c.state || 'COMING_SOON');
     var name = esc(c.level);
@@ -219,10 +214,13 @@
     var mark = state === 'PASSED' ? icon('check') : (state === 'LOCKED' ? icon('lock') : '');
     var sub;
     if (state === 'PASSED') sub = '<button type="button" class="jp-level-cell__preview" data-action="view-level" data-view-level="'
-      + name + '">' + icon('check') + ' Đã vượt qua · ôn lại</button>'
+      + name + '">Ôn lại</button>'
       // AI 1 #13: a passed level also opens its level summary
-      + '<a class="jp-level-cell__summary" href="/learning/jlpt/levels/' + encodeURIComponent(c.level) + '/summary">Xem tổng kết</a>';
-    else if (state === 'OPEN') sub = '<span class="jp-level-cell__state">Đang học · ' + esc(Number(c.percent) || 0) + '%</span>'
+      + '<a class="jp-level-cell__summary" href="/learning/jlpt/levels/' + encodeURIComponent(c.level)
+      + '/summary' + (pathId ? '?pathId=' + encodeURIComponent(pathId) : '') + '">Xem tổng kết</a>';
+    // owner 01/12: a level whose mock test is passed but still has items left says so instead of "Đang học"
+    else if (state === 'OPEN') sub = '<span class="jp-level-cell__state">' + (/^Đã đậu/.test(String(c.note || '')) ? 'Đã đậu thi thử' : 'Đang học')
+      + ' · ' + esc(Number(c.percent) || 0) + '%</span>'
       + '<span class="jp-level-cell__bar" aria-hidden="true"><span style="width:' + Math.max(0, Math.min(100, Number(c.percent) || 0))
       + '%"></span></span>';
     else if (state === 'NEXT_AFTER_KANA') sub = '<span class="jp-level-cell__state">Mở sau Nhập môn</span>';
@@ -230,17 +228,17 @@
       + name + '">Xem trước</button>';
     else sub = '<button type="button" class="jp-level-cell__preview" data-action="coming-soon" data-coming-soon="' + name
       + '">Sắp có</button>';
-    // the server note often repeats the state ("Đang học", "Sắp có"): show it only when it adds something
-    var said = state === 'OPEN' ? 'Đang học' : (state === 'COMING_SOON' ? 'Sắp có' : '');
+    // the server note often repeats the state ("Đang học", "Đã vượt qua", "Sắp có"): show it only when it adds something
+    var said = state === 'OPEN' ? (/^Đã đậu/.test(String(c.note || '')) ? String(c.note).trim() : 'Đang học') : (state === 'PASSED' ? 'Đã vượt qua' : (state === 'COMING_SOON' ? 'Sắp có' : ''));
     // a locked level already shows a "Xem trước" button: its note keeps only the condition ("Thi thử N5 để mở")
     var note = String(c.note || '').trim();
     if (state === 'LOCKED') note = note.replace(/^Xem trước\s*·\s*/, '');
     if (state === 'NEXT_AFTER_KANA') note = '';
-    if (note && note !== said) sub += '<span class="jp-level-cell__note">' + esc(note) + '</span>';
+    if (note && note !== said && !(state === 'PASSED' && /^Đã vượt qua\.?$/i.test(note))) sub += '<span class="jp-level-cell__note">' + esc(note) + '</span>';
     var tipAttr = (state === 'LOCKED' && note && note !== said) ? ' data-tip="' + esc(note) + '" title="' + esc(note) + '"' : '';
     return '<li class="jp-step jp-step--' + step + ' jp-level-cell jp-level-cell--' + esc(state.toLowerCase()) + '"' + (state === 'OPEN' ? ' aria-current="step"' : '') + tipAttr + '><span class="jp-step__mark" aria-hidden="true">' + mark
       + '</span><span class="jp-step__body"><span class="jp-level-cell__name">' + name
-      + '</span>' + sub + '</span></li>';
+      + '</span>' + (state === 'PASSED' ? '<span class="jp-level-cell__badge">Đã hoàn thành</span>' : '') + sub + '</span></li>';
   }
 
   // walkthrough 24/11: while kana is being learned the bar said "N5 · Đang học 0%" but 'Lộ trình của tôi' said
@@ -261,7 +259,7 @@
       + '<h2 class="jp-sidenav__title" id="jp-levels-title">Cấp độ của bạn</h2>'
       + '<ol class="jp-stepper jp-stepper--vertical jp-level-bar">' + kanaCellHtml(path)
       + list(path && path.levels).map(function (c) { return levelCellHtml(kanaPhase(path) && c && c.state === 'OPEN'
-        ? Object.assign({}, c, { state: 'NEXT_AFTER_KANA' }) : c); }).join('')
+        ? Object.assign({}, c, { state: 'NEXT_AFTER_KANA' }) : c, path && path.pathId); }).join('')
       + '</ol></section>';
   }
 
@@ -274,7 +272,7 @@
     var cell = openCell(p);
     var pct = (cell && Number(cell.percent)) || 0;
     var steps = [
-      { label: 'Học', sub: at === 0 ? pct + '% cấp ' + (p.openLevel || '') : (at > 0 ? 'Đã xong' : '') },
+      { label: 'Học', sub: at === 0 ? pct + '% cấp ' + (p.openLevel || '') : (pct < SKILL_OPENS_AT ? 'Đã học ' + pct + '%' : 'Đã xong') },
       { label: 'Rèn kỹ năng', sub: at === 0 ? 'Mở khi học được ' + SKILL_OPENS_AT + '%' : (at > 1 ? 'Đã xong' : 'Đang rèn') },
       { label: 'Thi thử ' + (p.openLevel || ''), sub: at === 2 ? 'Sẵn sàng thi' : (at > 2 ? 'Đã đậu' : 'Sau khi rèn') }
     ].map(function (st, i) {
@@ -291,16 +289,17 @@
     }).join('');
     return '<div class="jp-stage"><h2 class="jp-sr">Chặng ' + esc(p.openLevel) + '</h2>'
       + '<ol class="jp-stepper jp-stage__steps" aria-label="' + esc('Chặng ' + (p.openLevel || '')) + '">' + marks + '</ol>'
-      + (at > 2 && p.openLevel ? passedLinksHtml(p.openLevel) : '')
+      + (at > 2 && p.openLevel ? passedLinksHtml(p.openLevel, p.pathId) : '')
       + '</div>';
   }
 
   /** Owner 18/11: a passed mock test shows where its result and the certificate are. */
-  function passedLinksHtml(level) {
+  function passedLinksHtml(level, pathId) {
     var lv = encodeURIComponent(level);
+    var query = pathId ? '?pathId=' + encodeURIComponent(pathId) : '';
     return '<p class="jp-stage__passed">Bạn đã đậu thi thử ' + esc(level)
-      + '<a href="/learning/jlpt/levels/' + lv + '/summary">Xem kết quả</a>'
-      + '<a href="/learning/jlpt/levels/' + lv + '/certificate">Xem chứng nhận</a></p>';
+      + '<a href="/learning/jlpt/levels/' + lv + '/summary' + query + '">Xem kết quả</a>'
+      + '<a href="/learning/jlpt/levels/' + lv + '/certificate' + query + '">Xem chứng nhận</a></p>';
   }
 
   function weekday(iso) {
@@ -360,7 +359,7 @@
     var fmt = function (iso) { return D() && D().fmtDate ? D().fmtDate(iso) : String(iso || ''); };
     var tabs = list(t.tabs);
     var fresh = tabs.reduce(function (n, x) { return n + (Number(x && x.newTarget) || 0); }, 0);
-    var due = tabs.reduce(function (n, x) { return n + (Number(x && x.reviewDue) || 0); }, 0);
+    var due = C.reviewDue(t);
     var level = p.openLevel || '';
     var out = [];
     if (t.kanaPhase && !p.kanaCompleted) out.push('Bạn đang học bảng chữ cái trước, vì bạn chọn bắt đầu từ chữ cái. Xong chữ cái là vào từ vựng.');
@@ -379,14 +378,14 @@
           + fmt(a.milestone) : '') + '.');
       }
     }
-    if (due > 0) out.push('Có ' + due + ' thẻ đến lúc ôn: ôn đúng lúc giúp bạn nhớ lâu hơn.');
+    if (due > 0) out.push('Có ' + C.reviewText(t) + ' đến lúc ôn: ôn đúng lúc giúp bạn nhớ lâu hơn.');
     var change = todayReason(p, t);
     if (change) out.push(change);
     if (t.allDone && out.length) out.push('Bạn đã xong hôm nay. Ngày mai lộ trình đi tiếp từ phần kế.');
     if (!out.length) return '';
-    return '<section class="jp-card jp-why-today" aria-labelledby="jp-why-today-title">'
-      + '<h3 class="jp-why-today__title" id="jp-why-today-title">Vì sao hôm nay</h3><ul class="jp-why-today__list">'
-      + out.slice(0, 4).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul></section>';
+    return '<section class="jp-card jp-why-today" aria-label="Vì sao hôm nay">'
+      + '<details class="jp-why-today__fold"><summary class="jp-why-today__title" id="jp-why-today-title">Vì sao hôm nay</summary><ul class="jp-why-today__list">'
+      + out.slice(0, 4).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul></details></section>';
   }
 
   /**
@@ -399,13 +398,13 @@
     if (owed <= 0 || (!c.offerToday && !c.doneToday)) return '';
     var skillName = c.skill === 'LISTENING' ? 'Nghe hiểu' : 'Đọc hiểu';
     if (!c.offerToday) {
-      return '<section class="jp-card jp-carry" aria-label="Bài kỹ năng còn nợ"><p class="jp-carry__text">Hôm nay bạn đã làm bù 1 bài kỹ năng. '
-        + 'Còn ' + owed + ' bài Đọc, Nghe từ tuần trước, ngày học sau làm tiếp.</p></section>';
+      return '<section class="jp-card jp-carry" aria-label="Bài kỹ năng còn nợ"><p class="jp-carry__text">Hôm nay đã làm bù 1 bài. '
+        + 'Còn ' + owed + ' bài Đọc, Nghe tuần trước.</p></section>';
     }
     return '<section class="jp-card jp-carry" aria-labelledby="jp-carry-title">'
       + '<h3 class="jp-carry__title" id="jp-carry-title">Bù bài kỹ năng tuần trước</h3>'
-      + '<p class="jp-carry__text">Tuần trước còn ' + owed + ' bài Đọc, Nghe chưa làm. Mỗi ngày học bạn làm thêm 1 bài sau bài chính, '
-      + 'hôm nay là bài ' + skillName + '.</p>'
+      + '<p class="jp-carry__text">Tuần trước còn ' + owed + ' bài Đọc, Nghe · hôm nay làm thêm '
+      + skillName + '.</p>'
       + '<button type="button" class="jp-btn jp-btn--sm" data-action="start-skill" data-skill="' + (c.skill === 'LISTENING' ? 'LISTENING' : 'READING')
       + '">Làm bài ' + skillName + '</button></section>';
   }
@@ -420,8 +419,7 @@
     return '<section class="jp-card jp-auto-pace" role="status" aria-labelledby="jp-auto-pace-title">'
       + '<h3 class="jp-auto-pace__title" id="jp-auto-pace-title">Nhịp hôm nay</h3>'
       + '<p class="jp-auto-pace__text">' + esc(a.message) + '</p>'
-      + '<div class="jp-auto-pace__foot"><button type="button" class="jp-btn jp-btn--ghost" data-action="auto-pace-off">Hoàn tác</button>'
-      + '<span class="jp-auto-pace__hint">' + esc('Hoàn tác: mỗi ngày giữ đúng ' + a.chosenWords + ' từ như bạn chọn.') + '</span></div>'
+      + '<div class="jp-auto-pace__foot"><button type="button" class="jp-btn jp-btn--ghost" data-action="auto-pace-off">Hoàn tác</button></div>'
       + '<p class="jp-alert" data-part="auto-pace-error" role="alert" hidden></p></section>';
   }
 
@@ -492,7 +490,7 @@
     // owner 18/11: the kana stage sits at the start of the Từ vựng map, so that map needs no note
     if (!info || tab === 'vocab' || (info.open !== false && !kanaFirst)) return '';
     var text = 'Học xong <strong>chặng Chữ cái</strong> để mở tab này.';
-    return '<p class="jp-band jp-locked-note" role="note">' + text + ' <a href="/learning?tab=vocab">Về chặng Chữ cái</a></p>';
+    return '<p class="jp-band jp-locked-note" role="note">' + text + ' <a href="/learning?mode=free&tab=vocab">Về chặng Chữ cái</a></p>';
   }
 
   // tab buttons are updated in place so focus stays on the activated tab
@@ -565,15 +563,21 @@
 
     function paintControls() {
       var p = state.path;
+      var finished = p.stage === 'PASSED' && p.openLevel && p.openLevel === p.targetLevel;
+      var noDaily = !!(p.mockExamUrl || finished);
+      var todayTabLabel = doc && doc.querySelector && doc.querySelector('.jp-modebar__tab[data-mode="today"] .jp-modebar__label');
+      if (todayTabLabel) {
+        todayTabLabel.textContent = finished ? 'Tổng kết' : (p.mockExamUrl ? 'Thi thử ' + (p.openLevel || '') : 'Học hôm nay');
+      }
       // F227 (owner 22/11): pace and week-skip moved to Cài đặt lộ trình; the path keeps a nudge with a reason only
       if (root.JpathToolsNudge && typeof root.JpathToolsNudge.paint === 'function') {
-        root.JpathToolsNudge.paint(slot(rootEl, 'tools-nudge'), { warnings: p.warnings, learning: !p.stage || p.stage === 'STUDY', doc: doc });
+        root.JpathToolsNudge.paint(slot(rootEl, 'tools-nudge'), { warnings: noDaily ? [] : p.warnings, learning: !noDaily && (!p.stage || p.stage === 'STUDY'), doc: doc });
       }
       // F216: the schedule-change line moved into the "Vì sao hôm nay" card under the today block
       setSlot(rootEl, 'today', C.todayHtml(state.today, p, state.tab,
         { skills: state.skills, why: '',
           side: stageLineHtml(p).replace('jp-stepper jp-stage__steps', 'jp-stepper jp-stepper--vertical jp-stage__steps') })
-        + autoPaceHtml(state.autoPace) + whyTodayHtml(p, state.today, state.autoPace) + carryHtml(state.carry));
+        + (noDaily ? '' : autoPaceHtml(state.autoPace) + whyTodayHtml(p, state.today, state.autoPace) + carryHtml(state.carry)));
       filterWeeklyButtons(slot(rootEl, 'today'), p, state.today);
     }
 
@@ -641,7 +645,7 @@
       if (p.display && rootEl.classList) D().applyDisplay(displayTarget(rootEl), p.display);
       setHtml(rootEl, 'hero', heroHtml(p, state.today)); // owner 18/11: the … menu repeated the side links
       // the stage and the week sit in the today panel's footer; this region keeps the week guide
-      setHtml(rootEl, 'stage', weekGuideHtml(p, state.today));
+      setHtml(rootEl, 'stage', ''); // owner 04/12: the map stays plain; what each day holds is in the today panel
       setHtml(rootEl, 'levels', levelBand() + levelBarHtml(p));
       paintTab(false);
     }
@@ -651,6 +655,14 @@
       setHtml(rootEl, 'levels', levelBand() + levelBarHtml(state.path));
       setHtml(rootEl, 'crumbs', crumbsHtml(state.path, state.tab, state.viewLevel));
       paintList();
+      // owner 27/11: "Ôn lại" on a passed level did nothing visible in "Học hôm nay" (the list lives in "Tự chọn bài");
+      // open the free part and bring the list into view
+      if (level) {
+        var modeCtl = root.JpathMode && root.JpathMode.current;
+        if (modeCtl && modeCtl.get && modeCtl.get() !== 'free') modeCtl.set('free', false);
+        var tabsEl = rootEl.querySelector && rootEl.querySelector('[data-region="tabs"]');
+        if (tabsEl && tabsEl.scrollIntoView) tabsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
       if (rootEl.dispatchEvent && typeof root.CustomEvent === 'function') {
         rootEl.dispatchEvent(new root.CustomEvent('jpath:view-level', { detail: { level: level || state.path.openLevel,
           passed: !!level }, bubbles: true }));
@@ -710,7 +722,6 @@
 
     var later = d.setTimeout || function (fn, ms) { return root.setTimeout(fn, ms); };
 
-    var runTimer = null;
     var session = d.sessionStorage !== undefined ? d.sessionStorage
       : (function () { try { return root.sessionStorage; } catch (e) { return null; } })();
 
@@ -733,39 +744,8 @@
       }).catch(failInto('today-error', btn));
     }
 
-    /** Back on the path page during a run: the next step starts by itself after a short notice ("Dừng" ends the run). */
-    function continueDayRun() {
-      var t = state.today;
-      var day = dayRun();
-      if (!day) return;
-      if (!t || t.kind !== 'SKILL' || String(t.day) !== day) { dayRun(null); return; }
-      var steps = C.skillDaySteps(t, { skills: state.skills });
-      var host = slot(rootEl, 'today');
-      if (!steps.length) {
-        dayRun(null);
-        return;
-      }
-      if (!host || !host.querySelector) return;
-      var go = host.querySelector('.jp-today__go');
-      if (!go) return;
-      var box = doc.createElement('p');
-      box.className = 'jp-today__run';
-      box.setAttribute('role', 'status');
-      box.setAttribute('data-part', 'day-run');
-      box.textContent = 'Tiếp theo: ' + steps[0].label + ' · tự bắt đầu sau vài giây. ';
-      var stop = doc.createElement('button');
-      stop.type = 'button';
-      stop.className = 'jp-link-btn';
-      stop.setAttribute('data-action', 'stop-day-run');
-      stop.textContent = 'Dừng';
-      box.appendChild(stop);
-      go.parentNode.insertBefore(box, go.nextSibling);
-      if (runTimer) clearTimeout(runTimer);
-      runTimer = setTimeout(function () {
-        runTimer = null;
-        if (dayRun() === day) runStep(steps[0], go.querySelector('[data-action="run-day"]'));
-      }, DAY_RUN_DELAY_MS);
-    }
+    // Back must never reopen an unfinished lesson without a learner action.
+    function continueDayRun() { dayRun(null); }
 
     function openDialog(html, opener) {
       var dlg = DLG();
@@ -773,12 +753,23 @@
     }
 
     var actions = {
+      'open-free': function () {
+        var modeCtl = root.JpathMode && root.JpathMode.current;
+        if (modeCtl && modeCtl.set) modeCtl.set('free', true);
+      },
       'start-item': function (el) {
         start(C.startRequest('ITEM', el.getAttribute('data-start-tab') || 'vocab', el.getAttribute('data-item')), el);
       },
       'start-mode': function (el) {
         var req = el.getAttribute('data-mode') === 'SPLIT'
           ? C.startRequest('TAB', el.getAttribute('data-tab-key') || state.tab) : C.startRequest('COMBINED');
+        var first = el.getAttribute('data-parts-first');
+        if (first) {
+          var host = el.parentNode;
+          while (host && !(host.__data && host.__data.level)) host = host.parentNode;
+          req.fallback = { tab: req.tab, mode: 'BROWSE', level: host ? host.__data.level : undefined,
+            startItemCode: first, count: Number(el.getAttribute('data-parts-count')) || 10 };
+        }
         start(req, el);
       },
       'start-skill': function (el) {
@@ -790,13 +781,11 @@
       'run-day': function (el) {
         var steps = C.skillDaySteps(state.today, { skills: state.skills });
         if (!steps.length) return;
-        dayRun(state.today && state.today.day);
+        dayRun(null);
         runStep(steps[0], el);
       },
       'stop-day-run': function () {
         dayRun(null);
-        if (runTimer) clearTimeout(runTimer);
-        runTimer = null;
         var box = rootEl.querySelector && rootEl.querySelector('[data-part="day-run"]');
         if (box) box.remove();
       },
@@ -991,9 +980,9 @@
     if (!gate || !gate.locked) return '';
     return '<section class="jp-premium-box" role="note">'
       + '<img src="/images/mascots/fox/kitsu-announcing.webp" alt="" width="56" height="56">'
-      + '<div><p class="jp-premium-box__title">' + esc(gate.level || 'N4') + ' dành cho tài khoản Premium</p>'
-      + '<p class="jp-premium-box__text">N5 học miễn phí. Từ N4 đến N1, hãy nâng cấp Premium để mở bài học hằng ngày.</p></div>'
-      + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a></section>';
+      + '<div><p class="jp-premium-box__title">' + esc(gate.level || 'N4') + ' dành cho tài khoản Cao cấp</p>'
+      + '<p class="jp-premium-box__text">N5 miễn phí · nâng cấp để mở bài học hằng ngày N4–N1.</p></div>'
+      + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp gói Cao cấp</a></section>';
   }
 
   function premiumBox(rootEl, apiClient) {

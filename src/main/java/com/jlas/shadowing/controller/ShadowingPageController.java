@@ -1,5 +1,6 @@
 package com.jlas.shadowing.controller;
 
+import com.jlas.allowance.service.AiAllowanceService;
 import com.jlas.auth.security.CurrentUser;
 import com.jlas.shadowing.dto.GenreOption;
 import com.jlas.shadowing.model.ShadowingGenre;
@@ -20,6 +21,7 @@ import java.util.List;
 @Controller
 public class ShadowingPageController {
 
+    @Autowired private AiAllowanceService aiAllowanceService;
     @Autowired private VideoService videoService;
     @Autowired private ShadowingPracticeService practiceService;
 
@@ -30,7 +32,8 @@ public class ShadowingPageController {
     }
 
     @GetMapping({"/shadowing", "/shadowing/"})
-    public String library() {
+    public String library(Model model) {
+        model.addAttribute("aiAllowanceEnabled", aiAllowanceService.enabled());
         return "shadowing/index";
     }
 
@@ -49,6 +52,7 @@ public class ShadowingPageController {
 
     @GetMapping("/shadowing/create/{id}/processing")
     public String processing(@PathVariable Long id, Model model) {
+        model.addAttribute("aiAllowanceEnabled", aiAllowanceService.enabled());
         model.addAttribute("videoId", id);
         return "shadowing/processing";
     }
