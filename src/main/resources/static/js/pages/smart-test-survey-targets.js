@@ -10,8 +10,8 @@
   // view model. If the request fails the list is empty and every target stays disabled, never a hardcoded fallback.
   var STAGE_LABEL = { FOUNDATION: 'Bảng chữ cái' };
   var REASON_TEXT = {
-    TARGET_BELOW_ASSESSED_LEVEL: 'Thấp hơn trình độ hiện tại của bạn — hãy chọn cấp cao hơn.',
-    TARGET_TOO_FAR: 'Quá xa trình độ hiện tại — hãy chọn mục tiêu gần hơn trước.',
+    TARGET_BELOW_ASSESSED_LEVEL: 'Muốn ôn cấp thấp hơn, hãy vào Cài đặt lộ trình.',
+    TARGET_TOO_FAR: 'Chưa mở: mỗi lộ trình học tối đa 2 cấp liền nhau.',
     PENDING_SMART_TEST: 'Sẽ được xác nhận sau khi bạn làm Smart Test.'
   };
   var NEUTRAL_REASON = 'Mục tiêu này chưa khả dụng với trình độ hiện tại.';
@@ -37,8 +37,11 @@
         disabled: !allowed,
         recommended: allowed && named[option.targetLevel] === true,
         reason: allowed ? (option.reasonCode === 'PENDING_RELEASE' ? PENDING_RELEASE_NOTE : '')
-          : (REASON_TEXT[option.reasonCode] || NEUTRAL_REASON),
-        stageLabel: stageLabel(option.stageLevels)
+          : option.reasonCode === 'TARGET_TOO_FAR' && option.recommendedTarget
+            ? REASON_TEXT.TARGET_TOO_FAR + ' Chọn ' + option.recommendedTarget + ' trước.'
+            : (REASON_TEXT[option.reasonCode] || NEUTRAL_REASON),
+        stageLabel: stageLabel(option.stageLevels),
+        reasonCode: option.reasonCode || null
       };
     });
   }

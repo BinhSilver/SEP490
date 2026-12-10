@@ -95,10 +95,12 @@
     try {
       var dashboard = await api('/api/profile/dashboard');
       renderPayments(dashboard.payments);
-      setText('premiumPlanName', dashboard.plan.name);
-      setText('premiumStatus', dashboard.plan.status === 'ACTIVE' ? 'Đang sử dụng'
-        : dashboard.plan.status === 'EXPIRED' ? 'Đã hết hạn' : 'Miễn phí');
-      setText('premiumExpires', formatDate(dashboard.plan.expiresAt));
+      var plan = dashboard.plan;
+      var active = plan.status === 'ACTIVE';
+      setText('premiumPlanName', plan.name);
+      setText('premiumStatus', active ? 'Đang sử dụng' : plan.status === 'EXPIRED' ? 'Đã hết hạn' : 'Miễn phí');
+      setText('premiumExpires', formatDate(plan.expiresAt));
+      setText('premiumPlanAction', active ? 'Gia hạn gói' : 'Nâng cấp gói Cao cấp');
     } catch (error) {
       showAlert(errorBox, error.message, 'error');
     }
@@ -171,7 +173,50 @@
     renderLoginHistory(loginHistoryEntries);
   });
 
+  /** No password yet (Google sign-in only): the password form creates one with an emailed code. */
+  function updatePasswordMode(user) {
+    var form = document.getElementById('changePasswordForm');
+    if (!form) return;
+    var setup = !user.hasPassword;
+    form.dataset.mode = setup ? 'setup' : 'change';
+    var title = document.getElementById('passwordViewTitle');
+    if (title) title.textContent = setup ? 'Tạo mật khẩu' : 'Đổi mật khẩu';
+    var current = document.getElementById('currentPasswordField');
+    if (current) current.hidden = setup;
+    var currentInput = document.getElementById('currentPassword');
+    if (currentInput) currentInput.required = !setup;
+    var intro = document.getElementById('passwordSetupIntro');
+    if (intro) intro.hidden = !setup;
+    var code = document.getElementById('passwordSetupCodeField');
+    if (code) code.hidden = !setup;
+    var submit = document.getElementById('changePwBtn');
+    if (submit) submit.textContent = setup ? 'Tạo mật khẩu' : 'Cập nhật mật khẩu';
+  }
+
+  var sendSetupCode = document.getElementById('sendSetupCodeBtn');
+  if (sendSetupCode) sendSetupCode.addEventListener('click', async function () {
+    var alertBox = document.getElementById('securityAlert');
+    sendSetupCode.disabled = true;
+    try {
+      var res = await fetch('/api/auth/password/setup-code', { method: 'POST', headers: JlasAuth.authHeaders() });
+      var json = await res.json().catch(function () { return {}; });
+      if (!res.ok || json.success === false) throw new Error(json.message || 'Chưa gửi được mã. Hãy thử lại sau ít phút.');
+      showAlert(alertBox, json.message || 'Đã gửi mã xác nhận tới email của bạn.', 'success');
+      sendSetupCode.textContent = 'Gửi lại mã';
+      var otp = document.getElementById('passwordSetupOtp');
+      if (otp) otp.focus();
+    } catch (error) {
+      showAlert(alertBox, error.message, 'error');
+    } finally {
+      // The server allows one code a minute; keep the button resting that long.
+      setTimeout(function () { sendSetupCode.disabled = false; }, 60000);
+    }
+  });
+
   function updateGoogleState(user) {
+    updatePasswordMode(user);
+    var needsPassword = document.getElementById('googleNeedsPassword');
+    if (needsPassword) needsPassword.hidden = !(user.googleLinked && !user.hasPassword);
     var status = document.getElementById('googleLinkStatus');
     var unlink = document.getElementById('unlinkGoogleBtn');
     var container = document.getElementById('googleLinkButton');
@@ -297,6 +342,9 @@
       unlinkGoogle.disabled = false;
     }
   });
+
+  // profile.html calls this after a first password is created, so the forms update without a reload.
+  window.JlasProfileSecurity = { apply: updateGoogleState };
 
   JlasAuth.refreshUser().then(function (user) {
     if (!user) return;

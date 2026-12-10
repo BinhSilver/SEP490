@@ -143,9 +143,9 @@
     var out = block && block.querySelector('[data-example-result]');
     if (out) {
       // the server sends the example's answer only once the lesson is passed: before that the walkthrough is the key
-      out.innerHTML = !right ? 'Bạn đã chọn một đáp án. Đối chiếu với cách giải bên dưới xem có khớp không.'
-        : (chosen === right ? '<span class="jp-side-ok">' + icon('circle-check') + ' Chính xác!</span> Xem cách giải để chắc vì sao.'
-          : '<span class="jp-side-miss">' + icon('circle-x') + ' Chưa đúng.</span> Đáp án đúng đã được tô xanh, xem cách giải bên dưới.');
+      out.innerHTML = !right ? 'Đối chiếu với cách giải bên dưới.'
+        : (chosen === right ? '<span class="jp-side-ok">' + icon('circle-check') + ' Chính xác!</span>'
+          : '<span class="jp-side-miss">' + icon('circle-x') + ' Chưa đúng.</span> Xem cách giải bên dưới.');
     }
     var walk = block && block.querySelector('[data-example-walk]');
     if (walk) walk.open = true;
@@ -215,12 +215,18 @@
 
   /** A sentence list: one sentence per line; hover/tap shows its translation right below (light floating label). */
   function senListHtml(lines, withWho, viOn) {
+    // a notice keeps its lines: inner line breaks, and a new line before each ・ ※ ■ item
+    var jaHtml = function (ja, i) {
+      var s = String(ja == null ? '' : ja);
+      return (!withWho && i > 0 && /^\s*[・※■●○◆【]/.test(s) ? '<br>' : '')
+        + esc(s.trim()).replace(/\s*\n\s*/g, '<br>');
+    };
     if (!list(lines).length) return '';
     var spans = list(lines).map(function (l, i) {
       var vi = l.vi ? '<span class="jp-sen__vi">' + esc(l.vi) + '</span>' : '';
       var who = withWho ? '<span class="jp-sen__who">' + esc(SPEAKER[l.speaker] || l.speaker) + '</span>' : '';
       return '<span class="jp-sen' + (l.vi ? ' has-vi' : '') + '" tabindex="0" data-sen="' + i + '">'
-        + who + '<span class="jp-sen__ja" lang="ja">' + esc(l.ja) + '</span>' + vi + '</span>';
+        + who + '<span class="jp-sen__ja" lang="ja">' + jaHtml(l.ja, i) + '</span>' + vi + '</span>';
     });
     var inner = withWho ? spans.join('') : paragraphs(spans);
     return '<div class="jp-skill-passage jp-sen-list' + (withWho ? '' : ' jp-sen-list--prose') + (viOn ? ' is-vi' : '')
@@ -293,7 +299,11 @@
       + btn('redo', '', 'Làm lại', ctx.graded || !hasPicks(ctx.picks))
       + btn('answer', '', 'Đáp án', !ctx.graded)
       + (ctx.split ? '' : btn('translate', '', 'Dịch nghĩa', !ctx.graded, ctx.viOn))
-      + '</div>' + (!ctx.graded ? '<p class="jp-muted">Chọn đáp án trước</p>' : '');
+      // QA 27/11 B2: say how many are still missing; nothing once every question has a pick
+      + '</div>' + (!ctx.graded && !allPicked ? '<p class="jp-muted">Chọn đáp án cho cả '
+        + list(set.questionIds).length + ' câu ('
+        + list(set.questionIds).filter(function (id) { return !!ctx.answered[id] || !!ctx.picks[id]; }).length
+        + '/' + list(set.questionIds).length + ').</p>' : '');
   }
 
   /** One exam-style question (問1 …) with its four choices. */
@@ -434,14 +444,13 @@
       + doneActions(s) + '</section>';
   }
 
-  /** After a session: a skill day goes on in the Đọc · Nghe tab (the other skill, then today's summary). */
+  /** After a session: a skill day goes on in the Đọc · Nghe tab (the next unfinished part; the summary shows there once the day is done). */
   function doneActions(s) {
     if (s && s.kind === 'DAY') {
-      return '<div class="jp-flow"><div class="jp-flow__lead"><a class="jp-btn jp-btn--ghost" href="/learning?saved=1">'
-        + 'Xem tổng kết hôm nay</a></div><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?tab=skills">'
-        + 'Làm tiếp ngày kỹ năng</a></div></div>';
+      return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=today">'
+        + 'Học tiếp</a></div></div>';
     }
-    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?tab=skills">'
+    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=free&tab=skills">'
       + 'Về Đọc · Nghe</a></div></div>';
   }
 
@@ -486,6 +495,14 @@
         if (state.lastStep && state.lastStep !== s.step && root.scrollTo) root.scrollTo(0, 0);
         state.lastStep = s.step;
         state.session = s;
+        var back = main.querySelector('a.jp-back');
+        if (back) {
+          back.setAttribute('href', s.kind === 'DAY' ? '/learning?view=jlpt&mode=today'
+            : '/learning?view=jlpt&mode=free&tab=skills');
+          var backLabel = back.querySelector('span');
+          if (backLabel) backLabel.textContent = s.kind === 'DAY' ? 'Quay về Học hôm nay' : 'Quay về Đọc · Nghe';
+          if (root.LearningBack) root.LearningBack.apply(doc);
+        }
         steps.innerHTML = stepsHtml(s);
         main.querySelector('[data-role="title"]').textContent = 'Buổi ' + (s.skill === 'LISTENING' ? 'Nghe' : 'Đọc');
         status.textContent = '';
@@ -659,6 +676,9 @@
       if (which === 'result') {
         var vals = {};
         list(set.questionIds).forEach(function (qid) { vals[qid] = state.picks[qid] || ''; });
+        // QA 27/11 B2: grading takes a few seconds; show it is working
+        var rb = body.querySelector('[data-skill-tool="result"]');
+        if (rb) { rb.disabled = true; rb.textContent = 'Đang chấm…'; }
         return lockSet(vals, false);
       }
       if (which === 'redo') {

@@ -26,6 +26,7 @@ public class SubtitleService {
     @Autowired private OpenRouterService openRouterService;
     @Autowired @Lazy private ProcessingJobService processingJobService;
     @Autowired private SubtitleQualityReviewService subtitleQualityReviewService;
+    @Autowired private SubtitleRegenerationService regeneration;
 
     public List<Subtitle> getByVideoId(Long videoId) {
         List<Subtitle> subtitles = subtitleRepository.findByVideoIdOrderBySortOrderAscStartTimeAsc(videoId);
@@ -44,12 +45,20 @@ public class SubtitleService {
         Subtitle sub = getEditableSubtitle(id);
         if (req.getText() != null) sub.setText(req.getText());
         if (req.getFurigana() != null) sub.setFurigana(req.getFurigana());
-        if (req.getTranslation() != null) sub.setTranslation(req.getTranslation());
+        applyManualTranslation(sub, req.getTranslation());
         if (req.getStartTime() != null) sub.setStartTime(req.getStartTime());
         if (req.getEndTime() != null) sub.setEndTime(req.getEndTime());
         Subtitle saved = NullSafe.ref(subtitleRepository.save(sub));
         markModerationStale(sub.getVideo());
         return saved;
+    }
+
+    private void applyManualTranslation(Subtitle subtitle, String translation) {
+        if (translation == null) return;
+        if (!translation.isBlank() && subtitle.getAiStatus() == AiStatus.FAILED && sharedRegenerationEnabled()) {
+            subtitle.setAiStatus(AiStatus.COMPLETED);
+        }
+        subtitle.setTranslation(translation);
     }
 
     @Transactional
@@ -61,7 +70,7 @@ public class SubtitleService {
             Subtitle sub = subs.get(i);
             if (req.getText() != null) sub.setText(req.getText());
             if (req.getFurigana() != null) sub.setFurigana(req.getFurigana());
-            if (req.getTranslation() != null) sub.setTranslation(req.getTranslation());
+            applyManualTranslation(sub, req.getTranslation());
             if (req.getStartTime() != null) sub.setStartTime(req.getStartTime());
             if (req.getEndTime() != null) sub.setEndTime(req.getEndTime());
             NullSafe.ref(subtitleRepository.save(sub));
@@ -153,7 +162,30 @@ public class SubtitleService {
         String text = overrideText != null && !overrideText.isBlank() ? overrideText : sub.getText();
         String cleanText = SubtitleText.normalizeJapanese(text);
         String lang = sub.getVideo().getTargetLanguage() != null ? sub.getVideo().getTargetLanguage() : "vi";
-        Map<String, String> processed = openRouterService.regenerateJapanese(cleanText, lang);
+        return saveRegenerated(sub, cleanText, openRouterService.regenerateJapanese(cleanText, lang));
+    }
+
+    public record RegeneratedLine(Subtitle subtitle, int creditCharged) {
+    }
+
+    public RegeneratedLine regenerateLine(Long id, SubtitleRegenerationRequest request) {
+        SubtitleRegenerationService.Line line = regeneration.startLine(id, request);
+        try {
+            Map<String, String> processed = openRouterService.regenerateJapanese(line.text(), line.language());
+            Subtitle subtitle = regeneration.finishLine(line.run(),
+                    () -> saveRegenerated(getEditableSubtitle(id), line.text(), processed));
+            return new RegeneratedLine(subtitle, line.run().creditCharged());
+        } catch (RuntimeException failure) {
+            regeneration.failLine(line.run());
+            throw failure;
+        }
+    }
+
+    public boolean sharedRegenerationEnabled() {
+        return regeneration != null && regeneration.enabled();
+    }
+
+    private Subtitle saveRegenerated(Subtitle sub, String cleanText, Map<String, String> processed) {
         sub.setText(cleanText);
         sub.setFurigana(processed.get("furigana"));
         sub.setTranslation(processed.get("translation"));
@@ -260,6 +292,10 @@ public class SubtitleService {
     }
 
     public void regenerateAllSubtitles(Long videoId) {
+        regenerateAllSubtitles(videoId, SubtitleRegenerationRequest.EMPTY);
+    }
+
+    private void startLegacyRegeneration(Long videoId) {
         Video video = getEditableVideo(videoId);
         // Mark it before the @Async job starts, or the editor's first status poll could read "not running".
         video.setStatus(VideoStatus.PROCESSING);
@@ -268,6 +304,22 @@ public class SubtitleService {
         video.setErrorMessage(null);
         videoRepository.save(video);
         processingJobService.regenerateTranscript(videoId);
+    }
+
+    public int regenerateAllSubtitles(Long videoId, SubtitleRegenerationRequest request) {
+        if (regeneration == null) {
+            startLegacyRegeneration(videoId);
+            return 0;
+        }
+        SubtitleRegenerationService.Run run = regeneration.startAll(videoId, request);
+        try {
+            // startAll đã commit khoản trừ và trạng thái trước khi worker đọc.
+            processingJobService.regenerateTranscript(run);
+        } catch (RuntimeException rejected) {
+            regeneration.finishAll(run, "Chưa thể bắt đầu tạo lại phụ đề. Hãy thử lại.");
+            throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "Chưa thể bắt đầu tạo lại phụ đề. Hãy thử lại.");
+        }
+        return run.creditCharged();
     }
 
     private Video getEditableVideo(Long videoId) {

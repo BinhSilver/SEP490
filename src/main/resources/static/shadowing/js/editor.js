@@ -144,6 +144,28 @@ document.addEventListener('DOMContentLoaded', () => {
         catch (error) { setSaveStatus('error'); throw error; }
     }
 
+    async function requestRegeneration(url, payload, title, beforeQuote) {
+        const clientRequestId = window.crypto?.randomUUID?.();
+        const send = async function (maxCp, autoPay) {
+            const res = await fetch(url, {
+                method: 'POST', headers: headers(), body: JSON.stringify({ ...payload, clientRequestId, maxCp, autoPay })
+            });
+            const data = await res.json().catch(() => ({}));
+            const paid = Number(res.headers.get('X-Credit-Charged'));
+            if (paid > 0) data.creditCharged = paid;
+            return { res, data };
+        };
+        let result = await send();
+        if (window.JlasCpConfirm?.isAllowance(result)) {
+            // Đóng dialog đang ở top layer để popup CP nhận được bàn phím và con trỏ.
+            beforeQuote();
+            result = await window.JlasCpConfirm.retryAllowance(result, send, { title, verb: 'tạo lại' });
+        }
+        if (!result) return null;
+        if (!result.res.ok) throw new Error(result.data.message || result.data.error || 'Không thể tạo lại phụ đề.');
+        return result.data;
+    }
+
     async function regenerateSubtitle(id) {
         if (regeneratingId !== null) return;
         const sub = subtitles.find(s => s.id === id);
@@ -155,23 +177,31 @@ document.addEventListener('DOMContentLoaded', () => {
         aiState('loading', 'Đang lưu thay đổi trước khi gửi câu phụ đề cho AI.');
         openAiDialog();
         syncAiControls();
+        let shownQuote = false;
         try {
             await flushSaves();
-            pushUndo();
-            syncAiControls();
             aiState('loading', 'AI đang xử lý câu phụ đề bạn đã chọn. Bạn có thể xem trang trong khi chờ.');
-            const updated = await operations.response(await fetch(`/api/subtitles/${id}/regenerate`, {
-                method: 'POST', headers: headers(), body: JSON.stringify({ text: sub.text })
-            }));
+            const updated = await requestRegeneration(`/api/subtitles/${id}/regenerate`, { text: sub.text },
+                'Dung lượng không đủ để tạo lại câu phụ đề này', () => {
+                    shownQuote = true;
+                    aiDialog.close();
+                });
+            if (!updated) {
+                aiState('success', 'Đã để sau. Câu phụ đề giữ nguyên.');
+                return;
+            }
             if (updated.id !== id || typeof updated.furigana !== 'string' || !updated.translation?.trim()) {
                 throw new Error('AI chưa trả về cách đọc và bản dịch hợp lệ. Hãy thử lại.');
             }
+            pushUndo();
             Object.assign(sub, updated);
             renderList();
             setSaveStatus(saves.dirty ? 'unsaved' : 'saved');
             aiState('success', 'Cách đọc và bản dịch đã được cập nhật và lưu vào câu phụ đề.');
+            if (shownQuote) openAiDialog();
         } catch (error) {
             aiState('error', error.message || 'Không kết nối được tới AI. Hãy thử lại.');
+            if (shownQuote) openAiDialog();
         } finally {
             regeneratingId = null;
             syncAiControls();
@@ -420,7 +450,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (regenDetail.textContent !== detail) regenDetail.textContent = detail;
         regenPrimary.disabled = state === 'loading';
         regenPrimary.textContent = state === 'success' ? 'Xem phụ đề' : state === 'error' ? 'Thử lại' : 'Đang xử lý…';
-        document.getElementById('editor-regen-leave').hidden = state !== 'loading';
+        const progressLink = document.getElementById('editor-regen-leave');
+        progressLink.href = '/shadowing/create/' + videoId + '/processing';
+        progressLink.hidden = state !== 'loading';
         document.getElementById('editor-regen-close').hidden = state !== 'error';
         document.getElementById('editor-regen-progress').hidden = state !== 'loading';
     }
@@ -453,18 +485,30 @@ document.addEventListener('DOMContentLoaded', () => {
         else regenDialog.close();
     });
 
+    let startingRegeneration = false;
     async function startRegenerate() {
+        if (startingRegeneration) return;
+        startingRegeneration = true;
         regenRunning(REGEN_STEPS.UPLOADED, 0);
         openRegenDialog();
         try {
             await flushSaves();
-            await operations.response(await fetch(`/api/videos/${videoId}/regenerate-subtitles`, { method: 'POST', headers: headers() }));
+            const started = await requestRegeneration(`/api/videos/${videoId}/regenerate-subtitles`, {},
+                'Dung lượng không đủ để tạo lại phụ đề cho video này', () => {
+                    regenDialog.dataset.state = 'quote';
+                    regenDialog.close();
+                });
+            if (!started) return;
             pushUndo();
+            regenRunning(REGEN_STEPS.UPLOADED, 0);
+            openRegenDialog();
+            watchRegenerate();
         } catch (error) {
             regenState('error', 'Chưa tạo lại được', error.message || 'Không kết nối được tới máy chủ. Hãy thử lại.');
-            return;
+            openRegenDialog();
+        } finally {
+            startingRegeneration = false;
         }
-        watchRegenerate();
     }
 
     async function watchRegenerate() {

@@ -14,6 +14,46 @@
   var diagramMotion = null;
   var compareDiagramMotions = [];
   var lastViewKey = null, lastViewReady = false, lastViewTimer = null;
+  var quotaTimer = null, quotaLocked = false;
+  function showQuotaLock() {
+    if (quotaLocked) return;
+    quotaLocked = true;
+    window.clearInterval(quotaTimer);
+    var overlay = document.createElement('div');
+    overlay.id = 'km-premium-lock';
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.setAttribute('aria-label', 'Hết thời gian dùng Lược đồ Kanji');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.84);display:grid;place-items:center;padding:24px;text-align:center;color:white';
+    overlay.innerHTML = '<div><h2>Đã hết 10 phút Lược đồ Kanji hôm nay</h2><p>Nâng cấp gói Cao cấp để tiếp tục sử dụng không giới hạn.</p>'
+      + (loggedIn() ? '' : '<a href="/login?redirect=%2Fdictionary%2Fkanji-map" style="color:white;margin-right:16px">Đăng nhập</a>')
+      + '<a href="/premium" style="color:white">Nâng cấp gói Cao cấp</a></div>';
+    (document.fullscreenElement || document.body).appendChild(overlay);
+  }
+  async function heartbeat(active) {
+    var status = await request('/api/kanji-map/heartbeat', { method: 'POST',
+      headers: Object.assign({}, headers(), { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ active: active }) });
+    if (!status.unlimited && status.remainingSeconds <= 0) showQuotaLock();
+    return status;
+  }
+  async function startQuota() {
+    if (document.hidden || quotaLocked) return;
+    var status = await heartbeat(true);
+    if (!status.unlimited && !quotaLocked && !quotaTimer) {
+      quotaTimer = window.setInterval(function () { heartbeat(true).catch(function () {}); }, 60000);
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      window.clearInterval(quotaTimer); quotaTimer = null;
+      if (!quotaLocked) heartbeat(false).catch(function () {});
+    } else if (!state.graph) load();
+    else startQuota().catch(function () {});
+  });
+  document.addEventListener('fullscreenchange', function () {
+    var overlay = document.getElementById('km-premium-lock');
+    if (overlay) (document.fullscreenElement || document.body).appendChild(overlay);
+  });
   var notebook = window.KanjiMapNotebook.create({request:request, headers:headers, loggedIn:loggedIn, notice:notice, onChange:updateNotebookButton});
   function updateNotebookButton() {
     var button = detail.querySelector('[data-action="notebook"]');
@@ -90,7 +130,10 @@
   async function request(path, options) {
     var response = await fetch(path, Object.assign({ headers: headers() }, options || {}));
     var body = await response.json();
-    if (!response.ok || body.success === false) throw new Error(body.message || 'Chưa thể hoàn tất. Vui lòng thử lại.');
+    if (!response.ok || body.success === false) {
+      if (body.code === 'KANJI_MAP_PREMIUM_REQUIRED') showQuotaLock();
+      throw new Error(body.message || 'Chưa thể hoàn tất. Vui lòng thử lại.');
+    }
     return body.data === undefined ? body : body.data;
   }
   function viewStorageKey() {
@@ -104,7 +147,7 @@
     try {
       localStorage.setItem(lastViewKey, JSON.stringify({
         version: 1, branch: $('branch').value, level: $('level').value, status: $('status').value,
-        selected: state.selected, collapsed: Array.from(state.collapsed), limits: Array.from(state.limits), expanded: state.expanded
+        selected: state.selected, detailOpen: !detail.hidden, collapsed: Array.from(state.collapsed), limits: Array.from(state.limits), expanded: state.expanded
       }));
     } catch (_) { /* The map remains usable when browser storage is unavailable. */ }
   }
@@ -116,10 +159,9 @@
   function restoreLastView() {
     var saved;
     try { saved = JSON.parse(localStorage.getItem(lastViewKey)); } catch (_) { return false; }
-    if (!saved || saved.version !== 1 || typeof saved.branch !== 'string' || (saved.branch && !state.graph.nodes.has(saved.branch))) return false;
-    ['level', 'status'].forEach(function (id) {
-      $(id).value = Array.from($(id).options).some(function (option) { return option.value === saved[id]; }) ? saved[id] : '';
-    });
+    if (!saved || saved.version !== 1 || saved.level !== $('level').value ||
+        typeof saved.branch !== 'string' || (saved.branch && !state.graph.nodes.has(saved.branch))) return false;
+    $('status').value = Array.from($('status').options).some(function (option) { return option.value === saved.status; }) ? saved.status : '';
     refreshBranches(); chooseBranch(saved.branch); initialBranches();
     var graph = activeGraph();
     if (Array.isArray(saved.collapsed)) state.collapsed = new Set(saved.collapsed.filter(function (ch) { return graph.nodes.has(ch); }));
@@ -128,11 +170,15 @@
     }));
     state.expanded = saved.expanded === true;
     if (typeof saved.selected === 'string' && state.graph.nodes.has(saved.selected)) {
-      revealPath(saved.selected);
-      // A catalog/progress update may have moved the last character outside its old filters.
-      if (!model.filter(activeGraph(), options()).included.has(saved.selected)) { $('level').value = ''; $('status').value = ''; }
+      revealPath(saved.selected, saved.detailOpen === false);
+      // A catalog or progress update may put the saved character outside the opening view.
+      if (!model.filter(activeGraph(), options()).included.has(saved.selected)) {
+        $('status').value = '';
+        if (!model.filter(activeGraph(), options()).included.has(saved.selected)) { render(true); return true; }
+      }
       $('search').value = saved.selected;
-      select(saved.selected);
+      if (saved.detailOpen === false) { state.selected = saved.selected; render(false); }
+      else select(saved.selected);
       requestAnimationFrame(function () { center(saved.selected); });
     } else render(true);
     return true;
@@ -317,11 +363,15 @@
   function cancelAnimation() { state.animations.forEach(function (animation) { animation.cancel(); }); state.animations = []; }
   function animateStrokes() {
     cancelAnimation();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     detail.querySelectorAll('.km-stroke-wrap path').forEach(function (path, i) {
       var length = path.getTotalLength();
-      state.animations.push(path.animate([{ strokeDasharray: length + ' ' + length, strokeDashoffset: length }, { strokeDasharray: length + ' ' + length, strokeDashoffset: 0 }],
-        { duration: 340, delay: i * 250, fill: 'both', easing: 'ease-in-out' }));
+      path.style.strokeDasharray = length + ' ' + length;
+      path.style.strokeDashoffset = String(length);
+      if (reduced) { path.style.strokeDashoffset = '0'; return; }
+      var animation = path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
+        { duration: 360, delay: i * 250, fill: 'forwards', easing: 'ease-in-out' });
+      state.animations.push(animation);
     });
   }
   function componentDiagramHtml(character, context) {
@@ -378,7 +428,7 @@
     requestAnimationFrame(function () { if (state.selected === character) animateStrokes(); });
     if (n.isKanji) {
       try {
-        var data = await request('/api/dictionary/kanji/' + encodeURIComponent(character));
+        var data = await request('/api/kanji-map/kanji/' + encodeURIComponent(character));
         if (version !== state.detailVersion || state.selected !== character) return;
         // Legacy dictionary seeds put English glosses in meaning_vi. Keep the
         // bundled, attributed Vietnamese translation and use this API for words only.
@@ -460,23 +510,27 @@
     $('study-feedback').innerHTML = '<p class="' + (correct ? 'km-answer-correct' : 'km-answer-wrong') + '">' + (correct ? 'Đúng rồi! ' : 'Chưa đúng. Đáp án: ') + '<b lang="ja">' + esc(q.character) + '</b> · ' + esc(node.hanViet || '') + ' · ' + esc(meaning(node)) + '</p>';
     $('study-next').hidden = false; $('study-next').focus();
   }
-  function revealPath(character) {
+  function revealPath(character, ancestorsOnly) {
     var graph = activeGraph();
     if (!graph.nodes.has(character)) {
       var originalPath = model.ancestors(state.graph, character); chooseBranch(originalPath[originalPath.length - 1]); graph = activeGraph();
     }
     var path = model.ancestors(graph, character);
     path.forEach(function (ch) {
-      state.collapsed.delete(ch);
+      if (!ancestorsOnly || ch !== character) state.collapsed.delete(ch);
       var parent = graph.nodes.get(ch).parent, siblings = graph.children.get(parent) || [], position = siblings.findIndex(function (n) { return n.character === ch; });
       if (parent) state.limits.set(parent, Math.max(state.limits.get(parent) || 12, position + 1));
     });
+    if (ancestorsOnly) model.descendants(graph, character).forEach(function (ch) { state.collapsed.add(ch); });
   }
-  function focus(character) {
-    resetHint(); revealPath(character);
+  function focus(character, showDetail) {
+    resetHint();
+    if (showDetail === false) closeDetail();
+    revealPath(character, showDetail === false);
     $('level').value = ''; $('status').value = '';
     $('search-results').hidden = true; $('filters').classList.remove('is-open'); $('filters-toggle').setAttribute('aria-expanded', 'false');
-    select(character);
+    if (showDetail === false) { state.selected = character; render(false); }
+    else select(character);
     requestAnimationFrame(function () { center(character); });
   }
   function searchResults() {
@@ -518,6 +572,7 @@
   }
   board.addEventListener('pointerdown', function (event) {
     if (event.target.closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
     pointers.set(event.pointerId, pointerPoint(event)); board.setPointerCapture(event.pointerId); board.classList.add('is-dragging'); resetGesture();
   });
   board.addEventListener('pointermove', function (event) {
@@ -576,8 +631,8 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveLastView(); });
   if (window.speechSynthesis) window.speechSynthesis.getVoices();
   $('search').addEventListener('input', searchResults);
-  $('search-form').addEventListener('submit', function (event) { event.preventDefault(); var rows = searchResults(); if (rows.length) focus(rows[0].character); });
-  $('search-results').addEventListener('click', function (event) { var button = event.target.closest('[data-search-character]'); if (button) focus(button.dataset.searchCharacter); });
+  $('search-form').addEventListener('submit', function (event) { event.preventDefault(); var rows = searchResults(); if (rows.length) focus(rows[0].character, false); });
+  $('search-results').addEventListener('click', function (event) { var button = event.target.closest('[data-search-character]'); if (button) focus(button.dataset.searchCharacter, false); });
   ['level', 'branch', 'status'].forEach(function (id) { $(id).addEventListener('change', function () {
     resetHint();
     if (id === 'level') { chooseBranch(''); refreshBranches(); }
@@ -611,13 +666,15 @@
     try {
       lastViewReady = false;
       if (window.JlasAuth && window.JlasAuth.ready) await window.JlasAuth.ready;
+      if (document.hidden) return;
+      await startQuota();
+      if (quotaLocked) return;
       lastViewKey = viewStorageKey();
       state.data = await request('/api/dictionary/kanji-map/catalog'); state.graph = model.index(state.data);
-      refreshBranches();
-      chooseBranch('一'); $('level').value = ''; initialBranches();
+      $('level').value = 'N5'; chooseBranch(''); initialBranches();
       render(true); await loadProgress();
       var initial = new URLSearchParams(location.search).get('kanji');
-      if (initial && state.graph.nodes.has(initial)) { $('search').value = initial; focus(initial); }
+      if (initial && state.graph.nodes.has(initial)) { $('search').value = initial; focus(initial, false); }
       else if (!restoreLastView() && $('search').value.trim()) searchResults();
       lastViewReady = true; rememberView();
       try { await notebook.load(); } catch (_) { /* The picker retries loading on demand. */ }

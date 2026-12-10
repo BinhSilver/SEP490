@@ -321,7 +321,13 @@
         busy = true; draw();
         try {
             var result = await api('submit', { challengeId: challenge.id, path: state.path.slice() });
-            challenge = accept(result && result.challenge);
+            var next = accept(result && result.challenge);
+            if (next.id === challenge.id && challenge.running && next.running && !next.completed &&
+                    challenge.nextHintAt && next.nextHintAt) {
+                // A move can't spend a hint. Keep the countdown for this uninterrupted run.
+                next.nextHintAt = challenge.nextHintAt;
+            }
+            challenge = next;
             if (result.correct) { state.sync(challenge); wordList(); save(); say(''); if (challenge.completed) ranking(); }
             else if (clearWrong) { state.reset(); save(); say('Thử một đường nối khác nhé.'); }
         } catch (error) { say(error.message, true); document.getElementById('kanaRetry').hidden = false; }

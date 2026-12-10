@@ -149,7 +149,8 @@ public class JpathReminderService {
 
     private JpathReminderFacts facts(JpathUserPath path, JpathDayKind kind, LocalDate today, ZonedDateTime now) {
         Long userId = path.getUserId();
-        int due = (int) items.countDue(userId, now.toLocalDateTime());
+        // owner 02/12: a day asks at most its review limit, so the reminder never names more cards than that
+        int due = (int) Math.min(items.countDue(userId, now.toLocalDateTime()), JpathDayRules.reviewLimit(kind));
         Integer daysToExam = path.getExamDate() == null ? null
                 : (int) ChronoUnit.DAYS.between(today, path.getExamDate());
         String lower = firstWeekOfOpenLevel(path, today) ? lowerLevel(path) : null;

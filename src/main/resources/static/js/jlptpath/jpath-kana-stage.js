@@ -45,7 +45,7 @@
         + esc(JSON.stringify({ itemType: 'KANA', code: it.code })) + '">' + inner + '</button>';
     }).join('');
     var codes = list(p.items).filter(function (it) { return it.code; }).map(function (it) { return it.code; });
-    var writeBtn = codes.length ? '<button type="button" class="jp-btn" data-jpath-writing="'
+    var writeBtn = codes.length ? '<button type="button" class="jp-link-btn" data-jpath-writing="'
       + esc(JSON.stringify({ itemType: 'KANA', codes: codes })) + '">Luyện viết ' + codes.length + ' chữ</button>' : '';
     var rows = list(p.rowCodes).map(function (code, i) {
       var title = String(list(p.rows)[i] || code).replace(/^Hàng\s*/, '');
@@ -53,15 +53,19 @@
       return '<button type="button" class="jp-btn jp-kstage__row" data-kstage-row="' + esc(code) + '">'
         + (ok ? 'Ôn hàng ' : 'Học hàng ') + '<span lang="ja">' + esc(title) + '</span></button>';
     }).join('');
+    var moreRows = (writeBtn || rows || !noKana)
+      ? '<details class="jp-kstage__more"><summary>Luyện từng hàng &amp; in bảng</summary><div class="jp-kstage__more-body">'
+        + writeBtn
+        + (noKana ? '' : '<a class="jp-link-btn" target="_blank" rel="noopener" href="/learning/jlpt/print?scope=PART&tab=KANA&part='
+          + encodeURIComponent(p.index) + '">In cả phần</a>')
+        + rows + '</div></details>'
+      : '';
     return '<div class="jp-kstage__panel" id="jp-kstage-panel-' + esc(p.index) + '">'
       + (noKana ? '' : '<div class="jp-kstage__kanas">' + kana + '</div>')
       + '<div class="jp-kstage__actions">'
       + '<button type="button" class="jp-btn jp-btn--primary" data-kstage-fc="' + esc(p.index) + '">Học bằng flashcard</button>'
-      + writeBtn
-      // F226 (owner 22/11): "In cả phần" — the writing sheet of the part's kana, in a new tab
-      + (noKana ? '' : '<a class="jp-btn" target="_blank" rel="noopener" href="/learning/jlpt/print?scope=PART&tab=KANA&part='
-        + encodeURIComponent(p.index) + '">In cả phần</a>')
-      + rows + '</div>'
+      + '</div>'
+      + moreRows
       + '<p class="jp-kstage__err" role="status" data-kstage-err></p></div>';
   }
 
@@ -130,11 +134,7 @@
           if (r.solo) return '<tr>' + cellHtml(r.cells[0]) + '<td class="jp-kboard__cell jp-kboard__cell--empty" colspan="4" aria-hidden="true"></td></tr>';
           return '<tr>' + r.cells.map(cellHtml).join('') + '</tr>';
         }).join('') + '</tbody></table>';
-    }).join('') + '</div>'
-      + '<p class="jp-kboard__legend"><span class="jp-kboard__dot jp-kboard__dot--done"></span>Đã học'
-      + '<span class="jp-kboard__dot jp-kboard__dot--today"></span>Hôm nay'
-      + '<span class="jp-kboard__dot jp-kboard__dot--next"></span>Sắp tới'
-      + '<span class="jp-kboard__hint">Bấm vào chữ bất kỳ để luyện viết</span></p>';
+    }).join('') + '</div>';
   }
 
   function readFold() {
@@ -156,8 +156,8 @@
     var folded = d.completed ? !s.expanded : !!s.collapsed;
     var view = s.view === 'parts' ? 'parts' : 'board';
     var skips = '';
-    if (!d.hiraganaDone) skips += '<button type="button" class="jp-btn" data-kstage-skip="HIRAGANA" title="' + SKIP_TIP + '">Tôi đã biết Hiragana</button>';
-    if (!d.katakanaDone) skips += '<button type="button" class="jp-btn" data-kstage-skip="KATAKANA" title="' + SKIP_TIP + '">Tôi đã biết Katakana</button>';
+    if (!d.hiraganaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="HIRAGANA" title="' + SKIP_TIP + '">Tôi đã biết Hiragana</button>';
+    if (!d.katakanaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="KATAKANA" title="' + SKIP_TIP + '">Tôi đã biết Katakana</button>';
     var sub = d.completed ? 'Đã học xong ' + parts.length + ' phần'
       : done + '/' + parts.length + ' phần · ' + esc(d.rowsPerDay) + ' hàng mỗi ngày';
     var body = '';
@@ -172,9 +172,9 @@
       }
     }
     if (!folded) {
-      body = '<div class="jp-kstage__views" role="group" aria-label="Cách xem">'
-        + '<button type="button" class="jp-btn' + (view === 'board' ? ' jp-btn--primary' : '') + '" data-kstage-view="board" aria-pressed="' + (view === 'board') + '">Bảng chữ cái</button>'
-        + '<button type="button" class="jp-btn' + (view === 'parts' ? ' jp-btn--primary' : '') + '" data-kstage-view="parts" aria-pressed="' + (view === 'parts') + '">Theo từng phần</button></div>';
+      body = '<div class="jp-kstage__views jp-seg" role="group" aria-label="Cách xem">'
+        + '<button type="button" class="jp-seg__btn" data-kstage-view="board" aria-pressed="' + (view === 'board') + '">Bảng chữ cái</button>'
+        + '<button type="button" class="jp-seg__btn" data-kstage-view="parts" aria-pressed="' + (view === 'parts') + '">Theo từng phần</button></div>';
       if (view === 'board') {
         body += boardHtml(parts);
         if (openPart) {
@@ -201,7 +201,7 @@
   }
 
   function goCheck(token) {
-    root.location.assign('/learning/jlpt/check/' + encodeURIComponent(token) + '?return=' + encodeURIComponent('/learning?tab=vocab'));
+    root.location.assign('/learning/jlpt/check/' + encodeURIComponent(token) + '?return=' + encodeURIComponent('/learning?mode=free&tab=vocab'));
   }
 
   function mount(el, opts) {

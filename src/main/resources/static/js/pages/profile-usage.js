@@ -86,7 +86,9 @@
         full: minutesLeft === 0
       });
     }
-    return list;
+    return usage.allowance && usage.allowance.enabled && !usage.allowance.legacy
+      ? [{ key: 'aiAllowance', label: 'Dung lượng AI' }, list.find(function (row) { return row.key === 'quickLookup'; })]
+      : list;
   }
 
   /** "Không hỏi lại hôm nay" đang bật cho dòng này: số CP đã tự dùng và nút tắt. */
@@ -99,6 +101,10 @@
   }
 
   function rowMarkup(row) {
+    if (row.key === 'aiAllowance') {
+      return '<div class="profile-usage__row"><div class="profile-usage__line"><span>Dung lượng AI</span></div>' +
+        '<div data-profile-allowance aria-live="polite"></div>' + autoPayMarkup(row) + '</div>';
+    }
     var bar = row.percent == null ? ''
       : '<div class="profile-usage__bar" aria-hidden="true"><div class="profile-usage__fill'
         + (row.full ? ' is-full' : '') + '" style="width:' + row.percent + '%"></div></div>';
@@ -112,13 +118,13 @@
 
   function markup(usage) {
     var plan = usage.pro
-      ? '<span class="status-pill status-pill--ok">Gói Pro</span>'
+      ? '<span class="status-pill status-pill--ok">Gói Cao cấp</span>'
       : '<span class="status-pill status-pill--muted">Gói Miễn phí</span>';
     return '<div class="profile-usage__summary">' + plan + '<span class="profile-usage__balance">Số dư: <strong>'
       + (Number(usage.creditBalance) || 0).toLocaleString('vi-VN') + ' CP</strong></span></div>'
       + rows(usage).map(rowMarkup).join('')
       + (usage.pro ? '' : '<a class="btn btn--primary btn--sm profile-usage__upgrade" href="' + UPGRADE_URL
-        + '">Nâng cấp Pro để dùng nhiều hơn</a>');
+        + '">Nâng cấp gói Cao cấp để dùng nhiều hơn</a>');
   }
 
   /** Fills the popup body; called every time the popup opens so the numbers are current. */
@@ -137,6 +143,9 @@
       await synced;
       if (!response.ok || !payload.success) throw new Error(payload.message || 'Không tải được mức sử dụng.');
       body.innerHTML = markup(payload.data);
+      if (payload.data.allowance && window.JlasQuotaMeter) {
+        window.JlasQuotaMeter.showAllowance(body.querySelector('[data-profile-allowance]'), payload.data.allowance);
+      }
     } catch (error) {
       body.innerHTML = '<p class="profile-empty">' + escapeHtml(error.message || 'Không tải được mức sử dụng.') + '</p>';
     }

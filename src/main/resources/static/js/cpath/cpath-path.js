@@ -41,6 +41,17 @@
 
   function list(v) { return Array.isArray(v) ? v : []; }
 
+  function selectedGoal() {
+    var match = /(?:^|[?&])goal=([A-Z_]+)/.exec(String(root && root.location && root.location.search || ''));
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  function goalApiUrl(url) {
+    var goal = selectedGoal();
+    if (!goal || /(?:^|[?&])goal=/.test(url)) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'goal=' + encodeURIComponent(goal);
+  }
+
   // [JLAS-W0108] B2: spots drawn at 64px or less load the 128px copy
   function kitsuSmall(file) { return kitsuSrc(String(file).replace(/\.webp$/, '-128.webp')); }
   function kitsuSrc(file) {
@@ -50,6 +61,10 @@
   function pageUrl(page, params) {
     var base = '/learning/comm/' + page;
     var q = [];
+    var goal = selectedGoal();
+    if (goal && !(params && Object.prototype.hasOwnProperty.call(params, 'goal'))) {
+      q.push('goal=' + encodeURIComponent(goal));
+    }
     if (params) {
       Object.keys(params).forEach(function (k) {
         if (params[k] != null && params[k] !== '') q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
@@ -302,8 +317,7 @@
     var disp = (pathData && pathData.display) || {};
     if (!disp.fullRomaji || (state && state.kanaTipHidden)) return '';
     return '<div class="cp-kana-tip" role="note" data-cp-kana-tip>'
-      + '<p><strong>Bạn chưa học chữ cái?</strong> Học Hiragana và Katakana khoảng 1–2 tuần sẽ giúp đọc câu thoại '
-      + 'dễ hơn và bớt phụ thuộc romaji.</p>'
+      + '<p><strong>Chưa học chữ cái?</strong> Học Hiragana/Katakana để bớt phụ thuộc romaji.</p>'
       + '<div class="cp-kana-tip__actions">'
       + '<a class="jp-btn jp-btn--sm jp-btn--primary" href="/kana-connect">Học chữ cái</a>'
       + '<button type="button" class="jp-btn jp-btn--sm" data-cp-kana-tip-hide>Để sau</button>'
@@ -337,13 +351,12 @@
     };
     var choices = st.finishedChoiceHidden ? '' : '<div class="cp-finished__next" role="group" aria-labelledby="cp-finished-next">'
       + '<p class="cp-finished__next-title" id="cp-finished-next">Bạn muốn học tiếp thế nào?</p>'
-      + '<div class="cp-finished__actions">'
-      + (sec ? '<button type="button" class="cp-btn-primary" data-cp-promote>Nâng ' + esc(sec.nameVi) + ' lên làm chính</button>' : '')
-      + '<a class="jp-btn" href="/survey?edit=goal">Chọn mục tiêu mới</a>'
-      + '<button type="button" class="jp-btn" data-cp-finished-stay>Tiếp tục ôn lộ trình này</button>'
+      // [JLAS-W0108] owner 28/11: one main button per card - the next steps are plain text links
+      + '<div class="cp-finished__actions cp-finished__actions--links">'
+      + (sec ? '<button type="button" class="cp-link-btn" data-cp-promote>Nâng ' + esc(sec.nameVi) + ' lên làm chính</button>' : '')
+      + '<a class="cp-link-btn" href="/survey?edit=goal">Chọn mục tiêu mới</a>'
+      + '<button type="button" class="cp-link-btn" data-cp-show-map>Ôn lại các tình huống</button>'
       + '</div>'
-      + (sec ? '<p class="cp-finished__hint">Nâng mục tiêu phụ giữ nguyên ' + esc(sec.doneSituations || 0) + '/' + esc(sec.totalSituations || 0)
-        + ' tình huống đã học; lộ trình ' + esc(f.nameVi || d.nameVi) + ' tạm dừng, chứng nhận vẫn còn.</p>' : '')
       + '</div>';
     return '<section class="jp-card cp-finished" data-cp-finished aria-labelledby="cp-finished-title">'
       + '<div class="cp-finished__head">'
@@ -351,12 +364,11 @@
       + '<div><span class="cp-done-chip">Đã hoàn thành</span>'
       + '<h2 class="cp-finished__title" id="cp-finished-title">Chúc mừng! Bạn đã hoàn thành lộ trình ' + esc(f.nameVi || d.nameVi) + '</h2>'
       + (f.score != null ? '<p class="cp-finished__lead">Bài test cuối đạt <strong>' + esc(f.score) + '</strong> điểm.</p>' : '')
+      + '<p class="cp-finished__mode">Đang ôn lại: luyện tự do, không lưu điểm và không tính là lộ trình đang học.</p>'
       + '</div></div>'
       + '<dl class="cp-finished__stats">'
       + stat('Tình huống đã học', (f.doneSituations || 0) + '/' + (f.totalSituations || 0))
-      + stat('Chủ đề đã đạt', (f.passedTopics || 0) + '/' + (f.totalTopics || 0))
       + (dates ? stat('Thời gian học', dates) : '')
-      + stat('CP từ lộ trình', '+' + (Number(f.cp) || 0) + ' CP')
       + '</dl>'
       + '<p class="cp-finished__cert"><a class="cp-btn-primary" href="' + esc(f.certificateUrl || '/learning/comm/certificate') + '">Xem chứng nhận</a>'
       + '</p>'
@@ -392,10 +404,9 @@
     var pill = function (done, title, sub, href, cls) {
       return '<li class="jp-today__pill jp-todo__item cp-today__item' + (cls || '') + (done ? ' is-done' : '') + '">'
         + ring(done)
-        + '<span class="jp-today__pill-body jp-todo__text"><strong>' + title + '</strong>'
-        + '<span class="jp-today__pill-sub jp-todo__sub">' + sub + '</span></span>'
-        + (done ? medal('Đã học') + '<a class="jp-btn jp-btn--sm" href="' + esc(href) + '">Ôn lại</a>'
-          : '<a class="jp-btn jp-btn--sm" href="' + esc(href) + '">Học</a>')
+        + '<a class="jp-today__pill-body jp-todo__text cp-today__row-link" href="' + esc(href) + '"><strong>' + title + '</strong>'
+        + '<span class="jp-today__pill-sub jp-todo__sub">' + sub + '</span></a>'
+        + (done ? medal('Đã học') : '')
         + '</li>';
     };
     var items = situations.map(function (s, idx) {
@@ -409,27 +420,31 @@
     var coreDone = !!(coreToday && coreToday.count > 0 && coreToday.done >= coreToday.count);
     var coreItem = coreToday && coreToday.count > 0
       ? pill(coreDone, 'Bài nền · ' + coreToday.count + ' từ và mẫu câu',
-        (coreDone ? 'Đã thuộc ' + coreToday.done + '/' + coreToday.count : 'Học trước để dùng trong tình huống hôm nay')
-          + ' · ' + esc(core.depthLabel || '') + ' ' + Number(core.done || 0) + '/' + Number(core.total || 0),
-        '/learning/comm/core', ' cp-today__item--core')
+        (coreDone ? 'Đã thuộc ' + coreToday.done + '/' + coreToday.count : 'Học trước tình huống hôm nay')
+          + (core.depthLabel ? ' · ' + esc(core.depthLabel) + ' ' + Number(core.done || 0) + '/' + Number(core.total || 0) : ''),
+        pageUrl('core'), ' cp-today__item--core')
       : '';
     if (coreItem && !coreDone) firstActive = { coreLesson: true };
+    // owner 02/12: the review comes first in the day, like the JLPT path
+    var reviewDue = Number(todayObj.reviewDue) || 0;
+    var reviewHref = pageUrl('weekly') + (pageUrl('weekly').indexOf('?') >= 0 ? '&' : '?') + 'mode=review';
+    var reviewItem = reviewDue > 0 ? pill(false, 'Ôn tập', reviewDue + ' mục đến lượt ôn', reviewHref, '') : '';
+    if (reviewItem) firstActive = { review: true };
     var check = core && core.knownCheck && core.knownCheck.open > 0
-      ? '<p class="cp-today__check">Bạn đã có trình độ ' + esc(core.knownCheck.level) + ': ' + Number(core.knownCheck.open)
-        + ' mục dễ hơn được để riêng. <a class="jp-btn jp-btn--sm" href="/learning/comm/core?check=1">Làm bài Đã biết – ôn nhanh</a></p>'
+      ? '<p class="cp-today__check">Đã có trình độ ' + esc(core.knownCheck.level) + ' · ' + Number(core.knownCheck.open)
+        + ' mục cơ bản: <a class="cp-link-btn" href="' + esc(pageUrl('core', { check: 1 })) + '">Ôn nhanh</a></p>'
       : '';
 
     var body;
-    if (situations.length || coreItem) {
-      body = '<ol class="jp-today__pills jp-todo cp-today__list" aria-label="Tiến độ từng phần hôm nay">' + coreItem + items + '</ol>' + check;
+    if (situations.length || coreItem || reviewItem) {
+      body = '<ol class="jp-today__pills jp-todo cp-today__list" aria-label="Tiến độ từng phần hôm nay">' + reviewItem + coreItem + items + '</ol>' + check;
     } else if (finished) {
       // F125: a finished path gets no new day; any situation stays open on the map for review
-      body = '<p class="cp-today__empty">Lộ trình đã hoàn thành nên không giao bài mới mỗi ngày. '
-        + 'Bấm vào tình huống trên bản đồ để ôn lại, hoặc ôn từ và mẫu câu đến lượt.</p>';
+      body = '<p class="cp-today__empty">Lộ trình đã xong nên không giao bài mới. Bấm bản đồ để ôn lại.</p>';
     } else {
       body = '<p class="cp-today__empty">' + (todayObj.restDay
-        ? 'Hôm nay là ngày nghỉ của bạn. Muốn học thêm thì bấm "Học thêm 1 tình huống".'
-        : 'Hôm nay chưa có tình huống mới. Bạn có thể học thêm 1 tình huống hoặc ôn lại bài cũ.') + '</p>';
+        ? 'Hôm nay là ngày nghỉ — bấm thêm tình huống nếu muốn học.'
+        : 'Hôm nay chưa có tình huống mới.') + '</p>';
     }
 
     var extra = '';
@@ -442,7 +457,6 @@
     // F44: the server says whether the weekly test is open (test day reached, or this week's share already done)
     var weeklyOpen = typeof todayObj.weeklyOpen === 'boolean' ? todayObj.weeklyOpen
       : (!todayObj.weeklyTestDay || (dayIso && String(todayObj.weeklyTestDay).slice(0, 10) <= dayIso));
-    var reviewHref = pageUrl('weekly') + (pageUrl('weekly').indexOf('?') >= 0 ? '&' : '?') + 'mode=review';
     var chest = jctl && jctl.chestMiniSvg ? '<span class="jp-today__weekly-icon">' + jctl.chestMiniSvg() + '</span>' : '';
     var weeklyBox = finished ? '' : (weeklyOpen
       ? '<div class="jp-today__weekly jp-today__weekly--due">' + chest
@@ -453,10 +467,8 @@
         + '<span class="jp-today__weekly-countdown">hoặc khi học xong phần của tuần</span></div></div>');
     var actions = '<div class="cp-today__actions">'
       + extra
-      // owner 17/11: no review button before anything is due (a new learner saw "Ôn tập hôm nay" on day one)
-      + (typeof todayObj.reviewDue === 'number' && todayObj.reviewDue <= 0 ? ''
-        : '<a class="jp-btn" href="' + esc(reviewHref) + '" title="Từ và mẫu câu đến lượt ôn (sau 1, 3, 7, 14, 30 ngày) và mục trong Sổ tay">Ôn tập hôm nay'
-          + (typeof todayObj.reviewDue === 'number' ? ' (' + todayObj.reviewDue + ')' : '') + '</a>')
+      + (finished && !situations.length
+        ? '<button type="button" class="jp-btn jp-btn--primary" data-cp-show-map>Xem các tình huống đã học</button>' : '')
       + '</div>';
 
     var lead = situations.length
@@ -499,12 +511,12 @@
       // F119: the goal name is already the map banner's title; the subtitle keeps the date (no stamp) and the count
       + ((cal ? '' : dateLine) || lead ? '<p class="jp-today__subtitle">' + esc(cal ? '' : dateLine) + (!cal && dateLine && lead ? ' · ' : '')
         + esc(lead) + '</p>' : '') + '</div>'
-      + '<div class="jp-today__kitsu" aria-hidden="true"><span class="jp-today__kitsu-bubble">' + esc(kitsuSay) + '</span>'
+      + '<div class="jp-today__kitsu" aria-hidden="true">'
       + '<img class="jp-today__kitsu-img" src="' + esc(kitsuSrc(kitsuFile)) + '" width="76" height="76" alt="" /></div>'
       + '</div>'
       + '<div class="jp-today__body"><div class="jp-today__main">'
       + (firstActive ? '<div class="jp-today__go"><a class="jp-btn jp-btn--primary jp-btn--lg" href="'
-        + esc(firstActive.coreLesson ? '/learning/comm/core' : pageUrl('situation', { id: firstActive.id })) + '">'
+        + esc(firstActive.review ? reviewHref : firstActive.coreLesson ? pageUrl('core') : pageUrl('situation', { id: firstActive.id })) + '">'
         + (doneCount > 0 || coreDone ? 'Học tiếp' : 'Học hôm nay') + '</a></div>' : '')
       + kanaTipHtml(d, st)
       + body
@@ -536,6 +548,7 @@
 
   // F68: the goal of the map being drawn (Du lịch shows its listen-and-speak step 1 in the node bubble)
   var mapGoal = null;
+  var mapReadOnly = false;
 
   /* 2. Bong bóng gắn nút (.jp-parts__popover) */
   function nodePopoverHtml(item, pos) {
@@ -553,20 +566,17 @@
     var actionLabel = isDone ? 'Ôn lại tình huống' : (item.missed ? 'Học bù (4 bước)' : 'Bắt đầu học (4 bước)');
 
     if (item.type === 'SITUATION') {
-      stepsSummary = '<ul class="jp-parts__pills-grid">'
+      stepsSummary = '<p class="jp-parts__pop-desc">'
         + (mapGoal === 'TRAVEL'
-          ? '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 1</span><strong class="jp-parts__pill-ja">Nghe & chọn nghĩa</strong><span class="jp-parts__pill-mean">Nghe câu, chọn nghĩa đúng</span></li>'
-          : '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 1</span><strong class="jp-parts__pill-ja">Từ & mẫu câu</strong><span class="jp-parts__pill-mean">Thẻ lật + phát âm</span></li>')
-        + '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 2</span><strong class="jp-parts__pill-ja">Nghe hội thoại</strong><span class="jp-parts__pill-mean">Nghe từng câu thoại</span></li>'
-        + '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 3</span><strong class="jp-parts__pill-ja">Nhập vai</strong><span class="jp-parts__pill-mean">Chọn câu đáp hợp tình huống</span></li>'
-        + '<li class="jp-parts__word-pill"><span class="jp-parts__pill-rd">Bước 4</span><strong class="jp-parts__pill-ja">Luyện nói</strong><span class="jp-parts__pill-mean">Chấm phát âm từng câu</span></li>'
-        + '</ul>';
+          ? '4 bước: Nghe nghĩa · Nghe thoại · Nhập vai · Nói'
+          : '4 bước: Từ vựng · Nghe · Nhập vai · Nói')
+        + '</p>';
     } else if (item.type === 'TOPIC_TEST') {
-      actionHref = pageUrl('weekly') + '?mode=topic&code=' + encodeURIComponent(item.topicCode);
+      actionHref = pageUrl('weekly', { mode: 'topic', code: item.topicCode });
       actionLabel = isDone ? 'Luyện lại chủ đề' : 'Làm bài nhập vai chủ đề';
-      stepsSummary = '<p class="jp-parts__pop-desc">Chủ đề đạt khi bài nhập vai từ <strong>80%</strong> và điểm nói trung bình của mọi tình huống từ <strong>70</strong>.</p>'
-        + (item.missingRoleplay ? '<p class="jp-parts__pop-desc">Còn thiếu: bài nhập vai chủ đề từ 80%.</p>' : '')
-        + (item.missingSpeak ? '<p class="jp-parts__pop-desc">Còn thiếu: điểm nói trung bình từ 70; hãy luyện nói các tình huống trong chủ đề.</p>' : '')
+      stepsSummary = '<p class="jp-parts__pop-desc">Cần nhập vai ≥ <strong>80%</strong> và nói TB ≥ <strong>70</strong>.</p>'
+        + (item.missingRoleplay ? '<p class="jp-parts__pop-desc">Còn thiếu: bài nhập vai ≥ 80%.</p>' : '')
+        + (item.missingSpeak ? '<p class="jp-parts__pop-desc">Còn thiếu: nói TB ≥ 70.</p>' : '')
         + (item.missingSpeak && item.targetSituation ? '<p><a href="' + esc(pageUrl('situation', { id: item.targetSituation })) + '">Đến tình huống cần luyện nói</a></p>' : '');
     } else {
       var retryLater = item.retryAt && String(item.retryAt) > new Date().toISOString().slice(0, 19);
@@ -574,20 +584,25 @@
         actionHref = item.certificateUrl;
         actionLabel = 'Xem chứng nhận';
       } else {
-        actionHref = retryLater ? pageUrl('path') : (item.aiAvailable ? item.url : (item.fallbackUrl || pageUrl('weekly') + '?mode=fallback'));
-        actionLabel = retryLater ? 'Thử lại sau 24 giờ' : (item.aiAvailable ? 'Vào Bài test với AI' : 'Làm bài nhập vai thay thế');
+        actionHref = '/learning/comm/final-test';
+        actionLabel = retryLater ? 'Xem kết quả bài kiểm tra cuối' : 'Đến bài kiểm tra cuối';
       }
       var weak = (item.weakTopics || []).filter(Boolean);
-      stepsSummary = '<p class="jp-parts__pop-desc">Cuộc gọi theo kịch bản tổng hợp của toàn bộ mục tiêu. Đạt từ <strong>70 điểm</strong> để nhận chứng nhận hoàn thành lộ trình.</p>'
-        + (item.certificateUrl ? '<p class="jp-parts__pop-desc">Bạn đã đạt. Có thể thêm mục tiêu phụ khác hoặc quay lại Lộ trình JLPT.</p>' : '')
+      stepsSummary = '<p class="jp-parts__pop-desc">Gọi AI tổng hợp · cần ≥ <strong>70 điểm</strong> để nhận chứng nhận.</p>'
         + (!item.certificateUrl && item.score != null ? '<p class="jp-parts__pop-desc">Lần trước: <strong>' + esc(item.score) + '</strong> điểm.'
           + (item.retryAt ? ' Thử lại từ ' + esc(String(item.retryAt).slice(11, 16) + ' ' + fmtShortDate(String(item.retryAt).slice(0, 10))) + '.' : '') + '</p>' : '')
         + (!item.certificateUrl && weak.length ? '<p class="jp-parts__pop-desc">Nên ôn trước: ' + esc(weak.join(', ')) + '.</p>' : '');
       if (item.certificateUrl) {
         stepsSummary += '<nav aria-label="Bước học tiếp"><p><a href="/learning/comm/survey">Chọn mục tiêu giao tiếp khác</a></p>'
           + (item.id === 'WORK' || item.id === 'BA' ? '<p><a href="/learning/comm/survey?goal=WORK">Chọn lĩnh vực Công việc khác</a></p>' : '')
-          + '<p><a href="/learning/jlpt/start">Bắt đầu lộ trình JLPT</a></p></nav>';
+          + '<p><a href="/learning?view=jlpt">Mở lộ trình JLPT</a></p></nav>';
       }
+    }
+
+    if (mapReadOnly && !isDone) {
+      stepsSummary = '<p class="jp-parts__pop-desc">Lộ trình đang tạm dừng (tiến độ giữ nguyên).</p>';
+      actionHref = '/learning/my';
+      actionLabel = 'Mở Lộ trình của tôi';
     }
 
     return '<div class="jp-parts__popover ' + sideCls + ' ' + toneCls + '" data-parts-popover role="dialog" aria-label="' + esc(item.titleVi) + '">'
@@ -740,6 +755,7 @@
     var focusedWeek = state.focusedWeek || currentWeek;
 
     mapGoal = p.goal || null;
+    mapReadOnly = !!(state && state.readOnly);
     var sceneKey = p.goal === 'DAILY_LIFE' ? 'grammar' : (p.goal === 'WORK' ? 'kanji' : 'vocab');
 
     var bannerHtml = '<header class="jp-parts__banner jp-parts__bar jp-parts__banner--' + sceneKey + '" aria-label="Biểu ngữ lộ trình giao tiếp">'
@@ -750,7 +766,7 @@
       + '<h2 class="jp-parts__title">Giao tiếp: ' + esc(p.nameVi || 'Du lịch')
       + (p.finished || m.finished ? ' ' + doneChipHtml() : '') + '</h2>'
       + '<p class="jp-parts__sub">Đã đạt <strong>' + esc(prog.passedTopics) + '/' + esc(prog.totalTopics) + '</strong> chủ đề · '
-      + esc(LEVEL_VI[p.selfLevel] || 'Sơ cấp') + ' · ' + esc(p.dailySituations || 2) + ' tình huống/ngày</p>'
+      + esc(LEVEL_VI[p.selfLevel] || 'Sơ cấp') + (p.finished || m.finished ? '' : ' · ' + esc(p.dailySituations || 2) + ' tình huống/ngày') + '</p>'
       + '</div>'
       + '</div>'
       + '<div class="jp-parts__banner-center">'
@@ -763,15 +779,6 @@
       + '<button type="button" class="jp-parts__week-btn" data-cp-week-nav="next"' + (focusedWeek >= totalWeeks ? ' disabled' : '') + ' aria-label="Tuần tiếp theo">' + svgChevron('right') + '</button>'
       + '</div>'
       + '</div>'
-      + '</div>'
-      + '<div class="jp-parts__banner-sub">'
-      + '<div class="jp-parts__legend" aria-label="Chú giải bản đồ">'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--done"><span class="jp-parts__legend-ic">' + svgMedal('jp-parts__legend-svg') + '</span>Đã học</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--today"><span class="jp-parts__legend-ic">' + svgStar() + '</span>Hôm nay</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--next"><span class="jp-parts__legend-ic">' + svgMicRoleplay() + '</span>Bài nhập vai chủ đề</span>'
-      + '<span class="jp-parts__legend-pill jp-parts__legend-pill--chest"><span class="jp-parts__legend-ic">' + svgLock() + '</span>Bài test với AI</span>'
-      + '</div>'
-      // F119: 'Xem chi tiết ngày học' dropped - the 'Chi tiết ngày' tab is the one way in
       + '</div>'
       + '</header>';
 
@@ -817,7 +824,7 @@
       && currentItems.every(function (item) { return item.status === 'DONE' || item.status === 'TODAY_DONE'; });
     var aheadHtml = weekDone
       ? '<div class="jp-card" role="note"><strong>Học trước tuần sau</strong>'
-        + '<p>Bạn đã học xong tuần này. Có thể học thêm tình huống tiếp theo; nếu cần, hãy làm kiểm tra tuần trước.</p>'
+        + '<p>Tuần này đã xong, bạn có thể học thêm tình huống mới.</p>'
         + '<button type="button" class="jp-btn" data-cp-add-extra>Học thêm 1 tình huống</button></div>'
       : '';
     return '<div class="jp-parts__container" data-tab-scene="' + sceneKey + '">'
@@ -833,6 +840,15 @@
   /* Khối lộ trình chính / phụ ở thanh trái (owner 08/11: gọn, một hàng chọn nhịp, link chữ thay vì nút to) */
   function sideGoalHtml(pathData) {
     var p = pathData || {};
+    if (p.readOnly) {
+      var statusText = p.status === 'DONE' ? 'Lộ trình đã hoàn thành' : 'Lộ trình đang tạm dừng';
+      var progress = p.progress || {};
+      return '<div class="cp-goal-card cp-goal-card--readonly">'
+        + '<span class="cp-goal-card__tag">' + statusText + '</span>'
+        + '<strong class="cp-goal-card__name">' + esc(p.nameVi || 'Lộ trình giao tiếp') + '</strong>'
+        + '<span class="cp-goal-card__meta">Đã học ' + esc(progress.doneSituations || 0) + '/' + esc(progress.totalSituations || 0) + ' tình huống</span>'
+        + '<a class="cp-goal-card__link" href="/learning/my">Quản lý lộ trình</a></div>';
+    }
     var sec = p.secondary;
     var progress = p.progress || {};
     // walkthrough 25/11: the same count as the my-paths card ("Đã xong 2/7 tình huống", 29%), not passed topics
@@ -841,30 +857,16 @@
     var pct = total ? Math.round(100 * passed / total) : 0;
     var fin = p.finished;
     var others = list(p.finishedPaths);
-    return '<div class="cp-goal-card">'
-      + '<span class="cp-goal-card__tag">Lộ trình chính</span>' + (fin ? ' ' + doneChipHtml() : '')
-      + '<strong class="cp-goal-card__name">' + esc(p.nameVi || 'Lộ trình giao tiếp') + '</strong>'
-      + '<span class="cp-goal-card__meta">' + esc(LEVEL_VI[p.selfLevel] || 'Sơ cấp')
-      + (fin && fin.finishedAt ? ' · xong ' + esc(fmtFullDate(fin.finishedAt)) : '') + '</span>'
-      + '<a class="cp-goal-card__progress" href="' + esc(fin && fin.certificateUrl || '/learning/comm/certificate') + '" title="Xem chứng nhận">'
-      + '<span>Chứng nhận</span><span>' + passed + '/' + total + ' tình huống</span>'
-      + '<span class="cp-goal-card__bar" aria-hidden="true"><span style="width:' + pct + '%"></span></span></a>'
-      + '<div class="cp-goal-card__pace" data-tour="cp-pace" role="group" aria-label="Số tình huống mỗi ngày">'
-      + '<span class="cp-goal-card__pace-label">Tình huống mỗi ngày</span>'
-      + '<span class="cp-goal-card__pace-options">'
-      + [1, 2, 3, 4].map(function (n) {
-        return '<button type="button" class="cp-seg" data-cp-daily="' + n + '" aria-pressed="'
-          + (Number(p.dailySituations) === n ? 'true' : 'false') + '">' + n + '</button>';
-      }).join('')
-      + '</span></div>'
-      + '<a class="cp-goal-card__link" data-tour="cp-goal" href="/learning/comm/settings">Cài đặt lộ trình</a>'
+    var archivedFinished = !!(fin && ((p.role && p.role !== 'MAIN') || p.status === 'PAUSED'));
+    var related = ''
+      + (sec || others.length ? '<div class="cp-goal-card__related">' : '')
       + (sec
         ? '<div class="cp-goal-card__sec"><span class="cp-goal-card__tag">Học tự do · lộ trình phụ</span>'
           + '<strong class="cp-goal-card__name">' + esc(sec.nameVi) + '</strong>'
           + (sec.totalSituations ? '<span class="cp-goal-card__meta">' + esc(sec.doneSituations || 0) + '/' + esc(sec.totalSituations) + ' tình huống</span>' : '')
           + (sec.next ? '<a class="cp-goal-card__link" href="' + esc(pageUrl('situation', { id: sec.next.id })) + '">Học tiếp: ' + esc(sec.next.titleVi) + '</a>' : '')
           // F125: a secondary takes no final test; every situation learned → offer to make it the main path
-          + (sec.allDone && !fin ? '<span class="cp-goal-card__meta">Đã học hết tình huống. Bài test cuối và chứng nhận làm khi đây là lộ trình chính.</span>'
+          + (sec.allDone && !fin ? '<span class="cp-goal-card__meta">Đã học hết tình huống · nâng chính để thi cuối.</span>'
             + '<button type="button" class="cp-goal-card__link cp-goal-card__promote" data-cp-promote>Nâng lên làm chính để làm bài test cuối</button>' : '')
           + '</div>'
         : '')
@@ -876,6 +878,29 @@
             + (o.score != null ? ' · ' + esc(o.score) + ' điểm' : '') + '</span>'
             + '<a class="cp-goal-card__link" href="' + esc(o.certificateUrl || '/learning/comm/certificate') + '">Chứng nhận</a></li>';
         }).join('') + '</ul></div>' : '')
+      + (sec || others.length ? '</div>' : '')
+      ;
+    // owner 28/11: a finished path's dates, score and certificate live in the "Chúc mừng" card; the side keeps its name
+    if (fin) {
+      return '<div class="cp-goal-card"><div class="cp-goal-card__primary">'
+        + '<span class="cp-goal-card__tag">' + (archivedFinished ? 'Lộ trình đã hoàn thành' : 'Lộ trình chính') + '</span> ' + doneChipHtml()
+        + '<strong class="cp-goal-card__name">' + esc(p.nameVi || 'Lộ trình giao tiếp') + '</strong>'
+        + '<a class="cp-goal-card__link" href="/learning/my">Quản lý lộ trình</a></div>' + related + '</div>';
+    }
+    return '<div class="cp-goal-card">'
+      + '<div class="cp-goal-card__primary">'
+      + '<span class="cp-goal-card__tag">' + (archivedFinished ? 'Lộ trình đã hoàn thành' : 'Lộ trình chính') + '</span>' + (fin ? ' ' + doneChipHtml() : '')
+      + '<strong class="cp-goal-card__name">' + esc(p.nameVi || 'Lộ trình giao tiếp') + '</strong>'
+      + '<span class="cp-goal-card__meta">' + esc(LEVEL_VI[p.selfLevel] || 'Sơ cấp')
+      + (fin && fin.finishedAt ? ' · xong ' + esc(fmtFullDate(fin.finishedAt)) : '') + '</span>'
+      + '<a class="cp-goal-card__progress" href="' + esc(fin && fin.certificateUrl || pageUrl('certificate')) + '" title="Xem chứng nhận">'
+      + '<span>Chứng nhận</span><span>' + passed + '/' + total + ' tình huống</span>'
+      + '<span class="cp-goal-card__bar" aria-hidden="true"><span style="width:' + pct + '%"></span></span></a>'
+      + (archivedFinished ? '<a class="cp-goal-card__link" href="/learning/my">Quản lý lộ trình</a>'
+        // owner 04/12: the pace and the settings link live in the settings page and the side menu only
+        : '')
+      + '</div>'
+      + related
       + '</div>';
   }
 
@@ -961,7 +986,7 @@
       var hRect = header.getBoundingClientRect();
       if (hRect.bottom > 0 && hRect.top <= 1) headerBottom = hRect.bottom;
     }
-    var minTop = Math.max(Math.min(vh * 0.42, bannerBottom + 10), headerBottom + 10);
+    var minTop = Math.max(Math.min(vh * 0.58, bannerBottom + 12), headerBottom + 12);
     var maxBottom = vh - 14;
     pop.style.maxHeight = Math.max(200, Math.floor(maxBottom - minTop)) + 'px';
     pop.style.overflowY = 'auto';
@@ -999,6 +1024,7 @@
     try { state.kanaTipHidden = root.localStorage.getItem(KANA_TIP_KEY) === '1'; } catch (e) { state.kanaTipHidden = false; }
     var pathData = null;
     var mapData = null;
+    var goal = selectedGoal();
     var FINISHED_KEY = 'cpath.finished.stay.';
     function readFlag(key) {
       try { return root.localStorage.getItem(key) === '1'; } catch (e) { return false; }
@@ -1018,7 +1044,7 @@
         button = doc.createElement('a');
         button.className = 'jp-btn jp-btn--primary';
         button.href = '/premium';
-        button.textContent = 'Nâng cấp Premium';
+        button.textContent = 'Nâng cấp gói Cao cấp';
       } else if (code === 'CPATH_WEEK_TEST_REQUIRED') {
         // F63: learning ahead needs this week's test first
         button = doc.createElement('a');
@@ -1046,8 +1072,7 @@
     var TOUR_STEPS = [
       { target: '[data-tour="cp-today"]', text: 'Mỗi ngày có 1–4 tình huống giao tiếp (theo thời gian rảnh bạn chọn). Bấm Học tiếp để vào tình huống kế tiếp.' },
       { target: '[data-tour="cp-map"]', text: 'Bản đồ theo tuần: mỗi tình huống có 4 bước, cuối tuần có bài kiểm tra để mở tuần sau.' },
-      { target: '[data-tour="cp-pace"]', text: 'Chọn học 1–4 tình huống mỗi ngày (mỗi tình huống khoảng 15 phút); đổi lúc nào cũng được.' },
-      { target: '[data-tour="cp-goal"]', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
+      { target: '.cp-side a[href$="/learning/comm/settings"], a[href$="/learning/comm/settings"]', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
     ];
     function startTour() {
       var tour = root.JpathTour;
@@ -1068,19 +1093,62 @@
     // bug 108 (I4): today's plan is made by one POST; the GETs below only read. A failed plan never blocks the page.
     function planToday() {
       if (!root.JpathApi || !root.JpathApi.send) return Promise.resolve(null);
-      return Promise.resolve(root.JpathApi.send('POST', '/api/learning/comm/today/plan', {})).catch(function () { return null; });
+      return Promise.resolve(root.JpathApi.send('POST', goalApiUrl('/api/learning/comm/today/plan'), {})).catch(function () { return null; });
+    }
+
+    function readOnlyMessage() {
+      var isDone = pathData && pathData.status === 'DONE';
+      return '<section class="jp-band cp-path-readonly" data-notice-keep role="status"><strong>'
+        + (isDone ? 'Lộ trình này đã hoàn thành.' : 'Lộ trình này đang tạm dừng.')
+        + '</strong> Tiến độ được giữ nguyên. Mở Lộ trình của tôi để học tiếp hoặc chọn lộ trình khác.'
+        + ' <button type="button" class="jp-btn jp-btn--sm" data-cp-show-map>Xem bản đồ tình huống</button>'
+        + ' <a href="/learning/my">Quản lý lộ trình</a></section>';
+    }
+
+    function configureGoalNav() {
+      var links = rootEl.querySelectorAll('.jp-sidenav__link');
+      Array.prototype.forEach.call(links, function (link) {
+        var href = link.getAttribute('href') || '';
+        if (href === '/learning/comm/path') link.setAttribute('href', pageUrl('path'));
+        else if (href === '/learning/comm/path?tour=1') {
+          if (state.readOnly) link.hidden = true;
+          else link.setAttribute('href', pageUrl('path', { tour: 1 }));
+        } else if (state.readOnly && (href === '/learning/comm/settings' || href === '/learning/comm/notebook')) {
+          link.hidden = true;
+        }
+      });
+      if (state.readOnly) {
+        var switchButton = rootEl.querySelector('[data-cp-to-jlpt]');
+        if (switchButton) switchButton.hidden = true;
+      }
     }
 
     function renderAll() {
       rootEl.setAttribute('aria-busy', 'false');
+      configureGoalNav();
       if (sideSlot && pathData) sideSlot.innerHTML = sideGoalHtml(pathData);
       if (todaySlot && pathData) {
-        // F125: "Tiếp tục ôn lộ trình này" is remembered per finished goal in this browser (a convenience only)
-        state.finishedChoiceHidden = !!(pathData.finished && readFlag(FINISHED_KEY + pathData.goal));
-        todaySlot.innerHTML = finishedCardHtml(pathData, state) + todayBlockHtml(pathData, state) + mobileSecondaryHtml(pathData);
+        if (state.readOnly) {
+          todaySlot.innerHTML = readOnlyMessage();
+        } else {
+          // F125: "Tiếp tục ôn lộ trình này" is remembered per finished goal in this browser (a convenience only)
+          state.finishedChoiceHidden = !!(pathData.finished && readFlag(FINISHED_KEY + pathData.goal));
+          todaySlot.innerHTML = finishedCardHtml(pathData, state) + (pathData.finished ? '' : todayBlockHtml(pathData, state)) + mobileSecondaryHtml(pathData);
+        }
       }
       if (mapSlot && pathData && mapData) {
         mapSlot.innerHTML = mapSectionHtml(pathData, mapData, state);
+        if (/(?:^|[?&])focus=goal-test(?:&|$)/.test(root.location && root.location.search || '')) {
+          var finalItem = list(mapData.weeks).flatMap(function (week) { return list(week.items); })
+            .find(function (item) { return item.type === 'GOAL_TEST'; });
+          if (finalItem && !finalItem.certificateUrl) {
+            var finalUrl = '/learning/comm/final-test';
+            mapSlot.insertAdjacentHTML('afterbegin', '<section class="jp-card cp-final-entry" aria-labelledby="cpFinalEntryTitle">'
+              + '<h2 id="cpFinalEntryTitle">Bài kiểm tra cuối lộ trình</h2>'
+              + '<p>Hội thoại với AI được chấm điểm. Đạt từ 70 điểm để hoàn thành lộ trình giao tiếp.</p>'
+              + '<a class="jp-btn jp-btn--primary" href="' + esc(finalUrl) + '">Bắt đầu bài kiểm tra cuối</a></section>');
+          }
+        }
         if (state.selectedId) adjustPopoverInViewport(mapSlot);
       }
     }
@@ -1100,6 +1168,16 @@
         try { root.localStorage.setItem(FINISHED_KEY + pathData.goal, '1'); } catch (e) { /* hidden for this visit only */ }
         state.finishedChoiceHidden = true;
         renderAll();
+        return;
+      }
+
+      if (t.closest('[data-cp-show-map]')) {
+        if (root.JpathMode && root.JpathMode.current && typeof root.JpathMode.current.set === 'function') {
+          root.JpathMode.current.set('free', false);
+        } else {
+          var freeBtn = doc.querySelector('[data-mode-btn="free"]');
+          if (freeBtn && typeof freeBtn.click === 'function') freeBtn.click();
+        }
         return;
       }
 
@@ -1151,9 +1229,9 @@
       var dailyBtn = t.closest('[data-cp-daily]');
       if (dailyBtn && root.JpathApi.send) {
         var n = Number(dailyBtn.getAttribute('data-cp-daily'));
-        Promise.resolve(root.JpathApi.send('PUT', '/api/learning/comm/path/daily', { dailySituations: n })).then(function () {
+        Promise.resolve(root.JpathApi.send('PUT', goalApiUrl('/api/learning/comm/path/daily'), { dailySituations: n })).then(function () {
           // today's plan and the map both change with the pace: reload both
-          return planToday().then(function () { return Promise.all([root.JpathApi.get('/api/learning/comm/path'), root.JpathApi.get('/api/learning/comm/map')]); })
+          return planToday().then(function () { return Promise.all([root.JpathApi.get(goalApiUrl('/api/learning/comm/path')), root.JpathApi.get(goalApiUrl('/api/learning/comm/map'))]); })
             .then(function (res) {
               pathData = res[0] || pathData;
               lastPathData = pathData;
@@ -1211,13 +1289,22 @@
       });
     }, { passive: true });
 
-    planToday().then(function () { return Promise.all([
-      root.JpathApi.get('/api/learning/comm/path'),
-      root.JpathApi.get('/api/learning/comm/map'),
-      root.JpathApi.get('/api/learning/comm/goal-test').catch(function () { return null; })
-    ]); }).then(function (res) {
+    root.JpathApi.get(goalApiUrl('/api/learning/comm/path')).then(function (initialPath) {
+      if (!initialPath) throw new Error('Không tải được lộ trình giao tiếp.');
+      pathData = initialPath;
+      if (sideSlot) sideSlot.innerHTML = sideGoalHtml(initialPath);
+      state.readOnly = initialPath.status !== 'ACTIVE' && !initialPath.finished;
+      var skipPlan = state.readOnly || !!initialPath.finished;
+      return (skipPlan ? Promise.resolve(null) : planToday()).then(function () { return Promise.all([
+        root.JpathApi.get(goalApiUrl('/api/learning/comm/path')),
+        root.JpathApi.get(goalApiUrl('/api/learning/comm/map')),
+        state.readOnly ? Promise.resolve(null)
+          : root.JpathApi.get(goalApiUrl('/api/learning/comm/goal-test')).catch(function () { return null; })
+      ]); });
+    }).then(function (res) {
       if (!res[0] || !res[1]) throw new Error('Dữ liệu lộ trình chưa đầy đủ.');
       pathData = res[0];
+      pathData.readOnly = state.readOnly;
       lastPathData = pathData;
       mapData = res[1];
       if (res[2] && Array.isArray(mapData.weeks)) {
@@ -1233,26 +1320,26 @@
       state.focusedWeek = (Number(mapData.currentWeek) || 0) + 1;
       renderAll();
       // F70: base lesson of the day (Đời sống / Công việc / BrSE) or the trip passport (Du lịch); both optional
-      if (pathData.goal === 'TRAVEL') {
-        Promise.resolve(root.JpathApi.get('/api/learning/comm/travel/stamps')).then(function (x) { state.stamps = x; renderAll(); }, function () { /* none */ });
-      } else {
-        Promise.resolve(root.JpathApi.get('/api/learning/comm/core')).then(function (x) { state.core = x; renderAll(); }, function () { /* none */ });
+      if (!state.readOnly && pathData.goal === 'TRAVEL') {
+        Promise.resolve(root.JpathApi.get(goalApiUrl('/api/learning/comm/travel/stamps'))).then(function (x) { state.stamps = x; renderAll(); }, function () { /* none */ });
+      } else if (!state.readOnly) {
+        Promise.resolve(root.JpathApi.get(goalApiUrl('/api/learning/comm/core'))).then(function (x) { state.core = x; renderAll(); }, function () { /* none */ });
       }
       // owner 11/11: the communication path is Premium; a free learner sees an upgrade box above the path
       Promise.resolve(root.JpathApi.get('/api/learning/comm/premium-gate')).then(function (gate) {
         if (!gate || !gate.locked || rootEl.querySelector('.jp-premium-box')) return;
         rootEl.insertAdjacentHTML('afterbegin', '<section class="jp-premium-box" role="note">'
           + '<img src="/images/mascots/kitsu/kitsu-announcing.webp" alt="" width="56" height="56">'
-          + '<div><p class="jp-premium-box__title">Lộ trình Giao tiếp dành cho tài khoản Premium</p>'
-          + '<p class="jp-premium-box__text">Bạn xem được bản đồ và cài đặt. Nâng cấp Premium để học các tình huống, nhập vai và luyện nói.</p></div>'
-          + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a></section>');
+          + '<div><p class="jp-premium-box__title">Lộ trình Giao tiếp dành cho tài khoản Cao cấp</p>'
+          + '<p class="jp-premium-box__text">Bạn xem được bản đồ và cài đặt. Nâng cấp gói Cao cấp để học các tình huống, nhập vai và luyện nói.</p></div>'
+          + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp gói Cao cấp</a></section>');
       }, function () { /* the server still blocks the study calls */ });
       startTour();
       // a goal AI call taken since the last visit: read its score (kaiwa, read only) and redraw when it passed
-      if (root.JpathApi.send) {
-        Promise.resolve(root.JpathApi.send('POST', '/api/learning/comm/goal-test/check')).then(function (g) {
+      if (!state.readOnly && root.JpathApi.send) {
+        Promise.resolve(root.JpathApi.send('POST', goalApiUrl('/api/learning/comm/goal-test/check'))).then(function (g) {
           if (g && g.passed) {
-            return root.JpathApi.get('/api/learning/comm/map').then(function (m) { mapData = m || mapData; renderAll(); });
+            return root.JpathApi.get(goalApiUrl('/api/learning/comm/map')).then(function (m) { mapData = m || mapData; renderAll(); });
           }
           return null;
         }).catch(function () { /* no score yet */ });

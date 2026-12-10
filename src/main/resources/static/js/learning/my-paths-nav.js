@@ -1,5 +1,5 @@
 /* [JLAS-W0108] my-paths-nav.js (owner 24/11): links every path page to "Lộ trình của tôi".
- *   - With 2+ paths (studying or paused) each side menu (.jp-sidenav) gets a "Lộ trình của tôi" link at the top.
+ *   - Every side menu gets a "Lộ trình của tôi" link, including a learner's first path.
  *   - On the two path overview pages (/learning, /learning/comm/path) with 2+ paths studying, a switcher bar sits
  *     at the top of the page to jump between them (same bar on JLPT and communication pages).
  * Silent when the API is missing or fails: the page works as before.
@@ -88,14 +88,28 @@
   }
 
   function apply(doc, view, loc) {
-    var list = view && Array.isArray(view.paths) ? view.paths : [];
-    if (list.length < 2) { addSwitcher(doc, view, loc); return; }
     addSideLinks(doc, loc.pathname);
     addSwitcher(doc, view, loc);
+    // the switcher bar already links to "Lộ trình của tôi": the side menu does not repeat it
+    var inBar = !!doc.querySelector('.mp-switch__home');
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-mp-link]'), function (a) {
+      if (!a.style) return;
+      if (inBar) a.style.setProperty('display', 'none', 'important'); else a.style.removeProperty('display');
+    });
   }
 
   function mount(doc, loc) {
-    if (!doc || !loc || !root.JpathApi || !root.MyPathsCore || loc.pathname === '/learning/my') return;
+    if (!doc || !loc || loc.pathname === '/learning/my') return;
+    addSideLinks(doc, loc.pathname);
+    // Phone navigation can be rebuilt after the initial render. Keep this link independent of path count/API.
+    if (typeof root.MutationObserver === 'function') {
+      var sideTimer = 0;
+      new root.MutationObserver(function () {
+        if (sideTimer) return;
+        sideTimer = root.setTimeout(function () { sideTimer = 0; addSideLinks(doc, loc.pathname); }, 120);
+      }).observe(doc.body, { childList: true, subtree: true });
+    }
+    if (!root.JpathApi || !root.MyPathsCore) return;
     var cached = read('mp.view');
     if (cached) { try { apply(doc, JSON.parse(cached), loc); } catch (e) { /* stale cache */ } }
     root.JpathApi.get('/api/learning/my-paths').then(function (view) {

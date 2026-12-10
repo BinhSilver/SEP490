@@ -13,10 +13,10 @@
         <img class="cp-paused-card__pic" src="/images/mascots/fox/kitsu-thinking-30-128.webp" alt="" width="120" height="120"
              onerror="this.remove()" />
         <h1 class="cp-paused-card__title">Lộ trình JLPT đang tạm dừng</h1>
-        <p class="cp-paused-card__text">Tiến độ của bạn vẫn được giữ. Bấm Học tiếp để quay lại đúng chỗ đã dừng.</p>
+        <p class="cp-paused-card__text">Tiến độ của bạn vẫn được giữ nguyên.</p>
         <form class="cp-paused-card__actions" method="post" th:action="@{/learning/jlpt/resume}">
             <button type="submit" class="jp-btn jp-btn--primary">Học tiếp</button>
-            <a class="jp-btn" th:href="@{/}" title="Về trang chủ">Để sau</a>
+            <a class="jp-link-btn" th:href="@{/}" title="Về trang chủ">Để sau</a>
         </form>
     </section>
 </main>

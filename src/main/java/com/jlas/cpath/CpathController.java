@@ -67,6 +67,9 @@ public class CpathController {
     @Autowired
     private CpathFlashcardService flashcardService;
 
+    @Autowired
+    private CpathReviewFlashcardService reviewFlashcardService;
+
     /** Owner 24/11 "Lộ trình của tôi" notices (added / pace changed), sent after the service transaction. */
     @Autowired(required = false)
     private com.jlas.mypaths.MyPathsService myPaths;
@@ -137,13 +140,15 @@ public class CpathController {
     }
 
     @GetMapping("/path")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> path(@AuthenticationPrincipal UserPrincipal user) {
-        return ResponseEntity.ok(ApiResponse.ok("OK", service.path(user.userId())));
+    public ResponseEntity<ApiResponse<Map<String, Object>>> path(@AuthenticationPrincipal UserPrincipal user,
+            @RequestParam(name = "goal", required = false) String goal) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", service.path(user.userId(), goal)));
     }
 
     @GetMapping("/map")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> map(@AuthenticationPrincipal UserPrincipal user) {
-        return ResponseEntity.ok(ApiResponse.ok("OK", service.map(user.userId())));
+    public ResponseEntity<ApiResponse<Map<String, Object>>> map(@AuthenticationPrincipal UserPrincipal user,
+            @RequestParam(name = "goal", required = false) String goal) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", service.map(user.userId(), goal)));
     }
 
     @PostMapping("/today/extra")
@@ -204,8 +209,9 @@ public class CpathController {
     }
 
     @GetMapping("/goal-test")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> goalTest(@AuthenticationPrincipal UserPrincipal user) {
-        Map<String, Object> result = service.goalTest(user.userId());
+    public ResponseEntity<ApiResponse<Map<String, Object>>> goalTest(@AuthenticationPrincipal UserPrincipal user,
+            @RequestParam(name = "goal", required = false) String goal) {
+        Map<String, Object> result = service.goalTest(user.userId(), goal);
         AiCallQuotaService.UsageSnapshot usage = quota.snapshot(user);
         boolean available = result.get("scenarioUrl") != null && (usage.unlimited()
                 || (usage.dailyMinutes() < usage.dailyLimitMin() && usage.monthlyMinutes() < usage.monthlyLimitMin()));
@@ -274,8 +280,9 @@ public class CpathController {
     }
 
     @PostMapping("/goal-test/check")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> checkGoalTest(@AuthenticationPrincipal UserPrincipal user) {
-        return ResponseEntity.ok(ApiResponse.ok("OK", service.checkGoalTest(user.userId())));
+    public ResponseEntity<ApiResponse<Map<String, Object>>> checkGoalTest(@AuthenticationPrincipal UserPrincipal user,
+            @RequestParam(name = "goal", required = false) String goal) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", service.checkGoalTest(user.userId(), goal)));
     }
 
     /** Owner 06/11: the weekly test of the communication path (questions without answers). */
@@ -322,6 +329,22 @@ public class CpathController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> submitReview(@AuthenticationPrincipal UserPrincipal user,
             @RequestBody(required = false) Map<String, Object> body) {
         return ResponseEntity.ok(ApiResponse.ok("OK", service.submitReview(user.userId(), body)));
+    }
+
+    /** Owner 02/12: today's review as a flashcard set, like the JLPT path. */
+    @GetMapping("/review/flashcards")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> reviewFlashcards(@AuthenticationPrincipal UserPrincipal user) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviewFlashcardService.set(user.userId(), false)));
+    }
+
+    @PostMapping("/review/flashcards/open")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> openReviewFlashcards(@AuthenticationPrincipal UserPrincipal user) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviewFlashcardService.set(user.userId(), true)));
+    }
+
+    @PostMapping("/review/flashcards/finish")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> finishReviewFlashcards(@AuthenticationPrincipal UserPrincipal user) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", reviewFlashcardService.finish(user.userId())));
     }
 
     @PostMapping("/review/pick")
@@ -407,8 +430,9 @@ public class CpathController {
     /** The base-set block of the path page and Settings (enabled false when the goal or the DB has none). */
     /** Bug 108 (I4): plans today (situations, base lesson); the pages send it before reading, GETs never write. */
     @PostMapping("/today/plan")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> planToday(@AuthenticationPrincipal UserPrincipal user) {
-        Map<String, Object> out = service.planToday(user.userId());
+    public ResponseEntity<ApiResponse<Map<String, Object>>> planToday(@AuthenticationPrincipal UserPrincipal user,
+            @RequestParam(name = "goal", required = false) String goal) {
+        Map<String, Object> out = service.planToday(user.userId(), goal);
         try {
             core.planDay(user.userId());
         } catch (ApiException e) {

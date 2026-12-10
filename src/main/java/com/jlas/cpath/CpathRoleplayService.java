@@ -45,7 +45,8 @@ public class CpathRoleplayService {
         }
     }
 
-    private record Context(long pathId, String goal, String scope, String code) {}
+    /** practice = the learner's own paused or finished path: open for review, nothing is saved (owner 28/11). */
+    private record Context(long pathId, String goal, String scope, String code, boolean practice) {}
 
     private Context context(Long userId, String scope, String code) {
         if (!List.of("goal", "topic", "situation").contains(scope))
@@ -65,6 +66,16 @@ public class CpathRoleplayService {
         } else {
             paths = db.queryForList("SELECT id, goal_code FROM cpath_user_path WHERE user_id = ? AND role = 'MAIN' AND status = 'ACTIVE' ORDER BY id DESC LIMIT 1", userId);
         }
+        boolean practice = false;
+        if (paths.isEmpty() && !"goal".equals(scope)) {
+            // [JLAS-W0108] owner 28/11: a paused or finished path of the learner opens in review mode
+            String join = "situation".equals(scope)
+                    ? "JOIN cpath_topic t ON t.goal_code = p.goal_code JOIN cpath_situation s ON s.topic_code = t.code AND s.code = ? "
+                    : "JOIN cpath_topic t ON t.goal_code = p.goal_code AND t.code = ? ";
+            paths = db.queryForList("SELECT p.id, p.goal_code FROM cpath_user_path p " + join
+                    + "WHERE p.user_id = ? AND p.status IN ('PAUSED','DONE') ORDER BY p.id DESC LIMIT 1", code, userId);
+            practice = !paths.isEmpty();
+        }
         if (paths.isEmpty()) {
             // F95 (13/11): a learner who has a path but opens an unknown / other-goal code gets the content message,
             // not "no path"
@@ -82,7 +93,9 @@ public class CpathRoleplayService {
             Integer count = db.queryForObject(sql, Integer.class, code, goal);
             if (count == null || count == 0) throw new ApiException(ErrorCode.NOT_FOUND, "Nội dung không thuộc lộ trình hiện tại.");
         }
-        return new Context(id, goal, scope, code);
+        // a finished path is review only even while it still holds a study place (owner 28/11)
+        if (!"goal".equals(scope) && path.isFinished(id)) practice = true;
+        return new Context(id, goal, scope, code, practice);
     }
 
     private static String audio(Object value) {
@@ -172,6 +185,7 @@ public class CpathRoleplayService {
         out.put("passScore", "topic".equals(scope) ? 80 : 70);
         out.put("open", !"goal".equals(scope) || path.goalRetryOpen(userId));
         out.put("questions", questions(ctx).stream().map(Question::publicView).toList());
+        out.put("practice", ctx.practice());
         out.put("display", CpathService.displayOf(db.queryForMap("SELECT * FROM cpath_user_path WHERE id = ?", ctx.pathId())));
         return out;
     }
@@ -189,7 +203,14 @@ public class CpathRoleplayService {
         if (optionIndex < 0 || optionIndex >= q.options().size()) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Lựa chọn không hợp lệ.");
         }
-        return Map.of("correct", optionIndex == q.answer());
+        boolean correct = optionIndex == q.answer();
+        Map<String, Object> verdict = new LinkedHashMap<>();
+        verdict.put("correct", correct);
+        if (!correct) {
+            verdict.put("correctOptionIndex", q.answer());
+            verdict.put("correctAnswer", q.options().get(q.answer()));
+        }
+        return verdict;
     }
 
     @Transactional
@@ -218,7 +239,9 @@ public class CpathRoleplayService {
         int score = speakCount == 0 ? choiceScore : Math.round((choiceScore + speakScore) / 2f);
         boolean passed = score >= ("topic".equals(scope) ? 80 : 70);
         int cp = 0;
-        if ("goal".equals(scope)) cp = path.recordFallbackGoal(userId, score);
+        if (ctx.practice()) {
+            // review of a paused or finished path: no score, topic pass or CP is saved
+        } else if ("goal".equals(scope)) cp = path.recordFallbackGoal(userId, score);
         else if ("topic".equals(scope)) {
             cp = path.recordTopicRoleplay(userId, ctx.code(), score);
             passed = path.topicPassed(userId, ctx.code());
@@ -236,6 +259,7 @@ public class CpathRoleplayService {
             out.put("missingSpeak", score >= 80 && !passed);
         }
         out.put("cp", cp);
+        out.put("practice", ctx.practice());
         out.put("review", review);
         return out;
     }

@@ -145,20 +145,22 @@
     html += '<header class="jp-lesson__hero"><div class="jp-lesson__head">'
       + '<p class="jp-lesson__eyebrow">' + esc(eyebrow) + '</p>' + unitBarHtml(g)
       + '<h2 class="jp-lesson__pattern" id="jp-lesson-title" lang="ja">' + esc(g.pattern) + '</h2>';
-    var variants = list(g.variants).filter(has);
-    if (variants.length) html += '<p class="jp-muted" lang="ja">' + esc(variants.join(' · ')) + '</p>';
+    // owner 01/12 (1-1-1): the variants line repeated the Cấu trúc chips below; it is no longer drawn
     html += has(g.meaning) ? '<div class="jp-lesson__meaning"><span class="jp-lesson__label">Nghĩa</span><p>' + esc(g.meaning)
       + '</p></div>' : '';
     html += '</div>';
     var chips = structureChips(g.formation);
     html += chips ? '<div class="jp-lesson__formula"><span class="jp-lesson__label">Cấu trúc</span>' + chips + '</div>' : '';
     html += '</header><div class="jp-lesson__body"><div class="jp-lesson__explain">';
-    html += textPart('Cách dùng', g.usage) + calloutPart('Sắc thái', g.nuance, 'tip', 'lightbulb')
-      + calloutPart('Lỗi thường gặp', g.commonMistakes, 'warn', 'circle-alert');
-    html += list(g.related).filter(function (r) { return r && has(r.pattern); }).map(function (r) {
-      return '<p class="jp-lesson__compare">' + esc('So sánh: ' + r.pattern + (has(r.meaning) ? ' (' + r.meaning + ')' : ''))
-        + '</p>';
-    }).join('');
+    html += textPart('Cách dùng', g.usage);
+    // owner 01/12 (1-1-1): nuance, common mistakes and comparisons are extra reading, folded under "Xem thêm"
+    var more = calloutPart('Sắc thái', g.nuance, 'tip', 'lightbulb')
+      + calloutPart('Lỗi thường gặp', g.commonMistakes, 'warn', 'circle-alert')
+      + list(g.related).filter(function (r) { return r && has(r.pattern); }).map(function (r) {
+        return '<p class="jp-lesson__compare">' + esc('So sánh: ' + r.pattern + (has(r.meaning) ? ' (' + r.meaning + ')' : ''))
+          + '</p>';
+      }).join('');
+    if (more) html += '<details class="jp-lesson__more"><summary>Xem thêm: sắc thái, lỗi hay gặp</summary>' + more + '</details>';
     // secondary patterns attached to this one: learned together with it, never on their own
     var attached = list(g.attached).filter(function (a) { return a && has(a.pattern); }).map(function (a) {
       var ex = has(a.exampleJa) ? F().exampleHtml({ ja: a.exampleJa, jaFurigana: a.exampleFurigana, vi: a.exampleVi }) : '';
@@ -185,8 +187,8 @@
       html += '<section class="jp-lesson-practice" data-practice="GRAMMAR_PRACTICE"'
         + ' aria-labelledby="jp-practice-title"><h3 class="jp-lesson-practice__title" id="jp-practice-title">Luyện ngay</h3>';
       if (g.practiceAvailable) {
-        html += '<p class="jp-muted">1 câu xếp từ và 1 câu điền.</p><button type="button" class="jp-btn jp-btn--primary"'
-          + ' data-action="grammar-practice" data-kind="GRAMMAR_PRACTICE">Luyện ngay</button>';
+        html += '<button type="button" class="jp-btn jp-btn--primary"'
+          + ' data-action="grammar-practice" data-kind="GRAMMAR_PRACTICE">Luyện 2 câu</button>';
       }
       if (g.extraAvailable) {
         html += '<button type="button" class="jp-link-btn" data-action="grammar-practice" data-kind="GRAMMAR_EXTRA">'
@@ -242,7 +244,12 @@
         var check = root && root.JpathCheck;
         if (token && check && typeof check.mountInline === 'function' && mountEl) {
           el.disabled = false;
-          return check.mountInline(mountEl, token, {});
+          var shown = check.mountInline(mountEl, token, {});
+          // QA 27/11 B3: the questions open below the fold; without scrolling the button looked dead
+          Promise.resolve(shown).then(function () {
+            if (mountEl.scrollIntoView) mountEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          return shown;
         }
         if (token) env.navigate(H().checkUrl(token, env.returnTo));
         return null;
@@ -303,24 +310,56 @@
       if (line && !t.closest('[data-action]')) { line.classList.toggle('is-shown'); return; }
       var btn = t && typeof t.closest === 'function' ? t.closest('[data-action]') : null;
       if (!btn || btn.disabled || !lesson) return;
+      // owner 27/11: prev / next / related pattern swaps the lesson in place (no full page reload)
+      if (btn.getAttribute('data-action') === 'open-grammar' && btn.getAttribute('data-code')
+          && !(ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) && root.history && root.history.pushState) {
+        ev.preventDefault();
+        show(btn.getAttribute('data-code'), true);
+        return;
+      }
       lessonAction(btn, lesson, el, env);
     });
+    if (root.addEventListener && root.history && root.history.pushState) {
+      root.addEventListener('popstate', function (ev) {
+        var c = ev.state && ev.state.jpGrammar;
+        if (c && c !== code) show(c, false);
+      });
+      try { root.history.replaceState({ jpGrammar: code }, '', loc.pathname + loc.search); } catch (e) { /* keep url */ }
+    }
     var settings = Promise.resolve().then(function () { return apiClient.get(D().SETTINGS_URL); })
       .then(function (s) { return (s && s.display) || {}; }, function () { return {}; });
-    var view = Promise.resolve().then(function () { return apiClient.get(lessonUrl(code)); });
+    var first = true;
+    function show(nextCode, push) {
+      code = nextCode;
+      el.setAttribute('data-grammar-code', code);
+      if (!first) {
+        el.setAttribute('aria-busy', 'true');
+        el.classList.add('is-swapping');
+        if (push) { try { root.history.pushState({ jpGrammar: code }, '', '/learning/jlpt/grammar/' + encodeURIComponent(code) + (loc.search || '')); } catch (e) { /* ignore */ } }
+        env.returnTo = (loc.pathname || '/learning') + (loc.search || '');
+      }
+      first = false;
+      return render(Promise.resolve().then(function () { return apiClient.get(lessonUrl(code)); }));
+    }
+    function render(view) {
     return Promise.all([view, settings]).then(function (res) {
       lesson = res[0] || {};
       var display = res[1];
       try { D().applyDisplay(displayTarget(el), display); } catch (e) { /* defaults stay */ }
-      F().bindToggle(el, !!display.furiganaHiddenAll);
+      if (!el.__jpToggleBound) { el.__jpToggleBound = true; F().bindToggle(el, !!display.furiganaHiddenAll); }
       el.innerHTML = grammarLessonHtml(lesson);
       el.setAttribute('aria-busy', 'false');
       if (doc && has(lesson.pattern)) doc.title = lesson.pattern + ' - KotsuKotsu';
+      el.classList.remove('is-swapping');
+      if (el.getBoundingClientRect && el.getBoundingClientRect().top < 0 && root.scrollTo) root.scrollTo({ top: 0, behavior: 'smooth' });
       rendered(el);
     }, function (e) {
+      el.classList.remove('is-swapping');
       el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc(H().messageOf(e, 'Không tải được bài ngữ pháp.')) + '</p>';
       el.setAttribute('aria-busy', 'false');
     });
+    }
+    return show(code, false);
   }
 
   return { structureChips: structureChips, patternCores: patternCores, markPattern: markPattern,

@@ -188,21 +188,31 @@ public class ScenarioEngineService {
     }
 
     public int progressPercent(Long scenarioId, List<String> completed) {
-        List<ScenarioObjective> all = trackedObjectives(scenarioId, completed);
+        return progressPercent(trackedObjectives(scenarioId, completed), completed);
+    }
+
+    public int progressPercent(List<ScenarioObjective> all, List<String> completed) {
         if (all.isEmpty()) return completed.isEmpty() ? 0 : 50;
         long done = all.stream().filter(o -> completed.contains(o.getCode())).count();
         return (int) Math.min(100, Math.round(100.0 * done / all.size()));
     }
 
     public List<String> objectiveTitles(Long scenarioId, List<String> completed, boolean doneOnly) {
-        return trackedObjectives(scenarioId, completed).stream()
+        return objectiveTitles(trackedObjectives(scenarioId, completed), completed, doneOnly);
+    }
+
+    public List<String> objectiveTitles(List<ScenarioObjective> objectives, List<String> completed, boolean doneOnly) {
+        return objectives.stream()
                 .filter(o -> doneOnly == completed.contains(o.getCode()))
                 .map(ScenarioObjective::getTitle)
                 .toList();
     }
 
     public List<ScenarioObjective> trackedObjectives(Long id, List<String> completed) {
-        Scenario scenario = scenarioContent.scenario(id);
+        return trackedObjectives(scenarioContent.scenario(id), completed);
+    }
+
+    public List<ScenarioObjective> trackedObjectives(Scenario scenario, List<String> completed) {
         if (!scenarioContent.isGraph(scenario)) return scenarioContent.objectives(scenario);
         Set<String> visitedGoals = new HashSet<>();
         completed.stream().filter(c->c.startsWith("@REQUIRED:")).forEach(c->visitedGoals.add(c.substring(10)));

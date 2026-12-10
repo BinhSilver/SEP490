@@ -257,6 +257,37 @@ public class JpathCheckPicker {
     }
 
     /**
+     * Owner 28/11 warm-up library of one base skill of {@code level}: words of the CORE tier (every word when the level
+     * has none) and learnable grammar patterns spread evenly over the level up to {@link JpathWarmupRules#LIBRARY_MAX};
+     * every learnable kanji. Deterministic (content order), so the codes asked before can be left out.
+     */
+    List<String> warmupLibrary(JpathItemType type, String level) {
+        return switch (type) {
+            case VOCAB -> {
+                List<JpathVocabulary> all = content.visibleVocabulary(level).stream().filter(content::learnable).toList();
+                List<JpathVocabulary> core = all.stream().filter(v -> "CORE".equals(v.getTier())).toList();
+                yield JpathWarmupRules.spread((core.isEmpty() ? all : core).stream().map(JpathVocabulary::getCode)
+                        .toList(), JpathWarmupRules.LIBRARY_MAX);
+            }
+            case KANJI -> content.visibleKanji(level).stream().filter(content::learnable).map(JpathKanji::getCode)
+                    .toList();
+            default -> {
+                Map<String, Integer> checkCounts = content.visibleCheckCounts(level);
+                yield JpathWarmupRules.spread(content.visibleGrammar(level).stream()
+                        .filter(g -> content.learnable(g, checkCounts.getOrDefault(g.getCode(), 0)))
+                        .map(JpathGrammar::getCode).toList(), JpathWarmupRules.LIBRARY_MAX);
+            }
+        };
+    }
+
+    /** A warm-up attempt: {@link JpathWarmupRules#QUESTIONS} questions drawn from {@code codes}. */
+    Built warmupQuiz(Long userId, JpathTab tab, String level, List<String> codes, boolean timerOn, long seed) {
+        JpathItemType type = sliderType(tab);
+        return Built.of(requireQuestions(quizOn(userId, type, codes, level, null, null, JpathWarmupRules.QUESTIONS,
+                type == JpathItemType.GRAMMAR ? null : JpathQuizDirection.MIXED, timerOn, seed)));
+    }
+
+    /**
      * "Làm lại": a free quiz of the old check's tab on its items that are still shown (none → JPATH_ITEM_NOT_FOUND).
      */
     Built redo(Long userId, JpathCheckSet old, String openLevel, int count, JpathQuizDirection direction,

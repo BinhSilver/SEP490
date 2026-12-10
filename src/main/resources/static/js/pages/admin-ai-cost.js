@@ -41,6 +41,24 @@
       '</section>';
   }
 
+  function allowanceTable(lines) {
+    function percent(n) {
+      return Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + '%';
+    }
+    return '<section class="adm-panel"><h2 class="adm-panel__title">Dung lượng AI</h2>' +
+      '<p class="adm-muted">Chi phí bình quân theo đơn vị trong tháng. Chỉnh điểm trong Cấu hình hệ thống.</p>' +
+      '<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th scope="col">Đơn vị</th>' +
+      '<th scope="col">Điểm</th><th scope="col">Thanh Pro</th><th scope="col">Thanh Free</th>' +
+      '<th scope="col">Giá vốn</th><th scope="col">Trần giá vốn</th></tr></thead><tbody>' +
+      lines.map(function (line) {
+        return '<tr><td>' + A.esc(line.label) + '</td><td>' + Number(line.points) + '</td><td>' +
+          percent(line.proPercent) + '</td><td>' + percent(line.freePercent) + '</td><td>' +
+          (line.costVnd == null ? 'Chưa đủ số liệu' : money(line.costVnd)) +
+          (line.overBudget ? ' <span class="adm-badge adm-badge--danger">Vượt trần</span>' : '') +
+          '</td><td>' + money(line.budgetVnd) + '</td></tr>';
+      }).join('') + '</tbody></table></div></section>';
+  }
+
   function thisMonth() {
     var now = new Date();
     return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -59,7 +77,13 @@
       async function load() {
         body.innerHTML = A.loading();
         try {
-          var r = await A.api.get('/api/admin/system/ai-cost?month=' + encodeURIComponent(input.value || thisMonth()));
+          var month = encodeURIComponent(input.value || thisMonth());
+          var reports = await Promise.allSettled([
+            A.api.get('/api/admin/system/ai-cost?month=' + month),
+            A.api.get('/api/admin/system/allowance?month=' + month)
+          ]);
+          if (reports[0].status === 'rejected') throw reports[0].reason;
+          var r = reports[0].value;
           body.innerHTML =
             table('Theo đơn vị bán', [r.aiCallTurn, r.shadowingMinute], true) +
             table('Theo từng lần gọi AI', r.features, false) +
@@ -67,7 +91,9 @@
               'Một phút video Shadowing = chi phí AI Shadowing của tháng (phụ đề, câu hỏi, bài tập) chia cho tổng số phút ' +
               'video người dùng tạo trong tháng. ' +
               'Quy đổi: 1 USD = ' + Number(r.usdToVnd).toLocaleString('vi-VN') + 'đ, hệ số ' + r.markup + ', 1 CP = ' +
-              Number(r.vndPerCredit).toLocaleString('vi-VN') + 'đ (cấu hình <code>ai-pricing</code>).</p>';
+              Number(r.vndPerCredit).toLocaleString('vi-VN') + 'đ (cấu hình <code>ai-pricing</code>).</p>' +
+            (reports[1].status === 'fulfilled' ? allowanceTable(reports[1].value)
+              : A.empty('fa-circle-exclamation', 'Không tải được chi phí theo dung lượng AI'));
         } catch (e) {
           body.innerHTML = A.empty('fa-circle-exclamation', 'Không tải được chi phí AI', e.message);
         }

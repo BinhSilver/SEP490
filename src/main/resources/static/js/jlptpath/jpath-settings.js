@@ -210,8 +210,7 @@
   }
 
   function lowerLevelText(level, openLevel) {
-    return 'Chuyển về ' + level + '. Tiến độ ' + openLevel + ' giữ nguyên để quay lại. Nếu ' + level +
-      ' đã vượt qua, bạn quay lại ' + openLevel + ' ngay trong mục này; nếu chưa, lên lại qua Thi thử ' + level + '.';
+    return 'Chuyển về ' + level + ' · tiến độ ' + openLevel + ' giữ nguyên để quay lại sau.';
   }
 
   // ---------------------------------------------------------------------------------------------- page
@@ -325,8 +324,8 @@
         (s.reasonVi ? ' — ' + s.reasonVi : '') : '';
       hint.hidden = !hint.textContent;
       var email = el.querySelector('[data-field="reminderEmail"]');
-      email.disabled = !view.emailAvailable;
-      part('email-off').hidden = !!view.emailAvailable;
+      if (email) email.disabled = !view.emailAvailable;
+      if (part('email-off')) part('email-off').hidden = !!view.emailAvailable;
     }
 
     function drawPace(pace, preview) {
@@ -520,7 +519,7 @@
         var daysMoved = blockName === 'schedule' && ['skillDays', 'restDays', 'thirdSkillDay'].some(function (k) {
           return Object.prototype.hasOwnProperty.call(body, k);
         });
-        message(scope, 'saved', isUndo ? 'Đã hoàn tác lịch tuần.' : (daysMoved ? MSG_DAYS_SAVED : 'Đã lưu.'));
+        message(scope, 'saved', isUndo ? 'Đã hoàn tác lịch tuần.' : (daysMoved ? MSG_DAYS_SAVED : 'Đã lưu'));
         loadHistory();
       }, function (error) {
         busy[blockName] = false;

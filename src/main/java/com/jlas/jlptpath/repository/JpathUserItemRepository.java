@@ -50,9 +50,25 @@ public interface JpathUserItemRepository extends JpaRepository<JpathUserItem, Lo
     List<JpathUserItem> findByUserIdAndItemTypeAndFirstLearnedAtGreaterThanEqualOrderByFirstLearnedAtAsc(Long userId,
             JpathItemType itemType, LocalDateTime since);
 
-    /** Codes of every item of {@code t} the learner has a row for (started, in the notebook or known). */
-    @Query("select i.itemCode from JpathUserItem i where i.userId = :userId and i.itemType = :t")
+    /**
+     * Codes of every item of {@code t} the learner has a row for (started, in the notebook or known), without the
+     * Smart Test misses still waiting to be taught ({@link #findWaitingCodes}).
+     */
+    @Query("""
+            select i.itemCode from JpathUserItem i where i.userId = :userId and i.itemType = :t
+            and not (i.state = com.jlas.jlptpath.enums.JpathItemState.NOTEBOOK and i.firstLearnedAt is null
+                     and i.nextReviewAt is null)""")
     List<String> findCodesByUserIdAndItemType(@Param("userId") Long userId, @Param("t") JpathItemType t);
+
+    /**
+     * Owner 03/12: items missed in the Smart Test and never learned on the path. They are taught first as new items,
+     * not asked as reviews, so they have no review date.
+     */
+    @Query("""
+            select i.itemCode from JpathUserItem i where i.userId = :userId and i.itemType = :t
+            and i.state = com.jlas.jlptpath.enums.JpathItemState.NOTEBOOK and i.firstLearnedAt is null
+            and i.nextReviewAt is null""")
+    List<String> findWaitingCodes(@Param("userId") Long userId, @Param("t") JpathItemType t);
 
     /** Size of {@link #due}: items of {@code t} not KNOWN with next review at or before {@code localNow}. */
     @Query("""
@@ -100,7 +116,7 @@ public interface JpathUserItemRepository extends JpaRepository<JpathUserItem, Lo
      */
     @Query("""
             select i.itemCode from JpathUserItem i where i.userId = :userId and i.itemType = :t and i.level = :level
-            and i.state = com.jlas.jlptpath.enums.JpathItemState.LEARNING and i.firstLearnedAt is not null
+            and i.state <> com.jlas.jlptpath.enums.JpathItemState.KNOWN and i.firstLearnedAt is not null
             and i.firstLearnedAt < :before and i.countedAt is null order by i.firstLearnedAt, i.id""")
     List<String> unfinishedBefore(@Param("userId") Long userId, @Param("t") JpathItemType t,
             @Param("level") String level, @Param("before") java.time.LocalDateTime before,
@@ -113,4 +129,8 @@ public interface JpathUserItemRepository extends JpaRepository<JpathUserItem, Lo
     @Modifying(flushAutomatically = true)
     @Query("delete from JpathUserItem i where i.userId = :userId")
     int deleteByUserId(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from JpathUserItem i where i.userId = :userId and i.level in :levels")
+    int deleteByUserAndLevels(@Param("userId") Long userId, @Param("levels") List<String> levels);
 }

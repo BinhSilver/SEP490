@@ -58,7 +58,7 @@ import static com.jlas.jlptpath.service.impl.JpathPathRules.SUBMITTED;
 @Transactional(propagation = Propagation.MANDATORY)
 public class JpathPathCreator {
 
-    static final String ACTIVE_PATH_KEY = "uk_jpath_path_active";
+    static final String ACTIVE_PATH_KEY = "uk_jpath_path_active_pair";
     private static final int EXAM_MAX_YEARS = 3;
     private static final String FROM_ZERO = "FROM_ZERO";
 
@@ -76,6 +76,18 @@ public class JpathPathCreator {
     private final ObjectProvider<JpathSmartTestImporter> importer;
     private final AssessmentService assessment;
     private final JpathProperties props;
+    @org.springframework.beans.factory.annotation.Autowired
+    private JpathEntryConsentService entryConsents;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathWarmupService warmups;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.auth.repository.UserRepository users;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.cpath.CpathService commPaths;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathAddDraftService addDrafts;
 
     public JpathPathCreator(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, JpathSliderAdjustmentRepository adjustments,
@@ -102,15 +114,17 @@ public class JpathPathCreator {
     /** Checks everything, then writes; returns the saved path. */
     public JpathUserPath create(Long userId, JpathCreateRequest request) {
         // ---- checks, in order; nothing is written before all of them pass ----
-        if (paths.existsByUserIdAndStatus(userId, JpathPathStatus.ACTIVE)
-                || paths.existsByUserIdAndStatus(userId, JpathPathStatus.PAUSED)) {
-            throw new ApiException(ErrorCode.JPATH_ACTIVE_PATH_EXISTS);
-        }
-        UserLearningSurvey survey = surveys.findById(userId)
+        // Serialize path creation with communication path creation for this learner.
+        if (users != null) users.findForCreditUpdate(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+        JpathAddDraftService.Answers draft = request.source() == JpathEntrySource.ADD_PATH && addDrafts != null
+                ? addDrafts.require(userId) : null;
+        UserLearningSurvey survey = (draft == null ? surveys.findById(userId) : Optional.of(draft.survey()))
                 .filter(s -> s.getGoal() != null && JLPT.equals(s.getGoal().trim().toUpperCase(Locale.ROOT)))
                 .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED,
                         "Mục tiêu học hiện tại không phải JLPT. Hãy làm lại khảo sát."));
-        Optional<JpathEntryPreference> preference = preferences.findById(userId);
+        Optional<JpathEntryPreference> preference = draft == null ? preferences.findById(userId)
+                : Optional.of(draft.preference());
         JpathEntrySource source = request.source();
         if (source == null || request.mode() == null || request.sliders() == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Thiếu thông tin để tạo lộ trình.");
@@ -119,6 +133,8 @@ public class JpathPathCreator {
                 preference);
         // Task 17/18: a submitted attempt without a stored result counts as no Smart Test (no scores, no import).
         boolean withResult = JpathPathRules.usableResult(source, snapshot);
+        // an unfinished Smart Test starts from N5 like a path without a test (no level is skipped on a partial result)
+        var consent = withResult && entryConsents != null ? entryConsents.read(userId, snapshot.attemptId()) : null;
 
         int minutes = request.dailyMinutes() == null ? -1 : request.dailyMinutes();
         JpathPacingEngine.requireMinuteOption(minutes);
@@ -127,14 +143,45 @@ public class JpathPathCreator {
         JpathDays.validate(skillDays, restDays);
 
         // The open level is decided here, never taken from the client's what-if estimate.
-        String openLevel = catalog.capToReleased(JpathPathRules.openLevelFor(withResult ? snapshot : null));
         String targetLevel = JpathPathRules.releasedLevel(catalog, request.targetLevel());
+        var decision = withResult ? JpathPathRules.decision(snapshot, targetLevel,
+                consent == null ? null : consent.getReinforcement()) : null;
+        if (withResult && consent != null) entryConsents.requireAnswered(snapshot, consent, decision);
+        if (decision != null && decision.requiresCompletion()) throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                "Cấp mục tiêu không được thấp hơn cấp đánh giá. Hãy kiểm tra lại lựa chọn.");
+        String assessed = source == JpathEntrySource.ADD_PATH
+                ? JpathPathRules.releasedLevel(catalog, "FROM_ZERO".equals(survey.getSelfReportedLevel())
+                        || "UNKNOWN".equals(survey.getSelfReportedLevel())
+                        ? "N5" : survey.getSelfReportedLevel())
+                : JpathPathRules.openLevelFor(withResult ? snapshot : null);
+        String openLevel = JpathPathRules.releasedLevel(catalog,
+                source == JpathEntrySource.ADD_PATH ? assessed
+                        : decision == null ? "N5" : decision.studyStartLevel());
         if (LEVELS.indexOf(targetLevel) < LEVELS.indexOf(openLevel)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cấp mục tiêu không được thấp hơn cấp mở "
                     + openLevel + ".");
         }
+        java.util.List<JpathUserPath> existing = paths.findByUserIdAndStatusIn(userId,
+                java.util.List.of(JpathPathStatus.ACTIVE, JpathPathStatus.PAUSED));
+        if (existing != null) {
+            int start = LEVELS.indexOf(openLevel), end = LEVELS.indexOf(targetLevel);
+            for (JpathUserPath other : existing) {
+                int otherStart = LEVELS.indexOf(other.getOpenLevel());
+                int otherEnd = LEVELS.indexOf(other.getTargetLevel());
+                if (start <= otherEnd && otherStart <= end) {
+                    throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                            "Bạn đã có lộ trình JLPT chứa cấp này. Hãy học tiếp hoặc chọn cấp khác.");
+                }
+            }
+        }
+        int activeCount = commPaths == null ? 0 : commPaths.activeCount(userId);
+        if (activeCount >= com.jlas.cpath.CpathService.MAX_ACTIVE) {
+            throw new ApiException(ErrorCode.MY_PATHS_FULL);
+        }
+        // owner 29/11: a path that starts at N4–N1 needs Premium; the Confirm page says so before this
+        if (premiumGate != null) premiumGate.requireLevel(userId, openLevel);
         // F221: the same choices as the Confirm page (survey rule + the survey's own target)
-        JpathPathRules.requireTargetOption(catalog, openLevel, survey.getTargetLevel(), targetLevel);
+        JpathPathRules.requireTargetOption(catalog, assessed, survey.getTargetLevel(), targetLevel);
         JpathSliderValues sliders = request.sliders();
         JpathSliderBounds.requireInRange(openLevel, sliders);
 
@@ -151,7 +198,10 @@ public class JpathPathCreator {
                 : JpathModeRule.suggest(minutes, null, null, null, false);
         int kanaRowsLeft = kanaTab ? kanaRowsLeft(userId) : 0;
         JpathPaceView pace = paceService.pace(userId, new JpathPaceService.Query(today, openLevel, targetLevel, exam,
-                minutes, skillDays, restDays, null, sliders, kanaRowsLeft, request.mode(), null, true, null));
+                minutes, skillDays, restDays,
+                consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
+                        ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null,
+                sliders, kanaRowsLeft, request.mode(), null, true, null));
         if (pace.blocked()) {
             throw new ApiException(ErrorCode.JPATH_TARGET_TOO_SOON, pace.messageVi());
         }
@@ -182,12 +232,12 @@ public class JpathPathCreator {
                 .smartKanjiScore(withResult ? score(snapshot.kanjiScore()) : null)
                 .smartGrammarScore(withResult ? score(snapshot.grammarScore()) : null)
                 .smartAbilityBand(withResult ? snapshot.abilityBand() : null)
-                .extraSkillDay(withResult && snapshot.weakReadingOrListening())
+                .extraSkillDay(consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay()))
                 .studyDurationMonths(survey.getStudyDurationMonths())
                 .build();
         try {
-            // No old ACTIVE path can exist here (checked above), so nothing has to be flushed first; a parallel
-            // request that inserted between the check and here trips uk_jpath_path_active.
+            // A disjoint ACTIVE path may already exist. The unique key still rejects a parallel insert
+            // of the same level range after the overlap check.
             path = paths.saveAndFlush(path);
         } catch (DataIntegrityViolationException e) {
             if (isActivePathKey(e)) {
@@ -196,6 +246,11 @@ public class JpathPathCreator {
             throw e;
         }
         pauseComm(userId);
+        // owner 28/11: one warm-up per weak base skill when the path studies one level above the Smart Test result
+        if (warmups != null && decision != null && !decision.warmupSkills().isEmpty()
+                && openLevel.equals(decision.targetLevel())) {
+            warmups.start(path.getId(), decision.assessedLevel(), decision.warmupSkills(), today);
+        }
         userLevels.save(JpathUserLevel.builder()
                 .pathId(path.getId())
                 .level(openLevel)
@@ -222,7 +277,7 @@ public class JpathPathCreator {
         if (withResult) {
             JpathSmartTestImporter wrongItems = importer.getIfAvailable();
             if (wrongItems != null) {
-                wrongItems.importWrongItems(userId, snapshot.attemptId());
+                wrongItems.importWrongItems(userId, snapshot.attemptId(), openLevel);
             }
         } else if (source == JpathEntrySource.ABANDONED_TEST && snapshot != null
                 && IN_PROGRESS.equals(snapshot.status()) && smartTests.hasSession(snapshot.attemptId())) {
@@ -260,6 +315,11 @@ public class JpathPathCreator {
                 yield s;
             }
             case ABANDONED_TEST -> attemptId != null ? smartTests.read(userId, attemptId) : null;
+            case ADD_PATH -> {
+                if (attemptId != null) throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                        "Lộ trình thêm mới không dùng kết quả Smart Test.");
+                yield null;
+            }
             case FROM_ZERO -> {
                 // owner 07/11: "studied but does not remember kana" also starts without Smart Test
                 boolean neverStudied = FROM_ZERO.equals(survey.getSelfReportedLevel())

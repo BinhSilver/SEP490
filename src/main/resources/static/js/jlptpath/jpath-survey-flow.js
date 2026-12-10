@@ -48,13 +48,42 @@
     if (!a.goal || a.goal === 'JLPT') {
       // While "studied" is unanswered the longer branch is counted, so the first screen reads 1/8.
       // F21 (team 10/11): a learner who studied says their level, so Smart Test starts there instead of at N5
-      if (studied || !a.studied) steps.push('duration', 'level', 'kana');
-      steps.push('target', 'minutes', 'days');
+      if (studied || !a.studied) {
+        steps.push('duration', 'level');
+        // owner 01/12: only a beginner or N5 is asked about the kana; N4 and up already read it
+        if (asksKana(a.level)) steps.push('kana');
+      }
+      steps.push('target');
+      // owner 01/12: a target at or below the level the learner says they have → "how is that level now?"
+      if (isReview(a.level, a.target)) {
+        steps.push('review');
+        if (a.review === 'SOLID') { steps.push('commOffer'); return steps; }
+      }
+      steps.push('minutes', 'days');
       return steps;
     }
     if (studied) steps.push('duration', 'level');
     steps.push('minutes');
     return steps;
+  }
+
+  var RANK = { N5: 1, N4: 2, N3: 3, N2: 4, N1: 5 };
+
+  function asksKana(level) { return !level || level === 'UNKNOWN' || level === 'N5'; }
+
+  /** The learner says they are at `level` and aims at `target` at or below it: a review, not a new level. */
+  function isReview(level, target) {
+    return !!(RANK[level] && RANK[target] && RANK[target] <= RANK[level]);
+  }
+
+  /** Owner 01/12: duration step → the level marked "Gợi ý" on the level step (months as in the duration radios). */
+  function suggestedLevel(months) {
+    var m = Number(months);
+    if (!months || !isFinite(m)) return null;
+    if (m < 3) return 'UNKNOWN';
+    if (m < 6) return 'N5';
+    if (m < 12) return 'N4';
+    return 'N3';
   }
 
   function defaultKanaChoice(months) {
@@ -124,7 +153,7 @@
   }
 
   return {
-    visibleSteps: visibleSteps,
+    visibleSteps: visibleSteps, asksKana: asksKana, isReview: isReview, suggestedLevel: suggestedLevel,
     defaultKanaChoice: defaultKanaChoice,
     selfReportedLevelFor: selfReportedLevelFor,
     buildPreferenceBody: buildPreferenceBody,

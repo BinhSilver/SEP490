@@ -1847,6 +1847,16 @@ CREATE TABLE user_learning_survey (
     CONSTRAINT fk_learning_survey_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- [JLAS-W0108] Khảo sát thêm JLPT là bản nháp, không ghi đè khảo sát gốc trước xác nhận.
+CREATE TABLE jpath_add_draft (
+    user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    survey_json TEXT NOT NULL,
+    preference_json TEXT NOT NULL,
+    review_choice VARCHAR(10) NULL,
+    updated_at DATETIME(6) NOT NULL,
+    CONSTRAINT fk_jpath_add_draft_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Profile va ket qua cap cao cua Smart Test; user/status/thoi gian dung tu attempt cha.
 CREATE TABLE smart_test_session (
     attempt_id              BIGINT UNSIGNED NOT NULL,
@@ -3098,6 +3108,19 @@ CREATE TABLE ai_usage_daily (
     CONSTRAINT chk_ai_usage_minutes CHECK (minutes_used >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Theo doi han muc giai thich AI JLPT: Pro co 80 luot mien phi moi thang.
+CREATE TABLE jlpt_ai_explanation_usage (
+    id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id            BIGINT UNSIGNED NOT NULL,
+    usage_month        DATE NOT NULL,
+    included_in_plan   BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at         DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    KEY idx_jlpt_ai_usage_month (user_id, usage_month, included_in_plan),
+    CONSTRAINT fk_jlpt_ai_usage_user FOREIGN KEY (user_id)
+        REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Ledger credit; users.credit_balance la so du hien tai.
 CREATE TABLE user_credit_transaction (
     id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -4346,3 +4369,28 @@ CREATE TABLE IF NOT EXISTS learning_path_flashcard_set (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_lp_fc_set UNIQUE (user_id, path_kind, codes_hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- [JLAS-W0108] Smart Test entry choices (28/11/2026), null = not answered.
+CREATE TABLE IF NOT EXISTS jpath_entry_consent (
+    attempt_id BIGINT NOT NULL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    reinforcement BOOLEAN NULL,
+    extra_skill_day BOOLEAN NULL,
+    INDEX ix_jpath_entry_consent_user (user_id)
+);
+
+-- [JLAS-W0108] Smart Test warm-up library (28/11/2026): one row per path and weak base skill.
+CREATE TABLE IF NOT EXISTS jpath_warmup (
+    path_id BIGINT NOT NULL,
+    skill VARCHAR(8) NOT NULL,
+    level VARCHAR(2) NOT NULL,
+    status VARCHAR(8) NOT NULL DEFAULT 'PENDING',
+    attempts INT NOT NULL DEFAULT 0,
+    extra_left INT NULL,
+    declined_lower BOOLEAN NOT NULL DEFAULT FALSE,
+    best_pct INT NULL,
+    last_day DATE NULL,
+    used_codes TEXT NULL,
+    started_on DATE NOT NULL,
+    passed_at DATETIME NULL,
+    PRIMARY KEY (path_id, skill)
+);

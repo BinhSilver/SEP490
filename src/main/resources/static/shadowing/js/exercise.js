@@ -262,8 +262,7 @@
       marker.classList.toggle('is-done', isStopDone(stop));
       marker.classList.toggle('is-question', isCurrentStop(stop) && stoppedAtQuestion);
       marker.style.left = Math.min(100, Math.max(0, stop.endTime * 100 / duration)) + '%';
-      marker.title = formatTime(stop.endTime) + ' · Câu hỏi #' + stop.number
-        + ' · ' + stop.difficultyLabel;
+      marker.title = formatTime(stop.endTime) + ' · Câu hỏi #' + stop.number;
       marker.addEventListener('click', function (event) {
         event.stopPropagation();
         openStop(stop, Number(stop.startTime));
@@ -365,7 +364,7 @@
     reviewing.item = item;
     const answer = item.previousAnswer || {};
     const choice = Boolean(item.kind && item.kind !== 'GAP');
-    reviewLabel.textContent = 'Xem lại câu #' + item.number + (item.difficultyLabel ? ' · ' + item.difficultyLabel : '');
+    reviewLabel.textContent = 'Xem lại câu #' + item.number;
     const promptText = item.promptText || '';
     const blank = /[＿_]{3,}/.exec(promptText);
     reviewPrompt.textContent = blank

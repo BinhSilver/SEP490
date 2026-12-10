@@ -3,11 +3,14 @@
   function reportButton(provider,id,label){return window.LearningReport?window.LearningReport.buttonHtml(provider,id,label):'';}
 
   var params = new URLSearchParams(location.search);
+  var previewCertificateAutoOpen = false;
+  var isAdminToolResult = false;
   var code = params.get('code') || 'N3_2025_12';
   var mode = params.get('mode') === 'exam' ? 'exam' : 'practice';
   var isExamMode = mode === 'exam';
   var isPartPractice = !isExamMode && !!params.get('part');
   var historyId = params.get('history');
+  var pathId = /^[1-9]\d*$/.test(params.get('pathId') || '') ? params.get('pathId') : null;
   var reviewMode = !!historyId;
   var historyDetail = null;
   var exam = null;
@@ -17,7 +20,13 @@
   var revealed = {};
   var sentenceOrders = {};
   var explanations = {};
-  var furiganaCache = {};
+  var furigana = window.JlptFurigana.create(function (texts) {
+    return fetch('/api/jlpt/furigana', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texts: texts }) })
+      .then(function (response) { return response.json().then(function (body) {
+        if (!response.ok || body.success === false) throw new Error(body.message || 'Không tạo được Furigana.');
+        return body.data;
+      }); });
+  });
   var marked = loadMarks();
   var explaining = {};
   var filterMode = 'all';
@@ -28,12 +37,23 @@
   var deadline = null;
   var timerHandle = null;
   var examFinished = false;
+  var completedAt = null;
+  var pathSyncResult = null;
   var practiceFinished = false;
   var submitIntent = 'part';
-  var sessionKey = 'jlpt-exam-session:' + code;
+  var sessionKey = 'jlpt-exam-session:' + code + (pathId ? ':path:' + pathId : '');
   var practiceSessionKey = 'jlpt-practice-session:' + code + ':' + (params.get('part') || 'all');
   var historyPendingKey = 'jlpt-history-pending:' + code + ':' + mode + ':' + (params.get('part') || 'all');
   var $ = function (id) { return document.getElementById(id); };
+
+  if (pathId && params.get('restart') === '1') {
+    params.delete('restart');
+    window.history.replaceState(window.history.state, '', location.pathname + '?' + params.toString());
+    try {
+      var previous = JSON.parse(localStorage.getItem(sessionKey) || 'null');
+      if (previous && previous.finished && !hasPendingHistory()) localStorage.removeItem(sessionKey);
+    } catch (error) { /* A bad local session is handled by restoreExamSession. */ }
+  }
 
   fetch('/api/jlpt/exams/' + encodeURIComponent(code))
     .then(function (response) {
@@ -112,6 +132,10 @@
     return wrapper.innerHTML;
   }
 
+  function furiganaHtml(value) {
+    return furiganaOn ? furigana.html(value) : value;
+  }
+
   function transcriptWithoutSpeaker(value) {
     return String(value || '').replace(/^\s*(?:narrator|man|woman|người dẫn|nam|nữ|ナレーター|男|女)\s*\d*\s*[:：]\s*/i, '');
   }
@@ -153,6 +177,7 @@
     if (String(question.questionType || '').toUpperCase() !== 'USAGE') return '';
     var probe = document.createElement('div');
     probe.innerHTML = safeHtml(question.html || question.text || '');
+    probe.querySelectorAll('rt, rp').forEach(function (reading) { reading.remove(); });
     return probe.textContent.replace(/^\s*\d+\s*[.)．。]\s*/, '').trim();
   }
 
@@ -171,7 +196,7 @@
     wrapper.innerHTML = html;
     var walker = document.createTreeWalker(wrapper, NodeFilter.SHOW_TEXT, {
       acceptNode: function (node) {
-        return node.parentElement && node.parentElement.closest('u') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+        return node.parentElement && node.parentElement.closest('u, rt, rp') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
       }
     });
     var node;
@@ -258,6 +283,84 @@
     };
   }
 
+  function createResultSimulation(rows, fullAttempt) {
+    function section(row) { return scoreSectionForQuestion(exam.level, row.part.code, row.mondai.format, fullAttempt); }
+    function key(question) {
+      if (usesSentenceOrder(question)) return JlptSentenceOrder.key(question);
+      var answer = Number(question.correctOption);
+      return Number.isInteger(answer) && answer >= 1 && answer <= 4 ? answer : null;
+    }
+    var groups = {}, initialCounts = {};
+    rows.forEach(function (row) {
+      var name = section(row);
+      if (!groups[name]) { groups[name] = { key: name, label: scoreLabel(exam.level, name), total: 0, capacity: 0 }; initialCounts[name] = 0; }
+      groups[name].total++;
+      if (key(row.question) != null) groups[name].capacity++;
+      if (isQuestionAnswered(row.question) && isQuestionCorrect(row.question)) initialCounts[name]++;
+    });
+    return {
+      groups: Object.keys(groups).map(function (name) { return groups[name]; }),
+      initialCounts: initialCounts,
+      apply: function (counts) {
+        Object.keys(groups).forEach(function (name) {
+          if (!Number.isInteger(counts[name]) || counts[name] < 0 || counts[name] > groups[name].capacity) throw new Error('Số câu đúng không hợp lệ.');
+        });
+        answers = {}; sentenceOrders = {};
+        var remaining = Object.assign({}, counts);
+        rows.forEach(function (row) {
+          var question = row.question, name = section(row), answer = key(question);
+          var correct = answer != null && remaining[name] > 0;
+          if (correct) remaining[name]--;
+          if (usesSentenceOrder(question)) {
+            var order = answer ? answer.slice() : [1, 2, 3, 4];
+            if (!correct && answer) { var first = order[0]; order[0] = order[1]; order[1] = first; }
+            sentenceOrders[question.id] = { order: order, checked: true, showCorrect: false };
+            answers[question.id] = order[JlptSentenceOrder.starPosition(question)];
+          } else answers[question.id] = correct ? answer : (answer === 1 ? 2 : 1);
+        });
+      }
+    };
+  }
+
+  function showSimulatedResult() {
+    $('jlptHistorySaveNotice').hidden = true;
+  }
+
+  function verifiedAdmin() {
+    if (!window.JlasAuth || (typeof window.JlasAuth.isLoggedIn === 'function' && !window.JlasAuth.isLoggedIn())) return Promise.resolve(false);
+    return Promise.resolve(window.JlasAuth.ready).then(function () {
+      return fetch('/api/auth/me', { headers: window.JlasAuth.authHeaders() });
+    }).then(function (response) {
+      if (!response.ok) return false;
+      return response.json().then(function (body) { return body.success !== false && !!body.data && body.data.role === 'ADMIN'; });
+    }).catch(function () { return false; });
+  }
+
+  function initAdminResultTool() {
+    var button = $('jlptAdminResultTool');
+    if (!button || reviewMode || examFinished || practiceFinished || !window.JlptResultPreview) return;
+    verifiedAdmin().then(function (allowed) { button.hidden = !allowed; });
+    button.onclick = function () {
+      button.disabled = true;
+      verifiedAdmin().then(function (allowed) {
+        if (!allowed || reviewMode || examFinished || practiceFinished) { button.hidden = true; return; }
+        var simulation = createResultSimulation(practiceRows(), !isPartPractice);
+        window.JlptResultPreview.openTool({
+          title: exam.title, groups: simulation.groups, initialCounts: simulation.initialCounts,
+          render: function (counts, autoOpen) {
+            simulation.apply(counts);
+            isAdminToolResult = true;
+            completedAt = new Date().toISOString();
+            previewCertificateAutoOpen = autoOpen;
+            finishExam(true);
+            showSimulatedResult();
+            if (!$('jlptViewCertificate') || $('jlptViewCertificate').hidden) $('jlptResult').scrollIntoView({ block: 'start' });
+          }
+        });
+      }).finally(function () { button.disabled = false; });
+    };
+  }
+
   function init() {
     if (!reviewMode) {
       if (isExamMode) restoreExamSession();
@@ -266,20 +369,14 @@
     $('jlptNotice').hidden = true;
     $('jlptWorkspace').hidden = false;
     document.body.classList.toggle('is-jlpt-test-mode', isExamMode);
-    $('jlptLevel').textContent = exam.year == null || exam.month == null
-      ? exam.level + ' · Đề thi thử'
-      : exam.level + ' · ' + String(exam.month).padStart(2, '0') + '/' + exam.year;
-    $('jlptTitle').textContent = exam.title;
-    $('jlptMode').textContent = reviewMode ? 'XEM LẠI BÀI ĐÃ NỘP' : (isExamMode ? 'LUYỆN THI' : 'LUYỆN TẬP');
+    document.title = exam.title + ' · JLPT ' + exam.level;
     $('jlptExamStep').hidden = !isExamMode;
     $('jlptTimerWrap').hidden = !isExamMode;
     $('jlptSubmitMondai').hidden = false;
     $('jlptFurigana').hidden = isExamMode;
-    $('jlptReview').textContent = exam.reviewStatus === 'CHUA_DUYET' ? 'Dữ liệu chưa duyệt' : exam.reviewStatus;
     bind();
     if (reviewMode) {
       allQuestionRows().forEach(function (row) { revealed[row.question.id] = true; });
-      $('jlptRestartExam').textContent = 'Quay lại lịch sử';
       finishExam(true);
       return;
     }
@@ -295,6 +392,8 @@
     renderTabs();
     render();
     if (isExamMode) startTimer();
+    else window.JlptAiExplanation?.refreshAllowance();
+    initAdminResultTool();
   }
 
   function bind() {
@@ -381,10 +480,6 @@
       if (submitIntent === 'practice') finishExam(false);
       else submitCurrentPart(false, true);
     });
-    $('jlptRestartExam').addEventListener('click', function () {
-      if (reviewMode) location.href = '/jlpt/history';
-      else restartExam();
-    });
     $('jlptResultReview').addEventListener('click', handleReviewAction);
     $('jlptReviewPartFilter').addEventListener('change', applyReviewFilters);
     $('jlptReviewStatusFilter').addEventListener('change', applyReviewFilters);
@@ -416,7 +511,7 @@
     var type = page.questions.length === 1 ? questionTypeLabel(page.questions[0].questionType) : '';
     $('jlptMondai').textContent = partShortName(currentPart()) + ' · 問題' + page.mondai.number + (type ? ' · ' + type : '');
     $('jlptCounter').textContent = positions.length === 1 ? 'Câu ' + positions[0] + ' / ' + questionRows().length : 'Câu ' + positions[0] + '–' + positions[positions.length - 1] + ' / ' + questionRows().length;
-    $('jlptInstruction').innerHTML = safeHtml(page.mondai.instructionHtml);
+    $('jlptInstruction').innerHTML = safeHtml(furiganaHtml(page.mondai.instructionHtml));
     renderPassage(page.passage);
     renderAudio(page.mondai, page.questions.length === 1 ? page.questions[0].audioClip : null);
     renderQuestionGroup(page);
@@ -444,7 +539,11 @@
     var element = $('jlptPassage');
     if (!passage) { element.hidden = true; element.innerHTML = ''; return; }
     element.hidden = false;
-    element.innerHTML = passageHtml(passage);
+    element.innerHTML = passageHtml(passage, furiganaOn ? furigana.html(passage.html || esc(passage.ja)) : null);
+  }
+
+  function optionSource(question, option) {
+    return highlightUsageTarget(question, displayQuestionHtml(option));
   }
 
   function renderQuestionGroup(page) {
@@ -481,13 +580,12 @@
     var hideText = hideSpokenText(question);
     var prompt = block.querySelector('.jlpt-exam-question-text');
     prompt.hidden = hideText;
-    prompt.innerHTML = hideText ? '' : displayQuestionHtml(question);
+    prompt.innerHTML = hideText ? '' : furiganaHtml(displayQuestionHtml(question));
     if (usesSentenceOrder(question)) {
       var state = sentenceOrders[question.id] || (sentenceOrders[question.id] = JlptSentenceOrder.create());
       JlptSentenceOrder.render(block.querySelector('.jlpt-exam-choices'), question, state, {
         content: function (option) {
-          var text = option.html || option.text || '';
-          return displayQuestionHtml({ html: furiganaOn ? furiganaCache[text] || option.html : option.html, text: option.text });
+          return furiganaHtml(displayQuestionHtml(option));
         },
         change: function () {
           if (!state.checked) {
@@ -505,7 +603,7 @@
     block.querySelector('.jlpt-exam-choices').innerHTML = question.options.map(function (option) {
       var correct = show && Number(option.number) === Number(question.correctOption);
       var wrong = show && Number(option.number) === Number(selected) && !correct;
-      var optionHtml = highlightUsageTarget(question, displayQuestionHtml(option));
+      var optionHtml = furiganaHtml(optionSource(question, option));
       return '<label class="jlpt-exam-choice ' + (correct ? 'is-correct ' : wrong ? 'is-wrong ' : '') + '"><input type="radio" name="jlpt-choice-' + question.id +
         '" data-question="' + question.id + '" value="' + option.number + '"' + (Number(selected) === Number(option.number) ? ' checked' : '') + '><b>' + option.number + '</b><span>' +
         (hideText ? '' : optionHtml) + '</span></label>';
@@ -595,6 +693,7 @@
       translationOpen = !translationOpen; scriptOpen = true;
     }
     renderAudio(page.mondai, clip, currentTime, wasPlaying);
+    if (furiganaOn && scriptOpen) applyFurigana(page);
   }
 
   function renderAudio(mondai, clip, resumeTime, resumePlay) {
@@ -616,7 +715,7 @@
       (!isExamMode && segments.length ? '<button type="button" data-action="script"><span class="material-symbols-outlined">article</span>' + (scriptOpen ? 'Ẩn script' : 'Script') + '</button>' : '') +
       (!isExamMode && hasTranslation ? '<button type="button" data-action="translation"><span class="material-symbols-outlined">translate</span>' + (translationOpen ? 'Ẩn dịch' : 'Dịch') + '</button>' : '') + '</div>';
     var script = !isExamMode && scriptOpen ? '<div class="jlpt-exam-transcript">' + segments.map(function (item) {
-      return '<div class="jlpt-exam-segment' + (aligned ? '' : ' jlpt-exam-segment--plain') + '"' + (aligned ? ' data-time="' + item.start + '"' : '') + '>' + (aligned ? '<time>' + formatTime(Math.max(0, Number(item.start) - start)) + '</time>' : '') + '<p>' + transcriptBilingualHtml(item.ja, item.vi) + '</p></div>';
+      return '<div class="jlpt-exam-segment' + (aligned ? '' : ' jlpt-exam-segment--plain') + '"' + (aligned ? ' data-time="' + item.start + '"' : '') + '>' + (aligned ? '<time>' + formatTime(Math.max(0, Number(item.start) - start)) + '</time>' : '') + '<p>' + transcriptBilingualHtml(furiganaHtml(item.ja), item.vi) + '</p></div>';
     }).join('') + '</div>' : '';
     element.innerHTML = controls + script;
     var audio = element.querySelector('audio');
@@ -658,9 +757,13 @@
     var button = block.querySelector('[data-action="explain"]');
     button.disabled = true;
     button.innerHTML = '<span class="material-symbols-outlined">progress_activity</span>Đang phân tích…';
-    fetch('/api/jlpt/explanations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(explanationPayload(question)) })
-      .then(function (response) { return response.json().then(function (body) { if (!response.ok || body.success === false) throw new Error(body.message || 'Không tạo được giải thích.'); return body.data; }); })
-      .then(function (data) { explanations[question.id] = data; renderExplanation(question); })
+    window.JlptAiExplanation.request(explanationPayload(question))
+      .then(function (data) {
+        if (!data) return;
+        explanations[question.id] = data;
+        renderExplanation(question);
+        if (!data.aiGenerated) delete explanations[question.id];
+      })
       .catch(function (error) { var currentBlock = questionBlock(question); if (currentBlock) currentBlock.querySelector('.jlpt-exam-feedback').textContent = error.message; })
       .finally(function () {
         delete explaining[question.id];
@@ -704,41 +807,46 @@
 
   function applyFurigana(page) {
     var texts = [page.mondai.instructionHtml || ''];
-    if (page.passage) texts.push(page.passage.html || page.passage.ja || '');
+    if (page.passage) texts.push(page.passage.html || esc(page.passage.ja));
     page.questions.forEach(function (question) {
       if (hideSpokenText(question)) return;
-      texts.push(question.html || question.text || '');
-      question.options.forEach(function (option) { texts.push(option.html || option.text || ''); });
+      texts.push(displayQuestionHtml(question));
+      var sentenceOrder = usesSentenceOrder(question);
+      question.options.forEach(function (option) {
+        texts.push(sentenceOrder ? displayQuestionHtml(option) : optionSource(question, option));
+      });
     });
     var segments = page.questions[0].audioClip && page.questions[0].audioClip.transcript ? page.questions[0].audioClip.transcript : page.mondai.transcript || [];
     if (scriptOpen) segments.forEach(function (segment) { texts.push(segment.ja || ''); });
+    var request = furigana.load(texts);
+    if (!request) return;
     var signature = page.questions.map(function (question) { return question.id; }).join(',');
-    loadFurigana(texts).then(function () {
+    function stillCurrent() {
       var active = currentPage();
-      if (!furiganaOn || active.questions.map(function (question) { return question.id; }).join(',') !== signature) return;
-      var instruction = page.mondai.instructionHtml || '';
-      $('jlptInstruction').innerHTML = safeHtml(furiganaCache[instruction] || instruction);
-      if (page.passage) {
-        var passageText = page.passage.html || page.passage.ja || '';
-        $('jlptPassage').innerHTML = passageHtml(page.passage, furiganaCache[passageText] || passageText);
-      }
+      return furiganaOn && active.questions.map(function (question) { return question.id; }).join(',') === signature;
+    }
+    request.then(function () {
+      if (!stillCurrent()) return;
+      $('jlptInstruction').innerHTML = safeHtml(furiganaHtml(page.mondai.instructionHtml));
+      renderPassage(page.passage);
       page.questions.forEach(function (question) {
         if (hideSpokenText(question)) return;
         var block = questionBlock(question);
         if (!block) return;
-        var questionText = question.html || question.text || '';
         if (usesSentenceOrder(question)) renderChoices(question);
-        else Array.from(block.querySelectorAll('.jlpt-exam-choice span')).forEach(function (element, index) {
-          var optionText = question.options[index].html || question.options[index].text || '';
-          element.innerHTML = highlightUsageTarget(question, displayQuestionHtml({ html: furiganaCache[optionText] || optionText }));
-        });
-        block.querySelector('.jlpt-exam-question-text').innerHTML = displayQuestionHtml({ html: furiganaCache[questionText] || questionText });
+        else {
+          Array.from(block.querySelectorAll('.jlpt-exam-choice > span')).forEach(function (element, index) {
+            element.innerHTML = furiganaHtml(optionSource(question, question.options[index]));
+          });
+          block.querySelector('.jlpt-exam-question-text').innerHTML = furiganaHtml(displayQuestionHtml(question));
+        }
       });
       if (scriptOpen) Array.from($('jlptAudio').querySelectorAll('.jlpt-exam-segment p')).forEach(function (element, index) {
         var segment = segments[index];
-        element.innerHTML = transcriptBilingualHtml(furiganaCache[segment.ja || ''] || segment.ja || '', segment.vi);
+        element.innerHTML = transcriptBilingualHtml(furiganaHtml(segment.ja), segment.vi);
       });
     }).catch(function () {
+      if (!stillCurrent()) return;
       var first = questionBlock(page.questions[0]);
       if (first) first.querySelector('.jlpt-exam-feedback').textContent = 'Chưa thể tạo Furigana cho nội dung này.';
     });
@@ -746,15 +854,6 @@
 
   function questionTypeLabel(type) {
     return { LISTENING_TASK_BASED: 'Nghe hiểu nhiệm vụ', LISTENING_KEY_POINT: 'Nghe hiểu điểm chính', LISTENING_GENERAL_OUTLINE: 'Nghe hiểu khái quát', LISTENING_VERBAL_EXPRESSION: 'Nghe phản xạ tình huống', LISTENING_QUICK_RESPONSE: 'Nghe phản xạ nhanh' }[type] || '';
-  }
-
-  function loadFurigana(texts) {
-    var missing = [];
-    texts.forEach(function (text) { if (text && !Object.prototype.hasOwnProperty.call(furiganaCache, text) && missing.indexOf(text) < 0) missing.push(text); });
-    if (!missing.length) return Promise.resolve();
-    return fetch('/api/jlpt/furigana', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texts: missing }) })
-      .then(function (response) { return response.json().then(function (body) { if (!response.ok || body.success === false) throw new Error(body.message || 'Không tạo được Furigana.'); return body.data.html; }); })
-      .then(function (html) { missing.forEach(function (text, index) { furiganaCache[text] = html[index] || text; }); });
   }
 
   function restoreExamSession() {
@@ -765,6 +864,8 @@
       completedParts = saved.completedParts || {};
       deadline = Number(saved.deadline) || null;
       examFinished = !!saved.finished;
+      completedAt = saved.completedAt || null;
+      pathSyncResult = saved.pathSyncResult || null;
       partIndex = Math.max(0, Math.min(Number(saved.partIndex) || 0, exam.parts.length - 1));
     } catch (error) { /* Bắt đầu phiên mới nếu dữ liệu lưu bị hỏng. */ }
   }
@@ -781,6 +882,7 @@
   }
 
   function savePracticeSession() {
+    if (isAdminToolResult) return;
     if (isExamMode) return;
     try {
       localStorage.setItem(practiceSessionKey, JSON.stringify({
@@ -791,11 +893,13 @@
   }
 
   function saveExamSession() {
+    if (isAdminToolResult) return;
     if (!isExamMode) return;
     try {
       localStorage.setItem(sessionKey, JSON.stringify({
         mode: 'exam', flow: 'parts-v1', answers: answers, completedParts: completedParts,
-        deadline: deadline, partIndex: partIndex, finished: examFinished
+        deadline: deadline, partIndex: partIndex, finished: examFinished, completedAt: completedAt,
+        pathSyncResult: pathSyncResult
       }));
     } catch (error) { /* Trình duyệt riêng tư có thể chặn localStorage. */ }
   }
@@ -819,6 +923,7 @@
   }
 
   function submitCurrentPart(automatic, confirmed) {
+    if (automatic && window.JlptResultPreview) window.JlptResultPreview.closeTool();
     if (!isExamMode || examFinished) return;
     var unanswered = questionRows().filter(function (row) { return !isQuestionAnswered(row.question); }).length;
     if (!automatic && !confirmed) { openSubmitDialog(unanswered); return; }
@@ -862,6 +967,8 @@
 
   function finishExam(restored) {
     clearInterval(timerHandle);
+    window.JlptAiExplanation?.refreshAllowance();
+    if (!restored && !reviewMode) completedAt = new Date().toISOString();
     examFinished = true;
     deadline = null;
     if (!reviewMode) saveExamSession();
@@ -894,15 +1001,35 @@
     }
     $('jlptWorkspace').hidden = true;
     $('jlptResult').hidden = false;
-    $('jlptResultEyebrow').textContent = isExamMode ? 'LUYỆN THI ĐÃ HOÀN THÀNH' : 'LUYỆN TẬP ĐÃ HOÀN THÀNH';
-    $('jlptRestartExam').textContent = isExamMode ? 'Thi lại đề này' : 'Luyện lại đề này';
-    $('jlptResultStatus').textContent = !fullAttempt ? 'LUYỆN TẬP MỘT PHẦN' : (passed ? 'ĐẠT' : 'TRƯỢT');
+    $('jlptRestartExam').hidden = reviewMode;
+    renderPathResultActions(pathSyncResult);
+    $('jlptResultStatus').textContent = !fullAttempt ? 'LUYỆN MỘT PHẦN' : (passed ? 'ĐẠT' : 'CHƯA ĐẠT');
     $('jlptResultStatus').className = 'jlpt-exam-result__status ' + (!fullAttempt ? 'is-partial' : (passed ? 'is-pass' : 'is-fail'));
-    $('jlptResultScore').textContent = totalScore + ' / ' + (fullAttempt ? 180 : 60);
+    $('jlptResultScore').textContent = totalScore;
+    $('jlptResultMaximum').textContent = '/' + (fullAttempt ? 180 : 60) + ' điểm';
     $('jlptResultBreakdown').innerHTML = renderScoreBreakdown(scoreBuckets, exam.level, fullAttempt);
+    var failureReasons = resultFailureReasons(scoreBuckets, exam.level, fullAttempt, totalScore, passMark);
+    $('jlptResultFailure').hidden = !fullAttempt || passed || !failureReasons.length;
+    $('jlptResultFailure').innerHTML = $('jlptResultFailure').hidden ? '' : '<strong>Lý do chưa đạt</strong><ul>' + failureReasons.map(function (reason) { return '<li>' + esc(reason) + '</li>'; }).join('') + '</ul>';
+    if (window.JlptResultInsights) window.JlptResultInsights.render({
+      level: exam.level, title: exam.title, fullAttempt: fullAttempt, passed: passed,
+      certificateEligible: (isExamMode || isAdminToolResult) && fullAttempt && passed,
+      rows: rows.map(function (row) {
+        return { type: row.question.questionType || row.mondai.format || (row.part.code + '_OTHER'), partCode: row.part.code,
+          answered: isQuestionAnswered(row.question), correct: isQuestionCorrect(row.question) };
+      })
+    });
     renderResultReview(rows);
-    if (!reviewMode && !restored) saveHistoryRecord();
-    else if (!reviewMode && hasPendingHistory()) submitHistoryQueue();
+    if (window.JlptCertificate) window.JlptCertificate.update({
+      isExamMode: isExamMode || isAdminToolResult, fullAttempt: fullAttempt, passed: passed,
+      level: exam.level, title: exam.title, code: code, totalScore: totalScore,
+      scoreDetails: scoreBuckets,
+      completedAt: reviewMode && historyDetail ? historyDetail.attempt.submittedAt : completedAt,
+      preview: isAdminToolResult,
+      autoOpen: isAdminToolResult ? previewCertificateAutoOpen : !reviewMode && !restored
+    });
+    if (!isAdminToolResult && !reviewMode && !restored) saveHistoryRecord();
+    else if (!isAdminToolResult && !reviewMode && hasPendingHistory()) submitHistoryQueue();
     if (!restored) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -919,6 +1046,24 @@
 
   function scoreSectionMaximum(level, section, fullAttempt) {
     return fullAttempt && (level === 'N4' || level === 'N5') && section === 'language_reading' ? 120 : 60;
+  }
+
+  function scoreSectionMinimum(level, section, fullAttempt) {
+    if (!fullAttempt) return null;
+    if (level === 'N4' || level === 'N5') return ({ language_reading: 38, listening: 19 })[section] ?? null;
+    if (level === 'N1' || level === 'N2') return ({ language_knowledge: 19, reading: 19, listening: 19 })[section] ?? null;
+    return ({ vocabulary: 19, grammar_reading: 19, listening: 19 })[section] ?? null;
+  }
+
+  function resultFailureReasons(buckets, level, fullAttempt, totalScore, passMark) {
+    if (!fullAttempt) return [];
+    var reasons = [];
+    Object.keys(buckets).forEach(function (key) {
+      var item = buckets[key], minimum = scoreSectionMinimum(level, key, fullAttempt);
+      if (minimum !== null && item.points < minimum) reasons.push('Điểm liệt phần ' + scoreLabel(level, key) + ': ' + item.points + '/' + item.maximum + ' · tối thiểu ' + minimum + '/' + item.maximum + '.');
+    });
+    if (totalScore < passMark) reasons.push('Tổng điểm ' + totalScore + '/180 · cần ít nhất ' + passMark + '/180.');
+    return reasons;
   }
 
   function collectScoreBuckets(rows, fullAttempt) {
@@ -956,7 +1101,11 @@
     return order.filter(function (key) { return buckets[key]; }).map(function (key) {
       var item = buckets[key];
       var ratio = item.total ? Math.round(item.correct * 100 / item.total) : 0;
-      return '<div><span>' + esc(scoreLabel(level, key)) + '</span><strong>' + item.points + ' / ' + item.maximum + '</strong><small>' + item.correct + '/' + item.total + ' câu · ' + ratio + '%</small></div>';
+      var tone = ({ vocabulary: 'purple', language_knowledge: 'purple', language_reading: 'purple', grammar: 'pink', grammar_reading: 'pink', reading: 'green', listening: 'blue' })[key] || 'purple';
+      var icon = ({ vocabulary: 'menu_book', language_knowledge: 'menu_book', language_reading: 'menu_book', grammar: 'extension', grammar_reading: 'extension', reading: 'description', listening: 'headphones' })[key] || 'menu_book';
+      var minimum = scoreSectionMinimum(level, key, fullAttempt);
+      var sectionalFail = minimum !== null && item.points < minimum;
+      return '<div class="jrd-skill jrd-tone-' + tone + (sectionalFail ? ' is-section-fail' : '') + '" style="--jr-progress:' + ratio + '%"><span class="jrd-icon material-symbols-outlined" aria-hidden="true">' + icon + '</span><div><div class="jrd-skill-label"><span>' + esc(scoreLabel(level, key)) + '</span><strong>' + item.points + '<small>/' + item.maximum + '</small></strong></div><div class="jrd-bar" aria-hidden="true"><i></i></div><small class="jrd-skill-detail">' + item.correct + '/' + item.total + ' câu đúng</small>' + (sectionalFail ? '<span class="jrd-sectional-alert"><b>Điểm liệt</b><span>Tối thiểu ' + minimum + '/' + item.maximum + '</span></span>' : '') + '</div></div>';
     }).join('');
   }
 
@@ -966,6 +1115,7 @@
   }
 
   function saveHistoryRecord() {
+    if (isAdminToolResult) return;
     var orders = {};
     Object.keys(sentenceOrders).forEach(function (questionId) {
       var state = sentenceOrders[questionId];
@@ -973,6 +1123,7 @@
     });
     var payload = {
       submissionId: createSubmissionId(),
+      pathId: pathId,
       examCode: code,
       mode: isExamMode ? 'EXAM' : 'PRACTICE',
       partCode: isPartPractice ? currentPart().code : null,
@@ -986,6 +1137,22 @@
     submitHistoryQueue();
   }
 
+  function renderPathResultActions(result) {
+    var actions = $('jlptPathResultActions');
+    if (!actions) return;
+    if (!result || !pathId || !result.level) {
+      actions.hidden = true;
+      actions.innerHTML = '';
+      return;
+    }
+    var base = '/learning/jlpt/levels/' + encodeURIComponent(result.level);
+    actions.innerHTML = result.passed
+      ? '<a class="jrd-practice-link is-primary" href="' + base + '/certificate?pathId=' + encodeURIComponent(pathId) + '">Chứng nhận lộ trình</a>'
+        + '<a class="jrd-practice-link" href="' + base + '/summary?pathId=' + encodeURIComponent(pathId) + '">Tổng kết lộ trình</a>'
+      : '<a class="jrd-practice-link is-primary" href="/learning?view=jlpt&amp;pathId=' + encodeURIComponent(pathId) + '">Về lộ trình</a>';
+    actions.hidden = false;
+  }
+
   function loadPendingHistory() {
     try {
       var saved = JSON.parse(localStorage.getItem(historyPendingKey) || '[]');
@@ -995,26 +1162,43 @@
   }
 
   function submitHistoryQueue() {
+    if (isAdminToolResult) return;
     var queue = loadPendingHistory();
     if (!queue.length) return;
     submitHistoryPayload(queue[0]);
   }
 
   function submitHistoryPayload(payload) {
+    if (isAdminToolResult) return;
     var notice = $('jlptHistorySaveNotice');
+    var historySaved = false;
     notice.hidden = false;
     notice.textContent = 'Đang lưu kết quả vào lịch sử làm bài…';
     var headers = window.JlasAuth ? window.JlasAuth.authHeaders() : { 'Content-Type': 'application/json' };
+    var submission = Object.assign({}, payload);
+    delete submission.pathId;
     fetch('/api/jlpt/history', {
       method: 'POST',
       headers: headers,
-      body: JSON.stringify(payload)
+      body: JSON.stringify(submission)
     }).then(function (response) {
       return response.json().then(function (body) {
         if (!response.ok || body.success === false) throw new Error(body.message || 'Không lưu được kết quả.');
         return body.data;
       });
-    }).then(function () {
+    }).then(function (saved) {
+      historySaved = true;
+      if (!payload.pathId || payload.mode !== 'EXAM' || !saved || !saved.id) return null;
+      var pathHeaders = window.JlasAuth ? Object.assign({}, window.JlasAuth.authHeaders()) : { 'Content-Type': 'application/json' };
+      pathHeaders['X-Jpath-Id'] = payload.pathId;
+      notice.textContent = 'Đang cập nhật lộ trình theo kết quả bài thi…';
+      return fetch('/api/learning/jlpt/mock/history-sync', {
+        method: 'POST', headers: pathHeaders, body: JSON.stringify({ historyId: saved.id })
+      }).then(function (response) { return response.json().then(function (body) {
+        if (!response.ok || body.success === false) throw new Error(body.message || 'Không cập nhật được lộ trình.');
+        return body.data;
+      }); });
+    }).then(function (result) {
       var queue = loadPendingHistory().filter(function (item) { return item.submissionId !== payload.submissionId; });
       try {
         if (queue.length) localStorage.setItem(historyPendingKey, JSON.stringify(queue));
@@ -1025,10 +1209,18 @@
           try { localStorage.removeItem(practiceSessionKey); } catch (error) { /* Không cần xử lý. */ }
         }
       }
-      notice.textContent = 'Kết quả đã được lưu. Bạn có thể xem lại trong Lịch sử làm bài.';
+      notice.textContent = result ? 'Kết quả đã được lưu và cập nhật vào lộ trình.'
+        : 'Kết quả đã được lưu. Bạn có thể xem lại trong Lịch sử làm bài.';
+      if (result) {
+        pathSyncResult = result;
+        saveExamSession();
+        renderPathResultActions(result);
+      }
       if (queue.length) submitHistoryQueue();
     }).catch(function (error) {
-      notice.textContent = (error.message || 'Không lưu được kết quả.') + ' Vui lòng thử tải lại trang hoặc đăng nhập lại.';
+      notice.textContent = historySaved
+        ? 'Kết quả đã lưu, nhưng chưa cập nhật lộ trình: ' + (error.message || 'Thử lại sau.') + ' Tải lại trang để thử lại.'
+        : (error.message || 'Không lưu được kết quả.') + ' Vui lòng thử tải lại trang hoặc đăng nhập lại.';
     });
   }
 
@@ -1055,6 +1247,7 @@
   }
 
   function renderResultReview(rows) {
+    if(window.JlptReviewAudio)window.JlptReviewAudio.pause($('jlptResultReview'));
     var resultParts = isPartPractice ? [currentPart()] : exam.parts;
     $('jlptReviewPartFilter').innerHTML = '<option value="all">Tất cả các phần</option>' + resultParts.map(function (part) {
       return '<option value="' + esc(part.code) + '">' + esc(partShortName(part)) + '</option>';
@@ -1089,11 +1282,12 @@
             '<p><strong>Thứ tự đúng:</strong> ' + renderOrderSequence(question, correctOrder) + '</p></div>' : '';
         var prompt = displayQuestionHtml(question);
         return '<article class="jlpt-review-item ' + state + '" data-review-part="' + esc(row.part.code) + '" data-review-status="' + reviewState + '" data-review-marked="' + isMarked + '"><header><span>Câu ' + sequence + ' · 問題' + row.mondai.number + (isMarked ? ' · Đã đánh dấu' : '') + '</span><strong>' + stateLabel + '</strong></header>' +
-          passage + image + (wrapperText(prompt) ? '<h4>' + prompt + '</h4>' : '') + orderReview + '<div class="jlpt-review-options">' + options + '</div>' +
+          (window.JlptReviewAudio?window.JlptReviewAudio.html(row,sequence):'') + passage + image + (wrapperText(prompt) ? '<h4>' + prompt + '</h4>' : '') + orderReview + '<div class="jlpt-review-options">' + options + '</div>' +
           '<button type="button" data-review-explain="' + question.id + '"><span class="material-symbols-outlined">lightbulb</span>Giải thích AI</button><div class="jlpt-review-explanation" hidden></div></article>';
       }).join('');
       return '<section class="jlpt-review-part"><h3>' + esc(partShortName(group.part)) + '<span>' + group.rows.length + ' câu</span></h3>' + questions + '</section>';
     }).join('');
+    if(window.JlptReviewAudio)window.JlptReviewAudio.bind($('jlptResultReview'));
     applyReviewFilters();
   }
 
@@ -1109,6 +1303,7 @@
       article.hidden = !visible;
       if (visible) visibleCount++;
     });
+    if(window.JlptReviewAudio)window.JlptReviewAudio.pauseHidden($('jlptResultReview'));
     Array.from($('jlptResultReview').querySelectorAll('.jlpt-review-part')).forEach(function (section) {
       section.hidden = !section.querySelector('.jlpt-review-item:not([hidden])');
     });
@@ -1139,11 +1334,18 @@
     if (explanations[questionId]) { showReviewExplanation(panel, explanations[questionId]); return; }
     button.disabled = true;
     button.innerHTML = '<span class="material-symbols-outlined">progress_activity</span>Đang phân tích…';
-    fetch('/api/jlpt/explanations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(explanationPayload(row.question)) })
-      .then(function (response) { return response.json().then(function (body) { if (!response.ok || body.success === false) throw new Error(body.message || 'Không tạo được giải thích.'); return body.data; }); })
-      .then(function (data) { explanations[questionId] = data; showReviewExplanation(panel, data); })
+    window.JlptAiExplanation.request(explanationPayload(row.question))
+      .then(function (data) {
+        if (!data) return;
+        if (data.aiGenerated) explanations[questionId] = data;
+        showReviewExplanation(panel, data);
+      })
       .catch(function (error) { panel.hidden = false; panel.textContent = error.message; })
-      .finally(function () { button.disabled = false; button.innerHTML = '<span class="material-symbols-outlined">lightbulb</span>Xem lại giải thích'; });
+      .finally(function () {
+        button.disabled = false;
+        button.innerHTML = '<span class="material-symbols-outlined">lightbulb</span>'
+          + (explanations[questionId] ? 'Xem lại giải thích' : 'Giải thích AI');
+      });
   }
 
   function showReviewExplanation(panel, data) {
@@ -1152,9 +1354,16 @@
   }
 
   function restartExam() {
+    if (hasPendingHistory()) {
+      $('jlptHistorySaveNotice').hidden = false;
+      $('jlptHistorySaveNotice').textContent = 'Đợi kết quả được lưu vào lộ trình rồi hãy làm bài mới.';
+      return;
+    }
     try { localStorage.removeItem(sessionKey); } catch (error) { /* Không cần xử lý. */ }
     try { localStorage.removeItem(practiceSessionKey); } catch (error) { /* Không cần xử lý. */ }
-    location.href = '/jlpt/exam?code=' + encodeURIComponent(code) + '&mode=' + mode + (isPartPractice ? '&part=' + encodeURIComponent(currentPart().code) : '');
+    location.href = '/jlpt/exam?code=' + encodeURIComponent(code) + '&mode=' + mode
+      + (isPartPractice ? '&part=' + encodeURIComponent(currentPart().code) : '')
+      + (pathId ? '&pathId=' + pathId : '');
   }
 
   function announce(message) {
@@ -1172,4 +1381,5 @@
     window.LearningReport.register('jlpt-question',function(id){var q=questionById(id);return q?{targetType:'JLPT_QUESTION',page:'JLPT_EXAM',questionId:String(q.id),label:code+' · Câu '+q.number}:null;});
     window.LearningReport.register('jlpt-ai',function(id){var q=questionById(id),data=explanations[id];return q&&data&&data.aiGenerated?{targetType:'AI_EXPLANATION',page:'JLPT_EXAM',questionId:String(q.id),explanation:data.explanation,label:code+' · Câu '+q.number}:null;});
   }
+  $('jlptRestartExam').addEventListener('click', restartExam);
 })();

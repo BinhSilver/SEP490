@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,6 +31,9 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class YoutubeImportJobService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private ShadowingCreateQuotaService createQuota;
+    @Autowired private SubtitleRegenerationService regeneration;
 
     @Value("${processing.ai.batch.size:18}")
     private int aiBatchSize;
@@ -82,8 +86,9 @@ public class YoutubeImportJobService {
             if (!isActiveRun(videoId, runId)) return;
 
             List<Subtitle> savedSubs = saveSubtitles(video, dtos);
-            if (subtitleQualityReviewService.shouldCompare(meta.getDuration(), resolved.source())) {
-                List<SubtitleDto> audioTranscript = transcribeWithDeepgram(url, video, videoId, runId);
+            boolean captionCharge = createQuota != null && createQuota.hasSharedCaptionCharge(video.getOwnerId(), videoId);
+            if (!captionCharge && subtitleQualityReviewService.shouldCompare(meta.getDuration(), resolved.source())) {
+                List<SubtitleDto> audioTranscript = transcribeWithDeepgram(url, video, videoId, runId, false);
                 if (!isActiveRun(videoId, runId)) return;
                 subtitleQualityReviewService.recordYoutubeComparison(savedSubs, audioTranscript, resolved.source());
             }
@@ -94,15 +99,19 @@ public class YoutubeImportJobService {
             downloadVideoWithProgress(video, url, meta, videoId, runId);
             if (!isActiveRun(videoId, runId)) return;
 
-            finishImport(video);
+            finishImport(video, runId);
             System.out.println("[YouTube import] done videoId=" + videoId);
 
         } catch (Exception e) {
             if (isActiveRun(videoId, runId)) {
-                video.setStatus(VideoStatus.FAILED);
-                video.setErrorMessage(e.getMessage());
-                videoRepository.save(video);
-                notifier.failed(video, e.getMessage());
+                if (regeneration != null && regeneration.enabled()) {
+                    failImport(videoId, runId, e);
+                } else {
+                    video.setStatus(VideoStatus.FAILED);
+                    video.setErrorMessage(e.getMessage());
+                    videoRepository.save(video);
+                    notifier.failed(video, e.getMessage());
+                }
                 System.err.println("[YouTube import] failed videoId=" + videoId + ": " + e.getMessage());
                 e.printStackTrace();
             }
@@ -140,7 +149,7 @@ public class YoutubeImportJobService {
                 downloadVideoWithProgress(video, url, meta, videoId, runId);
                 if (!isActiveRun(videoId, runId)) return;
             }
-            finishImport(video);
+            finishImport(video, runId);
             System.out.println("[YouTube import] resumed videoId=" + videoId + " from " + step);
         } catch (Exception e) {
             failImport(videoId, runId, e);
@@ -246,7 +255,7 @@ public class YoutubeImportJobService {
             // Last resort for short videos: STT even if analyze thought there were JP subs
             if (noSubtitleLengthAllowed(meta)) {
                 System.err.println("[YouTube import] falling back to Deepgram STT");
-                return new ResolvedSubtitles(transcribeWithDeepgram(url, video, videoId, runId),
+                return new ResolvedSubtitles(transcribeWithDeepgram(url, video, videoId, runId, true),
                         SubtitleQualitySource.DEEPGRAM);
             }
             throw new IllegalArgumentException(
@@ -258,7 +267,7 @@ public class YoutubeImportJobService {
             throw new IllegalArgumentException("Video quá dài vì không có phụ đề. Vui lòng chọn video dưới "
                     + Math.max(1, maxDurationNoSubtitleSeconds / 60) + " phút.");
         }
-        return new ResolvedSubtitles(transcribeWithDeepgram(url, video, videoId, runId),
+        return new ResolvedSubtitles(transcribeWithDeepgram(url, video, videoId, runId, true),
                 SubtitleQualitySource.DEEPGRAM);
     }
 
@@ -267,14 +276,19 @@ public class YoutubeImportJobService {
         return maxDurationNoSubtitleSeconds <= 0 || meta.getDuration() <= maxDurationNoSubtitleSeconds;
     }
 
-    private List<SubtitleDto> transcribeWithDeepgram(String url, Video video, Long videoId, long runId)
-            throws Exception {
+    private List<SubtitleDto> transcribeWithDeepgram(String url, Video video, Long videoId, long runId,
+                                                        boolean initialTranscript) throws Exception {
+        if (createQuota != null && createQuota.hasSharedCaptionCharge(video.getOwnerId(), videoId)) {
+            throw new IllegalArgumentException("Không tải được phụ đề có sẵn. Hãy tạo lại video khi YouTube báo cần chép lời.");
+        }
         updateProgress(video, ProcessingStep.EXTRACTING_AUDIO, 20, null);
         String audioPath = youtubeService.downloadAudio(url);
         try {
             if (!isActiveRun(videoId, runId)) return List.of();
             updateProgress(video, ProcessingStep.TRANSCRIBING, 30, null);
             List<SubtitleDto> transcript = deepgramService.transcribe(audioPath);
+            if (initialTranscript && regeneration != null && regeneration.enabled()
+                    && !regeneration.markInitialCost(videoId, () -> isActiveRun(videoId, runId))) return List.of();
             requireJapaneseTranscript(transcript);
             return transcript;
         } finally {
@@ -532,9 +546,11 @@ public class YoutubeImportJobService {
         System.out.println("[YouTube import] AI batches: " + needsAi.size() + " lines  "
                 + totalBatches + " batch(es) × ~" + batchSize);
 
-        aiBatchProcessor.process(needsAi, batchSize, lang, true, true,
-                () -> isActiveRun(videoId, runId), (batch, results, end) -> {
-            if (!isActiveRun(videoId, runId)) return;
+        BooleanSupplier active = () -> isActiveRun(videoId, runId);
+        Runnable onFirstResult = regeneration != null && regeneration.enabled()
+                ? () -> regeneration.markInitialCost(videoId, active) : null;
+        aiBatchProcessor.process(needsAi, batchSize, lang, true, true, active, onFirstResult, (batch, results, end) -> {
+            if (!active.getAsBoolean()) return;
             for (int j = 0; j < batch.size(); j++) {
                 Subtitle sub = batch.get(j);
                 String furi = results.get(j).get("furigana");
@@ -554,7 +570,12 @@ public class YoutubeImportJobService {
         });
     }
 
-    private void finishImport(Video video) {
+    private void finishImport(Video video, long runId) {
+        if (regeneration != null && regeneration.enabled()) {
+            Video finished = regeneration.finishYoutubeImport(video.getId(), () -> isActiveRun(video.getId(), runId));
+            if (finished != null) notifier.ready(finished);
+            return;
+        }
         video.setStatus(VideoStatus.DRAFT);
         video.setProcessingStep(ProcessingStep.DONE);
         video.setProgressPercent(100);
@@ -565,6 +586,11 @@ public class YoutubeImportJobService {
 
     private void failImport(Long videoId, long runId, Exception e) {
         if (!isActiveRun(videoId, runId)) return;
+        if (regeneration != null && regeneration.enabled()) {
+            Video failed = regeneration.failInitial(videoId, () -> isActiveRun(videoId, runId), e.getMessage());
+            if (failed != null) notifier.failed(failed, e.getMessage());
+            return;
+        }
         Video failed = videoRepository.findById(NullSafe.longId(videoId)).orElse(null);
         if (failed != null) {
             failed.setStatus(VideoStatus.FAILED);

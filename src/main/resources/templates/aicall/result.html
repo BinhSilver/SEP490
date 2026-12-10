@@ -10,7 +10,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap"
         rel="stylesheet" />
-    <link rel="stylesheet" th:href="@{/css/tokens.css(v=20261125-largescreen)}" />
+    <link rel="stylesheet" th:href="@{/css/tokens.css(v=20261128-vi-font2)}" />
     <link rel="stylesheet" th:href="@{/css/theme-bridge.css}" />
     <link rel="stylesheet" th:href="@{/css/base.css(v=20261125-largescreen)}" />
     <link rel="stylesheet" th:href="@{/css/app.css(v=20261125-phase1)}" />
@@ -72,7 +72,9 @@
                 </ul>
             </div>
 
-            <div class="hero-actions" style="justify-content:center;margin-top:24px">
+            <div class="hero-actions" style="justify-content:center;margin-top:24px" th:with="goalTest=${scenario.slug != null and #strings.startsWith(scenario.slug, 'cpath-test-')}">
+                <a class="btn btn-primary" th:if="${goalTest}" th:href="@{/learning/comm/final-test(check=1, goal=${param.goal})}">Về bài kiểm tra cuối</a>
+                <th:block th:unless="${goalTest}">
                 <a class="btn btn-primary" th:href="@{/scenario/{id}/start(id=${scenario.id},stage=${chatSession.stageCode})}">
                     <i class="fa-solid fa-rotate-left"></i> Luyện lại
                 </a>
@@ -84,6 +86,7 @@
                 <a class="btn btn-ghost" th:href="@{/ai-call}">
                     <i class="fa-solid fa-house"></i> Trang chủ
                 </a>
+                </th:block>
             </div>
         </div>
     </section>

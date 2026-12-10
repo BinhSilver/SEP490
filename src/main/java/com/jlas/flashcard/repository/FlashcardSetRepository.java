@@ -1,15 +1,22 @@
 package com.jlas.flashcard.repository;
 
 import com.jlas.flashcard.entity.FlashcardSet;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, Long> {
     List<FlashcardSet> findByOwnerId(Long ownerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select set from FlashcardSet set where set.id = :id and set.deletedAt is null")
+    Optional<FlashcardSet> findActiveForCardUpdate(@Param("id") Long id);
 
     @Query("""
             select set from FlashcardSet set
@@ -46,4 +53,7 @@ public interface FlashcardSetRepository extends JpaRepository<FlashcardSet, Long
     Page<FlashcardSet> findFavorites(@Param("userId") Long userId, @Param("title") String title, Pageable pageable);
 
     long countByFolderIdAndDeletedAtIsNull(Long folderId);
+
+    /** The learner's own set built for a lesson ("LESSON_VOCAB:<lessonId>", see LessonFlashcardService). */
+    FlashcardSet findFirstByOwnerIdAndModerationSummaryAndDeletedAtIsNullOrderByIdDesc(Long ownerId, String moderationSummary);
 }

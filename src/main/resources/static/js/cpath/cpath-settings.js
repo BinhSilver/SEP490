@@ -23,13 +23,26 @@
   var RESTART_TEXT = 'BẮT ĐẦU LẠI';
   var LEVEL_NAMES = { BEGINNER: 'Mới bắt đầu', ELEMENTARY: 'Sơ cấp', INTERMEDIATE: 'Trung cấp' };
   var DISPLAY_FIELDS = [
-    ['furigana', 'Furigana', 'Hiện cách đọc hiragana nhỏ phía trên chữ Hán trong hội thoại, thẻ từ và câu luyện nói.'],
-    ['romaji', 'Romaji', 'Hiện phiên âm chữ Latinh gần đúng dưới từ vựng và câu thoại đã có cách đọc.'],
-    ['translation', 'Bản dịch tiếng Việt', 'Hiện nghĩa tiếng Việt dưới mỗi câu. Ở bước nhập vai, bản dịch đáp án vẫn ẩn tới khi bạn chọn.']
+    ['furigana', 'Furigana', 'Hiện cách đọc hiragana phía trên chữ Hán.'],
+    ['romaji', 'Romaji', 'Hiện phiên âm chữ Latinh dưới từ và câu thoại.'],
+    ['translation', 'Bản dịch tiếng Việt', 'Hiện nghĩa tiếng Việt dưới mỗi câu.']
   ];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   }); }
+  function selectedGoal() {
+    var m = /(?:^|[?&])goal=([A-Z_]+)/.exec(String(root && root.location && root.location.search || ''));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function goalApiUrl(url) {
+    var g = selectedGoal();
+    if (!g || /(?:^|[?&])goal=/.test(url)) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'goal=' + encodeURIComponent(g);
+  }
+  function pathHref() {
+    var g = selectedGoal();
+    return '/learning/comm/path' + (g ? '?goal=' + encodeURIComponent(g) : '');
+  }
   function restartTextOk(text) {
     return String(text == null ? '' : text).trim().normalize('NFC').toLocaleUpperCase('vi') === RESTART_TEXT;
   }
@@ -72,8 +85,7 @@
     var calc = estimate(path, draft);
     return '<section class="jp-card cp-settings" id="cpSetPace" aria-labelledby="cpPaceTitle">'
       + '<h2 id="cpPaceTitle">Nhịp học</h2>'
-      + '<p class="cp-settings__desc">Chỉnh số tình huống, ngày nghỉ và ngày muốn hoàn thành. Bài đã học được giữ nguyên; '
-      + 'lịch hôm nay chỉ đổi phần bạn chưa bắt đầu.</p>'
+      + '<p class="cp-settings__desc">Chỉnh số tình huống, ngày nghỉ và ngày xong dự kiến.</p>'
       + '<fieldset><legend>Tình huống mỗi ngày</legend><div class="cp-settings__options">'
       + [1, 2, 3, 4].map(function (n) { return '<label><input type="radio" name="cp-daily" value="' + n + '"'
         + (draft.dailySituations === n ? ' checked' : '') + '> ' + n + ' tình huống (khoảng ' + (n * 15) + ' phút)</label>'; }).join('')
@@ -84,14 +96,14 @@
       + '</div></fieldset>'
       + '<label class="cp-settings__date">Muốn hoàn thành trước ngày <input type="date" data-cp-finish min="' + (function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })() + '" value="' + esc(draft.finishDate) + '"></label>'
       + (calc.remaining > 0
-        ? '<p class="cp-settings__preview" role="status">Còn ' + calc.remaining + ' tình huống. Với nhịp này, dự kiến học xong các tình huống '
-          + shortDate(calc.date) + ' (' + draft.dailySituations + ' tình huống/ngày học).</p>'
-        : '<p class="cp-settings__preview" role="status">Bạn đã học hết các tình huống của lộ trình này. Nhịp học chỉ còn dùng cho phần ôn tập.</p>')
-      + (calc.late ? '<p class="jp-alert" role="alert">Nhịp hiện chọn có thể không kịp ngày hoàn thành. Hãy tăng số tình huống hoặc giảm ngày nghỉ.</p>' : '')
+        ? '<p class="cp-settings__preview" role="status">Còn ' + calc.remaining + ' tình huống · dự kiến xong '
+          + shortDate(calc.date) + '.</p>'
+        : '<p class="cp-settings__preview" role="status">Đã học hết tình huống — nhịp học dùng cho phần ôn tập.</p>')
+      + (calc.late ? '<p class="jp-alert" role="alert">Nhịp hiện tại có thể không kịp hạn — hãy tăng tốc.</p>' : '')
       + note(notices.pace, notices.paceError)
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-primary" data-cp-save-pace>Lưu nhịp học</button>'
       + (canUndo ? '<button type="button" class="cp-btn-ghost" data-cp-undo-pace>Hoàn tác lần đổi vừa rồi</button>' : '')
-      + '<a class="cp-btn-ghost" href="/learning/comm/path">Về bản đồ</a></div></section>';
+      + '<a class="cp-btn-ghost" href="' + esc(pathHref()) + '">Về bản đồ</a></div></section>';
   }
 
   function displaySection(path, notices) {
@@ -99,13 +111,13 @@
     var level = LEVEL_NAMES[path.selfLevel] || 'trình độ đã chọn';
     return '<section class="jp-card cp-settings" id="cpSetDisplay" aria-labelledby="cpDisplayTitle">'
       + '<h2 id="cpDisplayTitle">Hiển thị chữ</h2>'
-      + '<p class="cp-settings__desc">Lưu ngay khi bạn bấm và áp dụng cho mọi tình huống. Trong bài học vẫn có nút bật/tắt nhanh cho riêng lần học đó.</p>'
+      + '<p class="cp-settings__desc">Tự lưu khi bạn bấm, áp dụng cho mọi tình huống.</p>'
       + '<div class="cp-settings__switches">'
       + DISPLAY_FIELDS.map(function (f) {
         var key = f[0];
         var full = key === 'romaji' && d.fullRomaji;
         var label = full ? 'Romaji đầy đủ' : f[1];
-        var desc = full ? 'Đang bật vì bạn chưa học chữ cái. Tắt khi đã đọc được Hiragana và Katakana.' : f[2];
+        var desc = full ? 'Đang bật sẵn khi chưa học chữ cái.' : f[2];
         return '<label class="cp-settings__switch"><input type="checkbox" data-cp-display="' + key + '"'
           + (d[key] ? ' checked' : '') + '><span><strong>' + esc(label) + '</strong><small>' + esc(desc) + '</small></span></label>';
       }).join('')
@@ -130,8 +142,7 @@
     if (!core || !core.enabled || !Array.isArray(core.depths)) return '';
     return '<section class="jp-card cp-settings" id="cpSetDepth" aria-labelledby="cpDepthTitle">'
       + '<h2 id="cpDepthTitle">Độ sâu</h2>'
-      + '<p class="cp-settings__desc">Quyết định học bao nhiêu từ, mẫu câu và tình huống. Lên mức: phần mới được thêm vào các ngày sau, '
-      + 'tiến độ giữ nguyên. Xuống mức: phần chưa học được ẩn, phần đã học vẫn được ôn.</p>'
+      + '<p class="cp-settings__desc">Chọn lượng từ, mẫu câu và tình huống; tiến độ đã học giữ nguyên.</p>'
       + '<fieldset><legend>Chọn độ sâu</legend><div class="cp-settings__depths">'
       + core.depths.map(function (x) {
         var on = x.code === core.depth;
@@ -157,8 +168,7 @@
     A.fromDisplay(path.display);
     return '<section class="jp-card cp-settings" id="cpSetListen" aria-labelledby="cpListenTitle">'
       + '<h2 id="cpListenTitle">Nghe</h2>'
-      + '<p class="cp-settings__desc">Áp dụng cho mọi âm thanh của Giao tiếp: câu thoại, từ, mẫu câu, kiểm tra tuần và bài nền. '
-      + 'Tăng dần khi đã nghe quen để bắt kịp tốc độ người Nhật nói ngoài đời.</p>'
+      + '<p class="cp-settings__desc">Áp dụng cho mọi âm thanh trong Giao tiếp. Tự lưu khi bạn bấm.</p>'
       + A.sliderHtml()
       + note(notices.listen, notices.listenError)
       + '</section>';
@@ -172,25 +182,36 @@
   function manageSection(path, notices) {
     var name = esc(path.nameVi || 'Giao tiếp');
     return '<section class="jp-card cp-settings" id="cpSetManage" aria-labelledby="cpManageTitle">'
-      + '<h2 id="cpManageTitle">Tạm dừng hoặc đặt lại lộ trình</h2>'
+      + '<details' + (notices.manage ? ' open' : '') + '><summary><h2 id="cpManageTitle" style="display:inline">Mục tiêu và quản lý lộ trình</h2></summary>'
+      + goalSection()
       + '<div class="cp-settings__option">'
       + '<h3>Tạm dừng</h3>'
-      + '<p class="cp-settings__desc">Ngừng lộ trình ' + name + ', tiến độ được giữ nguyên. Muốn học tiếp, vào khảo sát Giao tiếp và chọn lại mục tiêu này.</p>'
+      + '<p class="cp-settings__desc">Ngừng ' + name + ', tiến độ được giữ nguyên.</p>'
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-ghost" data-cp-pause>Tạm dừng lộ trình</button></div>'
       + '</div>'
       + '<div class="cp-settings__option cp-settings__option--danger">'
       + '<h3>Đặt lại từ đầu</h3>'
-      + '<p class="cp-settings__desc">Xoá tiến độ tình huống, chủ đề, kiểm tra và câu nói yếu của ' + name
-      + '. Sổ tay và nhịp học được giữ; CP đã nhận không cộng lại lần nữa. Không hoàn tác được.</p>'
+      + '<p class="cp-settings__desc">Xoá toàn bộ tiến độ ' + name + ' (không hoàn tác).</p>'
       + '<label class="cp-settings__date">Gõ “' + RESTART_TEXT + '” để mở nút'
       + '<input type="text" autocomplete="off" spellcheck="false" data-cp-restart-text></label>'
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-danger" data-cp-restart disabled>Đặt lại từ đầu</button></div>'
       + '</div>'
       + note(notices.manage, true)
-      + '</section>';
+      + '</details></section>';
   }
 
   function view(path, draft, notice, canUndo, notices, core) {
+    if (path && path.status === 'PAUSED') {
+      return '<header class="jp-page-head cp-settings__head">'
+        + '<h1 class="jp-page-head__title">Cài đặt lộ trình ' + esc(path.nameVi || 'Giao tiếp') + '</h1>'
+        + '<p class="jp-page-head__lede">Lộ trình này đang tạm dừng.</p></header>'
+        + '<section class="cp-state-card" role="status">'
+        + '<img class="cp-state-card__pic" src="/images/mascots/fox/kitsu-thinking-30-128.webp" alt="" width="112" height="112" loading="lazy">'
+        + '<h2 class="cp-state-card__title">Lộ trình đang tạm dừng</h2>'
+        + '<p class="cp-state-card__text">Tiến độ vẫn giữ nguyên. Mở Lộ trình của tôi để học tiếp.</p>'
+        + '<div class="cp-settings__actions"><a class="cp-btn-primary" href="/learning/my">Mở Lộ trình của tôi</a>'
+        + '<a class="cp-btn-ghost" href="' + esc(pathHref()) + '">Về bản đồ</a></div></section>';
+    }
     var n = notices || {};
     if (notice && !n.pace) n = Object.assign({}, n, { pace: notice });
     return '<header class="jp-page-head cp-settings__head">'
@@ -199,12 +220,11 @@
       + '<nav class="cp-settings__toc" aria-label="Mục lục cài đặt">'
       + '<a href="#cpSetPace">Nhịp học</a>' + (core && core.enabled ? '<a href="#cpSetDepth">Độ sâu</a>' : '')
       + '<a href="#cpSetDisplay">Hiển thị chữ</a><a href="#cpSetListen">Nghe</a>'
-      + '<a href="#cpSetGoal">Mục tiêu</a><a href="#cpSetManage">Tạm dừng / đặt lại</a></nav></header>'
+      + '<a href="#cpSetManage">Mục tiêu và quản lý</a></nav></header>'
       + paceSection(path, draft, n, canUndo)
       + depthSection(core, n)
       + displaySection(path, n)
       + listenSection(path, n)
-      + goalSection(path)
       + manageSection(path, n);
   }
 
@@ -215,14 +235,21 @@
     var go = d.go || function (url) { root.location.assign(url); };
     var path = null, draft = null, undo = null, notices = {}, busy = false, core = null;
     function render() {
-      var focusId = root.document && root.document.activeElement && root.document.activeElement.getAttribute
-        ? root.document.activeElement.getAttribute('data-cp-display') : null;
+      var activeEl = root.document && root.document.activeElement;
+      var focusSel = null;
+      if (activeEl && activeEl.getAttribute) {
+        var disp = activeEl.getAttribute('data-cp-display');
+        if (disp) focusSel = '[data-cp-display="' + disp + '"]';
+        else if (activeEl.hasAttribute && activeEl.hasAttribute('data-cp-finish')) focusSel = '[data-cp-finish]';
+        else if (activeEl.hasAttribute && activeEl.hasAttribute('data-cp-rest')) focusSel = '[data-cp-rest]';
+        else if (activeEl.getAttribute('name') === 'cp-daily' && activeEl.value) focusSel = 'input[name="cp-daily"][value="' + activeEl.value + '"]';
+      }
       el.innerHTML = view(path, draft, '', !!undo, notices, core);
       var goalsEl = el.querySelector && el.querySelector('[data-jpath-goals]');
       if (goalsEl && typeof window !== 'undefined' && window.JpathGoals) window.JpathGoals.mount(goalsEl);
-      if (focusId) {
-        var again = el.querySelector('[data-cp-display="' + focusId + '"]');
-        if (again) again.focus();
+      if (focusSel) {
+        var again = el.querySelector(focusSel);
+        if (again && again.focus) again.focus();
       }
     }
     function fail(e, fallback) { return e && (e.code || e.status) && e.message || fallback; }
@@ -342,8 +369,13 @@
           '/learning/comm/path');
       }
     });
-    Promise.resolve(root.JpathApi.get('/api/learning/comm/path')).then(function (p) {
+    if (root.document && typeof root.document.querySelector === 'function') {
+      var backEl = root.document.querySelector('.jp-back[href^="/learning/comm/path"]');
+      if (backEl && backEl.setAttribute && selectedGoal()) backEl.setAttribute('href', pathHref());
+    }
+    Promise.resolve(root.JpathApi.get(goalApiUrl('/api/learning/comm/path'))).then(function (p) {
       path = p; draft = payload(p); render();
+      if (p && p.status === 'PAUSED') return null;
       return Promise.resolve(root.JpathApi.get('/api/learning/comm/core')).then(function (c) { core = c; render(); }, function () { /* no base set */ });
     }).catch(function (e) { el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc(fail(e, 'Chưa tải được cài đặt.')) + '</p>'; });
   }

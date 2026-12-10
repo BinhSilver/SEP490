@@ -3,6 +3,7 @@
   'use strict';
 
   var Srs = window.FlashcardSrs;
+  var Faces = window.FlashStudyFaceFields;
   var HEATMAP_WEEKS = 26;
   var PAGE_SIZE = 50;
 
@@ -13,6 +14,7 @@
   var reviewedCount = 0;
   var dueCount = 0;
   var el = {};
+  var studyCard;
 
   var panel = null;
   var started = false;
@@ -36,13 +38,18 @@
     }
     started = true;
     ['due', 'today', 'streak', 'retention', 'progress', 'progress-label', 'progress-fill', 'card', 'card-set',
-      'card-relearn', 'speak', 'front', 'back', 'reading', 'meaning', 'hanviet', 'example', 'reveal', 'grades',
+      'card-relearn', 'speak', 'flip-card', 'flip', 'grades',
       'relearn-next', 'empty', 'empty-title', 'empty-text', 'loading', 'forecast', 'heatmap', 'counts'
     ].forEach(function (id) { el[id] = document.getElementById('srs-' + id); });
 
-    el.reveal.addEventListener('click', reveal);
+    studyCard = window.FlashStudyCard.attach(el['flip-card']);
+    el['flip-card'].addEventListener('click', flip);
+    el.flip.addEventListener('click', flip);
     el['relearn-next'].addEventListener('click', advance);
-    el.speak.addEventListener('click', speak);
+    el.speak.addEventListener('click', function (event) {
+      event.stopPropagation();
+      speak();
+    });
     el.grades.addEventListener('click', function (event) {
       var button = event.target.closest('[data-quality]');
       if (button) grade(Number(button.getAttribute('data-quality')));
@@ -54,12 +61,13 @@
   }
 
   function onKey(event) {
-    if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!current || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (panel && panel.hidden) return;
-    if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    if (event.target.closest('input, textarea, select, [contenteditable], [role="combobox"]')) return;
     if (event.key === ' ' || event.key === 'Enter') {
+      if (event.target.closest('button, a')) return;
       event.preventDefault();
-      if (!revealed) reveal(); else if (current.relearn) advance();
+      flip();
       return;
     }
     if (revealed && !current.relearn) {
@@ -100,34 +108,27 @@
       return;
     }
     var card = current.card || {};
+    var fields = Faces.sanitize(Faces.readSaved(), Faces.available([card]), [card]);
+    var word = card.front || card.kanji || '';
+    var focusInsideCard = el.card.contains(document.activeElement) || document.activeElement === document.body;
     el.card.hidden = false;
     el.empty.hidden = true;
-    el.front.textContent = card.front || card.kanji || '';
+    studyCard.render(Faces.text(card, fields.front) || word, Faces.text(card, fields.back) || word, card.image);
     el['card-set'].textContent = current.setTitle || 'Bộ thẻ';
     el['card-set'].href = '/flashcard/study.html?setId=' + encodeURIComponent(current.setId);
     el['card-relearn'].hidden = !current.relearn;
-    el.reading.textContent = card.reading && card.reading !== card.front ? card.reading : '';
-    el.meaning.textContent = card.meaning || card.back || '';
-    el.hanviet.textContent = card.hanViet ? 'Hán Việt: ' + card.hanViet : '';
-    el.example.innerHTML = card.exampleJa
-      ? '<span lang="ja">' + Srs.esc(card.exampleJa) + '</span>' + (card.exampleVi ? '<small>' + Srs.esc(card.exampleVi) + '</small>' : '')
-      : '';
-    el.back.hidden = true;
-    el.reveal.hidden = false;
     el.grades.hidden = true;
     el['relearn-next'].hidden = true;
     paintProgress();
-    el.reveal.focus({ preventScroll: true });
+    if (focusInsideCard && (!panel || !panel.hidden)) el.flip.focus({ preventScroll: true });
   }
 
-  function reveal() {
-    if (!current || revealed) return;
+  function flip() {
+    if (!current || busy) return;
+    if (!studyCard.toggle() || revealed) return;
     revealed = true;
-    el.back.hidden = false;
-    el.reveal.hidden = true;
     if (current.relearn) {
       el['relearn-next'].hidden = false;
-      el['relearn-next'].focus({ preventScroll: true });
       return;
     }
     var preview = current.intervalPreview || {};

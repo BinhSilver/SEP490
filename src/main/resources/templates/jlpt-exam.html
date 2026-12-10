@@ -5,18 +5,8 @@
 <div id="jlabBaseShellMount"></div>
 <main id="jlptApp" class="jlpt-exam-page" data-inline-dictionary>
     <div id="jlptNotice" class="jlpt-exam-notice">Đang tải dữ liệu đề…</div>
-    <section id="jlptWorkspace" hidden>
-        <header class="jlpt-exam-header">
-            <a href="/jlpt" aria-label="Quay lại"><span class="material-symbols-outlined">arrow_back</span></a>
-            <div><span id="jlptLevel">JLPT</span><h1 id="jlptTitle"></h1></div>
-            <div class="jlpt-exam-header-actions">
-                <span id="jlptMode" class="jlpt-exam-mode" hidden></span>
-                <span id="jlptExamStep" class="jlpt-exam-step" hidden></span>
-                <div id="jlptTimerWrap" class="jlpt-exam-timer" hidden><span class="material-symbols-outlined">timer</span><strong id="jlptTimer">00:00</strong></div>
-                <button id="jlptFurigana" class="jlpt-furigana-switch" type="button" aria-pressed="false"><span>Furigana</span><i aria-hidden="true"><b></b></i></button>
-                <span id="jlptReview" class="jlpt-exam-review" hidden></span>
-            </div>
-        </header>
+    <div data-jlpt-ai-allowance hidden></div>
+    <section id="jlptWorkspace" hidden aria-label="Làm bài JLPT">
         <p id="jlptExamAnnouncement" class="jlpt-exam-announcement" role="status" hidden></p>
         <nav id="jlptPartTabs" class="jlpt-exam-tabs" aria-label="Phần thi"></nav>
         <div class="jlpt-exam-layout">
@@ -34,23 +24,39 @@
                     <span id="jlptMondai"></span>
                     <strong id="jlptCounter"></strong>
                 </header>
+                <div class="jlpt-exam-header-actions jlpt-exam-inline-tools">
+                    <span id="jlptExamStep" class="jlpt-exam-step" hidden></span>
+                    <div id="jlptTimerWrap" class="jlpt-exam-timer" hidden><span class="material-symbols-outlined">timer</span><strong id="jlptTimer">00:00</strong></div>
+                    <button id="jlptFurigana" class="jlpt-furigana-switch" type="button" aria-pressed="false"><span>Furigana</span><i aria-hidden="true"><b></b></i></button>
+                </div>
                 <div id="jlptInstruction" class="jlpt-exam-instruction" lang="ja"></div>
                 <section id="jlptPassage" class="jlpt-exam-passage" lang="ja" hidden></section>
                 <section id="jlptAudio" class="jlpt-exam-audio" hidden></section>
                 <div id="jlptQuestionGroup" class="jlpt-exam-question-group"></div>
-                <footer><button id="jlptPrevious" type="button"><span class="material-symbols-outlined">arrow_back</span>Trang trước</button><div><button id="jlptNext" type="button">Trang tiếp<span class="material-symbols-outlined">arrow_forward</span></button><button id="jlptSubmitMondai" class="jlpt-exam-submit-mondai" type="button" hidden>Nộp phần thi</button></div></footer>
+                <footer><button id="jlptPrevious" type="button"><span class="material-symbols-outlined">arrow_back</span>Trang trước</button><div><button id="jlptNext" type="button">Trang tiếp<span class="material-symbols-outlined">arrow_forward</span></button><button id="jlptAdminResultTool" class="jlpt-admin-result-tool-button" type="button" hidden><span class="material-symbols-outlined" aria-hidden="true">tune</span>Công cụ ADMIN</button><button id="jlptSubmitMondai" class="jlpt-exam-submit-mondai" type="button" hidden>Nộp phần thi</button></div></footer>
             </article>
         </div>
     </section>
     <section id="jlptResult" class="jlpt-exam-result" hidden>
-        <span class="material-symbols-outlined">task_alt</span>
-        <p id="jlptResultEyebrow">ĐÃ HOÀN THÀNH</p>
-        <h2>Kết quả bài thi</h2>
-        <span id="jlptResultStatus" class="jlpt-exam-result__status"></span>
-        <strong id="jlptResultScore">0 / 0</strong>
         <p id="jlptHistorySaveNotice" class="jlpt-history-status" role="status" hidden></p>
-        <div id="jlptResultBreakdown" class="jlpt-exam-result__breakdown"></div>
-        <div><a href="/jlpt">Về thư viện đề</a><a href="/jlpt/history">Lịch sử làm bài</a><button id="jlptRestartExam" type="button">Thi lại đề này</button></div>
+        <div class="jrd-overview">
+            <article class="jrd-card jrd-score-card">
+                <div class="jrd-card-title"><span class="jrd-icon material-symbols-outlined" aria-hidden="true">workspace_premium</span><h2>Bài thi của bạn</h2></div>
+                <div class="jrd-score-body">
+                    <div id="jlptResultRing" class="jrd-ring"><div><strong id="jlptResultScore">0</strong><span id="jlptResultMaximum">/180 điểm</span></div></div>
+                    <div class="jrd-score-info"><span id="jlptResultStatus" class="jlpt-exam-result__status"></span><strong id="jlptResultLevel">N3</strong><dl class="jrd-answer-legend" aria-label="Số câu trả lời"><div class="is-correct"><dt>Đúng</dt><dd id="jlptResultCorrect">0</dd></div><div class="is-wrong"><dt>Sai</dt><dd id="jlptResultWrong">0</dd></div><div class="is-unanswered"><dt>Chưa làm</dt><dd id="jlptResultUnanswered">0</dd></div></dl></div>
+                </div>
+                <div id="jlptResultFailure" class="jrd-failure" role="status" hidden></div>
+                <div class="jrd-certificate-action"><button id="jlptViewCertificate" type="button" hidden>Xem chứng nhận</button></div>
+                <div id="jlptPathResultActions" class="jrd-actions" hidden></div>
+                <div class="jrd-actions"><button id="jlptRestartExam" class="jrd-practice-link" type="button" hidden>Làm bài mới</button></div>
+            </article>
+            <article class="jrd-card">
+                <div class="jrd-card-title"><span class="jrd-icon jrd-icon-blue material-symbols-outlined" aria-hidden="true">bar_chart</span><h2>Theo kỹ năng</h2></div>
+                <div id="jlptResultBreakdown" class="jlpt-exam-result__breakdown"></div>
+            </article>
+        </div>
+        <section id="jlptResultInsights" class="jrd-card" aria-label="Luyện lại theo dạng" aria-live="polite"></section>
         <details class="jlpt-exam-result__review">
             <summary>Xem lại đáp án đã làm</summary>
             <div class="jlpt-review-filters" aria-label="Lọc câu trả lời">
@@ -83,6 +89,14 @@
 </dialog>
 <script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script>
 <script th:src="@{/js/pages/jlpt-sentence-order.js?v=2}"></script>
-<script th:src="@{/js/pages/jlpt-exam.js?v=20261120-reports}"></script>
+<script th:src="@{/js/pages/jlpt-result-preview.js?v=20261204-inline-only}"></script>
+<script th:src="@{/js/pages/jlpt-certificate.js?v=20261205-viewport-fit}"></script>
+<script th:src="@{/js/pages/jlpt-result-insights.js?v=20261205-count-rules}"></script>
+<script th:src="@{/js/pages/jlpt-review-audio.js?v=20261205-review-audio}"></script>
+<script th:src="@{/js/components/cp-confirm.js(v=20261204-aibar05)}"></script>
+<script th:src="@{/js/components/quota-meter.js(v=20261203-aibar)}"></script>
+<script th:src="@{/js/pages/jlpt-ai-explanation.js(v=20261206-jlpt)}"></script>
+<script th:src="@{/js/pages/jlpt-furigana.js?v=20261207-underline}"></script>
+<script th:src="@{/js/pages/jlpt-exam.js?v=20261207-underline}"></script>
 </body>
 </html>

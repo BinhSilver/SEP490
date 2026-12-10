@@ -794,7 +794,7 @@
     if (state.rewardFxLoading) return;
     state.rewardFxLoading = true;
     var script = document.createElement('script');
-    script.src = '/js/components/reward-fx.js?v=20260927c';
+    script.src = '/js/components/reward-fx.js?v=20261207-credit-revision';
     script.onload = function () { if (window.RewardFX) window.RewardFX.boot(); };
     document.head.appendChild(script);
   }
@@ -846,7 +846,7 @@
     SECURITY: 'shield', DICTIONARY_CONTRIBUTION: 'layers', FLASHCARD_COMMENT: 'message', COMMUNITY_COMMENT: 'message',
     COMMUNITY_REMOVED: 'shield',
     SHADOWING_COMMENT: 'message', SHADOWING_VIDEO_READY: 'headphones', SHADOWING_VIDEO_FAILED: 'info',
-    WELCOME: 'home'
+    WELCOME: 'home', LEARNING_REPORT: 'message', NOTEBOOK_REVIEW: 'layers'
   };
 
   async function loadNotifications() {

@@ -78,6 +78,9 @@ public class JpathDailyPlanInserter {
     // F237: today's words raised after missed study days; optional so unit wiring stays as it was
     @Autowired(required = false)
     private ObjectProvider<JpathAutoPaceService> autoPace;
+    // owner 28/11: fewer new items per day while Smart Test warm-ups are pending
+    @Autowired(required = false)
+    private ObjectProvider<JpathWarmupService> warmups;
 
     public JpathDailyPlanInserter(JpathUserPathRepository paths, JpathUserLevelRepository levels,
             JpathDailyPlanRepository plans, JpathDailyTabRepository dailyTabs, JpathStudySessionRepository sessions,
@@ -258,7 +261,11 @@ public class JpathDailyPlanInserter {
     /** F237: the sliders of the plan's tabs (raised after missed study days when due); the raise is kept on it. */
     JpathSliderValues autoSliders(JpathDailyPlan plan, JpathUserPath path, JpathUserLevel level) {
         JpathAutoPaceService auto = autoPace == null ? null : autoPace.getIfAvailable();
-        return auto == null ? JpathAutoPaceService.chosen(level) : auto.applyTo(plan, path, level);
+        JpathSliderValues base = auto == null ? JpathAutoPaceService.chosen(level) : auto.applyTo(plan, path, level);
+        JpathWarmupService warm = warmups == null ? null : warmups.getIfAvailable();
+        int pct = warm == null ? 100 : warm.pacePct(path);
+        return pct >= 100 ? base : new JpathSliderValues(JpathWarmupRules.scale(base.vocab(), pct),
+                JpathWarmupRules.scale(base.kanji(), pct), JpathWarmupRules.scale(base.grammar(), pct));
     }
 
     /** True when a skill session (open or done) runs on the plan; false without the skill module. */

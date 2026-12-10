@@ -24,7 +24,27 @@ public enum SystemConfigKey {
     MODERATION_WORD_CONTRIBUTION_DAILY_PAID("moderation.word_contribution_daily_paid", "Kiểm duyệt",
             "Số đóng góp từ vựng được thưởng mỗi ngày",
             "Mỗi người đóng góp được thưởng CP cho tối đa bấy nhiêu từ được duyệt trong một ngày; 0 là tắt thưởng.",
-            Type.INT, "3", 0, 50, List.of(), false);
+            Type.INT, "3", 0, 50, List.of(), false),
+    ALLOWANCE_AI_CALL_TURN("ai-allowance.ai-call-turn", "Dung lượng AI", "Một lượt AI Call",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "5", 1, 10000, List.of(), false),
+    ALLOWANCE_PRONUNCIATION_10S("ai-allowance.pronunciation-10s", "Dung lượng AI", "10 giây chấm phát âm",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "4", 1, 10000, List.of(), false),
+    ALLOWANCE_VIDEO_MINUTE("ai-allowance.video-minute", "Dung lượng AI", "Phút video có phụ đề",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "3", 1, 10000, List.of(), false),
+    ALLOWANCE_VIDEO_MINUTE_STT("ai-allowance.video-minute-stt", "Dung lượng AI", "Phút video cần chép lời",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "7", 1, 10000, List.of(), false),
+    ALLOWANCE_VIDEO_QUESTION("ai-allowance.video-question", "Dung lượng AI", "Câu hỏi theo video",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "4", 1, 10000, List.of(), false),
+    ALLOWANCE_AI_EXPLAIN("ai-allowance.ai-explain", "Dung lượng AI", "Giải thích lộ trình",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "4", 1, 10000, List.of(), false),
+    ALLOWANCE_TUTOR_QUESTION("ai-allowance.tutor-question", "Dung lượng AI", "Câu Gia sư AI",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "2", 1, 10000, List.of(), false),
+    ALLOWANCE_JLPT_EXPLAIN("ai-allowance.jlpt-explain", "Dung lượng AI", "Câu đề JLPT",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "2", 1, 10000, List.of(), false),
+    ALLOWANCE_FLASHCARD_LOOKUP("ai-allowance.flashcard-lookup", "Dung lượng AI", "Tra từ bằng AI",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "2", 1, 10000, List.of(), false),
+    ALLOWANCE_FLASHCARD_HAN_VIET_5("ai-allowance.flashcard-han-viet-5", "Dung lượng AI", "Năm thẻ Hán Việt",
+            "Điểm dung lượng cho mỗi đơn vị.", Type.INT, "1", 1, 10000, List.of(), false);
 
     public enum Type { INT, BOOLEAN, ENUM, STRING }
 
