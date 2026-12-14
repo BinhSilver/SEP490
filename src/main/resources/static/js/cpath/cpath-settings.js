@@ -216,11 +216,7 @@
     if (notice && !n.pace) n = Object.assign({}, n, { pace: notice });
     return '<header class="jp-page-head cp-settings__head">'
       + '<h1 class="jp-page-head__title">Cài đặt lộ trình Giao tiếp</h1>'
-      + '<p class="jp-page-head__lede">Mỗi nhóm lưu riêng. Thay đổi lớn có hộp xác nhận.</p>'
-      + '<nav class="cp-settings__toc" aria-label="Mục lục cài đặt">'
-      + '<a href="#cpSetPace">Nhịp học</a>' + (core && core.enabled ? '<a href="#cpSetDepth">Độ sâu</a>' : '')
-      + '<a href="#cpSetDisplay">Hiển thị chữ</a><a href="#cpSetListen">Nghe</a>'
-      + '<a href="#cpSetManage">Mục tiêu và quản lý</a></nav></header>'
+      + '</header>' // owner 10/12 (mockup trang-32): no table of contents, no lede
       + paceSection(path, draft, n, canUndo)
       + depthSection(core, n)
       + displaySection(path, n)

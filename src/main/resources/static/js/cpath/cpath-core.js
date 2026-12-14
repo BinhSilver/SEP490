@@ -201,8 +201,7 @@
         : 'Học ' + (data.items || []).length + ' mục trước, rồi vào tình huống hôm nay dùng đúng các mục này.'
           + (data.depthLabel ? ' Độ sâu: ' + esc(data.depthLabel) + '.' : '');
       return '<header class="jp-page-head"><h1 class="jp-page-head__title">' + title + '</h1>'
-        + '<p class="jp-page-head__lede">' + lede + '</p></header>'
-        + (A ? A.sliderHtml({ compact: true }) : '');
+        + '<p class="jp-page-head__lede">' + lede + '</p></header>'; // owner 10/12: speed lives in Cài đặt (mockup trang-26)
     }
 
     function render() {
@@ -229,7 +228,7 @@
       }
       if (phase === 'learn' && !isCheck) {
         el.innerHTML = header() + '<ul class="cp-core-cards">' + todo.map(function (x) { return cardHtml(x, display); }).join('') + '</ul>'
-          + '<div class="cp-settings__actions"><button type="button" class="cp-btn-primary" data-core-quiz>Kiểm tra nhanh (' + todo.length + ' câu)</button></div>';
+          + '<div class="cp-settings__actions"><button type="button" class="cp-btn-primary jp-btn--check" data-core-quiz>Kiểm tra nhanh (' + todo.length + ' câu)</button></div>';
         return;
       }
       var q = todo[qi];

@@ -192,12 +192,9 @@
     }).join('');
 
     return strip
-      + '<header class="jp-dayd__head"><h1 class="jp-page-head__title">' + title(day) + '</h1>' + nav + '</header>'
-      + '<div class="jp-dayd__hero-row">'
-      + '<div class="jp-dayd__hero-info">'
-      + '<p class="jp-dayd__sum"><span class="' + statusCls + '">' + (allDone ? SVG_CHECK + ' ' : '') + statusText + '</span>' + cpBadge + '</p>'
-      + '</div>'
-      + '</div>'
+      // owner 13/12: the day status sits beside the date, not on its own row between two lines
+      + '<header class="jp-dayd__head"><div class="jp-dayd__titlerow"><h1 class="jp-page-head__title">' + title(day) + '</h1>'
+      + '<p class="jp-dayd__sum"><span class="' + statusCls + '">' + (allDone ? SVG_CHECK + ' ' : '') + statusText + '</span>' + cpBadge + '</p></div>' + nav + '</header>'
       + '<section class="jp-dayd__sec">'
       + '<h2 class="jp-dayd__h"><span>Tình huống trong ngày</span><span class="jp-dayd__meta"> · ' + situations.length + ' tình huống</span></h2>'
       + (situations.length || reviewItem ? '<ul class="jp-todo">' + reviewItem + sitItemsHtml + '</ul>' : '<p class="jp-side__note">Chưa có tình huống nào trong ngày này.</p>')

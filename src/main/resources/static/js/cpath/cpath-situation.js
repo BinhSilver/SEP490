@@ -975,17 +975,18 @@
     return '<div class="cp-sit-shell">'
       + '<header class="cp-sit-topbar">'
       + '<div class="cp-sit-head-info">'
-      + '<span class="cp-sit-topic-badge">' + esc((s.topic && s.topic.nameVi) || 'Giao tiếp') + '</span>'
+      // owner 10/12 (mockup trang-23): title, then the topic line with "Tôi biết", the display toggles as one pill group
       + '<h1 class="cp-sit-title">' + esc(s.titleVi || 'Tình huống giao tiếp') + '</h1>'
+      + '<p class="cp-sit-meta"><span class="cp-sit-topic-badge">' + esc((s.topic && s.topic.nameVi) || 'Giao tiếp') + '</span>'
+      + (canKnow(s, state) ? ' <button type="button" class="cp-btn-ghost cp-sit-know" data-cp-known-open>Tôi biết tình huống này</button>' : '') + '</p>'
       + '</div>'
-      + '<div style="display:flex;align-items:center;gap:8px;">'
-      + (canKnow(s, state) ? '<button type="button" class="cp-btn-ghost" data-cp-known-open>Tôi biết tình huống này</button>' : '')
+      + '<div class="cp-sit-seg" role="group" aria-label="Hiển thị">'
       + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="furigana" aria-pressed="' + (state.display.furigana ? 'true' : 'false') + '">Furigana</button>'
       + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="translation" aria-pressed="' + (state.display.translation ? 'true' : 'false') + '">Bản dịch</button>'
       + (isTravel(s) || state.display.fullRomaji || state.display.romaji || state.romajiOffered ? '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="romaji" title="Romaji gần đúng theo cách đọc của câu" aria-pressed="' + (state.display.romaji ? 'true' : 'false') + '">Romaji</button>' : '')
       + '</div>'
       + '</header>'
-      + (root && root.CpathAudio ? root.CpathAudio.sliderHtml({ compact: true }) : '')
+      // owner 10/12: the listening speed lives in Cài đặt (the mockup has no slider here)
       + knownPanelHtml(state.known)
       // F64: while the known-check is open the steps (and their sticky footer) step aside
       + (state.known && state.known.open ? '' : '<nav class="cp-sit-steps" aria-label="4 bước học tình huống">' + stepTabsHtml + '</nav>'

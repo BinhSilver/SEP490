@@ -90,7 +90,7 @@
     }).join('');
     return '<header class="jp-page-head"><h1 class="jp-page-head__title">Sổ câu cấp tốc</h1>'
       + '<p class="jp-page-head__lede">Câu cứu cánh theo từng nơi trong chuyến đi. Bấm vào câu để nghe; mở ngay khi cần nói.</p></header>'
-      + (root.CpathAudio ? root.CpathAudio.sliderHtml({ compact: true }) : '')
+      // owner 10/12: the speed lives in Cài đặt (mockup trang-29 has no slider)
       + '<div class="cp-pb__tools">' + chips
       + '<button type="button" class="cp-btn-ghost" data-pb-romaji aria-pressed="' + (romaji ? 'true' : 'false') + '">Romaji</button></div>'
       + (total ? body : '<p class="jp-side__note">Chưa có câu nào.</p>')
