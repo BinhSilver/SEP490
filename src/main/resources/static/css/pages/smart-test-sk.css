@@ -1,0 +1,178 @@
+/* [JLAS-W0108] owner 09–10/12: Smart Test in the Shinkansen/sakura look (docs/superpowers/apply/04-smart-test.md).
+   Restyle only — every id/class smart-test.js uses stays; light theme only. */
+html:not(.dark) .smart-test-body .option-item { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 12px 18px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1.5px #ebc4ea; cursor: pointer; transition: box-shadow .2s, background .2s, transform .15s; }
+html:not(.dark) .smart-test-body .option-item:hover { box-shadow: 0 0 0 1.5px #dd8cda, 0 6px 16px rgb(180 75 177 / .1); transform: translateY(-1px); }
+html:not(.dark) .smart-test-body .option-item:has(input:checked) { background: #fcf2fb; box-shadow: 0 0 0 2px #b44bb1, 0 6px 16px rgb(180 75 177 / .14); }
+html:not(.dark) .smart-test-body .option-item input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+html:not(.dark) .smart-test-body .option-item:has(input:focus-visible) { outline: 2px solid #b44bb1; outline-offset: 2px; }
+html:not(.dark) .smart-test-body .option-index { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #f8dcf6; color: #8d338a; font-weight: 600; }
+html:not(.dark) .smart-test-body .option-item:has(input:checked) .option-index { background: #b44bb1; color: #fff; }
+html:not(.dark) .smart-test-body :is(.smart-test-primary, .smart-confirm__yes) { border: 0; border-radius: 999px; min-height: 44px; padding: 0 24px; background: #b44bb1; color: #fff; font-weight: 600; box-shadow: 0 6px 14px rgb(180 75 177 / .22); }
+html:not(.dark) .smart-test-body :is(.smart-test-primary, .smart-confirm__yes):hover:not(:disabled) { background: #8d338a; }
+html:not(.dark) .smart-test-body :is(.smart-test-secondary, .smart-test-finish, .smart-confirm__no) { border: 0; border-radius: 999px; min-height: 44px; padding: 0 22px; background: #fff; color: #8d338a; font-weight: 600; text-decoration: none; box-shadow: 0 0 0 1.5px #e5b4e3; }
+html:not(.dark) .smart-test-body :is(.smart-test-primary, .smart-test-secondary, .smart-test-finish):disabled { opacity: .45; cursor: not-allowed; }
+html:not(.dark) .smart-test-body .exam-card { border-radius: 12px; box-shadow: 0 0 0 1px #ebc4ea, 0 14px 34px rgb(180 75 177 / .08); }
+html:not(.dark) .smart-test-body .result-section-heading { color: #282128; }
+html:not(.dark) .smart-test-body .result-section-heading .material-symbols-outlined { color: #b44bb1; }
+html:not(.dark) .smart-test-body .smart-confirm__card { border-radius: 12px; box-shadow: 0 24px 60px rgb(109 51 107 / .25); }
+html:not(.dark) .smart-test-body .survey-edit-link { text-decoration: none !important; border: 0; border-radius: 999px; min-height: 36px; padding: 0 16px; background: #fff; color: #8d338a; font-weight: 600; box-shadow: 0 0 0 1.5px #e5b4e3; cursor: pointer; }
+/* owner 10/12: the goal already being studied is shown but cannot be picked */
+.survey-option--off{opacity:.5;cursor:not-allowed;pointer-events:none}
+.survey-option__now{display:inline-block;margin-left:8px;background:#f8dcf6;color:#8d338a;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600}
+.survey-option__now{width:max-content;margin:2px 0 0}
+/* owner 10/12 "Sửa Khảo sát": survey exactly like target/mau-thiet-ke/trang-3-khao-sat.html */
+html:not(.dark) body.smart-test-body{background:radial-gradient(circle,#f1ddef 1px,transparent 1.4px) 0 0/22px 22px,#fbf7fa}
+html:not(.dark) .survey-page .survey-wizard{max-width:680px;margin:6px auto 120px}
+html:not(.dark) .survey-page #smartTestSurveyForm{position:relative;background:#fff;border-radius:12px;padding:28px 30px 24px;box-shadow:0 1px 0 #efdeed,0 18px 40px rgb(180 75 177/.12);border:0}
+html:not(.dark) .survey-page .survey-shared-mascot{position:absolute!important;left:30px;top:26px;right:auto!important;width:64px;height:64px;z-index:1}
+html:not(.dark) .survey-page .survey-question{padding-left:78px;min-height:64px;margin-bottom:20px;display:flex;align-items:center}
+html:not(.dark) .survey-page .survey-eyebrow{font-size:12.5px;color:#8d338a;font-weight:600;text-transform:none;letter-spacing:0;background:none;padding:0}
+html:not(.dark) .survey-page .survey-question h1{margin:2px 0 0;font-size:23px;line-height:1.35;font-weight:600}
+html:not(.dark) .survey-page .survey-options{display:grid;gap:10px}
+html:not(.dark) .survey-page .survey-option{display:grid!important;grid-template-columns:44px 1fr 22px;gap:14px;align-items:center;background:#fdf7fc!important;border:0!important;border-radius:10px!important;padding:12px 16px!important;box-shadow:0 0 0 1.5px #efdeed!important}
+html:not(.dark) .survey-page .survey-option:hover{box-shadow:0 0 0 1.5px #dd8cda!important}
+html:not(.dark) .survey-page .survey-option__icon{width:44px;height:44px;border-radius:8px;background:#fff!important;display:grid;place-items:center;font:600 19px var(--font-jp,sans-serif);color:#8d338a!important;box-shadow:0 0 0 1px #efdeed}
+html:not(.dark) .survey-page .survey-option strong{font-weight:600;font-size:15.5px}
+html:not(.dark) .survey-page .survey-option small{display:block;font-size:13px;color:#776877}
+html:not(.dark) .survey-page .survey-radio{width:20px;height:20px;border-radius:50%;border:0!important;background:none!important;box-shadow:inset 0 0 0 2px #ddbfdc}
+html:not(.dark) .survey-page .survey-option:has(input:checked){background:#fff!important;box-shadow:0 0 0 2px #b44bb1!important}
+html:not(.dark) .survey-page .survey-option:has(input:checked) .survey-option__icon{background:#b44bb1!important;color:#fff!important;box-shadow:none}
+html:not(.dark) .survey-page .survey-option:has(input:checked) .survey-radio{box-shadow:inset 0 0 0 6px #b44bb1}
+html:not(.dark) .survey-page .survey-progress-track{height:6px;border-radius:3px;background:#f2e4f0}
+html:not(.dark) .survey-page .survey-progress-value{background:#b44bb1;border-radius:3px}
+html:not(.dark) .survey-page .survey-step-counter{color:#776877;font-size:13.5px}
+html:not(.dark) .survey-page #surveyNotice,html:not(.dark) .survey-page .survey-goal-note{background:#fcf1fb!important;border:0!important;color:#714370!important;border-radius:10px;font-size:13px;box-shadow:0 0 0 1px #efdeed}
+@media (max-width:600px){html:not(.dark) .survey-page #smartTestSurveyForm{padding:22px 18px}html:not(.dark) .survey-page .survey-shared-mascot{width:48px;height:48px;left:18px}html:not(.dark) .survey-page .survey-question{padding-left:60px}}
+html:not(.dark) .survey-page .survey-shared-mascot{background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+html:not(.dark) .survey-page .survey-question{justify-content:flex-start;text-align:left}
+html:not(.dark) .survey-page .survey-goal-change{margin:16px 0 0;padding:10px 14px;background:#fcf1fb!important;border:0!important;color:#714370!important;border-radius:10px;font-size:13px;box-shadow:0 0 0 1px #efdeed}
+html:not(.dark) .survey-page .survey-goal-change strong{color:#8d338a}
+html:not(.dark) body.smart-test-body{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px!important}
+html:not(.dark) body.smart-test-body #jlabBaseContent.survey-page{background:transparent!important;position:relative;z-index:1}
+.sk-petals{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.sk-petals i{position:absolute;top:-20px;width:12px;height:9px;background:#f2bbf0;border-radius:80% 0 80% 0;opacity:.75;animation:sk-fall linear infinite}
+@keyframes sk-fall{to{transform:translate(-120px,110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.sk-petals{display:none}}
+html.dark .sk-petals{display:none}
+html:not(.dark) .survey-page #smartTestSurveyForm .survey-actions,html:not(.dark) .survey-page #smartTestSurveyForm [class*="survey-nav"]{display:flex;justify-content:flex-end;align-items:center;margin-top:22px}
+html:not(.dark) .survey-page #smartTestSurveyForm button[type=submit],html:not(.dark) .survey-page #smartTestSurveyForm .smart-test-primary{border-radius:999px!important;padding:11px 26px!important;background:#b44bb1!important;color:#fff!important;box-shadow:0 8px 18px rgb(180 75 177/.28)!important;width:auto!important}
+html:not(.dark) .survey-page #smartTestSurveyForm :is(button[type=submit],.smart-test-primary):disabled{opacity:.4;box-shadow:none!important}
+html:not(.dark) .survey-page .survey-wizard-footer{display:flex!important;justify-content:flex-end!important;margin-top:22px;padding:0;border:0}
+html:not(.dark) .survey-page .survey-wizard-footer .survey-next{width:auto!important;min-width:0!important;flex:none!important}
+/* owner 10/12: Smart Test "Chưa có bài" state like trang-4-smart-test.html (stamp 無 + ticket button) */
+html:not(.dark) body.smart-test-body:has(#emptyView:not([hidden])) .assessment-header{display:none}
+.st-empty{text-align:center;max-width:480px;margin:40px auto;position:relative;z-index:1}
+.st-empty h2{font-size:24px;font-weight:600;margin:14px 0 6px}
+.st-empty p{color:#776877;font-size:14px;margin:0 0 18px}
+.st-stamp{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2.5px solid #b3261e;color:#b3261e;font:600 22px var(--font-jp-display,var(--font-jp,serif));transform:rotate(-12deg);opacity:.9}
+.tkbtn{display:inline-flex;align-items:stretch;border:0;padding:0;width:max-content;text-align:left;color:#161d1f;text-decoration:none;border-radius:10px;overflow:hidden;
+  background:repeating-linear-gradient(135deg,#fff 0 6px,#fceffb 6px 12px);box-shadow:0 0 0 1.5px #eab8e8;transition:transform .15s,filter .15s}
+.tkbtn:hover{transform:translateY(-2px);filter:drop-shadow(0 8px 16px rgb(180 75 177/.28))}
+.tkbtn__l{padding:10px 16px;font-weight:600;font-size:14px;line-height:1.3;white-space:nowrap}
+.tkbtn__l small{display:block;font:600 11px var(--font-jp,sans-serif);letter-spacing:.15em;color:#b44bb1;margin-bottom:2px}
+.tkbtn__r{padding:0 18px;display:grid;place-items:center;background:#b44bb1;color:#fff;font-weight:600;font-size:15px;border-left:2px dashed rgb(255 255 255/.55);white-space:nowrap}
+.tkbtn:hover .tkbtn__r{background:#8d338a}
+@media (prefers-reduced-motion:reduce){.tkbtn{transition:none}}
+/* owner 10/12: Smart Test question view like trang-4-smart-test.html (.exam / .exs / .exc) */
+html:not(.dark) body.smart-test-body:has(#questionView:not([hidden])) .assessment-header{display:none}
+html:not(.dark) .smart-test-body #questionView.exam-layout{display:grid;grid-template-columns:250px 1fr;gap:26px;align-items:stretch;max-width:1000px;margin:24px auto;position:relative;z-index:1}
+html:not(.dark) .smart-test-body .exam-sidebar{display:flex;flex-direction:column;gap:12px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:not(.dark) .smart-test-body .exam-mascot{background:none!important;border:0!important;padding:0!important;display:flex;justify-content:center;filter:drop-shadow(0 10px 14px rgb(180 75 177/.18))}
+html:not(.dark) .smart-test-body .exam-mascot .lf-fox{width:84px!important;height:84px!important}
+html:not(.dark) .smart-test-body .exam-guide{position:relative;background:#fff!important;border:0!important;border-radius:10px;padding:12px 14px!important;box-shadow:0 0 0 1.5px #f1d5f0!important;font-size:13.5px;margin:0!important}
+html:not(.dark) .smart-test-body .exam-guide::before{content:"";position:absolute;top:-7px;left:50%;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg);box-shadow:-1.5px -1.5px 0 #f1d5f0}
+html:not(.dark) .smart-test-body .exam-guide span{color:#8d338a;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0}
+html:not(.dark) .smart-test-body .exam-guide p{margin:4px 0 0;color:#161d1f}
+html:not(.dark) .smart-test-body .exam-roadmap{flex:1;display:flex;flex-direction:column;gap:10px;background:#fff!important;border:0!important;border-radius:10px;padding:14px 16px!important;box-shadow:0 0 0 1.5px #f1d5f0!important}
+html:not(.dark) .smart-test-body .exam-roadmap__label{font-size:12px;color:#a597a5;text-transform:none;letter-spacing:0;font-weight:400}
+html:not(.dark) .smart-test-body #skillRoadmap{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+html:not(.dark) .smart-test-body #skillRoadmap li{display:flex;align-items:center;gap:12px;background:none!important;padding:0!important;border:0!important;color:#a597a5;font-size:15px}
+html:not(.dark) .smart-test-body #skillRoadmap li i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--font-body,sans-serif);font-style:normal;background:#fff;color:#a597a5;box-shadow:0 0 0 2px #efdeed}
+html:not(.dark) .smart-test-body #skillRoadmap li.is-done{color:#8d338a}
+html:not(.dark) .smart-test-body #skillRoadmap li.is-done i{background:#fceffb;color:#8d338a;box-shadow:0 0 0 2px #f0abee}
+html:not(.dark) .smart-test-body #skillRoadmap li.is-active{color:#8d338a;font-weight:600}
+html:not(.dark) .smart-test-body #skillRoadmap li.is-active i{background:#b44bb1;color:#fff;box-shadow:0 0 0 5px #fceffb}
+html:not(.dark) .smart-test-body .exam-card{display:grid;gap:12px;align-content:start;background:#fff!important;border:0!important;border-radius:12px;padding:22px 26px!important;box-shadow:0 0 0 1.5px #f1d5f0,0 18px 40px -24px rgb(180 75 177/.45)!important}
+html:not(.dark) .smart-test-body .exam-card::before{display:none!important}
+html:not(.dark) .smart-test-body .question-sticky{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;position:static}
+html:not(.dark) .smart-test-body .question-topbar{display:flex;align-items:center;gap:8px}
+html:not(.dark) .smart-test-body .question-badge{border:0!important;border-radius:999px;padding:5px 13px;font-size:13.5px;font-weight:600;background:#f8dcf6!important;color:#8d338a!important}
+html:not(.dark) .smart-test-body .question-badge--level{background:#f3eef2!important;color:#776877!important}
+html:not(.dark) .smart-test-body .question-badge--tag{display:none}
+html:not(.dark) .smart-test-body .question-timer{margin-left:auto;border:0!important;background:none!important;box-shadow:none!important;color:#8d338a;font:600 16px var(--font-jp,sans-serif)}
+html:not(.dark) .smart-test-body .question-timer .material-symbols-outlined{display:none}
+html:not(.dark) .smart-test-body .progress-track{height:6px;border-radius:3px;background:#f2e4f0!important;margin-top:12px}
+html:not(.dark) .smart-test-body .progress-fill{background:linear-gradient(90deg,#f0abee,#b44bb1)!important;border-radius:3px}
+html:not(.dark) .smart-test-body .question-passage{background:none!important;border:0!important;box-shadow:none!important;padding:4px 0 12px!important;border-bottom:1px dashed #e5b4e3!important;border-radius:0!important;font:500 30px/1.6 var(--font-jp,sans-serif)}
+html:not(.dark) .smart-test-body .question-passage u{text-decoration:none;border-bottom:3px solid #b44bb1}
+html:not(.dark) .smart-test-body .question-kicker{order:-1;margin:4px 0 0;color:#a597a5;font:500 12.5px var(--font-body,sans-serif);text-transform:none;letter-spacing:0}
+html:not(.dark) .smart-test-body .question-text{font-size:14px;font-weight:400;color:#494551;margin:0}
+html:not(.dark) .smart-test-body .option-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html:not(.dark) .smart-test-body .option-item{display:flex!important;align-items:center;gap:12px;background:#fff!important;border:0!important;border-radius:10px!important;padding:14px 18px!important;box-shadow:0 0 0 1.5px #efdeed!important;font:500 20px var(--font-jp,sans-serif)}
+html:not(.dark) .smart-test-body .option-item:hover{box-shadow:0 0 0 1.5px #dd8cda!important}
+html:not(.dark) .smart-test-body .option-index{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:#fff!important;box-shadow:0 0 0 1.5px #e5b4e3;font:600 13px var(--font-body,sans-serif);color:#8d338a!important;border:0!important}
+html:not(.dark) .smart-test-body .option-item:has(input:checked){box-shadow:0 0 0 2px #b44bb1!important;background:#fef7fe!important}
+html:not(.dark) .smart-test-body .option-item:has(input:checked) .option-index{background:#b44bb1!important;color:#fff!important;box-shadow:none}
+html:not(.dark) .smart-test-body .question-actions{display:flex;justify-content:space-between;align-items:center;margin-top:4px;border:0!important;padding:0!important}
+html:not(.dark) .smart-test-body .smart-test-finish{border:0!important;background:#fff!important;border-radius:999px!important;padding:10px 20px!important;box-shadow:0 0 0 1.5px #eab8e8!important;color:#8d338a!important;font-weight:600}
+html:not(.dark) .smart-test-body .smart-test-finish .material-symbols-outlined{display:none}
+html:not(.dark) .smart-test-body #answerButton{border-radius:999px!important;padding:11px 26px!important;background:#b44bb1!important;color:#fff!important;box-shadow:0 8px 18px rgb(180 75 177/.28)!important;border:0!important}
+html:not(.dark) .smart-test-body #answerButton:disabled{opacity:.4;box-shadow:none!important}
+@media (max-width:760px){html:not(.dark) .smart-test-body #questionView.exam-layout{grid-template-columns:1fr}html:not(.dark) .smart-test-body .option-list{grid-template-columns:1fr}html:not(.dark) .smart-test-body .question-passage{font-size:22px}}
+html:not(.dark) .smart-test-body .exam-card>*{order:3}html:not(.dark) .smart-test-body .exam-card>.question-sticky{order:0}html:not(.dark) .smart-test-body .exam-card>.question-kicker{order:1}html:not(.dark) .smart-test-body .exam-card>.question-media,html:not(.dark) .smart-test-body .exam-card>.question-passage{order:2}
+/* owner 10/12: Smart Test result like the mockup .res: stamp header, no boxed cards, radar + skills side by side */
+html:not(.dark) body.smart-test-body:has(#resultView:not([hidden])) .assessment-header{display:none}
+html:not(.dark) .smart-test-body #resultView{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;max-width:880px;margin:24px auto;position:relative;z-index:1}
+html:not(.dark) .smart-test-body #resultView::before{display:none!important}
+html:not(.dark) .smart-test-body .result-heading{display:flex;align-items:center;gap:22px;margin-bottom:8px}
+html:not(.dark) .smart-test-body .result-heading__mark{display:inline-grid;place-items:center;flex:none;width:96px;height:96px;border-radius:50%;border:2.5px solid #b3261e;color:#b3261e!important;background:none!important;box-shadow:none!important;font:600 30px var(--font-jp-display,var(--font-jp,serif));transform:rotate(-12deg);opacity:.9}
+html:not(.dark) .smart-test-body .result-eyebrow{display:inline-block;background:#f0abee;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0}
+html:not(.dark) .smart-test-body .result-heading h2{font-size:24px;font-weight:600;margin:6px 0 2px}
+html:not(.dark) .smart-test-body .result-summary{font-size:13px;color:#776877}
+html:not(.dark) .smart-test-body .result-overall{background:none!important;border:0!important;box-shadow:none!important;padding:0 0 0 118px!important;margin:0 0 22px}
+html:not(.dark) .smart-test-body .result-overall::after,html:not(.dark) .smart-test-body .result-overall::before{display:none!important}
+html:not(.dark) .smart-test-body .result-overall__label{display:none}
+html:not(.dark) .smart-test-body .result-overall__value{display:flex;align-items:baseline;gap:10px}
+html:not(.dark) .smart-test-body .result-overall__value strong{font:600 28px var(--font-jp,sans-serif);color:#161d1f}
+html:not(.dark) .smart-test-body .result-overall__value strong::before{display:none}
+html:not(.dark) .smart-test-body .result-overall__value span{font-size:15px;color:#8d338a;font-weight:600}
+html:not(.dark) .smart-test-body #overallScope{font-size:13px;color:#776877;margin:2px 0 0}
+html:not(.dark) .smart-test-body .result-dashboard{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:24px}
+html:not(.dark) .smart-test-body :is(.result-chart-panel,.result-skill-panel,.result-recommendations,.result-review,.result-io){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:not(.dark) .smart-test-body .result-skill-panel{background:#fdf8ef!important;border-radius:10px;overflow:hidden}
+html:not(.dark) .smart-test-body .result-skill-panel .result-section-heading{padding:12px 16px 8px}
+html:not(.dark) .smart-test-body .result-section-heading span{font-size:12px;color:#a597a5;text-transform:none;letter-spacing:0;font-weight:400}
+html:not(.dark) .smart-test-body .result-section-heading :is(h3,h4){font-size:15px;font-weight:600;margin:2px 0 8px}
+html:not(.dark) .smart-test-body .readiness-banner,html:not(.dark) .smart-test-body .result-note{background:#fcf1fb!important;border:0!important;border-radius:10px;box-shadow:0 0 0 1px #efdeed;color:#714370!important;font-size:13.5px}
+html:not(.dark) .smart-test-body .result-review__summary{display:inline-flex;border-radius:999px;padding:10px 20px;box-shadow:0 0 0 1.5px #eab8e8;color:#8d338a;font-weight:600;cursor:pointer;background:#fff}
+html:not(.dark) .smart-test-body .result-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border:0!important;padding:0!important;margin-top:18px}
+html:not(.dark) .smart-test-body .result-actions .smart-test-primary{border-radius:999px!important;padding:11px 26px!important;background:#b44bb1!important;color:#fff!important;box-shadow:0 8px 18px rgb(180 75 177/.28)!important;border:0!important}
+html:not(.dark) .smart-test-body .result-actions .smart-test-secondary{border:0!important;background:#fff!important;border-radius:999px!important;padding:10px 20px!important;box-shadow:0 0 0 1.5px #eab8e8!important;color:#8d338a!important;font-weight:600}
+html:not(.dark) .smart-test-body :is(.result-actions,.readiness-banner,.result-note) .material-symbols-outlined{display:none}
+@media (max-width:760px){html:not(.dark) .smart-test-body .result-dashboard{grid-template-columns:1fr}html:not(.dark) .smart-test-body .result-overall{padding-left:0!important}}
+html:not(.dark) .smart-test-body .result-dashboard{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}html:not(.dark) .smart-test-body .result-dashboard:has(.result-chart-panel[hidden]){grid-template-columns:1fr}html:not(.dark) .smart-test-body .result-actions{justify-content:flex-start!important}
+/* owner 10/12 "soát lỗi gạch chân": a real underline under the word only (no box border drifting off the glyphs) */
+html:not(.dark) .smart-test-body .question-passage u{border:0!important;text-decoration:underline!important;text-decoration-color:#b44bb1!important;text-decoration-thickness:3px!important;text-underline-offset:.22em!important;text-decoration-skip-ink:none}
+html:not(.dark) .smart-test-body .question-passage.is-long{font-size:22px;line-height:1.7}
+/* mockup .skills: flat rows on the cream panel, kanji box, divider lines, no coloured card borders */
+html:not(.dark) .smart-test-body .spider-skill-list{display:grid;gap:0!important}
+html:not(.dark) .smart-test-body .spider-skill-item{display:flex!important;justify-content:space-between;align-items:center;background:none!important;border:0!important;border-top:1px solid #eadfcb!important;border-radius:0!important;box-shadow:none!important;padding:12px 16px!important;margin:0!important}
+html:not(.dark) .smart-test-body .spider-skill-item::before{display:none!important}
+html:not(.dark) .smart-test-body .spider-skill-item__identity{display:flex;align-items:center;gap:12px}
+html:not(.dark) .smart-test-body .spider-skill-item__mark{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px var(--font-jp,sans-serif)}
+html:not(.dark) .smart-test-body .spider-skill-item strong{font-weight:600;font-size:14.5px;color:#161d1f}
+html:not(.dark) .smart-test-body .spider-skill-item__value{font:600 14px var(--font-jp,sans-serif);color:#8d338a!important}
+html:not(.dark) body#jlabBasePage,html:not(.dark) body.smart-test-body{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px!important}
+html:not(.dark) body#jlabBasePage #jlabBaseBackground{background:transparent!important}
+/* owner 13/12: dark survey — fox sits beside the question with no box, plum surfaces instead of navy */
+html.dark .survey-page #smartTestSurveyForm{position:relative}
+html.dark body .survey-page #smartTestSurveyForm .survey-shared-mascot{position:absolute!important;left:26px;top:52px;right:auto!important;width:64px;height:64px;z-index:1;background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+html.dark .survey-page .survey-question{padding-left:78px;min-height:64px;display:flex;align-items:center;justify-content:flex-start;text-align:left}
+html.dark body .survey-page :is(.survey-option,.survey-exam-date,.jpath-day-chip):not(#skx){background:#3b2438!important;border-color:#6a4a66!important}
+html.dark body .survey-page :is(.survey-option:has(input:checked),.jpath-day-chip[aria-pressed="true"],.jpath-day-chip.is-active):not(#skx){background:#593655!important;border-color:#e79cdd!important}
+html.dark body .survey-page :is(.survey-option__icon,.survey-radio):not(#skx){background:#4b2e47!important}
+html.dark body .survey-page .survey-option:has(input:checked) .survey-radio:not(#skx){background:#e79cdd!important}
+html.dark body .survey-page :is(.survey-wizard-footer,.survey-back):not(#skx){background:transparent!important;border:0!important}
+@media (max-width:600px){html.dark body .survey-page #smartTestSurveyForm .survey-shared-mascot{width:48px;height:48px;left:16px}html.dark .survey-page .survey-question{padding-left:60px}}
+/* owner 14/12: the result eyebrow was white on pale pink in light */
+html:not(.dark):not([data-theme="dark"]) body .result-eyebrow:not(#skx):not(#skx2):not(#skx3){color:#6d2270!important;background:#f8dcf5!important}
