@@ -16,6 +16,7 @@
 </head>
 <th:block th:replace="~{jlptpath/fragments/jpath :: assets('jpath-path')}"></th:block>
 <link rel="stylesheet" href="../../static/css/pages/cpath.css" th:href="@{/css/pages/cpath.css(v=${jpathAssetVersion})}" />
+<link rel="stylesheet" th:href="@{/css/pages/jpath-sk-map.css(v=${jpathAssetVersion})}" />
 <body id="jlabBasePage" class="app-body jp-body">
 <div id="jlabBaseShellMount"></div>
 <main id="jlabBaseContent" class="jp-page jp-path cp-page" data-inline-dictionary>
@@ -71,6 +72,8 @@
 <script src="../../static/js/jlptpath/jpath-mode.js" th:src="@{/js/jlptpath/jpath-mode.js(v=${jpathAssetVersion})}"></script>
 <script src="../../static/js/cpath/cpath-path.js" th:src="@{/js/cpath/cpath-path.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/learning/learning-pace-card.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/jlptpath/jpath-sk-map.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/cpath/cpath-sk-map.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 <th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>
 </body>

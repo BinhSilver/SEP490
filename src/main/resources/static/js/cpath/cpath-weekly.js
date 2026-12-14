@@ -64,7 +64,14 @@
     return a;
   }
 
-  function questionHtml(q, i, n, picked) {
+  /** One box per question: current / answered while doing, right / wrong on the result. */
+  function stripHtml(cells) {
+    return '<ol class="cp-qstrip">' + cells.map(function (c, k) {
+      return '<li class="' + c.cls + '" aria-label="Câu ' + (k + 1) + ': ' + c.say + '">' + (k + 1) + (c.mark || '') + '</li>';
+    }).join('') + '</ol>';
+  }
+
+  function questionHtml(q, i, n, picked, cells, passScore) {
     var order = q._order || shuffled((q.options || []).length);
     q._order = order;
     var opts = order.map(function (k, pos) {
@@ -74,8 +81,10 @@
     }).join('');
     return '<section class="jp-check" aria-labelledby="cpWeeklyQ">'
       + '<header class="jp-check__head"><span class="jp-check__count">Câu ' + (i + 1) + '/' + n + '</span>'
-      + '<div class="jp-check__bar" aria-hidden="true"><span style="display:block;height:100%;width:' + Math.round(100 * i / n)
+      + '<div class="jp-check__bar" aria-hidden="true"><span style="display:block;height:100%;width:' + Math.round(100 * (cells ? cells.filter(function (c) { return c.done; }).length : i) / n)
       + '%;background:var(--jp-primary)"></span></div></header>'
+      + (cells ? stripHtml(cells) : '')
+      + (passScore ? '<p class="jp-muted">Mốc đạt ' + esc(passScore) + '%</p>' : '')
       + '<p class="jp-check__dir">Chọn nghĩa đúng</p>'
       + '<div class="jp-check__prompt"><p id="cpWeeklyQ" class="jp-check__text--mid" lang="ja">' + esc(q.ja) + '</p>'
       + (q.reading && q.reading !== q.ja ? '<p class="jp-check__furi" lang="ja">' + esc(q.reading) + '</p>' : '')
@@ -139,6 +148,9 @@
       + '<h2 id="cpWeeklyResult" class="jp-result__title" tabindex="-1">'
       + esc(REVIEW ? ('Ôn xong: đúng ' + r.correct + '/' + r.total + ' câu.' + (Number(r.correct) < Number(r.total) ? ' Mục sai sẽ tự quay lại trong phần Ôn.' : ' Không sai câu nào.')) : ok ? ('Đạt kiểm tra tuần: đúng ' + r.correct + '/' + r.total + ' câu.' + (r.cp ? (' +' + r.cp + ' CP.') : r.cpLater ? (' +' + r.cpLater + ' CP cộng chung khi xong ngày học hôm nay.') : ''))
         : ('Đúng ' + r.correct + '/' + r.total + ' câu, cần từ 80% để đạt. Ôn lại các câu sai rồi làm lại nhé.')) + '</h2>'
+      + stripHtml((r.review || []).map(function (x) {
+        return { cls: x.correct ? 'is-ok' : 'is-bad', say: x.correct ? 'đúng' : 'sai', mark: x.correct ? ' ✓' : ' ×' };
+      }))
       + weekTipHtml(r) + scheduleNoteHtml()
       + '<ul class="jp-review">' + rows + '</ul>'
       + '<div class="jp-result__actions">'
@@ -218,7 +230,10 @@
     function show() {
       var qs = state.data.questions;
       var q = qs[state.i];
-      el.innerHTML = questionHtml(q, state.i, qs.length, state.answers[q.id]);
+      el.innerHTML = questionHtml(q, state.i, qs.length, state.answers[q.id], qs.map(function (x, k) {
+        var done = state.answers[x.id] != null;
+        return { done: done, cls: (k === state.i ? 'is-now ' : '') + (done ? 'is-done' : ''), say: k === state.i ? 'đang làm' : done ? 'đã trả lời' : 'chưa trả lời' };
+      }), REVIEW ? null : state.data.passScore);
     }
     /** Today's review: a finished Recall is saved at once, else the card with "Ôn bằng flashcard". */
     function showReview() {

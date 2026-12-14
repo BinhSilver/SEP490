@@ -205,8 +205,16 @@
     var pic = root.document.getElementById('cpFtMascot');
     if (pic && MASCOT[path.goal]) pic.src = MASCOT[path.goal];
     el.innerHTML = view(data[0], path, { goal: goal, justChecked: justChecked });
-  }).catch(function () {
+  }).catch(function (e) {
     root.clearTimeout(loadTimer);
+    // 403 is the Premium gate, not a connection problem (same box as the weekly test)
+    if (e && (e.status === 403 || e.code === 'CPATH_PREMIUM_REQUIRED')) {
+      el.innerHTML = '<section class="jp-premium-box" role="note"><img src="/images/mascots/kitsu/kitsu-announcing.webp" alt="" width="56" height="56">'
+        + '<div><p class="jp-premium-box__title">Phần này dành cho tài khoản Premium</p>'
+        + '<p class="jp-premium-box__text">Nâng cấp Premium để luyện phần này, hoặc quay về lộ trình để học tiếp.</p></div>'
+        + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a> <a class="jp-btn" href="/learning?view=comm">Về lộ trình</a></section>';
+      return;
+    }
     loadError();
   });
 }(typeof window !== 'undefined' ? window : null));
