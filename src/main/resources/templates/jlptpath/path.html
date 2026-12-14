@@ -3,7 +3,7 @@
 <!-- [JLAS-W0108] JLPT path page (/learning): jpath-path.js draws the overview; later scripts fill the data-slot areas. -->
 <head th:replace="~{fragments/head :: standard('Lộ trình JLPT - KotsuKotsu', null)}"></head>
 <th:block th:replace="~{jlptpath/fragments/jpath :: assets('jpath-path')}"></th:block>
-<link rel="stylesheet" th:href="@{/css/pages/jpath-skills.css(v=${jpathAssetVersion})}" />
+<link rel="stylesheet" th:href="@{/css/pages/jpath-sk-map.css(v=${jpathAssetVersion})}" />
 <!-- Inline grammar practice (Luyện ngay) draws a check with jpath-check.js. -->
 <link rel="stylesheet" th:href="@{/css/pages/jpath-check.css(v=${jpathAssetVersion})}" />
 <body id="jlabBasePage" class="app-body jp-body">
@@ -30,19 +30,11 @@
                 <p class="jp-path__loading jp-skel jp-skel--map" role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải lộ trình…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
             </div>
             <!-- owner 29/11: the first-week warm-up comes before today's card so it is seen without scrolling -->
-            <section class="jp-path__warmup" data-slot="warmup" data-mode-part="today" hidden></section>
-            <section class="jp-path__today" data-slot="today" data-mode-part="today"></section>
+            <section class="jp-path__warmup" data-slot="warmup" hidden></section>
+            <section class="jp-path__today" data-slot="today"></section>
             <section class="jp-band" data-learning-pace="JLPT" aria-live="polite" hidden></section>
             <!-- F227 (owner 22/11): pace and week-skip live in Cài đặt lộ trình; only a nudge with a reason shows here -->
-            <section class="jp-path__nudge" data-slot="tools-nudge" data-mode-part="today" aria-live="polite" hidden></section>
-            <div class="jp-path__stage" data-region="stage" data-mode-part="free"></div>
-            <div class="jp-path__tabpart" data-mode-part="free">
-                <div class="jp-path__tabs" data-region="tabs"></div>
-                <div class="jp-path__numbers" id="jp-tab-panel" role="tabpanel" data-region="numbers"></div>
-                <section class="jp-path__kstage" data-slot="kana-stage" hidden></section>
-                <section class="jp-path__parts" data-slot="parts" aria-live="polite"></section>
-                <section class="jp-path__list" data-slot="list"></section>
-            </div>
+            <section class="jp-path__nudge" data-slot="tools-nudge" aria-live="polite" hidden></section>
         </div>
     </div>
 </main>
@@ -52,24 +44,17 @@
 <script th:src="@{/js/learning/learning-run.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-display.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-path-controls.js(v=${jpathAssetVersion})}"></script>
-<script th:src="@{/js/jlptpath/jpath-mode.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-dialog.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-furigana.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-check.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-item-drawer.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-grammar-lesson.js(v=${jpathAssetVersion})}"></script>
-<script th:src="@{/js/jlptpath/jpath-kana-table.js(v=${jpathAssetVersion})}"></script>
-<script th:src="@{/js/jlptpath/jpath-lists.js(v=${jpathAssetVersion})}"></script>
-<script th:src="@{/js/jlptpath/jpath-parts.js(v=${jpathAssetVersion})}"></script>
-<script th:src="@{/js/jlptpath/jpath-kana-stage.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-warmup.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-tools-nudge.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-week-skip.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-tour.js(v=${jpathAssetVersion})}"></script>
-<!-- Plan 3: the Đọc · Nghe tab (loaded before jpath-path.js, which calls it). -->
-<script th:src="@{/js/jlptpath/jpath-mock-card.js(v=${jpathAssetVersion})}"></script>
-<script th:src="@{/js/jlptpath/jpath-skills-tab.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-path.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/jlptpath/jpath-sk-map.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/learning/learning-pace-card.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 <th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>

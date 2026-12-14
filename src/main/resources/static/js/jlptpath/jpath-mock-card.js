@@ -17,8 +17,8 @@
   'use strict';
 
   var BASE = '/api/learning/jlpt/mock';
-  var ADVICE = { NOTEBOOK_REVIEW: '/learning/jlpt/notebook', FREE_QUIZ_VOCAB_KANJI: '/learning?mode=free&tab=vocab',
-    FREE_QUIZ_GRAMMAR: '/learning?mode=free&tab=grammar', SKILL_READING: '/learning?mode=free&tab=skills', SKILL_LISTENING: '/learning?mode=free&tab=skills' };
+  var ADVICE = { NOTEBOOK_REVIEW: '/learning/jlpt/notebook', FREE_QUIZ_VOCAB_KANJI: '/learning/jlpt/notebook',
+    FREE_QUIZ_GRAMMAR: '/learning/jlpt/notebook', SKILL_READING: '/learning/jlpt/skills', SKILL_LISTENING: '/learning/jlpt/skills' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {

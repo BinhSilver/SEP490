@@ -13,7 +13,7 @@
  *   estimateHtml(path, tab), volumeHtml(path, tab), skillsTabHtml(path, today)
  *   (re-exported) every JpathPathControls renderer: sliders, today block, level preview, warnings, start requests
  *   activateTab, displayTarget, writeUrl   tab focus, display-class target, ?tab= with other params kept
- *   Needs jpath-display.js, jpath-path-controls.js and jpath-dialog.js loaded first; jpath-lists.js (optional) draws
+ *   Needs jpath-display.js, jpath-path-controls.js and jpath-dialog.js loaded first; the grammar script (optional) draws
  *   the [data-slot="list"] area of each tab.
  *   menuHtml()                       page menu: Xem lại hướng dẫn (/learning?tour=1), Cài đặt lộ trình
  *   mount(root, deps)                loads both views in parallel, keeps ?tab= in the url, fires JpathDisplay.rendered
@@ -490,7 +490,7 @@
     // owner 18/11: the kana stage sits at the start of the Từ vựng map, so that map needs no note
     if (!info || tab === 'vocab' || (info.open !== false && !kanaFirst)) return '';
     var text = 'Học xong <strong>chặng Chữ cái</strong> để mở tab này.';
-    return '<p class="jp-band jp-locked-note" role="note">' + text + ' <a href="/learning?mode=free&tab=vocab">Về chặng Chữ cái</a></p>';
+    return '<p class="jp-band jp-locked-note" role="note">' + text + ' <a href="/learning/jlpt/kana">Về chặng Chữ cái</a></p>';
   }
 
   // tab buttons are updated in place so focus stays on the activated tab

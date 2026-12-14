@@ -1,0 +1,1163 @@
+/* [JLAS-W0108] Shinkansen look shared by the Learning pages (design 09/12/2026). Pairs with js/jlptpath/jpath-shinkansen.js. */
+:root {
+  --jp-sk-line: #b44bb1;
+  --jp-sk-line-deep: #8d338a;
+  --jp-sk-tint: #fceffb;
+  --jp-sk-ink: #522750;
+  --jp-sk-muted: #825c81;
+  --jp-sk-accent: #bb70b8;
+  --jp-sk-stamp: #b3261e;
+}
+
+/* 特急券 ticket */
+.jp-sk-ticket {
+  position: relative;
+  border-radius: 6px;
+  color: var(--jp-sk-ink);
+  filter: drop-shadow(0 6px 12px rgb(180 75 177 / .12));
+  background: repeating-linear-gradient(45deg, rgb(187 112 184 / .07) 0 2px, transparent 2px 6px), linear-gradient(#fef1fd, #fbe4f9);
+  -webkit-mask: radial-gradient(circle 9px at 0 62%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 9px at 0 62%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.jp-sk-ticket__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px 6px;
+  font-size: .72rem; color: var(--jp-sk-accent); border-bottom: 1px solid rgb(187 112 184 / .25); }
+.jp-sk-ticket__top b { font-size: .82rem; letter-spacing: .3em; color: var(--jp-sk-ink); font-weight: 600; }
+.jp-sk-ticket__route { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding: 14px 16px 8px; text-align: center; }
+.jp-sk-ticket__st { font: 600 1.625rem/1.1 var(--font-jp-display, 'Klee One', serif); letter-spacing: .12em; overflow-wrap: anywhere; }
+.jp-sk-ticket__st small { display: block; font: 500 .75rem var(--font-body, inherit); letter-spacing: 0; color: var(--jp-sk-muted); margin-top: 4px; }
+.jp-sk-ticket__mid { font-weight: 600; font-size: .75rem; color: var(--jp-sk-accent); padding: 0 8px 22px; }
+.jp-sk-ticket__perf { border-top: 2px dashed rgb(187 112 184 / .35); margin: 6px 12px 0; }
+.jp-sk-ticket__info { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 4px; padding: 8px 16px 12px;
+  font-size: .7rem; color: var(--jp-sk-muted); }
+.jp-sk-ticket__info b { display: block; font-size: .875rem; color: var(--jp-sk-ink); font-weight: 600; }
+@media (max-width: 480px) {
+  .jp-sk-ticket__route { grid-template-columns: 1fr; gap: 6px; }
+  .jp-sk-ticket__mid { padding: 0; }
+  .jp-sk-ticket__st { font-size: 1.375rem; }
+}
+
+/* stamp */
+.jp-sk-stamp { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  border: 2.5px solid var(--jp-sk-stamp); color: var(--jp-sk-stamp); font: 600 1.375rem var(--font-jp-display, 'Klee One', serif);
+  transform: rotate(-12deg); opacity: .9; }
+
+/* sakura petals */
+.jp-sk-petals { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.jp-sk-petals i { position: absolute; top: -20px; width: 12px; height: 9px; background: #f2bbf0; border-radius: 80% 0 80% 0;
+  opacity: .75; animation: jp-sk-fall linear infinite; }
+@keyframes jp-sk-fall { to { transform: translate(-120px, 110vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .jp-sk-petals { display: none; } }
+@media print { .jp-sk-petals { display: none; } }
+
+/* rail stepper: dots on one line (Khảo sát → Smart Test → Xác nhận → Lên tàu) */
+.jp-stepper.jp-sk-rail { position: relative; margin: 0 0 26px; padding-bottom: 14px; font-size: .8rem; }
+.jp-stepper.jp-sk-rail::before { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: #e1cbe0; }
+.jp-stepper.jp-sk-rail .jp-step { display: block; }
+.jp-stepper.jp-sk-rail .jp-step::before { display: none; }
+.jp-stepper.jp-sk-rail .jp-step__mark { position: absolute; left: 50%; bottom: -14px; top: auto; width: 8px; height: 8px; border: 0;
+  border-radius: 50%; background: #e1cbe0; transform: translateX(-50%); }
+.jp-stepper.jp-sk-rail .jp-step__label { font-weight: 500; color: var(--jp-muted, #7a6b71); }
+.jp-stepper.jp-sk-rail .jp-step--done .jp-step__mark { background: var(--jp-sk-line); }
+.jp-stepper.jp-sk-rail .jp-step--done .jp-step__label { color: var(--jp-sk-line); }
+.jp-stepper.jp-sk-rail .jp-step--now .jp-step__mark { background: var(--jp-sk-line); box-shadow: 0 0 0 4px rgb(180 75 177 / .2); }
+.jp-stepper.jp-sk-rail .jp-step--now .jp-step__label { color: var(--jp-sk-line-deep); font-weight: 600; }
+
+/* big ticket variant (confirm page) */
+.jp-sk-ticket--big .jp-sk-ticket__st { font-size: 2.125rem; }
+.jp-sk-ticket--big .jp-sk-ticket__route { padding: 22px 18px 12px; }
+.jp-sk-ticket--big .jp-sk-ticket__info b { font-size: .95rem; }
+
+/* [JLAS-W0108] owner 09/12: signature disclosure — a sakura replaces the ▶ marker, spins one turn, then the content drops down */
+details > summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-decoration: none; color: var(--jp-sk-line-deep, #8d338a); font-weight: 600; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::marker { content: ''; }
+details > summary::before { content: ''; flex: none; width: 20px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg fill='%23ecadea' stroke='%23b860b5' stroke-width='.6'%3E%3Cpath id='p' d='M0 -1.5C-3 -4 -3.6 -8.6 -1.4 -10.6L0 -9.2L1.4 -10.6C3.6 -8.6 3 -4 0 -1.5Z'/%3E%3Cuse href='%23p' transform='rotate(72)'/%3E%3Cuse href='%23p' transform='rotate(144)'/%3E%3Cuse href='%23p' transform='rotate(216)'/%3E%3Cuse href='%23p' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='1.8' fill='%23b860b5'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform .45s ease; }
+details > summary:hover::before { transform: rotate(12deg); }
+details[open] > summary::before { transform: rotate(72deg); }
+details[open] > summary ~ * { animation: jp-sk-drop .35s ease .18s both; }
+@keyframes jp-sk-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+details > summary:focus-visible { outline: 2px solid var(--jp-sk-line, #b44bb1); outline-offset: 3px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { details > summary::before { transition: none; } details[open] > summary ~ * { animation: none; } }
+
+details > summary, details > summary.link { text-decoration: none; }
+
+/* ===== [JLAS-W0108] owner 09–10/12: shared rules from docs/superpowers/apply/00-README.md §8 (light theme only) ===== */
+/* buttons: primary = pink pill, secondary = white pill with pink ring, same height; no underlined buttons */
+html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn) { border: 0; border-radius: 999px; background: #fff; color: #8d338a; font-weight: 600; text-decoration: none; min-height: 40px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 0 0 1.5px #e5b4e3; cursor: pointer; }
+html:not(.dark) .jp-link-btn { min-height: 34px; padding: 0 14px; font-size: 13.5px; }
+html:not(.dark) :is(.jp-btn--primary, .cp-btn-primary) { background: #b44bb1; color: #fff; box-shadow: 0 6px 14px rgb(180 75 177 / .22); }
+html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .jp-link-btn):hover { box-shadow: 0 0 0 1.5px #b44bb1; }
+html:not(.dark) :is(.jp-btn--primary, .cp-btn-primary):hover { background: #8d338a; box-shadow: 0 6px 14px rgb(180 75 177 / .28); }
+html:not(.dark) .jp-btn--sm { min-height: 32px; padding: 0 14px; font-size: 13px; }
+html:not(.dark) .jp-btn--lg { min-height: 48px; padding: 0 28px; font-size: 16px; }
+html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .cp-btn-primary, .jp-link-btn):disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .cp-btn-primary, .jp-link-btn):focus-visible { outline: 2px solid #b44bb1; outline-offset: 2px; }
+
+/* navigation: fox pulling fox + text on a soft pink path, no frame (classes added by JpathShinkansen.decorateNav) */
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) { display: inline-flex !important; align-items: flex-end !important; gap: 4px; position: relative; border: 0 !important; background: none !important; box-shadow: none !important; min-height: 34px; padding: 2px 10px 9px 2px !important; font-weight: 600; font-size: 15px; line-height: 1; color: #8d338a !important; text-decoration: none !important; cursor: pointer; border-radius: 8px; }
+html:not(.dark) .jp-sk-next { padding: 2px 2px 9px 10px !important; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev)::before, html:not(.dark) .jp-sk-next::after { content: ""; flex: none; width: 62px; height: 38px; margin-bottom: -2px; background: url("/images/mascots/kitsu/kitsu-keo.webp") left bottom / contain no-repeat; filter: drop-shadow(0 2px 1px rgb(145 68 142 / .12)); transition: transform .35s ease; }
+html:not(.dark) .jp-sk-next::after { transform: scaleX(-1); }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev)::after, html:not(.dark) .jp-sk-next::before { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(228 168 226 / 0), #dd8cda 18%, #dd8cda 60%, rgb(228 168 226 / 0)); opacity: .55; transition: opacity .3s; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):hover { color: #b44bb1 !important; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):hover::after, html:not(.dark) .jp-sk-next:hover::before { opacity: 1; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):hover::before { transform: translateX(-5px); }
+html:not(.dark) .jp-sk-next:hover::after { transform: scaleX(-1) translateX(-5px); }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):disabled { opacity: .4; cursor: not-allowed; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):focus-visible { outline: 2px solid #b44bb1; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { html:not(.dark) :is(.jp-sk-back, .jp-sk-prev)::before, html:not(.dark) .jp-sk-next::after { background-image: url("/images/mascots/kitsu/kitsu-cheer-30-128.webp"); } }
+
+/* confirm dialog (confirm-dialog.js / JlasConfirm): sakura popup with Kitsu */
+html:not(.dark) .jlas-confirm__backdrop { background: rgb(49 31 48 / .32); backdrop-filter: blur(2px); }
+html:not(.dark) .jlas-confirm__panel { border: 0; border-radius: 12px; box-shadow: 0 24px 60px rgb(109 51 107 / .25); overflow: hidden; }
+html:not(.dark) .jlas-confirm__message { position: relative; padding-left: 64px; min-height: 52px; color: #282128; line-height: 1.55; }
+html:not(.dark) .jlas-confirm__message::before { content: ""; position: absolute; left: 0; top: -4px; width: 52px; height: 52px; background: url("/images/mascots/kitsu/kitsu-thinking-30.webp") center / contain no-repeat; }
+html:not(.dark) .jlas-confirm__actions { border-top: 1px dashed #ebc4ea; padding-top: 14px; gap: 10px; }
+html:not(.dark) .jlas-confirm__cancel { border: 0; border-radius: 999px; min-height: 40px; padding: 0 20px; background: #fff; color: #8d338a; font-weight: 600; box-shadow: 0 0 0 1.5px #e5b4e3; }
+html:not(.dark) .jlas-confirm__ok { border: 0; border-radius: 999px; min-height: 40px; padding: 0 20px; background: #b44bb1; color: #fff; font-weight: 600; box-shadow: 0 6px 14px rgb(180 75 177 / .22); }
+
+/* toast (JlasUI.toast, team components.js — restyled only on Learning pages that load this file) */
+html:not(.dark) .toast-host .toast { background: #fff; color: #282128; border-radius: 10px; border-left: 4px solid #b44bb1; box-shadow: 0 0 0 1px #ebc4ea, 0 12px 28px rgb(109 51 107 / .18); }
+html:not(.dark) .toast-host .toast--success { border-left-color: #4caf7a; }
+html:not(.dark) .toast-host .toast--error { border-left-color: #d05a5a; }
+html:not(.dark) .toast-host .toast .material-symbols-outlined:first-child { color: #b44bb1; }
+
+/* softer corners everywhere on Learning cards */
+html:not(.dark) :is(.jp-card, .cp-card, .jp-panel) { border-radius: 10px; }
+
+/* owner 10/12: sakura pink replaces the plum accent on every Learning page that loads this file */
+html:not(.dark) body { --jp-primary: #b44bb1; --jp-primary-hover: #8d338a; --color-primary: #b44bb1; --color-primary-hover: #8d338a; --jp-c-purple-500: #b44bb1; --jp-c-purple-600: #8d338a; --jp-c-purple-700: #7d397b; }
+html:not(.dark) body :is(.jp-page, .jp-path, .jp-study, .jp-check, .jp-check-page, .cp-page, .jp-settings, #jlabBaseContent) {
+  --jp-c-purple-900: #512650 !important; --jp-c-purple-500: #b44bb1 !important; --jp-c-purple-100: #f8dcf6 !important; --jp-c-purple-50: #fcf4fb !important;
+  --jp-c-indigo-900: #512650 !important; --jp-c-indigo-500: #b44bb1 !important; --jp-c-indigo-100: #f8dcf6 !important;
+  --jp-c-mauve-900: #512650 !important; --jp-c-mauve-500: #8d338a !important; --jp-c-mauve-100: #f8dcf6 !important;
+  --jp-primary: #b44bb1 !important; --jp-primary-soft: #f8dcf6 !important; --jp-primary-hover: #8d338a !important;
+  --cp-done: #b44bb1 !important; --cp-done-soft: #f3d6f2 !important; --cp-done-ring: rgba(184, 96, 181, .42) !important;
+  --color-primary: #b44bb1; --color-primary-hover: #8d338a;
+}
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons) { display: none !important; }
+
+/* ===== owner 10/12: JLPT path page in the Shinkansen look (jpath-sk-map.js) — light theme ===== */
+html:not(.dark) .jp-sk-map .jp-path__levels { display: none; }
+html:not(.dark) .jp-sk-line-wrap { margin: 0 0 18px; }
+.jp-sk-line { background: #fff; border-radius: 12px; padding: 12px 16px 14px; box-shadow: 0 0 0 1px #ebc4ea, 0 10px 26px rgb(180 75 177 / .08); }
+.jp-sk-line__cap { margin: 0 0 8px; font-size: .78rem; color: var(--jp-sk-muted); }
+.jp-sk-line__cap span { font-weight: 600; color: var(--jp-sk-line); margin-right: 6px; }
+.jp-sk-line ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: relative; }
+.jp-sk-line ol::before { content: ""; position: absolute; left: 8%; right: 8%; top: 9px; height: 3px; border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #dd8cda 0 10px, #f3d6f2 10px 14px); }
+.jp-sk-line__btn { position: relative; width: 100%; border: 0; background: none; padding: 0 4px 4px; display: grid; justify-items: center; gap: 2px;
+  cursor: pointer; color: var(--jp-sk-ink); border-radius: 8px; font: inherit; }
+.jp-sk-line__btn:disabled { cursor: default; }
+.jp-sk-line__btn:focus-visible { outline: 2px solid var(--jp-sk-line); outline-offset: 2px; }
+.jp-sk-line__dot { width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #dd8cda; position: relative; z-index: 1; }
+.jp-sk-line__st--done .jp-sk-line__dot { background: #dd8cda; }
+.jp-sk-line__st--now .jp-sk-line__dot { background: var(--jp-sk-line); box-shadow: 0 0 0 5px rgb(180 75 177 / .18); }
+.jp-sk-line__btn b { font: 600 1.15rem/1.2 var(--font-jp-display, 'Klee One', serif); letter-spacing: .08em; margin-top: 4px; }
+.jp-sk-line__lv { font-weight: 600; font-size: .85rem; }
+.jp-sk-line__btn small { font-size: .7rem; color: var(--jp-sk-muted); line-height: 1.3; text-align: center; }
+.jp-sk-line__st--now .jp-sk-line__btn b, .jp-sk-line__st--now .jp-sk-line__lv { color: var(--jp-sk-line-deep); }
+.jp-sk-line__st--todo .jp-sk-line__btn { opacity: .78; }
+.jp-sk-line__btn:not(:disabled):hover b { color: var(--jp-sk-line); }
+@media (max-width: 640px) { .jp-sk-line ol { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; } .jp-sk-line ol::before { display: none; } }
+
+/* today card = 乗車券 ticket */
+html:not(.dark) #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today, html:not(.dark) .jp-sk-map .jp-today.jp-sk-today { position: relative; border: 0 !important; border-radius: 10px !important; padding-top: 34px;
+  background: repeating-linear-gradient(45deg, rgb(187 112 184 / .06) 0 2px, transparent 2px 7px), linear-gradient(#fef7fe, #fbe9f9) !important;
+  box-shadow: 0 0 0 1px #eab8e8, 0 14px 30px rgb(180 75 177 / .12) !important; }
+html:not(.dark) .jp-sk-map .jp-today.jp-sk-today::before, html:not(.dark) .jp-sk-map .jp-today.jp-sk-today::after { display: none !important; }
+.jp-sk-today-tag { position: absolute; top: 0; left: 0; right: 0; margin: 0; padding: 7px 18px; border-bottom: 2px dashed rgb(187 112 184 / .35);
+  font-size: .78rem; color: var(--jp-sk-accent); }
+.jp-sk-today-tag b { letter-spacing: .3em; color: var(--jp-sk-ink); font-weight: 600; }
+
+/* side menu = tools tray */
+html:not(.dark) .jp-sk-map .jp-sidenav { background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 0 0 1px #ebc4ea, 0 8px 20px rgb(180 75 177 / .07); }
+html:not(.dark) .jp-sk-map .jp-sidenav__link { border-radius: 8px; font-weight: 500; }
+html:not(.dark) .jp-sk-map .jp-sidenav__link[aria-current="page"] { background: #f8dcf6; color: var(--jp-sk-line-deep); }
+html:not(.dark) .jp-sk-map .jp-sidenav__link:hover { background: #fcf2fb; }
+html:not(.dark) .jp-sk-map .jp-sidenav__link .jp-i { color: var(--jp-sk-line); }
+/* owner 10/12: fox-pull nav = a real pill button; the trail is a few tiny sakura petals behind the fox, never under the text */
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx) { align-items: center !important; min-height: 38px; padding: 6px 16px 6px 62px !important; margin-left: 18px; background: #fff !important; border: 1.5px solid #eab8e8 !important; border-radius: 999px; box-shadow: 0 2px 6px rgb(180 75 177 / .12) !important; font-size: 14px; transition: border-color .2s, box-shadow .2s, transform .2s; }
+html:not(.dark) .jp-sk-next:not(#skx) { padding: 6px 62px 6px 16px !important; margin-left: 0; margin-right: 18px; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before, html:not(.dark) .jp-sk-next:not(#skx)::after { position: absolute; left: 4px; bottom: 3px; width: 54px; height: 33px; margin: 0; }
+html:not(.dark) .jp-sk-next:not(#skx)::after { left: auto; right: 4px; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after, html:not(.dark) .jp-sk-next:not(#skx)::before { left: -20px; right: auto; bottom: 8px; width: 20px; height: 10px; border-radius: 0; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cg fill='%23eeafec'%3E%3Cpath d='M3 5c1-1.6 2.6-1.6 3 0-.4 1.6-2 1.6-3 0z'/%3E%3Cpath d='M10 3.5c.8-1.2 2-1.2 2.3 0-.3 1.2-1.5 1.2-2.3 0z' opacity='.8'/%3E%3Cpath d='M15.5 6.5c.6-.9 1.5-.9 1.7 0-.2.9-1.1.9-1.7 0z' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+html:not(.dark) .jp-sk-next:not(#skx)::before { left: auto; right: -20px; transform: scaleX(-1); }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover { border-color: #b44bb1 !important; box-shadow: 0 4px 12px rgb(180 75 177 / .22) !important; transform: translateY(-1px); }
+/* owner 10/12: fox stands fully outside the pill and pulls it; text pill stays clean */
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx) { padding: 6px 18px !important; margin-left: 64px; overflow: visible; }
+html:not(.dark) .jp-sk-next:not(#skx) { padding: 6px 18px !important; margin-right: 64px; overflow: visible; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before { left: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
+html:not(.dark) .jp-sk-next:not(#skx)::after { left: auto; right: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
+html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after { left: -78px; bottom: 6px; opacity: .9; }
+html:not(.dark) .jp-sk-next:not(#skx)::before { right: -78px; bottom: 6px; opacity: .9; }
+/* owner 10/12: Luyện viết popup styled like the mockup .pp popup */
+html:not(.dark) .jp-writing .jp-writing__panel{border-radius:14px;border:0;box-shadow:0 0 0 2px #f2c7f1,0 24px 50px rgb(180 75 177 / .25)}
+html:not(.dark) .jp-writing .jp-writing__title{font:600 44px/1 var(--font-jp-display,var(--font-jp,serif));text-align:center;margin:6px 0 2px}
+html:not(.dark) .jp-writing .jp-writing__meta{text-align:center;color:#b44bb1;margin-bottom:12px}
+html:not(.dark) .jp-writing .jp-writing__tabs{justify-content:center;gap:8px}
+html:not(.dark) .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button){border:1px solid #eab8e8!important;background:#fff!important;border-radius:999px!important;padding:8px 14px;color:#282128!important;font-weight:500;box-shadow:none!important}
+html:not(.dark) .jp-writing .jp-writing__tab[aria-selected="true"],html:not(.dark) .jp-writing .jp-writing__tab.is-active{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
+html:not(.dark) .jp-writing :is(.jp-writing__stroke,.jp-writing__cell,.jp-writing__canvas){border:1px dashed #eab8e8!important;border-radius:10px;background:repeating-linear-gradient(0deg,#fff 0 49%,#f5e8f4 49% 51%,#fff 51%),#fff}
+html:not(.dark) .jp-writing .jp-writing__strokes{justify-content:center}
+html:not(.dark) .jp-writing .jp-writing__foot{border-top:1px dashed #e5b4e3}
+html:not(.dark) .jp-writing .jp-writing__canvas{background:transparent!important;border:0!important} /* keep the faint guide (ghost) visible */
+/* owner 10/12 (again): one real button — fox inside the pill, text clear of it, no trail */
+html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx){margin-left:0;padding:6px 18px 6px 60px!important;position:relative}
+html:not(.dark) .jp-sk-next:not(#skx){margin-right:0;padding:6px 60px 6px 18px!important;position:relative}
+html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px;bottom:3px;width:44px;height:27px}
+html:not(.dark) .jp-sk-next:not(#skx)::after{right:8px;left:auto;bottom:3px;width:44px;height:27px}
+html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html:not(.dark) .jp-sk-next:not(#skx)::before{display:none!important}
+/* owner 10/12: same pill with fox inside + tiny sakura petals behind the fox, inside the pill, clear of the text */
+html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx){padding-left:76px!important}
+html:not(.dark) .jp-sk-next:not(#skx){padding-right:76px!important}
+html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:24px}
+html:not(.dark) .jp-sk-next:not(#skx)::after{right:24px}
+html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after{display:block!important;left:6px;right:auto;bottom:50%;transform:translateY(50%);opacity:1}
+html:not(.dark) .jp-sk-next:not(#skx)::before{display:block!important;right:6px;left:auto;bottom:50%;transform:translateY(50%) scaleX(-1);opacity:1}
+/* owner 10/12 "nền chấm đâu": the mockup dotted background on every redesigned page */
+html:not(.dark) body#jlabBasePage{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px!important}
+html:not(.dark) body#jlabBasePage #jlabBaseContent{background:transparent!important}
+html:not(.dark) body#jlabBasePage,html:not(.dark) body.smart-test-body{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px!important}
+html:not(.dark) body#jlabBasePage #jlabBaseBackground{background:transparent!important}
+
+/* owner 12/12: every "Kiểm tra" button = the same fox pill as "Quay về" (fox with magnifier inside, text clear of it) */
+.jp-btn--check:not(#skx){position:relative;display:inline-flex;align-items:center;min-height:42px;padding:6px 20px 6px 66px!important;border-radius:999px!important;font-weight:600;font-size:15px;letter-spacing:.01em;background:#fff!important;color:#b44bb1!important;border:1.5px solid #eab8e8!important;box-shadow:0 2px 6px rgb(180 75 177 / .12)!important;transition:border-color .2s,box-shadow .2s,transform .2s,background .2s;cursor:pointer}
+.jp-btn--check:not(#skx)::before{content:"";position:absolute;left:10px;top:50%;width:48px;height:36px;transform:translateY(-50%);background:url("/images/mascots/kitsu/kitsu-check.webp") center / contain no-repeat;pointer-events:none;transition:transform .2s}
+.jp-btn--check:not(#skx):hover:not(:disabled){border-color:#b44bb1!important;box-shadow:0 4px 12px rgb(180 75 177 / .22)!important;transform:translateY(-1px)}
+.jp-btn--check:not(#skx):hover:not(:disabled)::before{transform:translateY(-50%) translateX(3px) rotate(-4deg)}
+.jp-btn--check:not(#skx):active:not(:disabled){transform:translateY(0);box-shadow:0 1px 3px rgb(180 75 177 / .2)!important}
+.jp-btn--check:not(#skx):focus-visible{outline:2px solid #b44bb1;outline-offset:3px}
+.jp-btn--check:not(#skx):disabled{opacity:.45;cursor:not-allowed;filter:saturate(.6)}
+html.dark .jp-btn--check:not(#skx),html[data-theme="dark"] .jp-btn--check:not(#skx){background:#282227!important;color:#f1c1eb!important;border-color:#6a4a66!important;box-shadow:none!important}
+html.dark .jp-btn--check:not(#skx):hover:not(:disabled),html[data-theme="dark"] .jp-btn--check:not(#skx):hover:not(:disabled){border-color:#eba3e1!important}
+@media (prefers-reduced-motion:reduce){.jp-btn--check:not(#skx)::before{background-image:url("/images/mascots/kitsu/kitsu-check-still.webp")}.jp-btn--check:not(#skx),.jp-btn--check:not(#skx)::before{transition:none}}
+
+/* owner 12/12: back pill no longer glued to the page title; titles get air and a clear hierarchy */
+.jp-sk-back:not(#skx){margin-bottom:22px!important}
+.jp-page-head{margin:0 0 26px!important}
+.jp-page-head__title{font-size:clamp(1.7rem,2.6vw,2.1rem)!important;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.jp-section-title{margin:0 0 14px!important;font-size:1.3rem!important;font-weight:600;color:#b44bb1;display:flex;align-items:center;gap:10px}
+.jp-section-title::before{content:"";flex:none;width:4px;height:1.1em;border-radius:3px;background:#dd8cda}
+.jp-skills__banner{margin:0 0 26px!important;padding:12px 18px!important;border-radius:12px!important;line-height:1.6}
+.jp-skill-group__title{margin:30px 0 14px!important;font-size:1.1rem!important;font-weight:600}
+html.dark .jp-section-title,html[data-theme="dark"] .jp-section-title{color:#f1c1eb}
+
+/* owner 12/12: dark mode = warm rose-brown, no purple. Re-maps the purple dark tokens on Learning pages (shared theme file untouched). */
+html.dark,html[data-theme="dark"],html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{
+  --color-surface-lowest:#322430;
+  --color-surface:#261a24;
+  --color-surface-low:#322430;
+  --color-surface-mid:#3e2a3b;
+  --color-surface-high:#4c3549;
+  --color-background:#261a24;
+  --color-surface-container:#3e2a3b;
+  --color-surface-container-high:#4c3549;
+  --color-surface-variant:#4c3549;
+  --color-inverse-surface:#f9ebf7;
+  --color-on-surface:#fcf3fb;
+  --color-on-surface-variant:#eed4ea;
+  --color-primary:#f1c1eb;
+  --color-primary-container:#f5d3f1;
+  --color-on-primary:#261a24;
+  --color-on-primary-container:#fae4f7;
+  --color-primary-fixed:#4c3549;
+  --color-on-primary-fixed:#fae4f7;
+  --color-inverse-primary:#663e61;
+  --color-secondary:#ebcee7;
+  --color-secondary-container:#5e465b;
+  --color-secondary-fixed:#3a2938;
+  --color-secondary-fixed-dim:#eec6e9;
+  --color-outline:#d9b6d4;
+  --color-outline-variant:#6a4a66;
+  --color-on-error:#261a24;
+  --jl-tooltip-bg:#fcf3fb;
+  --jl-tooltip-ink:#261a24;
+  --color-focus:#f1c1eb;
+  --bg-gradient-static:#261a24;
+  --bg-gradient-animated:#261a24;
+  --bg:#261a24;
+  --bg-base:#261a24;
+  --bg-surface:#322430;
+  --surface-2:#322430;
+  --bg-elevated:#322430;
+  --border:#6a4a66;
+  --border-strong:#d9b6d4;
+  --text:#fcf3fb;
+  --text-primary:#fcf3fb;
+  --text-secondary:#ebcee7;
+  --muted:#ebcee7;
+  --text-muted:#d9b6d4;
+  --accent:#f1c1eb;
+  --accent-2:#f5d3f1;
+  --primary:#f1c1eb;
+  --primary-dark:#f5d3f1;
+  --secondary:#f5d3f1;
+  --surface-base:#261a24;
+  --surface:#322430;
+  --color-bg:#261a24;
+  --color-card:#322430;
+  --color-primary-hover:#f5d3f1;
+  --color-primary-soft:#322430;
+  --color-border:#6a4a66;
+  --color-divider:#6a4a66;
+  --color-text:#fcf3fb;
+  --color-text-secondary:#ebcee7;
+  --color-text-muted:#d9b6d4;
+  --bg-sidebar:#322430;
+  --charcoal:#fcf3fb;
+  --charcoal-2:#eed4ea;
+  --pink-deep:#f1c1eb;
+  --pink-accent:#f5d3f1;
+  --sakura:#4c3549;
+  --ivory:#261a24;
+  --jls-field:#322430;
+  --jls-panel:#3e2a3b;
+  --jls-line:#d9b6d4;
+  --jls-line-strong:#d9b6d4;
+  --jls-ink:#fcf3fb;
+  --jls-muted:#eed4ea;
+  --jls-icon:#d9b6d4;
+  --jls-accent:#f1c1eb;
+  --jls-tag-bg:#4c3549;
+  --jls-hover:#4c3549;
+  --jls-selected:#4c3549;
+  --jl-tab-rail:#3e2a3b;
+  --jl-tab-ind:#4c3549;
+  --lp-canvas:#261a24;
+  --lp-surface:#322430;
+  --lp-ink:#fcf3fb;
+  --lp-muted:#ebcee7;
+  --lp-purple:#f1c1eb;
+  --lp-purple-soft:#322430;
+  --lp-lime:#f1c1eb;
+  --lp-lime-soft:#4c3549;
+  --lp-line:#6a4a66;
+  --lp-on-lime:#261a24;
+  --lp-on-lime-soft:#fae4f7;
+  --jp-canvas:#261a24;
+  --jp-surface:#322430;
+  --jp-surface-2:#322430;
+  --jp-ink:#fcf3fb;
+  --jp-muted:#ebcee7;
+  --jp-primary:#ba50ac;
+  --jp-primary-soft:#322430;
+  --jp-primary-hover:#f1c1eb;
+  --jp-line:#6a4a66;
+  --jp-c-purple-900:#fcf3fb;
+  --jp-c-purple-500:#ba50ac;
+  --jp-c-purple-100:#322430;
+  --jp-c-indigo-900:#f8ddf4;
+  --jp-c-indigo-500:#d27ec7;
+  --jp-c-indigo-100:#412e3e;
+  --jp-c-mauve-900:#fbecf9;
+  --jp-c-mauve-500:#e397d9;
+  --jp-c-mauve-100:#443141;
+  --cp-done:#ba50ac;
+  --jp-white:#322430;
+  --jp-c-slate-900:#fcf3fb;
+  --jp-c-slate-500:#ebcee7;
+  --jp-c-slate-100:#322430;
+  --jp-c-purple-50:#322430;
+  --rfx-card:#322430;
+  --rfx-text:#fcf3fb;
+  --rfx-muted:#eed4ea;
+  --jp-dc-new:#ba50ac;
+  --sf-accent:#f1c1eb;
+  color-scheme:dark}
+html.dark,html[data-theme="dark"]{scrollbar-color:#b255a6 #1f141d}
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{background:#1f141d radial-gradient(circle,#352b34 1px,transparent 1.3px) 0 0/20px 20px!important}
+html.dark body#jlabBasePage #jlabBaseContent,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent{background:transparent!important}
+html.dark .site-foot__jp,html[data-theme="dark"] .site-foot__jp{color:#f1c1eb!important}
+
+/* owner 12/12: dark polish — wine header (was purple), soft rose map instead of a glaring white island, calmer bars and buttons */
+html.dark .site-header,html[data-theme="dark"] .site-header{background:#31202f!important;border-bottom-color:#6a4a66!important}
+html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{fill:#4f364b;stroke:#ad6ba4;filter:drop-shadow(0 0 14px rgb(238 137 225 / .22))}
+html.dark .skp-map #wave path,html[data-theme="dark"] .skp-map #wave path{stroke:#5b3e57}
+html.dark .skp-map .sea,html[data-theme="dark"] .skp-map .sea{fill:#ad6ba4}
+html.dark .skp-map .lbl,html[data-theme="dark"] .skp-map .lbl{fill:#fbedf9;stroke:#31202f}
+html.dark .skp-map .sub,html[data-theme="dark"] .skp-map .sub{fill:#eccae8;stroke:#31202f}
+html.dark .skp-map .pin,html[data-theme="dark"] .skp-map .pin{filter:drop-shadow(0 0 6px rgb(241 157 230 / .6))}
+html.dark .skp-side .bar,html[data-theme="dark"] .skp-side .bar{background:#4e364b}
+html.dark .skp-side .card__acts :is(a,button),html[data-theme="dark"] .skp-side .card__acts :is(a,button){background:#3e2a3b!important;color:#f6d9f2!important;border:1px solid #985a90!important}
+html.dark .skp-side .card__acts :is(a,button):hover,html[data-theme="dark"] .skp-side .card__acts :is(a,button):hover{background:#4c3549!important;border-color:#eba3e1!important}
+html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta{background:linear-gradient(135deg,#ba50ac,#b748a8);box-shadow:0 8px 20px rgb(205 91 190 / .3)}
+html.dark .skp-side .card,html[data-theme="dark"] .skp-side .card{border-bottom-color:#6a4a66!important}
+
+/* owner 12/12: every action button in the Learning flows is a rounded square (8px) like "Học hết hôm nay" — nav fox pills (Quay về / trước / sau) keep their shape */
+:is(.jp-btn,.jp-link-btn,.jp-side-btn,.jp-report-btn,.jp-writing-btn,.jp-writing__btn,.jp-confirm-btn,.jp-display-btn,.jp-sk-line__btn,.jp-parts__all-btn,.jp-parts__week-btn,.jp-settings-btn,.jp-speak-btn,.jp-save-btn,.jp-pager__btn,.jp-print-toolbar__btn,.jp-side-day__btn,.cp-btn-primary,.cp-btn-ghost,.cp-rec-btn,.cp-ft__btn,.go-btn,.go__cta,.mp-today__cta,.jpa-btn,.tkbtn,.btn,.jp-seg__btn,.jp-sdone .jp-btn,.jp-skm .solo,.jp-skm [data-skm-go],.jp-skm .wsk__go,.skp-side .add,.jlas-confirm__ok,.jlas-confirm__cancel,.jp-nudge__row a,.jp-nudge__row button,.jp-wizard__foot .jp-btn,.jp-flow .jp-btn):not(.jp-sk-back):not(.jp-sk-prev):not(.jp-sk-next):not(#skx){border-radius:8px!important}
+.jp-btn--check:not(#skx):not(.jp-sk-back){border-radius:8px!important}
+/* dark: more contrast so nothing is hard to read */
+html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{fill:#5f425b;stroke:#eeaee5;stroke-width:1.6}
+html.dark .skp-map #wave path,html[data-theme="dark"] .skp-map #wave path{stroke:#412c3e}
+html.dark .skp-map .lbl,html[data-theme="dark"] .skp-map .lbl{fill:#fff;stroke:#261a24;stroke-width:5px}
+html.dark .skp-map .sub,html[data-theme="dark"] .skp-map .sub{fill:#f8ddf4;stroke:#261a24;stroke-width:4px}
+html.dark .skp-map .sea,html[data-theme="dark"] .skp-map .sea{fill:#cf94c7}
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{color:#fcf3fb}
+html.dark body#jlabBasePage :is(p,li,small,.jp-muted),html[data-theme="dark"] body#jlabBasePage :is(p,li,small,.jp-muted){color:inherit}
+html.dark .skp-side .today :is(p,small),html[data-theme="dark"] .skp-side .today :is(p,small){color:#f2d7ee}
+html.dark .skp-side .card__acts :is(a,button),html[data-theme="dark"] .skp-side .card__acts :is(a,button){border-color:#cc7dc1!important;color:#fff!important;background:#4e364b!important}
+html.dark .jp-btn:not(.jp-btn--primary):not(.jp-btn--check),html[data-theme="dark"] .jp-btn:not(.jp-btn--primary):not(.jp-btn--check){background:#422d3f;color:#fcf3fb;border-color:#ad6ba4}
+
+/* owner 12/12: dark = same sizes/layout as light (generated twin of every light-only layout rule) */
+html.dark #jlabBaseContent .jp-confirm__mascot,html[data-theme="dark"] #jlabBaseContent .jp-confirm__mascot{display:none!important}
+html.dark #jlabBaseContent .jp-confirm-card:not([hidden]),html[data-theme="dark"] #jlabBaseContent .jp-confirm-card:not([hidden]){display:grid!important;grid-template-columns:180px 1fr!important;gap:6px 24px!important;align-items:start!important;border-radius:0!important;padding:18px 0!important}
+html.dark #jlabBaseContent .jp-confirm-card>*:not(.jp-confirm-card__title),html[data-theme="dark"] #jlabBaseContent .jp-confirm-card>*:not(.jp-confirm-card__title){grid-column:2!important}
+html.dark #jlabBaseContent .jp-confirm-card__title,html[data-theme="dark"] #jlabBaseContent .jp-confirm-card__title{grid-column:1!important;grid-row:1/span 9!important;font-size:14px!important;font-weight:500!important;margin:0!important}
+html.dark #jlabBaseContent .jp-confirm__group,html[data-theme="dark"] #jlabBaseContent .jp-confirm__group{display:block!important;padding:0!important;margin:0!important}
+html.dark #jlabBaseContent .jp-confirm__layout,html[data-theme="dark"] #jlabBaseContent .jp-confirm__layout{display:block!important}
+html.dark #jlabBaseContent .jp-confirm__aside,html[data-theme="dark"] #jlabBaseContent .jp-confirm__aside{position:static!important;width:auto!important;max-width:none!important;margin:0 0 28px!important}
+html.dark #jlabBaseContent .jp-confirm__aside .jp-sk-ticket,html[data-theme="dark"] #jlabBaseContent .jp-confirm__aside .jp-sk-ticket{width:100%!important;max-width:none!important}
+html.dark #jlabBaseContent .jp-confirm__main,html[data-theme="dark"] #jlabBaseContent .jp-confirm__main{width:auto!important;max-width:none!important}
+html.dark :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn),html[data-theme="dark"] :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn){border-radius:999px!important;font-weight:600!important;min-height:40px!important;padding:0 20px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+html.dark .jp-link-btn,html[data-theme="dark"] .jp-link-btn{min-height:34px!important;padding:0 14px!important;font-size:13.5px!important}
+html.dark .jp-btn--sm,html[data-theme="dark"] .jp-btn--sm{min-height:32px!important;padding:0 14px!important;font-size:13px!important}
+html.dark .jp-btn--lg,html[data-theme="dark"] .jp-btn--lg{min-height:48px!important;padding:0 28px!important;font-size:16px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next){display:inline-flex!important;align-items:flex-end!important;gap:4px!important;position:relative!important;min-height:34px!important;padding:2px 10px 9px 2px!important;font-weight:600!important;font-size:15px!important;line-height:1!important;border-radius:8px!important}
+html.dark .jp-sk-next,html[data-theme="dark"] .jp-sk-next{padding:2px 2px 9px 10px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::before,html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{flex:none!important;width:62px!important;height:38px!important;margin-bottom:-2px!important}
+html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{transform:scaleX(-1)!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::after,html.dark .jp-sk-next::before,html[data-theme="dark"] .jp-sk-next::before{position:absolute!important;left:6px!important;right:6px!important;bottom:0!important;height:2px!important;border-radius:2px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):hover::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):hover::before{transform:translateX(-5px)!important}
+html.dark .jp-sk-next:hover::after,html[data-theme="dark"] .jp-sk-next:hover::after{transform:scaleX(-1) translateX(-5px)!important}
+html.dark .jlas-confirm__panel,html[data-theme="dark"] .jlas-confirm__panel{border-radius:12px!important;overflow:hidden!important}
+html.dark .jlas-confirm__message,html[data-theme="dark"] .jlas-confirm__message{position:relative!important;padding-left:64px!important;min-height:52px!important;line-height:1.55!important}
+html.dark .jlas-confirm__message::before,html[data-theme="dark"] .jlas-confirm__message::before{position:absolute!important;left:0!important;top:-4px!important;width:52px!important;height:52px!important}
+html.dark .jlas-confirm__actions,html[data-theme="dark"] .jlas-confirm__actions{padding-top:14px!important;gap:10px!important}
+html.dark .jlas-confirm__cancel,html[data-theme="dark"] .jlas-confirm__cancel{border-radius:999px!important;min-height:40px!important;padding:0 20px!important;font-weight:600!important}
+html.dark .jlas-confirm__ok,html[data-theme="dark"] .jlas-confirm__ok{border-radius:999px!important;min-height:40px!important;padding:0 20px!important;font-weight:600!important}
+html.dark .toast-host .toast,html[data-theme="dark"] .toast-host .toast{border-radius:10px!important}
+html.dark :is(.jp-card, .cp-card, .jp-panel),html[data-theme="dark"] :is(.jp-card, .cp-card, .jp-panel){border-radius:10px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons){display:none!important}
+html.dark .jp-sk-map .jp-path__levels,html[data-theme="dark"] .jp-sk-map .jp-path__levels{display:none!important}
+html.dark .jp-sk-line-wrap,html[data-theme="dark"] .jp-sk-line-wrap{margin:0 0 18px!important}
+html.dark #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today,html[data-theme="dark"] #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today,html.dark .jp-sk-map .jp-today.jp-sk-today,html[data-theme="dark"] .jp-sk-map .jp-today.jp-sk-today{position:relative!important;border-radius:10px!important;padding-top:34px!important}
+html.dark .jp-sk-map .jp-today.jp-sk-today::before,html[data-theme="dark"] .jp-sk-map .jp-today.jp-sk-today::before,html.dark .jp-sk-map .jp-today.jp-sk-today::after,html[data-theme="dark"] .jp-sk-map .jp-today.jp-sk-today::after{display:none!important}
+html.dark .jp-sk-map .jp-sidenav,html[data-theme="dark"] .jp-sk-map .jp-sidenav{border-radius:12px!important;padding:10px!important}
+html.dark .jp-sk-map .jp-sidenav__link,html[data-theme="dark"] .jp-sk-map .jp-sidenav__link{border-radius:8px!important;font-weight:500!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx){align-items:center!important;min-height:38px!important;padding:6px 16px 6px 62px!important;margin-left:18px!important;border-radius:999px!important;font-size:14px!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding:6px 62px 6px 16px!important;margin-left:0!important;margin-right:18px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{position:absolute!important;left:4px!important;bottom:3px!important;width:54px!important;height:33px!important;margin:0!important}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{left:auto!important;right:4px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{left:-20px!important;right:auto!important;bottom:8px!important;width:20px!important;height:10px!important;border-radius:0!important}
+html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{left:auto!important;right:-20px!important;transform:scaleX(-1)!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover{transform:translateY(-1px)!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx){padding:6px 18px!important;margin-left:64px!important;overflow:visible!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding:6px 18px!important;margin-right:64px!important;overflow:visible!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before{left:-60px!important;bottom:-2px!important;width:58px!important;height:36px!important}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{left:auto!important;right:-60px!important;bottom:-2px!important;width:58px!important;height:36px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after{left:-78px!important;bottom:6px!important}
+html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{right:-78px!important;bottom:6px!important}
+html.dark .jp-writing .jp-writing__panel,html[data-theme="dark"] .jp-writing .jp-writing__panel{border-radius:14px!important}
+html.dark .jp-writing .jp-writing__title,html[data-theme="dark"] .jp-writing .jp-writing__title{text-align:center!important;margin:6px 0 2px!important}
+html.dark .jp-writing .jp-writing__meta,html[data-theme="dark"] .jp-writing .jp-writing__meta{text-align:center!important;margin-bottom:12px!important}
+html.dark .jp-writing .jp-writing__tabs,html[data-theme="dark"] .jp-writing .jp-writing__tabs{justify-content:center!important;gap:8px!important}
+html.dark .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button),html[data-theme="dark"] .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button){border-radius:999px!important;padding:8px 14px!important;font-weight:500!important}
+html.dark .jp-writing :is(.jp-writing__stroke,.jp-writing__cell,.jp-writing__canvas),html[data-theme="dark"] .jp-writing :is(.jp-writing__stroke,.jp-writing__cell,.jp-writing__canvas){border-radius:10px!important}
+html.dark .jp-writing .jp-writing__strokes,html[data-theme="dark"] .jp-writing .jp-writing__strokes{justify-content:center!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){margin-left:0!important;padding:6px 18px 6px 60px!important;position:relative!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){margin-right:0!important;padding:6px 60px 6px 18px!important;position:relative!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px!important;bottom:3px!important;width:44px!important;height:27px!important}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:8px!important;left:auto!important;bottom:3px!important;width:44px!important;height:27px!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{display:none!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){padding-left:76px!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding-right:76px!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:24px!important}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:24px!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after{display:block!important;left:6px!important;right:auto!important;bottom:50%!important;transform:translateY(50%)!important}
+html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{display:block!important;right:6px!important;left:auto!important;bottom:50%!important;transform:translateY(50%) scaleX(-1)!important}
+html.dark #jlabBaseContent.mp-page .skp-workspace,html[data-theme="dark"] #jlabBaseContent.mp-page .skp-workspace{display:block!important;max-width:1240px!important;margin:0 auto!important;padding:28px 28px 64px!important}
+html.dark .jp-sks-on,html[data-theme="dark"] .jp-sks-on{max-width:900px!important;margin:0 auto!important}
+html.dark body main.jp-page.jp-side .jp-ws,html[data-theme="dark"] body main.jp-page.jp-side .jp-ws{display:block!important;max-width:960px!important;margin:0 auto!important;padding:0 20px!important}
+html.dark body main.jp-page.jp-side .jp-ws__main,html[data-theme="dark"] body main.jp-page.jp-side .jp-ws__main{max-width:none!important;width:100%!important}
+html.dark body main.jp-page.jp-side h1,html[data-theme="dark"] body main.jp-page.jp-side h1{font-weight:600!important}
+html.dark body main.jp-page.jp-side .jp-side__views,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__views,html.dark body main.jp-page.jp-side .jp-side__range,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__range,html.dark body main.jp-page.jp-side .jp-side__tabs,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__tabs{display:inline-flex!important;gap:6px!important;flex-wrap:wrap!important;padding:0!important;margin:0 0 14px!important}
+html.dark body main.jp-page.jp-side .jp-side__views .jp-side-btn,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__views .jp-side-btn,html.dark body main.jp-page.jp-side .jp-side__range .jp-side-btn,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__range .jp-side-btn,html.dark body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed],html[data-theme="dark"] body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed]{min-width:100px!important;text-align:center!important;border-radius:999px!important;padding:7px 16px!important;font-weight:600!important;font-size:13.5px!important}
+html.dark body main.jp-page.jp-side .jp-side-btn[aria-pressed]::after,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-btn[aria-pressed]::after{display:none!important}
+html.dark body main.jp-page.jp-side .jp-side-card,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-card{border-radius:6px!important;padding:18px 22px!important}
+html.dark body main.jp-page.jp-side .jp-side-card h2,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-card h2{font-size:16px!important;font-weight:600!important}
+html.dark body main.jp-page.jp-side .jp-stat-card,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card{border-radius:10px!important;padding:12px 14px!important}
+html.dark body main.jp-page.jp-side .jp-stat-card__icon,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__icon{display:none!important}
+html.dark body main.jp-page.jp-side .jp-stat-card__value,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;font-weight:600!important}
+html.dark body main.jp-page.jp-side .jp-stat-card__label,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__label{font-size:13.5px!important;font-weight:600!important}
+html.dark body main.jp-page.jp-side .jp-stat-card__sub,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!important}
+html.dark body main.jp-page.jp-side .jp-side-heat__cell,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-heat__cell{border-radius:8px!important}
+html.dark body main.jp-page.jp-side .jp-side-badge,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-badge{border-radius:10px!important}
+html.dark body main.jp-page.jp-side .jp-stat-badges__more,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-badges__more,html.dark body main.jp-page.jp-side .jp-stat-badges__ring,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-badges__ring{display:none!important}
+html.dark body main.jp-page.jp-side .jp-side-badges,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-badges{max-height:none!important;overflow:visible!important}
+html.dark body main.jp-page.jp-side .jp-side-badges>li[hidden],html[data-theme="dark"] body main.jp-page.jp-side .jp-side-badges>li[hidden]{display:flex!important}
+html.dark body main.jp-page.jp-side .jp-stat-range,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-range{padding:0!important}
+html.dark body main.jp-page .jp-conf-bar,html[data-theme="dark"] body main.jp-page .jp-conf-bar{display:flex!important;flex-direction:column-reverse!important;gap:14px!important;padding:0!important;margin:0 0 18px!important}
+html.dark body main.jp-page .jp-conf-bar::before,html[data-theme="dark"] body main.jp-page .jp-conf-bar::before,html.dark body main.jp-page .jp-conf-bar::after,html[data-theme="dark"] body main.jp-page .jp-conf-bar::after{display:none!important}
+html.dark body main.jp-page .jp-conf-bar__search,html[data-theme="dark"] body main.jp-page .jp-conf-bar__search{display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important}
+html.dark body main.jp-page .jp-conf-search,html[data-theme="dark"] body main.jp-page .jp-conf-search{width:260px!important;border-radius:999px!important;padding:8px 16px!important;font-size:14px!important}
+html.dark body main.jp-page .jp-conf-bar__search .jp-side__status,html[data-theme="dark"] body main.jp-page .jp-conf-bar__search .jp-side__status{margin:0!important;font-size:13px!important}
+html.dark body main.jp-page .jp-conf-bar__row,html[data-theme="dark"] body main.jp-page .jp-conf-bar__row{display:flex!important;gap:16px!important;flex-wrap:wrap!important;justify-content:flex-start!important}
+html.dark body main.jp-page .jp-conf-tabs,html[data-theme="dark"] body main.jp-page .jp-conf-tabs,html.dark body main.jp-page .jp-conf-mode,html[data-theme="dark"] body main.jp-page .jp-conf-mode{display:inline-flex!important;gap:4px!important;border-radius:999px!important;padding:4px!important}
+html.dark body main.jp-page .jp-conf-tab,html[data-theme="dark"] body main.jp-page .jp-conf-tab,html.dark body main.jp-page .jp-conf-mode .jp-seg__btn,html[data-theme="dark"] body main.jp-page .jp-conf-mode .jp-seg__btn{min-width:90px!important;border-radius:999px!important;padding:6px 16px!important;font-size:13.5px!important;font-weight:500!important}
+html.dark body main.jp-page .jp-conf-tab[aria-pressed=true],html[data-theme="dark"] body main.jp-page .jp-conf-tab[aria-pressed=true],html.dark body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true],html[data-theme="dark"] body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true]{font-weight:600!important}
+html.dark body main.jp-page .jp-pairs,html[data-theme="dark"] body main.jp-page .jp-pairs{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:18px!important}
+html.dark body main.jp-page .jp-pair,html[data-theme="dark"] body main.jp-page .jp-pair{border-radius:6px!important}
+html.dark .smart-test-body .survey-wizard,html[data-theme="dark"] .smart-test-body .survey-wizard{max-width:680px!important;margin:6px auto 120px!important}
+html.dark .smart-test-body .survey-progress-header,html[data-theme="dark"] .smart-test-body .survey-progress-header{display:flex!important;align-items:center!important;gap:12px!important;margin-bottom:22px!important}
+html.dark .smart-test-body .survey-progress-track,html[data-theme="dark"] .smart-test-body .survey-progress-track{flex:1!important;height:6px!important;border-radius:3px!important;overflow:hidden!important}
+html.dark .smart-test-body .survey-progress-value,html[data-theme="dark"] .smart-test-body .survey-progress-value{height:100%!important;border-radius:3px!important}
+html.dark .smart-test-body .survey-step-counter,html[data-theme="dark"] .smart-test-body .survey-step-counter{font-size:.84rem!important;font-weight:600!important}
+html.dark .smart-test-body .survey-later,html[data-theme="dark"] .smart-test-body .survey-later{font-size:.84rem!important}
+html.dark .smart-test-body #smartTestSurveyForm,html[data-theme="dark"] .smart-test-body #smartTestSurveyForm,html.dark .smart-test-body .survey-invitation,html[data-theme="dark"] .smart-test-body .survey-invitation{border-radius:12px!important;padding:28px 30px 24px!important}
+html.dark .smart-test-body .survey-question h1,html[data-theme="dark"] .smart-test-body .survey-question h1{margin:2px 0 0!important;font-size:1.45rem!important;line-height:1.35!important;font-weight:600!important}
+html.dark .smart-test-body .survey-question p,html[data-theme="dark"] .smart-test-body .survey-question p{margin:6px 0 0!important;font-size:.875rem!important}
+html.dark .smart-test-body .survey-eyebrow,html[data-theme="dark"] .smart-test-body .survey-eyebrow{font-size:.78rem!important;font-weight:600!important;letter-spacing:0!important}
+html.dark .smart-test-body .survey-options,html[data-theme="dark"] .smart-test-body .survey-options{display:grid!important;gap:10px!important;margin-top:20px!important}
+html.dark .smart-test-body .survey-options--grid,html[data-theme="dark"] .smart-test-body .survey-options--grid{grid-template-columns:1fr 1fr!important}
+html.dark .smart-test-body .survey-option,html[data-theme="dark"] .smart-test-body .survey-option{display:grid!important;grid-template-columns:44px 1fr 22px!important;gap:14px!important;align-items:center!important;border-radius:10px!important;padding:12px 16px!important;transform:none!important}
+html.dark .smart-test-body .survey-option input,html[data-theme="dark"] .smart-test-body .survey-option input{position:absolute!important}
+html.dark .smart-test-body .survey-option:hover:not(.is-disabled),html[data-theme="dark"] .smart-test-body .survey-option:hover:not(.is-disabled){transform:none!important}
+html.dark .smart-test-body .survey-option strong,html[data-theme="dark"] .smart-test-body .survey-option strong{font-weight:600!important;font-size:.97rem!important}
+html.dark .smart-test-body .survey-option small,html[data-theme="dark"] .smart-test-body .survey-option small{font-size:.8rem!important}
+html.dark .smart-test-body .survey-option__icon,html[data-theme="dark"] .smart-test-body .survey-option__icon,html.dark .smart-test-body .level-bars,html[data-theme="dark"] .smart-test-body .level-bars,html.dark .smart-test-body .level-mark,html[data-theme="dark"] .smart-test-body .level-mark,html.dark .smart-test-body .time-ring,html[data-theme="dark"] .smart-test-body .time-ring{width:44px!important;height:44px!important;border-radius:8px!important;display:grid!important}
+html.dark .smart-test-body .survey-radio,html[data-theme="dark"] .smart-test-body .survey-radio{width:20px!important;height:20px!important;border-radius:50%!important}
+html.dark .smart-test-body .survey-exam-date,html[data-theme="dark"] .smart-test-body .survey-exam-date{margin-top:18px!important;padding:16px 18px!important;border-radius:10px!important}
+html.dark .smart-test-body .survey-exam-date__hint,html[data-theme="dark"] .smart-test-body .survey-exam-date__hint,html.dark .smart-test-body .jpath-day-note,html[data-theme="dark"] .smart-test-body .jpath-day-note{display:none!important}
+html.dark .smart-test-body .survey-wizard-footer,html[data-theme="dark"] .smart-test-body .survey-wizard-footer{display:flex!important;justify-content:flex-end!important;margin-top:22px!important}
+html.dark .smart-test-body .survey-next,html[data-theme="dark"] .smart-test-body .survey-next,html.dark .smart-test-body .smart-test-primary,html[data-theme="dark"] .smart-test-body .smart-test-primary{border-radius:999px!important;padding:11px 26px!important;font-weight:600!important}
+html.dark .smart-test-body .survey-invitation,html[data-theme="dark"] .smart-test-body .survey-invitation{text-align:center!important}
+html.dark .smart-test-body .survey-invitation__actions,html[data-theme="dark"] .smart-test-body .survey-invitation__actions{display:flex!important;justify-content:center!important;gap:16px!important;flex-wrap:wrap!important}
+html.dark .smart-test-body .survey-wizard,html[data-theme="dark"] .smart-test-body .survey-wizard{padding:0!important}
+html.dark .smart-test-body :is(.survey-next, .smart-test-primary),html[data-theme="dark"] .smart-test-body :is(.survey-next, .smart-test-primary){border-radius:999px!important}
+/* keep the 8px action buttons after the dark twins */
+:is(.jp-btn,.jp-link-btn,.jp-side-btn,.jp-report-btn,.jp-writing-btn,.jp-writing__btn,.jp-confirm-btn,.jp-display-btn,.jp-sk-line__btn,.jp-parts__all-btn,.jp-parts__week-btn,.jp-settings-btn,.jp-speak-btn,.jp-save-btn,.jp-pager__btn,.jp-print-toolbar__btn,.jp-side-day__btn,.cp-btn-primary,.cp-btn-ghost,.cp-rec-btn,.cp-ft__btn,.go-btn,.go__cta,.mp-today__cta,.jpa-btn,.tkbtn,.btn,.jp-seg__btn,.jp-sdone .jp-btn,.jp-skm .solo,.jp-skm [data-skm-go],.jp-skm .wsk__go,.skp-side .add,.jlas-confirm__ok,.jlas-confirm__cancel,.jp-nudge__row a,.jp-nudge__row button,.jp-wizard__foot .jp-btn,.jp-flow .jp-btn):not(.jp-sk-back):not(.jp-sk-prev):not(.jp-sk-next):not(#skx){border-radius:8px!important}
+.jp-btn--check:not(#skx):not(.jp-sk-back){border-radius:8px!important}
+
+/* owner 12/12: the shared dark roles (--dark-*) re-pointed from purple to wine-rose on Learning pages so header, footer and every page reading them follow */
+html[data-theme="dark"][data-theme="dark"]{--dark-bg:#261a24;--dark-surface:#322430;--dark-raised:#3e2a3b;--dark-soft:#4c3549;--dark-input:#3e2a3b;--dark-input-line:#ad6ba4;--dark-line:#6a4a66;--dark-ink:#fcf3fb;--dark-muted:#ebcee7;--dark-faint:#d9b6d4;--dark-accent:#f1c1eb;--dark-accent-hover:#f5d3f1;--dark-button:#f1c1eb;--dark-button-hover:#f5d3f1;--dark-on-button:#261a24;--dark-button-light:#fcf3fb;--dark-button-light-hover:#fae5f7;--dark-focus:#f1c1eb;--dark-focus-ring:rgb(246 188 238 / 34%);--dark-selection:#6a4a66;--dark-pink:#eeaee5;--dark-pink-bg:#3e2a3b;--dark-pink-line:#985a90}
+
+/* owner 12/12: choice buttons (settings segments, weekday chips) are 8px squares too */
+.jp-sk-seg button:not(#skx),.jpath-day-chip:not(#skx),.jp-seg button:not(#skx){border-radius:8px!important}
+
+/* owner 12/12: map page — mode switch, extra links and "Để sau" are 8px squares */
+.jp-skm .switch button:not(#skx),.jp-skm .g a:not(#skx),.jp-skm .wsk__no:not(#skx),.skp-side .g a:not(#skx){border-radius:8px!important}
+.jp-skm .switch:not(#skx){border-radius:10px!important}
+
+/* owner 12/12: level summary + lesson/situation bits that hard-code light colours */
+html.dark .jp-sk-sub .lv-sign__kanji,html[data-theme="dark"] .jp-sk-sub .lv-sign__kanji{color:#f6d9f2}
+html.dark .jp-sk-sub .lv-sign__kana,html[data-theme="dark"] .jp-sk-sub .lv-sign__kana{color:#ebcee7}
+html.dark .jp-sk-sub .lv-platform::after,html[data-theme="dark"] .jp-sk-sub .lv-platform::after{background:#985a90}
+html.dark .jp-sk-sub .lv-kpi span,html[data-theme="dark"] .jp-sk-sub .lv-kpi span{background:#3e2a3b;border-color:#985a90;color:#fcf3fb}
+html.dark .jp-sk-sub .lv-kpi b,html[data-theme="dark"] .jp-sk-sub .lv-kpi b{color:#f1c1eb}
+html.dark .jp-sk-sub .lv-extra details,html[data-theme="dark"] .jp-sk-sub .lv-extra details{border-bottom-color:#6a4a66}
+html.dark .jp-sk-sub .lv-sum,html.dark .jp-sk-sub .lv-verbs span,html[data-theme="dark"] .jp-sk-sub .lv-sum,html[data-theme="dark"] .jp-sk-sub .lv-verbs span{color:#ebcee7}
+html.dark #jlabBaseContent .jp-lesson .jp-lesson__meaning,html[data-theme="dark"] #jlabBaseContent .jp-lesson .jp-lesson__meaning{background:#322430!important;border-color:#6a4a66!important}
+html.dark #jlabBaseContent .cp-sit-know,html[data-theme="dark"] #jlabBaseContent .cp-sit-know{background:#3e2a3b!important;border-color:#985a90!important;color:#f6d9f2!important}
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage,html.dark #jlabBaseContent,html[data-theme="dark"] #jlabBaseContent{--jp-muted:#ebcee7!important;--jp-text-muted:#ebcee7!important}
+html.dark .jp-extra__list small,html[data-theme="dark"] .jp-extra__list small{color:#ebcee7!important}
+/* owner 12/12: Material-style surface tokens used by the *-sk files fall back to white in dark — map them */
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage,html.dark #jlabBaseContent,html[data-theme="dark"] #jlabBaseContent{--color-surface-container-lowest:#322430!important;--color-surface-container-low:#372735!important;--color-surface-container:#3e2a3b!important;--color-surface-container-high:#473244!important;--color-surface-container-highest:#4c3549!important;--color-on-surface:#fcf3fb!important;--color-on-surface-variant:#ebcee7!important;--color-outline-variant:#6a4a66!important;--color-background:#261a24!important}
+html.dark #jlabBaseContent .cp-pill:not([aria-pressed=true]):not([aria-checked=true]):not(.is-on),html[data-theme="dark"] #jlabBaseContent .cp-pill:not([aria-pressed=true]):not([aria-checked=true]):not(.is-on){background:#3e2a3b!important}
+html.dark #jlabBaseContent .cp-survey__bar,html[data-theme="dark"] #jlabBaseContent .cp-survey__bar{background:#4e364b!important}
+html.dark #jlabBaseContent .cp-btn-ghost,html.dark #jlabBaseContent .cp-rest-chip,html[data-theme="dark"] #jlabBaseContent .cp-btn-ghost,html[data-theme="dark"] #jlabBaseContent .cp-rest-chip{border-color:#985a90!important;color:#f6d9f2!important}
+html.dark #jlabBaseContent .cp-btn-danger,html[data-theme="dark"] #jlabBaseContent .cp-btn-danger{border-radius:8px!important;background:#4b2e47!important;color:#f6d9f2!important;border:1px solid #cc7dc1!important}
+html.dark :is(.cp-page,.jp-page,.jp-card,.cp-settings,.jp-ws),html[data-theme="dark"] :is(.cp-page,.jp-page,.jp-card,.cp-settings,.jp-ws){--jp-muted:#ebcee7!important;--cp-muted:#ebcee7!important;--jp-text-muted:#ebcee7!important}
+html.dark .cp-settings__desc,html.dark .cp-settings h2,html[data-theme="dark"] .cp-settings__desc,html[data-theme="dark"] .cp-settings h2{color:#ebcee7!important}
+html.dark .cp-settings h2,html[data-theme="dark"] .cp-settings h2{color:#fcf3fb!important}
+#jlabBaseContent .cp-rest-chip:not(#skx),#jlabBaseContent .cp-pill:not(#skx),.cp-chip:not(#skx),.cp-freq button:not(#skx),.cp-seg button:not(#skx){border-radius:8px!important}
+
+/* owner 12/12: dark background livelier — deep crimson with rose glow and brighter dots instead of flat dull wine */
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{background:radial-gradient(900px 520px at 12% -5%,rgba(235,112,218,.13),transparent 60%),radial-gradient(800px 560px at 95% 8%,rgba(255,150,80,.06),transparent 62%),radial-gradient(circle,rgba(242,163,231,.22) 1px,transparent 1.4px) 0 0/22px 22px,#1d101c!important}
+html.dark body#jlabBasePage #jlabBaseBackground,html[data-theme="dark"] body#jlabBasePage #jlabBaseBackground{background:transparent!important}
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage,html.dark #jlabBaseContent,html[data-theme="dark"] #jlabBaseContent{--color-surface-container-lowest:#382135!important;--color-surface-container:#462a42!important;--color-surface-container-high:#53344f!important}
+html.dark .skp-side .card,html[data-theme="dark"] .skp-side .card{border-color:#7a5074}
+html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{fill:#6a4264;stroke:#eba3e1}
+html.dark .site-header,html[data-theme="dark"] .site-header{background:#32102292!important;backdrop-filter:blur(10px)}
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{background-repeat:no-repeat,no-repeat,repeat,no-repeat!important;background-attachment:fixed!important}
+.jp-sk-seg:not(#skx){border-radius:10px!important}
+/* owner 12/12: quick-check page in dark */
+html.dark .jp-check__mascot-bubble,html[data-theme="dark"] .jp-check__mascot-bubble{background:#3e2a3b!important;color:#fcf3fb!important;border:1px solid #985a90!important}
+html.dark .jp-check__bar,html[data-theme="dark"] .jp-check__bar{background:#4e364b!important}
+.jp-check-opt:not(#skx){border-radius:8px!important}
+html.dark .jp-check-opt,html[data-theme="dark"] .jp-check-opt{background:#3e2a3b;color:#fcf3fb;border-color:#985a90}
+html.dark #jlabBaseContent .jp-check__mascot-bubble,html[data-theme="dark"] #jlabBaseContent .jp-check__mascot-bubble{background:#3e2a3b!important;color:#fcf3fb!important;border:1px solid #985a90!important}
+html.dark #jlabBaseContent .jp-check__bar,html[data-theme="dark"] #jlabBaseContent .jp-check__bar{background:#4e364b!important}
+#jlabBaseContent .jp-check-opt:not(#skx){border-radius:8px!important}
+html.dark #jlabBaseContent .jp-check-opt,html[data-theme="dark"] #jlabBaseContent .jp-check-opt{background:#3e2a3b!important;color:#fcf3fb!important;border-color:#985a90!important}
+
+/* owner 12/12: dark = cool cherry-blossom pink components (no red); dots cover the whole page like light */
+html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{background:radial-gradient(900px 520px at 12% -5%,rgba(235,112,218,.13),transparent 60%),radial-gradient(800px 560px at 95% 8%,rgba(255,150,80,.06),transparent 62%),radial-gradient(circle,rgba(245,185,237,.14) 1px,transparent 1.4px) 0 0/20px 20px,#1d101c!important;background-repeat:no-repeat,no-repeat,repeat,no-repeat!important;background-attachment:fixed,fixed,fixed,fixed!important}
+html.dark body#jlabBasePage .site-foot,html[data-theme="dark"] body#jlabBasePage .site-foot,html.dark body#jlabBasePage #jlabBaseContent,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent{background:transparent!important}
+html.dark .skp-map [stroke="#b44bb1"],html[data-theme="dark"] .skp-map [stroke="#b44bb1"]{stroke:#da87cf}
+html.dark .skp-map [fill="#b44bb1"],html[data-theme="dark"] .skp-map [fill="#b44bb1"]{fill:#da87cf}
+html.dark .notification-center__badge,html[data-theme="dark"] .notification-center__badge{background:#da87cf!important;color:#241622!important}
+html.dark .skp-side [style*="c9365c"],html[data-theme="dark"] .skp-side [style*="c9365c"]{--c:#eec6e9!important}
+html.dark .skp-side .card__badge[style*="c9365c"],html[data-theme="dark"] .skp-side .card__badge[style*="c9365c"]{background:#eec6e9!important;color:#311e2e!important}
+html.dark .site-header .notification-center__badge,html[data-theme="dark"] .site-header .notification-center__badge{background:#e399da!important;color:#241622!important}
+
+/* contrast fixes (dark) */
+html.dark #jlabBaseContent .cp-survey__step-num,html[data-theme="dark"] #jlabBaseContent .cp-survey__step-num{color:#f6c1ef!important}
+html.dark #jlabBaseContent .cp-settings .cp-settings__desc,html[data-theme="dark"] #jlabBaseContent .cp-settings .cp-settings__desc{color:#ecd3e9!important}
+html.dark #jlabBaseContent summary,html[data-theme="dark"] #jlabBaseContent summary{color:#f6c1ef}
+/* owner 12/12: map station label contrast (both modes) */
+.jp-skm .st.st--done .st__kanji:not(#skx){color:#963c93!important}
+.jp-skm .stations.v-tanzaku .st-card--exam .st-card__jp:not(#skx){color:#9d3d9a!important}
+
+/* owner 12/12: no glow on non-neon components in dark (neon is only for the few highlight bits) */
+html.dark body#jlabBasePage :is(#jlabBaseContent,.site-header,.site-foot) *:not(:focus-visible),html[data-theme="dark"] body#jlabBasePage :is(#jlabBaseContent,.site-header,.site-foot) *:not(:focus-visible){text-shadow:none!important}
+html.dark #jlabBaseContent *:not(.jp-skm):not(.jp-skm *):not(:focus-visible),html[data-theme="dark"] #jlabBaseContent *:not(.jp-skm):not(.jp-skm *):not(:focus-visible){box-shadow:none!important;filter:none!important}
+html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta{box-shadow:none!important}
+html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{filter:none!important}
+html.dark .skp-map *,html[data-theme="dark"] .skp-map *{filter:none!important}
+
+/* owner 12/12: dark twins of every light-only warm-red component colour -> cool cherry pink (generated) */
+html.dark .jp-print-toolbar__btn--primary,html[data-theme="dark"] .jp-print-toolbar__btn--primary{border-color:#eec6e9!important;background:#eec6e9!important;color:#311e2e!important}
+html.dark .jp-print-toolbar__btn:focus-visible,html[data-theme="dark"] .jp-print-toolbar__btn:focus-visible{outline:3px solid #c268b6!important}
+html.dark body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p),html[data-theme="dark"] body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p){background:#eec6e9!important;color:#311e2e!important}
+html.dark body :is(button.link, .btn.ghost, .chip.ghost, .sm2, button.lnk22, button.act),html[data-theme="dark"] body :is(button.link, .btn.ghost, .chip.ghost, .sm2, button.lnk22, button.act){color:#f6c1ef!important}
+html.dark body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p):hover,html[data-theme="dark"] body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p):hover{background:#eec6e9!important;color:#311e2e!important}
+html.dark body :is(button, .btn, .chip):focus-visible,html[data-theme="dark"] body :is(button, .btn, .chip):focus-visible{outline:2px solid #c268b6!important}
+html.dark body :is(a.act, a.chip:not(.pri), .paper a.link, .acts a.link, .daynav a.link),html[data-theme="dark"] body :is(a.act, a.chip:not(.pri), .paper a.link, .acts a.link, .daynav a.link){color:#f6c1ef!important}
+html.dark body a.chip.pri,html[data-theme="dark"] body a.chip.pri{background:#eec6e9!important;color:#311e2e!important}
+html.dark body .seg button,html[data-theme="dark"] body .seg button{color:#f6c1ef!important}
+html.dark body input[type=checkbox],html[data-theme="dark"] body input[type=checkbox]{accent-color:#c268b6!important}
+html.dark body a.back,html[data-theme="dark"] body a.back{color:#f6c1ef!important}
+html.dark body a.back:hover,html[data-theme="dark"] body a.back:hover{color:#f6c1ef!important}
+html.dark body a.back:focus-visible,html[data-theme="dark"] body a.back:focus-visible{outline:2px solid #c268b6!important}
+html.dark body a.back,html[data-theme="dark"] body a.back{color:#f6c1ef!important}
+html.dark body a.back:hover,html[data-theme="dark"] body a.back:hover{color:#f6c1ef!important}
+html.dark body :is(.nav-prev,.nav-next),html[data-theme="dark"] body :is(.nav-prev,.nav-next){color:#f6c1ef!important}
+html.dark body :is(.nav-prev,.nav-next):hover,html[data-theme="dark"] body :is(.nav-prev,.nav-next):hover{color:#f6c1ef!important}
+html.dark body :is(.nav-prev,.nav-next):focus-visible,html[data-theme="dark"] body :is(.nav-prev,.nav-next):focus-visible{outline:2px solid #c268b6!important}
+html.dark .skp-side .today .today__warn,html[data-theme="dark"] .skp-side .today .today__warn{color:#f6c1ef!important}
+html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta{background:#eec6e9!important;color:#311e2e!important}
+html.dark .skp-side .cta:hover,html[data-theme="dark"] .skp-side .cta:hover{background:#eec6e9!important;color:#311e2e!important}
+html.dark .skp-side .card__acts :is(a,button),html[data-theme="dark"] .skp-side .card__acts :is(a,button){color:#f6c1ef!important}
+html.dark .skp-side .add:hover,html[data-theme="dark"] .skp-side .add:hover{border-color:#eec6e9!important;color:#f6c1ef!important}
+html.dark .jp-sk-settings :is(.jp-sk-seg button,.jpath-day-chip),html[data-theme="dark"] .jp-sk-settings :is(.jp-sk-seg button,.jpath-day-chip){color:#f6c1ef!important}
+html.dark .jp-sk-settings .jp-settings-radios .jp-settings-check,html[data-theme="dark"] .jp-sk-settings .jp-settings-radios .jp-settings-check{color:#f6c1ef!important}
+html.dark .jp-sk-settings :is(.jp-settings-btn,.jp-goals__actions .jp-btn,.jp-warmup__actions .jp-btn),html[data-theme="dark"] .jp-sk-settings :is(.jp-settings-btn,.jp-goals__actions .jp-btn,.jp-warmup__actions .jp-btn){color:#f6c1ef!important}
+html.dark .jp-sk-settings .jp-settings-btn--danger,html[data-theme="dark"] .jp-sk-settings .jp-settings-btn--danger{background:#eec6e9!important;color:#311e2e!important}
+html.dark .jp-sk-settings .jp-goals__rules summary,html[data-theme="dark"] .jp-sk-settings .jp-goals__rules summary{color:#f6c1ef!important}
+html.dark .jp-sk-sub .opts button::before,html[data-theme="dark"] .jp-sk-sub .opts button::before{color:#f6c1ef!important}
+html.dark #jlabBaseContent .jp-conf-bar input.jp-conf-search:focus,html[data-theme="dark"] #jlabBaseContent .jp-conf-bar input.jp-conf-search:focus{border-color:#eec6e9!important}
+html.dark #jlabBaseContent .jp-lesson__eyebrow,html[data-theme="dark"] #jlabBaseContent .jp-lesson__eyebrow{color:#f6c1ef!important}
+html.dark #jlabBaseContent .jp-struct__chip.is-hl,html[data-theme="dark"] #jlabBaseContent .jp-struct__chip.is-hl,html.dark #jlabBaseContent .jp-struct__chip:last-child,html[data-theme="dark"] #jlabBaseContent .jp-struct__chip:last-child{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .jp-hl,html[data-theme="dark"] #jlabBaseContent .jp-hl{color:#f6c1ef!important}
+html.dark .jp-sk-sub .lv-kpi b,html[data-theme="dark"] .jp-sk-sub .lv-kpi b{color:#f6c1ef!important}
+html.dark #jlabBaseContent .cp-sit-steps>[aria-current],html[data-theme="dark"] #jlabBaseContent .cp-sit-steps>[aria-current],html.dark #jlabBaseContent .cp-sit-steps>.is-active,html[data-theme="dark"] #jlabBaseContent .cp-sit-steps>.is-active,html.dark #jlabBaseContent .cp-sit-steps>[aria-selected=true],html[data-theme="dark"] #jlabBaseContent .cp-sit-steps>[aria-selected=true]{color:#f6c1ef!important}
+html.dark #jlabBaseContent .cp-core-card__kind,html[data-theme="dark"] #jlabBaseContent .cp-core-card__kind{color:#f6c1ef!important}
+html.dark #jlabBaseContent .cp-settings__options label:has(input:checked),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:checked){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-settings__options label:has(input:focus-visible),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:focus-visible){outline:2px solid #c268b6!important}
+html.dark #jlabBaseContent .cp-settings__depth.is-on,html[data-theme="dark"] #jlabBaseContent .cp-settings__depth.is-on{border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-settings__switch input[type=checkbox]:checked,html[data-theme="dark"] #jlabBaseContent .cp-settings__switch input[type=checkbox]:checked{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .cp-settings .cp-btn-primary,html[data-theme="dark"] #jlabBaseContent .cp-settings .cp-btn-primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-game__tiles strong,html[data-theme="dark"] #jlabBaseContent .cp-game__tiles strong{color:#f6c1ef!important}
+html.dark #jlabBaseContent .cp-game__go,html[data-theme="dark"] #jlabBaseContent .cp-game__go{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent.jp-check-page .jp-check__bar>*,html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-check__bar>*{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent.jp-check-page .jp-check__options>[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-check__options>[aria-pressed=true],html.dark #jlabBaseContent.jp-check-page .jp-check__options>.is-picked,html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-check__options>.is-picked,html.dark #jlabBaseContent.jp-check-page .jp-pair[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-pair[aria-pressed=true],html.dark #jlabBaseContent.jp-check-page .jp-pair.is-picked,html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-pair.is-picked{border-color:#eec6e9!important}
+html.dark .jp-sdone__eyebrow,html[data-theme="dark"] .jp-sdone__eyebrow{color:#f6c1ef!important}
+html.dark .jp-sdone__num,html[data-theme="dark"] .jp-sdone__num{color:#f6c1ef!important}
+html.dark .jp-sdone .jp-flow__tail .jp-btn--primary,html[data-theme="dark"] .jp-sdone .jp-flow__tail .jp-btn--primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-survey__step-num,html[data-theme="dark"] #jlabBaseContent .cp-survey__step-num{color:#f6c1ef!important}
+html.dark #jlabBaseContent .cp-survey__bar-fill,html[data-theme="dark"] #jlabBaseContent .cp-survey__bar-fill{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill__icon{color:#f6c1ef!important}
+html.dark #jlabBaseContent .cp-pill[aria-pressed=true] .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill[aria-pressed=true] .cp-pill__icon,html.dark #jlabBaseContent .cp-pill[aria-checked=true] .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill[aria-checked=true] .cp-pill__icon,html.dark #jlabBaseContent .cp-pill.is-on .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill.is-on .cp-pill__icon{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .cp-btn-primary,html[data-theme="dark"] #jlabBaseContent .cp-btn-primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-rest-chip[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent .cp-rest-chip[aria-pressed=true]{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}/* comm settings choice chips: 8px, readable when unselected */
+#jlabBaseContent .cp-settings__options label:not(#skx){border-radius:8px!important}
+html.dark #jlabBaseContent .cp-settings__options label,html[data-theme="dark"] #jlabBaseContent .cp-settings__options label{color:#ecd3e9!important;border-color:#985a90!important}
+html.dark #jlabBaseContent .cp-settings__options label:has(input:checked),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:checked){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent :is(.cp-btn-ghost,.cp-rest-chip,.cp-survey__back),html[data-theme="dark"] #jlabBaseContent :is(.cp-btn-ghost,.cp-rest-chip,.cp-survey__back){color:#ecd3e9!important}
+/* owner 12/12: dark twins of fox nav pills (generated, same fox pill as light) */
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next){ display: inline-flex !important; align-items: flex-end !important; gap: 4px; position: relative; border: 0 !important; background: none !important; box-shadow: none !important; min-height: 34px; padding: 2px 10px 9px 2px !important; font-weight: 600; font-size: 15px; line-height: 1; color: #7f4177 !important; text-decoration: none !important; cursor: pointer; border-radius: 8px; }
+html.dark .jp-sk-next,html[data-theme="dark"] .jp-sk-next{ padding: 2px 2px 9px 10px !important; }
+html.dark :is(.jp-sk-back, .jp-sk-prev)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::before,html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{ content: ""; flex: none; width: 62px; height: 38px; margin-bottom: -2px; background: url("/images/mascots/kitsu/kitsu-keo.webp") left bottom / contain no-repeat; filter: drop-shadow(0 2px 1px rgb(133 80 126 / .12)); transition: transform .35s ease; }
+html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{ transform: scaleX(-1); }
+html.dark :is(.jp-sk-back, .jp-sk-prev)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::after,html.dark .jp-sk-next::before,html[data-theme="dark"] .jp-sk-next::before{ content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(224 172 217 / 0), #d891cf 18%, #d891cf 60%, rgb(224 172 217 / 0)); opacity: .55; transition: opacity .3s; }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):hover,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):hover{ color: #f6c1ef !important; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):hover::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):hover::after,html.dark .jp-sk-next:hover::before,html[data-theme="dark"] .jp-sk-next:hover::before{ opacity: 1; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):hover::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):hover::before{ transform: translateX(-5px); }
+html.dark .jp-sk-next:hover::after,html[data-theme="dark"] .jp-sk-next:hover::after{ transform: scaleX(-1) translateX(-5px); }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):disabled,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):disabled{ opacity: .4; cursor: not-allowed; }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):focus-visible,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):focus-visible{ outline: 2px solid #f6c1ef; outline-offset: 3px; }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons){ display: none !important; }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx){ align-items: center !important; min-height: 38px; padding: 6px 16px 6px 62px !important; margin-left: 18px; background: #fff !important; border: 1.5px solid #e7bbe1 !important; border-radius: 999px; box-shadow: 0 2px 6px rgb(183 72 168 / .12) !important; font-size: 14px; transition: border-color .2s, box-shadow .2s, transform .2s; }
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){ padding: 6px 62px 6px 16px !important; margin-left: 0; margin-right: 18px; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ position: absolute; left: 4px; bottom: 3px; width: 54px; height: 33px; margin: 0; }
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ left: auto; right: 4px; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{ left: -20px; right: auto; bottom: 8px; width: 20px; height: 10px; border-radius: 0; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cg fill='%23ebb2e3'%3E%3Cpath d='M3 5c1-1.6 2.6-1.6 3 0-.4 1.6-2 1.6-3 0z'/%3E%3Cpath d='M10 3.5c.8-1.2 2-1.2 2.3 0-.3 1.2-1.5 1.2-2.3 0z' opacity='.8'/%3E%3Cpath d='M15.5 6.5c.6-.9 1.5-.9 1.7 0-.2.9-1.1.9-1.7 0z' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{ left: auto; right: -20px; transform: scaleX(-1); }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover{ border-color: #f6c1ef !important; box-shadow: 0 4px 12px rgb(183 72 168 / .22) !important; transform: translateY(-1px); }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx){ padding: 6px 18px !important; margin-left: 64px; overflow: visible; }
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){ padding: 6px 18px !important; margin-right: 64px; overflow: visible; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before{ left: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ left: auto; right: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after{ left: -78px; bottom: 6px; opacity: .9; }
+html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{ right: -78px; bottom: 6px; opacity: .9; }
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){margin-left:0;padding:6px 18px 6px 60px!important;position:relative}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){margin-right:0;padding:6px 60px 6px 18px!important;position:relative}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px;bottom:3px;width:44px;height:27px}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:8px;left:auto;bottom:3px;width:44px;height:27px}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{display:none!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){padding-left:76px!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding-right:76px!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:24px}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:24px}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after{display:block!important;left:6px;right:auto;bottom:50%;transform:translateY(50%);opacity:1}
+html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{display:block!important;right:6px;left:auto;bottom:50%;transform:translateY(50%) scaleX(-1);opacity:1}
+html.dark :is(.jp-sk-back,.jp-sk-prev,.jp-sk-next):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev,.jp-sk-next):not(#skx){background:#3e2a3b!important;color:#fce7f9!important;border:1px solid #985a90!important}
+
+/* owner 12/12: the Shinkansen map page is fully dark in dark mode (no light panel). Tokens + generated twins of its literal light colours. */
+html.dark .jp-skm,html[data-theme="dark"] .jp-skm,html.dark .jp-skm *,html[data-theme="dark"] .jp-skm *{--color-background:transparent!important;--color-surface-lowest:#322430!important;--color-surface-container-lowest:#322430!important;--color-surface-container:#3e2a3b!important;--color-surface-low:#372735!important;--color-surface:#322430!important;--color-surface-variant:#473244!important;--color-surface-container-low:#372735!important;--color-surface-container-high:#473244!important;--color-surface-container-highest:#4c3549!important;--color-primary-fixed:#4e364b!important;--color-on-surface:#fdf3fc!important;--color-on-surface-variant:#ecd3e9!important;--color-outline:#d4b3cf!important;--color-outline-variant:#6a4a66!important;--color-primary:#eabbe4!important;--primary:#eabbe4!important;--color-on-primary:#311e2e!important;--color-primary-container:#eabbe4!important;--stamp:#f6c1ef!important;--jp-muted:#ecd3e9!important}
+html.dark .jp-skm,html[data-theme="dark"] .jp-skm{background:transparent!important;color:#fdf3fc}
+html.dark .jp-skm .ticket,html[data-theme="dark"] .jp-skm .ticket{--tk1:#3e2a3b!important;--tk2:#322430!important;--tka:#eabbe4!important;--tki:#fdf3fc!important}
+
+html.dark .jp-skm .window,html[data-theme="dark"] .jp-skm .window{background:#3e2a3b!important}
+html.dark .jp-skm .st-card--done .st-card__jp,html[data-theme="dark"] .jp-skm .st-card--done .st-card__jp{background:color-mix(in srgb,var(--line) 10%,#322430)!important;border-color:color-mix(in srgb,var(--line) 40%,#6a4a66)!important;color:color-mix(in srgb,var(--line) 70%,#fdf3fc)!important}
+html.dark .jp-skm .st-card--done .st-card__jp::after,html[data-theme="dark"] .jp-skm .st-card--done .st-card__jp::after{background:#322430!important}
+html.dark .jp-skm .today__head,html[data-theme="dark"] .jp-skm .today__head{background:color-mix(in srgb,var(--line) 6%,#322430)!important}
+html.dark .jp-skm .task,html[data-theme="dark"] .jp-skm .task{background:#322430!important}
+html.dark .jp-skm .task__box,html[data-theme="dark"] .jp-skm .task__box{color:#fdf3fc!important;background:#3e2a3b!important}
+html.dark .jp-skm .task--done,html[data-theme="dark"] .jp-skm .task--done{background:#322430!important}
+html.dark .jp-skm .task--next,html[data-theme="dark"] .jp-skm .task--next{background:#322430!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card__jp{background:#322430!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--done .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--done .st-card__jp{background:color-mix(in srgb,var(--line) 14%,#322430)!important;color:color-mix(in srgb,var(--line) 70%,#fdf3fc)!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp{background:#322430!important}
+html.dark .jp-skm .stations.v-sign .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-sign .st-card__jp{background:#322430!important}
+html.dark .jp-skm .stations.v-sign .st-card--done .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-sign .st-card--done .st-card__jp{color:color-mix(in srgb,var(--line) 70%,#fdf3fc)!important}
+html.dark .jp-skm .stations.v-lantern .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-lantern .st-card__jp{color:#fdf3fc!important}
+html.dark .jp-skm .stations.v-lantern .st-card--done .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-lantern .st-card--done .st-card__jp{color:#f7caf1!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp{background:#322430!important}
+html.dark .jp-skm .st-flag::after,html[data-theme="dark"] .jp-skm .st-flag::after{border-top:1.5px solid #6a4a66!important}
+html.dark .jp-skm .st,html[data-theme="dark"] .jp-skm .st{background:#322430!important}
+html.dark .jp-skm .st--now,html[data-theme="dark"] .jp-skm .st--now{background:#322430!important}
+html.dark .jp-skm,html[data-theme="dark"] .jp-skm{background-color:#322430!important}
+html.dark .jp-skm.t-amber .st-card--done .st-card__jp,html[data-theme="dark"] .jp-skm.t-amber .st-card--done .st-card__jp{background:#322430!important}
+html.dark .jp-skm.t-amber .st-card--now .st-card__jp,html[data-theme="dark"] .jp-skm.t-amber .st-card--now .st-card__jp{background:#322430!important}
+html.dark .jp-skm.t-amber .st-flag__txt,html[data-theme="dark"] .jp-skm.t-amber .st-flag__txt,html.dark .jp-skm.t-amber .today__eyebrow,html[data-theme="dark"] .jp-skm.t-amber .today__eyebrow{color:#f7caf1!important}
+html.dark .jp-skm.t-amber .task--next::before,html[data-theme="dark"] .jp-skm.t-amber .task--next::before{background:#3e2a3b!important}
+html.dark .jp-skm.t-amber .task--next .task__st,html[data-theme="dark"] .jp-skm.t-amber .task--next .task__st{background:#322430!important;color:#f7caf1!important}
+html.dark .jp-skm.themed .st-flag__txt,html[data-theme="dark"] .jp-skm.themed .st-flag__txt{color:#fdf3fc!important}
+html.dark .jp-skm.themed .today__eyebrow,html[data-theme="dark"] .jp-skm.themed .today__eyebrow{color:#fdf3fc!important}
+html.dark .jp-skm .colorpick,html[data-theme="dark"] .jp-skm .colorpick{background:#322430!important}
+html.dark .jp-skm .tasks,html[data-theme="dark"] .jp-skm .tasks{background:#322430!important}
+html.dark .jp-skm .task:nth-child(odd),html[data-theme="dark"] .jp-skm .task:nth-child(odd){border-right:1px solid #6a4a66!important}
+html.dark .jp-skm .task:nth-child(-n+2),html[data-theme="dark"] .jp-skm .task:nth-child(-n+2){border-bottom:1px solid #6a4a66!important}
+html.dark .jp-skm .task--next,html[data-theme="dark"] .jp-skm .task--next{background:color-mix(in srgb,var(--line) 7%,#322430)!important}
+html.dark .jp-skm .task__box,html[data-theme="dark"] .jp-skm .task__box{background:#3e2a3b!important}
+html.dark .jp-skm .task:nth-child(1) .task__box,html[data-theme="dark"] .jp-skm .task:nth-child(1) .task__box{background:#3e2a3b!important}
+html.dark .jp-skm .task:nth-child(2) .task__box,html[data-theme="dark"] .jp-skm .task:nth-child(2) .task__box{background:#322430!important}
+html.dark .jp-skm .task:nth-child(3) .task__box,html[data-theme="dark"] .jp-skm .task:nth-child(3) .task__box{background:#3e2a3b!important;color:#fdf3fc!important}
+html.dark .jp-skm .task:nth-child(4) .task__box,html[data-theme="dark"] .jp-skm .task:nth-child(4) .task__box{background:#3e2a3b!important;color:#fdf3fc!important}
+html.dark .jp-skm .task:hover,html[data-theme="dark"] .jp-skm .task:hover{background:#322430!important}
+html.dark .jp-skm .task--next,html[data-theme="dark"] .jp-skm .task--next{background:#322430!important}
+html.dark .jp-skm .task--next .task__st,html[data-theme="dark"] .jp-skm .task--next .task__st{color:#fdf3fc!important;background:#3e2a3b!important}
+html.dark .jp-skm .dayprog__bar,html[data-theme="dark"] .jp-skm .dayprog__bar{background:#3e2a3b!important}
+html.dark .jp-skm .go-btn,html[data-theme="dark"] .jp-skm .go-btn{background:color-mix(in srgb,var(--line) 8%,#322430)!important}
+html.dark .jp-skm .go__cta,html[data-theme="dark"] .jp-skm .go__cta{border-left:2px dashed color-mix(in srgb,var(--line) 30%,#6a4a66)!important}
+html.dark .jp-skm.t-amber .season,html[data-theme="dark"] .jp-skm.t-amber .season{background:#322430!important;color:#f7caf1!important}
+html.dark .jp-skm.t-amber .stations.v-tanzaku .st-card__jp,html[data-theme="dark"] .jp-skm.t-amber .stations.v-tanzaku .st-card__jp{background:#322430!important}
+html.dark .jp-skm .go__cta,html[data-theme="dark"] .jp-skm .go__cta{border-left:2px dashed color-mix(in srgb,#6a4a66 55%,transparent)!important}
+html.dark .jp-skm .more__menu,html[data-theme="dark"] .jp-skm .more__menu{background:color-mix(in srgb,var(--line) 6%,#322430)!important}
+html.dark .jp-skm .more__menu a:hover,html[data-theme="dark"] .jp-skm .more__menu a:hover{background:#322430!important}
+html.dark .jp-skm .more__menu i,html[data-theme="dark"] .jp-skm .more__menu i{background:color-mix(in srgb,var(--line) 14%,#322430)!important}
+html.dark .jp-skm .alllines,html[data-theme="dark"] .jp-skm .alllines{border-bottom:1.5px solid var(--line-soft,#6a4a66)!important}
+html.dark .jp-skm .mocknav,html[data-theme="dark"] .jp-skm .mocknav{background:#322430!important}
+html.dark .jp-skm .mocknav a,html[data-theme="dark"] .jp-skm .mocknav a{color:var(--color-on-surface-variant,#fdf3fc)!important}
+html.dark .jp-skm .modes .sug,html[data-theme="dark"] .jp-skm .modes .sug{color:var(--line-deep,#f7caf1)!important}
+html.dark .jp-skm .solo--re,html[data-theme="dark"] .jp-skm .solo--re{background:#322430!important}
+html.dark .jp-skm .modes .solo,html[data-theme="dark"] .jp-skm .modes .solo{color:var(--line-deep,#f7caf1)!important}
+html.dark .jp-skm .task__st .solo,html[data-theme="dark"] .jp-skm .task__st .solo{color:var(--line-deep,#f7caf1)!important;background:#3e2a3b!important}
+html.dark .jp-skm .wsk,html[data-theme="dark"] .jp-skm .wsk{border:1px solid #6a4a66!important}
+html.dark .jp-skm .wsk b,html[data-theme="dark"] .jp-skm .wsk b{color:#fdf3fc!important}
+html.dark .jp-skm .wsk__no,html[data-theme="dark"] .jp-skm .wsk__no{background:#322430!important;border:1px solid #6a4a66!important}
+html.dark .jp-skm .mockbox,html[data-theme="dark"] .jp-skm .mockbox{background:#322430!important;border:1px solid #6a4a66!important}
+html.dark .jp-skm .wk,html[data-theme="dark"] .jp-skm .wk{background:#322430!important;border:1px solid #6a4a66!important}
+html.dark .jp-skm .wk__d,html[data-theme="dark"] .jp-skm .wk__d{background:#3e2a3b!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--done .st-card__jp::after,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--done .st-card__jp::after,html.dark .jp-skm .stations.v-tanzaku .st-card--ahead .st-card__jp::after,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--ahead .st-card__jp::after{background:#322430!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--ahead .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--ahead .st-card__jp{background:#322430!important;border:1.5px dashed #6a4a66!important}
+html.dark .jp-skm .today__foot .go-btn,html[data-theme="dark"] .jp-skm .today__foot .go-btn{background:#322430!important}
+html.dark .jp-skm .today__foot .go__next,html[data-theme="dark"] .jp-skm .today__foot .go__next{background:#322430!important;color:#fdf3fc!important}
+html.dark .jp-skm .tourbox,html[data-theme="dark"] .jp-skm .tourbox{background:#322430!important}
+html.dark .jp-skm .tourbox button,html[data-theme="dark"] .jp-skm .tourbox button{border:1px solid #6a4a66!important;background:#322430!important}
+html.dark .jp-skm .side-tools,html[data-theme="dark"] .jp-skm .side-tools{background:#322430!important}
+html.dark .jp-skm .side-tools a,html[data-theme="dark"] .jp-skm .side-tools a{color:#fdf3fc!important}
+html.dark .jp-skm .side-tools a:hover,html[data-theme="dark"] .jp-skm .side-tools a:hover{background:#322430!important}
+html.dark .jp-skm .side-tools i,html[data-theme="dark"] .jp-skm .side-tools i{color:#f7caf1!important;background:#3e2a3b!important}
+html.dark .jp-skm .side-more,html[data-theme="dark"] .jp-skm .side-more{background:#322430!important}
+html.dark .jp-skm .side-more summary,html[data-theme="dark"] .jp-skm .side-more summary{color:#f7caf1!important}
+html.dark .jp-skm .side-more .g a,html[data-theme="dark"] .jp-skm .side-more .g a,html.dark .jp-skm .side-more .g span,html[data-theme="dark"] .jp-skm .side-more .g span{color:#f7caf1!important;background:#322430!important}
+html.dark .jp-skm .side-more .lt,html[data-theme="dark"] .jp-skm .side-more .lt{border-top:1px dashed #6a4a66!important}
+html.dark .jp-skm .lt__r .ok,html[data-theme="dark"] .jp-skm .lt__r .ok{color:#fdf3fc!important}
+html.dark .jp-skm .toprow .today__foot .go-btn,html[data-theme="dark"] .jp-skm .toprow .today__foot .go-btn{color:var(--tki,#f7caf1)!important}
+html.dark .jp-skm .toprow .today__foot .go__next,html[data-theme="dark"] .jp-skm .toprow .today__foot .go__next{color:var(--tki,#f7caf1)!important}
+html.dark .jp-skm .toprow .today__foot .go-btn:hover .go__cta,html[data-theme="dark"] .jp-skm .toprow .today__foot .go-btn:hover .go__cta{color:var(--tki,#f7caf1)!important;background:color-mix(in srgb,#322430 35%,transparent)!important}
+html.dark .jp-skm .toprow .today__foot .go-btn .go__next small::before,html[data-theme="dark"] .jp-skm .toprow .today__foot .go-btn .go__next small::before{color:var(--tki,#f7caf1)!important}
+html.dark .jp-skm .side-tools li+li,html[data-theme="dark"] .jp-skm .side-tools li+li{border-left:1px dashed #6a4a66!important}
+html.dark .jp-skm .side-tools a,html[data-theme="dark"] .jp-skm .side-tools a{color:#fdf3fc!important}
+html.dark .jp-skm .side-tools i,html[data-theme="dark"] .jp-skm .side-tools i{background:#322430!important}
+html.dark .jp-skm .side-tools a:hover,html[data-theme="dark"] .jp-skm .side-tools a:hover{color:#f7caf1!important}
+html.dark .jp-skm .today h3,html[data-theme="dark"] .jp-skm .today h3{color:#fdf3fc!important}
+html.dark .jp-skm .dayprog__bar,html[data-theme="dark"] .jp-skm .dayprog__bar{background:#3e2a3b!important}
+html.dark .jp-skm .dayprog b,html[data-theme="dark"] .jp-skm .dayprog b{color:#f7caf1!important}
+html.dark .jp-skm .tasks,html[data-theme="dark"] .jp-skm .tasks{background:#3e2a3b!important}
+html.dark .jp-skm .task,html[data-theme="dark"] .jp-skm .task{background:#3e2a3b!important}
+html.dark .jp-skm .tasks .task,html[data-theme="dark"] .jp-skm .tasks .task{border-color:#6a4a66!important}
+html.dark .jp-skm .task__name,html[data-theme="dark"] .jp-skm .task__name{color:#fdf3fc!important}
+html.dark .jp-skm .task--done,html[data-theme="dark"] .jp-skm .task--done{background:#322430!important}
+html.dark .jp-skm .skm-pop,html[data-theme="dark"] .jp-skm .skm-pop{background:#322430!important;color:#fdf3fc!important}
+html.dark .jp-skm .skm-pop .b,html[data-theme="dark"] .jp-skm .skm-pop .b{border:1px solid #6a4a66!important;background:#322430!important}
+html.dark .jp-skm details > summary,html[data-theme="dark"] .jp-skm details > summary{color:#f7caf1!important}
+html.dark .jp-skm .lvp,html[data-theme="dark"] .jp-skm .lvp{background:#322430!important}
+html.dark .jp-skm .lvp__sign b,html[data-theme="dark"] .jp-skm .lvp__sign b{color:#fdf3fc!important}
+html.dark .jp-skm .lvp__lock,html[data-theme="dark"] .jp-skm .lvp__lock{color:#f7caf1!important;background:#3e2a3b!important}
+html.dark .jp-skm .lvp__tile,html[data-theme="dark"] .jp-skm .lvp__tile{background:#322430!important}
+html.dark .jp-skm .lvp__tile b,html[data-theme="dark"] .jp-skm .lvp__tile b{color:#fdf3fc!important}
+html.dark .jp-skm .lvp__h,html[data-theme="dark"] .jp-skm .lvp__h{color:#fdf3fc!important}
+html.dark .jp-skm .lvp__card,html[data-theme="dark"] .jp-skm .lvp__card{border:1px solid #6a4a66!important;background:#322430!important;color:#fdf3fc!important}
+html.dark .jp-skm .lvp__f small,html[data-theme="dark"] .jp-skm .lvp__f small{color:#f7caf1!important}
+html.dark .jp-skm .lvp__b,html[data-theme="dark"] .jp-skm .lvp__b{background:#322430!important}
+html.dark .jp-skm .lvp__gate,html[data-theme="dark"] .jp-skm .lvp__gate{border:1.5px dashed #6a4a66!important}
+html.dark .jp-skm .lvp__bar,html[data-theme="dark"] .jp-skm .lvp__bar{background:#3e2a3b!important}
+html.dark .jp-skm .lvp__x,html[data-theme="dark"] .jp-skm .lvp__x{border:1px solid #6a4a66!important;background:#322430!important}
+html.dark .jp-skm .lvp__tile i,html[data-theme="dark"] .jp-skm .lvp__tile i{background:#3e2a3b!important}
+html.dark .jp-skm .lvp__card,html[data-theme="dark"] .jp-skm .lvp__card{border-color:#6a4a66!important}
+html.dark .jp-skm .tasks .task.task--next,html[data-theme="dark"] .jp-skm .tasks .task.task--next{background:#3e2a3b!important}
+html.dark .jp-skm .task--go:hover,html[data-theme="dark"] .jp-skm .task--go:hover{background:color-mix(in srgb,var(--line) 12%,#322430)!important}
+html.dark html body #jlabBaseContent.jp-skm-on > [data-slot="warmup"] .jp-warmup,html[data-theme="dark"] html body #jlabBaseContent.jp-skm-on > [data-slot="warmup"] .jp-warmup{border:1.5px solid #6a4a66!important;background:var(--color-surface-container-lowest,#322430)!important}
+
+/* owner 12/12: dark buttons bright & easy to see (Quizlet-like): primary = soft white-pink with dark text, secondary = white outline */
+html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta,html.dark .skp-side .card__go,html[data-theme="dark"] .skp-side .card__go{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent :is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check),html[data-theme="dark"] #jlabBaseContent :is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important;font-weight:600}
+html.dark #jlabBaseContent :is(.jp-btn:not(.jp-btn--primary):not(.jp-btn--check),.cp-btn-ghost,.jp-link-btn,.jp-side-btn,.jp-report-btn,.jp-settings-btn,.jp-writing-btn,.skp-side .card__acts a,.skp-side .card__acts button,.jp-check-opt,.jp-sk-seg button:not(.on),.cp-settings__options label:not(:has(input:checked)),.cp-rest-chip),html[data-theme="dark"] #jlabBaseContent :is(.jp-btn:not(.jp-btn--primary):not(.jp-btn--check),.cp-btn-ghost,.jp-link-btn,.jp-side-btn,.jp-report-btn,.jp-settings-btn,.jp-writing-btn,.skp-side .card__acts a,.skp-side .card__acts button,.jp-check-opt,.jp-sk-seg button:not(.on),.cp-settings__options label:not(:has(input:checked)),.cp-rest-chip){background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important;font-weight:500}
+html.dark #jlabBaseContent .jp-sk-seg button.on,html[data-theme="dark"] #jlabBaseContent .jp-sk-seg button.on{background:#eec6e9!important;color:#311e2e!important}
+/* map page leftovers */
+html.dark .jp-skm .stations.v-tanzaku,html[data-theme="dark"] .jp-skm .stations.v-tanzaku{background-image:linear-gradient(#3e2a3b,transparent 75%)!important}
+html.dark .jp-skm .wsk,html[data-theme="dark"] .jp-skm .wsk{background:#322430!important}
+html.dark .jp-skm :is(.cta,.go,.task__go,.btn:not(.ghost),.switch button.on,.chip.pri),html[data-theme="dark"] .jp-skm :is(.cta,.go,.task__go,.btn:not(.ghost),.switch button.on,.chip.pri){background:#eec6e9!important;color:#311e2e!important}
+html.dark .jp-skm :is(.btn.ghost,.chip.ghost,.wsk__no,.switch button:not(.on)),html[data-theme="dark"] .jp-skm :is(.btn.ghost,.chip.ghost,.wsk__no,.switch button:not(.on)){background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important}
+html.dark .jp-skm .wsk :is(button,a):not(.wsk__no),html[data-theme="dark"] .jp-skm .wsk :is(button,a):not(.wsk__no){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+/* map labels contrast (dark) */
+html.dark .jp-skm .st.st--done .st__kanji:not(#skx),html[data-theme="dark"] .jp-skm .st.st--done .st__kanji:not(#skx),html.dark .jp-skm .stations.v-tanzaku .st-card--exam .st-card__jp:not(#skx),html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--exam .st-card__jp:not(#skx){color:#f7caf1!important}
+html.dark .jp-skm :is(a.alllines,.st__kanji,.st__level,.wk__e,.st-card__jp,small),html[data-theme="dark"] .jp-skm :is(a.alllines,.st__kanji,.st__level,.wk__e,.st-card__jp,small){color:#fce7f9}
+html.dark .jp-skm .st--lock :is(.st__kanji,.st__level),html[data-theme="dark"] .jp-skm .st--lock :is(.st__kanji,.st__level){color:#d4b3cf!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp{color:#311e2e!important;background:#eec6e9!important}
+html.dark .jp-skm :is(.today small,.tools__h span,[class*=tool] span),html[data-theme="dark"] .jp-skm :is(.today small,.tools__h span,[class*=tool] span){color:#f7caf1}
+html.dark .jp-skm small,html[data-theme="dark"] .jp-skm small{color:#f7caf1!important}
+html.dark .jp-skm .tools span:first-child,html[data-theme="dark"] .jp-skm .tools span:first-child,html.dark .jp-skm aside span,html[data-theme="dark"] .jp-skm aside span{color:#f9d6f4}
+html.dark body#jlabBasePage .jp-skm .go__next small,html[data-theme="dark"] body#jlabBasePage .jp-skm .go__next small{color:#f7caf1!important}
+/* map popovers & leftovers (dark) */
+html.dark .jp-skm .skm-pop .b,html[data-theme="dark"] .jp-skm .skm-pop .b{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important}
+html.dark .jp-skm .skm-pop .b.p,html[data-theme="dark"] .jp-skm .skm-pop .b.p{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+.jp-skm :is(.skm-pop .b,.btn,.go-btn,.wsk button,.wsk a,.task__go,.cta):not(#skx){border-radius:8px!important}
+html.dark .jp-skm .big__done,html[data-theme="dark"] .jp-skm .big__done{background:#e8b0e1!important}
+html.dark .jp-skm b,html[data-theme="dark"] .jp-skm b{color:#f7caf1}
+/* confirm dialog (dark) */
+html.dark .jlas-confirm__box,html[data-theme="dark"] .jlas-confirm__box,html.dark .jlas-confirm__panel,html[data-theme="dark"] .jlas-confirm__panel{background:#322430!important;border:1px solid #985a90!important;color:#fdf3fc!important}
+html.dark .jlas-confirm__cancel,html[data-theme="dark"] .jlas-confirm__cancel{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important;border-radius:8px!important}
+html.dark .jlas-confirm__ok,html[data-theme="dark"] .jlas-confirm__ok{background:#eec6e9!important;color:#311e2e!important;border-radius:8px!important;border:1px solid #eec6e9!important}
+/* comm phrasebook chips container + day start button (dark) */
+html.dark #jlabBaseContent .cp-pb__chips,html[data-theme="dark"] #jlabBaseContent .cp-pb__chips{background:transparent!important}
+html.dark #jlabBaseContent a.cp-btn-primary,html[data-theme="dark"] #jlabBaseContent a.cp-btn-primary,html.dark #jlabBaseContent button.cp-btn-primary,html[data-theme="dark"] #jlabBaseContent button.cp-btn-primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-todo__item a.cp-btn-primary:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-todo__item a.cp-btn-primary:not(#skx),html.dark body#jlabBasePage #jlabBaseContent .jp-today__pill a.cp-btn-primary:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-today__pill a.cp-btn-primary:not(#skx){color:#311e2e!important}
+/* comm situation + game (dark) */
+html.dark #jlabBaseContent .cp-sit-seg,html[data-theme="dark"] #jlabBaseContent .cp-sit-seg{background:rgba(255,255,255,.08)!important;border:1px solid #6a4a66!important}
+html.dark #jlabBaseContent .cp-step-tab,html[data-theme="dark"] #jlabBaseContent .cp-step-tab,html.dark #jlabBaseContent .cp-step-tab span,html[data-theme="dark"] #jlabBaseContent .cp-step-tab span{color:#ecd3e9!important}
+html.dark #jlabBaseContent .cp-step-tab[aria-selected="true"],html[data-theme="dark"] #jlabBaseContent .cp-step-tab[aria-selected="true"],html.dark #jlabBaseContent .cp-step-tab[aria-selected="true"] span,html[data-theme="dark"] #jlabBaseContent .cp-step-tab[aria-selected="true"] span,html.dark #jlabBaseContent .cp-step-tab.is-active,html[data-theme="dark"] #jlabBaseContent .cp-step-tab.is-active{color:#fff!important}
+html.dark #jlabBaseContent .cp-game__tiles span,html[data-theme="dark"] #jlabBaseContent .cp-game__tiles span{color:#ecd3e9!important}
+/* owner 12/12: map elements must stand out, not melt into the dark */
+html.dark .jp-skm,html[data-theme="dark"] .jp-skm{--line:#ae71a6!important;--color-outline-variant:#985a90!important;--color-outline:#ecd3e9!important}
+html.dark .jp-skm .wk,html[data-theme="dark"] .jp-skm .wk{background:#4e364b!important;border:1px solid #e8bbe2!important;color:#fdf3fc!important}
+html.dark .jp-skm .wk :is(.wk__n,.wk__r,.wk__e),html[data-theme="dark"] .jp-skm .wk :is(.wk__n,.wk__r,.wk__e){color:#fdf3fc!important;font-weight:600}
+html.dark .jp-skm .wk__d,html[data-theme="dark"] .jp-skm .wk__d{background:#7a5b76!important;border:1px solid #d2a7cc}
+html.dark .jp-skm .wk__d.on,html[data-theme="dark"] .jp-skm .wk__d.on{background:#eec6e9!important;border-color:#eec6e9}
+html.dark .jp-skm .wk__d.ex,html[data-theme="dark"] .jp-skm .wk__d.ex{background:#f9d6f4!important;border-color:#fff;box-shadow:0 0 0 2px #eec6e9!important}
+html.dark .jp-skm :is(.alllines,.season,.sea,.badge,.chip),html[data-theme="dark"] .jp-skm :is(.alllines,.season,.sea,.badge,.chip){background:#4e364b!important;border:1px solid #e8bbe2!important;color:#fdf3fc!important}
+html.dark .jp-skm .st-card:not(.st-card--now),html[data-theme="dark"] .jp-skm .st-card:not(.st-card--now){background:#402c3d!important;border:1px solid #985a90!important;color:#fdf3fc!important}
+html.dark .jp-skm .st-card--now,html[data-theme="dark"] .jp-skm .st-card--now{box-shadow:0 0 0 2px #eec6e9!important}
+html.dark .jp-skm .window,html[data-theme="dark"] .jp-skm .window{background:#4e364b!important;border:1px solid #e8bbe2!important;color:#fdf3fc!important}
+html.dark .jp-skm .ticket:not(.go),html[data-theme="dark"] .jp-skm .ticket:not(.go){background:#4e364b!important;border:1px solid #e8bbe2!important}
+html.dark .jp-skm :is(.tools__h,.tools__h span),html[data-theme="dark"] .jp-skm :is(.tools__h,.tools__h span){color:#fce7f9!important}
+html.dark .jp-skm .tool,html[data-theme="dark"] .jp-skm .tool,html.dark .jp-skm .tools a,html[data-theme="dark"] .jp-skm .tools a{color:#fdf3fc!important}
+html.dark .jp-skm .dayprog__bar,html[data-theme="dark"] .jp-skm .dayprog__bar{background:#7a5b76!important;border:1px solid #d2a7cc}
+html.dark .jp-skm .dayprog__bar>*,html[data-theme="dark"] .jp-skm .dayprog__bar>*{background:#eec6e9!important}
+html.dark #jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed="true"],html[data-theme="dark"] #jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed="true"]{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+/* owner 12/12: cards must separate from the page, on-palette (pink-wine), clear border */
+html.dark #jlabBaseContent :is(.jp-dayd__sec,.jp-card,.cp-card,.jp-settings__sec,.jp-hist__card,.jp-stat-card,.cp-settings__sec),html[data-theme="dark"] #jlabBaseContent :is(.jp-dayd__sec,.jp-card,.cp-card,.jp-settings__sec,.jp-hist__card,.jp-stat-card,.cp-settings__sec){background-color:#3b2438!important;border:1px solid #985a90!important}
+html.dark #jlabBaseContent .jp-todo__item,html[data-theme="dark"] #jlabBaseContent .jp-todo__item{background-color:#4e364b!important;border:1px solid #b783b0!important}
+
+/* owner 12/12: all text pure white on dark surfaces (pastel buttons keep dark text) */
+html.dark #jlabBaseContent :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)),html[data-theme="dark"] #jlabBaseContent :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)),
+html.dark #jlabBaseContent .jp-skm :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)),html[data-theme="dark"] #jlabBaseContent .jp-skm :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)){color:#fff!important}
+html.dark #jlabBaseContent{--jp-muted:#fff;--cp-muted:#fff;--jp-text:#fff;--cp-text:#fff}
+html.dark #jlabBaseContent .jp-seg__btn:not(#skx),html[data-theme="dark"] #jlabBaseContent .jp-seg__btn:not(#skx){background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .jp-seg__btn:not(.on):not([aria-pressed=true]):not(#skx),html[data-theme="dark"] #jlabBaseContent .jp-seg__btn:not(.on):not([aria-pressed=true]):not(#skx){background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important}
+html.dark #jlabBaseContent .card__badge:not(#skx),html[data-theme="dark"] #jlabBaseContent .card__badge:not(#skx){background:#4e364b!important;color:#fff!important;border:1px solid #e8bbe2!important}
+
+/* flat tanzaku strip: no 3D (no shadow, no gradient), only a plain 1px outline */
+html.dark .jp-skm .stations.v-tanzaku .st-card,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card{box-shadow:none!important;background-image:none!important;background-color:transparent!important;border:1px solid #985a90!important;filter:none!important;transform:none}
+html.dark .jp-skm .stations.v-tanzaku .st-card--now,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--now{background-color:#eec6e9!important;border-color:#eec6e9!important;box-shadow:none!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card *,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card *{box-shadow:none!important;text-shadow:none!important}
+html.dark .jp-skm .dayprog__bar,html[data-theme="dark"] .jp-skm .dayprog__bar{background:#5e425a!important;border:0;height:8px}
+html.dark .jp-skm .todo,html[data-theme="dark"] .jp-skm .todo{background:#402c3d!important}
+html.dark .jp-skm .ticket :is(.big,.big *,[class*=big]){white-space:nowrap!important;writing-mode:horizontal-tb!important}
+html.dark .jp-skm .tk__st{white-space:nowrap!important;font-size:22px!important;letter-spacing:0!important}html.dark .jp-skm .tk__st small{font-size:12px}
+/* hanging cards: identical size and spacing; "now" is marked by colour only */
+.jp-skm .stations.v-tanzaku .st-card{flex:0 0 88px!important;width:88px!important;min-width:88px!important;max-width:88px!important;height:107px!important;margin:0!important;align-items:center;text-align:center}
+.jp-skm .stations.v-tanzaku .st-card .st-card__jp{width:39px!important;height:73px!important;margin-inline:auto}
+.jp-skm .stations.v-tanzaku .st-card--now{transform:none!important}
+.jp-skm .stations.v-tanzaku .st-card{height:auto!important;min-height:0!important}
+.jp-skm .stations.v-tanzaku .st-card .st-card__jp{width:46px!important;height:80px!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card{border:0!important;background:transparent!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card .st-card__jp{border:1px solid #985a90!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp{background:#eec6e9!important;border-color:#eec6e9!important;color:#311e2e!important}
+/* real hanging tanzaku: paper strip, punched hole, cord, soft drop shadow */
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx){
+ background:radial-gradient(circle at 50% 10px,#231421 0 3px,#c192bb 3px 4.5px,transparent 5px),linear-gradient(90deg,rgba(255,255,255,.35),transparent 18%,transparent 82%,rgba(150,90,142,.18)),linear-gradient(#fef7fd,#f5e0f2)!important;
+ border:1px solid #dcb0d6!important;border-radius:2px!important;color:#311e2e!important;
+ box-shadow:0 5px 6px -2px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.35)!important;padding-top:16px;font-weight:600}
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp:not(#skx){
+ background:radial-gradient(circle at 50% 10px,#231421 0 3px,#985a90 3px 4.5px,transparent 5px),linear-gradient(90deg,rgba(255,255,255,.3),transparent 18%,transparent 82%,rgba(135,85,128,.2)),linear-gradient(#f3ccee,#e19ed8)!important;border-color:#fff!important}
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp:not(#skx){
+ background:radial-gradient(circle at 50% 10px,#231421 0 3px,#957891 3px 4.5px,transparent 5px),linear-gradient(#b5a3b3,#9d8a9a)!important;border-color:#866e83!important;color:#423240!important}
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card:not(#skx)::before,html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card:not(#skx)::before{content:"";position:absolute;left:50%;top:-14px;width:2px;height:16px;background:#dca9d5;transform:translateX(-50%);z-index:2}
+.jp-skm .stations.v-tanzaku .st-card{position:relative}
+/* shorter tanzaku on both train pages */
+.jp-skm .stations.v-tanzaku .st-card .st-card__jp{width:40px!important;height:62px!important;min-height:0!important;padding-top:12px!important;font-size:14px!important;line-height:1.15!important}
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx){padding-top:12px!important}
+.jp-skm .stations.v-tanzaku .st-card::before{height:12px!important;top:-10px!important}
+.jp-skm .stations.v-tanzaku .st-card--now .st-card__jp,.jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp{width:40px!important;height:62px!important;transform:none!important;scale:1!important}
+.jp-skm .stations.v-tanzaku .st-card .st-card__jp{display:flex!important;flex-direction:column;align-items:center;justify-content:center;writing-mode:horizontal-tb!important;text-align:center}
+.jp-skm .stations.v-tanzaku .st-card .st-card__jp{white-space:nowrap!important;letter-spacing:0!important;font-size:13px!important;padding-inline:0!important}.jp-skm .stations.v-tanzaku .st-card--now .st-card__jp{font-size:13px!important}
+body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp:not(#skx),body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp:not(#skx){width:44px!important;height:64px!important;min-height:0!important;font-size:13px!important;white-space:nowrap!important;line-height:1!important;padding:12px 0 0!important}
+/* owner 12/12: Japan map easy to read in dark */
+html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{fill:#50334c!important;stroke:#f9d6f4!important;stroke-width:2.2px!important}
+html.dark .skp-map .sea,html[data-theme="dark"] .skp-map .sea{fill:#fff!important;font-weight:600;opacity:.9}
+html.dark .skp-map .arc,html[data-theme="dark"] .skp-map .arc{stroke:#fff!important;stroke-width:1.8px!important;stroke-dasharray:5 4;opacity:.9}
+html.dark .skp-map .arc--done,html[data-theme="dark"] .skp-map .arc--done{stroke:#f7caf1!important;stroke-width:3.2px!important;stroke-dasharray:none;opacity:1}
+html.dark .skp-map .lbl,html[data-theme="dark"] .skp-map .lbl{fill:#fff!important;stroke:#180d16!important;stroke-width:5px!important;paint-order:stroke;font-size:18px!important;font-weight:700}
+html.dark .skp-map .sub,html[data-theme="dark"] .skp-map .sub{fill:#fff!important;stroke:#180d16!important;stroke-width:4px!important;paint-order:stroke;font-size:13px!important;font-weight:600}
+html.dark .skp-map .line-g circle,html[data-theme="dark"] .skp-map .line-g circle{fill:#fff!important;stroke:#f7caf1!important;stroke-width:2.5px!important;r:5px}
+
+/* owner 12/12: real skeleton while the map loads (no half-built page) */
+.jp-skm:not(.skm-ready){position:relative;min-height:720px;--sk:#e6d5e6}
+html.dark .jp-skm:not(.skm-ready),html[data-theme="dark"] .jp-skm:not(.skm-ready){--sk:#4e364b}
+.jp-skm:not(.skm-ready)>*{visibility:hidden!important}
+.jp-skm:not(.skm-ready)::before{content:"";position:absolute;inset:0;border-radius:12px;animation:jp-sk-pulse 1.3s ease-in-out infinite;
+ background-repeat:no-repeat;
+ background-image:
+  linear-gradient(var(--sk),var(--sk)),
+  linear-gradient(var(--sk),var(--sk)),
+  linear-gradient(var(--sk),var(--sk)),
+  linear-gradient(var(--sk),var(--sk)),
+  repeating-linear-gradient(90deg,var(--sk) 0 44px,transparent 44px 88px),
+  linear-gradient(var(--sk),var(--sk)),
+  linear-gradient(var(--sk),var(--sk));
+ background-size:38% 22px,18% 40px,100% 300px,26% 16px,100% 86px,62% 120px,32% 190px;
+ background-position:4% 28px,96% 20px,50% 100px,4% 430px,4% 460px,4% 580px,96% 560px;
+ background-origin:content-box;visibility:visible!important}
+@keyframes jp-sk-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.jp-skm:not(.skm-ready)::before{animation:none}}
+
+/* hanging cards: no outline at all, a paper strip only (soft edge by shadow) */
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),html.dark .jp-skm .stations.v-tanzaku .st-card .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card .st-card__jp{border:0!important;box-shadow:0 5px 7px -2px rgba(0,0,0,.55)!important;border-radius:1px!important}
+html.dark .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp{border:0!important}
+/* owner 12/12: today ticket not stretched into an empty bar; station label not cramped */
+.jp-skm .go-btn{justify-content:flex-start!important;gap:28px!important;max-width:620px}
+.jp-skm .go-btn .go__cta{flex:0 0 auto;min-width:150px;padding:18px 26px}
+.jp-skm .go-btn .go__next{flex:1 1 auto}
+.jp-skm .st.st--now{padding:8px 14px 10px!important;gap:6px!important}
+.jp-skm .st.st--now .st__kanji{padding-inline:6px!important;letter-spacing:.04em}
+.jp-skm .st.st--now .st__level{margin-left:4px}
+.jp-skm .st{padding-inline:8px}
+.jp-skm .go-btn .go__cta{min-width:0!important;padding:16px 18px!important}
+.jp-skm .go-btn{gap:16px!important}
+@media (min-width:1100px){.jp-skm .go-btn .go__cta{min-width:150px!important;padding:18px 26px!important}.jp-skm .go-btn{gap:28px!important}}
+/* tickets are real tickets: square corners, also in dark */
+.jp-skm .ticket,.jp-skm .go-btn,.jp-skm .go__cta{border-radius:0!important}
+html.dark .jp-skm .ticket:not(.go),html[data-theme="dark"] .jp-skm .ticket:not(.go){border:1px solid #e8bbe2!important;border-radius:0!important;background:linear-gradient(#52374e,#432c40)!important}
+/* dark keeps the polka dots too (panel + tickets) */
+html.dark .jp-skm,html[data-theme="dark"] .jp-skm{background-image:radial-gradient(circle,rgba(247,198,240,.14) 1px,transparent 1.4px)!important;background-size:20px 20px!important}
+html.dark .jp-skm .ticket:not(.go),html[data-theme="dark"] .jp-skm .ticket:not(.go){background-image:radial-gradient(circle,rgba(247,198,240,.28) 1px,transparent 1.4px),linear-gradient(#52374e,#432c40)!important;background-size:14px 14px,100% 100%!important}
+/* one single dot background: panel dots share the page grid (fixed, same origin); no separate pattern on tickets */
+html.dark .jp-skm,html[data-theme="dark"] .jp-skm{background-attachment:fixed!important;background-position:0 0!important;background-size:20px 20px!important;background-repeat:repeat!important}
+html.dark .jp-skm .ticket:not(.go),html[data-theme="dark"] .jp-skm .ticket:not(.go){background-image:linear-gradient(#52374e,#432c40)!important;background-size:100% 100%!important}
+/* ONE background: the map panel has no fill and no dots of its own, the page background (with its dots) shows through everywhere */
+html.dark .jp-skm,html[data-theme="dark"] .jp-skm,html.dark body#jlabBasePage .jp-skm,html[data-theme="dark"] body#jlabBasePage .jp-skm{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important}
+/* today ticket: text column roomy, stub compact and the same height; fox card keeps the rest */
+.jp-skm .go-btn{display:grid!important;grid-template-columns:minmax(0,1fr) 150px!important;gap:0!important;max-width:none!important;min-width:0}
+.jp-skm .go-btn .go__next{padding:16px 20px!important;white-space:normal;align-self:center}
+.jp-skm .go-btn .go__cta{min-width:0!important;width:150px;padding:0 12px!important;display:flex;align-items:center;justify-content:center;text-align:center}
+@media (min-width:1100px){.jp-skm .go-btn .go__cta{min-width:0!important;padding:0 12px!important}.jp-skm .go-btn{gap:0!important}}
+/* dark tickets = same ticket shape as light: rounded, striped paper, dashed perforation, notches */
+html.dark .jp-skm .go-btn,html[data-theme="dark"] .jp-skm .go-btn{border-radius:12px!important;overflow:hidden;box-shadow:0 0 0 1px #e8bbe2!important}
+html.dark .jp-skm .go-btn .go__next,html[data-theme="dark"] .jp-skm .go-btn .go__next{background:repeating-linear-gradient(135deg,rgba(247,198,240,.10) 0 6px,transparent 6px 12px),#402c3d!important}
+html.dark .jp-skm .go-btn .go__cta,html[data-theme="dark"] .jp-skm .go-btn .go__cta{border-left:2px dashed #311e2e!important;border-radius:0!important}
+html.dark .jp-skm .ticket:not(.go),html[data-theme="dark"] .jp-skm .ticket:not(.go){border:0!important;border-radius:10px!important;background:repeating-linear-gradient(135deg,rgba(247,198,240,.09) 0 6px,transparent 6px 12px),linear-gradient(#52374e,#432c40)!important;background-size:auto,100% 100%!important;box-shadow:0 0 0 1px #e8bbe2!important;filter:none!important}
+html.dark .jp-skm .tk__perf,html[data-theme="dark"] .jp-skm .tk__perf{border-top:2px dashed #e8bbe2!important;opacity:.8}
+html.dark .jp-skm .tk__top,html[data-theme="dark"] .jp-skm .tk__top{border-bottom:1px dashed #e8bbe2!important}
+/* dark ticket pattern identical to light: 45deg hairlines 2px every 6/7px, punched notches (mask), same radius, no outline */
+html.dark .jp-skm .ticket:not(.go),html[data-theme="dark"] .jp-skm .ticket:not(.go){border:0!important;border-radius:6px!important;box-shadow:none!important;
+ background:radial-gradient(circle at 0 62%,transparent 9px,#0000 9px),repeating-linear-gradient(45deg,rgba(247,198,240,.14) 0 2px,transparent 2px 6px),linear-gradient(#5b3e57,#4d344a)!important;background-size:auto!important;
+ filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))!important}
+html.dark .jp-skm .tk__perf,html[data-theme="dark"] .jp-skm .tk__perf{border-top:2px dashed rgba(247,202,241,.45)!important;opacity:1}
+html.dark .jp-skm .tk__top,html[data-theme="dark"] .jp-skm .tk__top{border-bottom:1px solid rgba(247,202,241,.3)!important}
+html.dark .jp-skm .go-btn,html[data-theme="dark"] .jp-skm .go-btn{border-radius:6px!important;box-shadow:none!important;overflow:visible!important;
+ background:repeating-linear-gradient(45deg,rgba(247,198,240,.14) 0 2px,transparent 2px 7px),#4d344a!important;
+ filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+html.dark .jp-skm .go-btn .go__next,html[data-theme="dark"] .jp-skm .go-btn .go__next{background:transparent!important}
+html.dark .jp-skm .go-btn .go__cta,html[data-theme="dark"] .jp-skm .go-btn .go__cta{border-left:2px dashed rgba(49,30,46,.55)!important;border-radius:0 6px 6px 0!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn:not(#skx){background:repeating-linear-gradient(45deg,rgba(247,198,240,.14) 0 2px,transparent 2px 7px),#4d344a!important;color:#fff!important;border:0!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next:not(#skx){color:#fff!important;background:transparent!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next small:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next small:not(#skx){color:#f7caf1!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__cta:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__cta:not(#skx){background:#eec6e9!important;color:#311e2e!important}
+html.dark .jp-skm .side-tools,html[data-theme="dark"] .jp-skm .side-tools,html.dark .jp-skm .side,html[data-theme="dark"] .jp-skm .side{background:transparent!important;background-image:none!important}
+/* right / wrong answers: unmistakable green / red in dark */
+html.dark body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-right:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-right:not(#skx){background:#14532d!important;border:2px solid #4ade80!important;color:#fff!important;box-shadow:0 0 0 3px rgba(74,222,128,.25)!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-wrong:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-wrong:not(#skx){background:#7f1d1d!important;border:2px solid #f87171!important;color:#fff!important;box-shadow:0 0 0 3px rgba(248,113,113,.25)!important}
+html.dark body#jlabBasePage #jlabBaseContent .is-right::after,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .is-right::after{content:"✓";float:right;color:#86efac;font-weight:700}
+html.dark body#jlabBasePage #jlabBaseContent .is-wrong::after,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .is-wrong::after{content:"✗";float:right;color:#fca5a5;font-weight:700}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skill-explain:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skill-explain:not(#skx){border-left:4px solid #b783b0;padding-left:12px}
+
+/* opaque header in dark so page content never shows through it; calmer, lighter page background */
+html.dark body#jlabBasePage #jlabBaseHeader,html[data-theme="dark"] body#jlabBasePage #jlabBaseHeader{background:#241622!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid #4e364b!important}
+/* station labels: identical cells, kanji over level, centred on the line */
+body#jlabBasePage .jp-skm .big .st:not(#skx){width:min(118px,92%)!important;min-height:52px;height:52px;box-sizing:border-box;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:4px 6px!important;white-space:nowrap;justify-self:center}
+body#jlabBasePage .jp-skm .big .st .st__kanji:not(#skx){font-size:17px!important;line-height:1.1;padding:0!important;letter-spacing:0!important;white-space:nowrap}
+body#jlabBasePage .jp-skm .big .st .st__level:not(#skx){font-size:12px!important;line-height:1.1;margin:0!important;white-space:nowrap}
+html.dark body#jlabBasePage .jp-skm .big .st:not(.st--now):not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st:not(.st--now):not(#skx){background:#322430!important}
+/* check buttons carry the magnifier-fox animation */
+.jp-skm .wsk__go,.skm-pop .b.b--check{display:inline-flex;align-items:center;gap:8px}
+.jp-skm .wsk__go::before,.skm-pop .b.b--check::before{content:"";flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#fff center/190% no-repeat;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.jp-skm .wsk__go::before{background-image:url(/img/jpath/check-a.gif)}
+.skm-pop .b.b--check::before{background-image:url(/img/jpath/check-b.gif)}
+@media (prefers-reduced-motion:reduce){.jp-skm .wsk__go::before,.skm-pop .b.b--check::before{background-image:none;background-color:#fff}}
+/* station labels: plain text on the page, no box / frame / background (current one = pink bold text) */
+html body#jlabBasePage .jp-skm .big .st:not(#skx):not(#skx2),html.dark body#jlabBasePage .jp-skm .big .st:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st:not(#skx):not(#skx2){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html.dark body#jlabBasePage .jp-skm .big .st--now .st__kanji:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st--now .st__kanji:not(#skx){color:#eec6e9!important;font-weight:700!important}
+html.dark body#jlabBasePage .jp-skm .big .st--now .st__level:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st--now .st__level:not(#skx){color:#eec6e9!important}
+/* check-button fox: no white disc; the GIF's white blends away into the button (multiply), button keeps its size */
+.jp-skm .wsk__go::before,.skm-pop .b.b--check::before{width:44px!important;height:44px!important;margin:-8px 0 -8px -6px;border-radius:0!important;box-shadow:none!important;background-color:transparent!important;background-size:cover!important;background-position:center!important;mix-blend-mode:multiply}
+.jp-skm .wsk__go,.skm-pop .b.b--check{overflow:visible}
+/* sync pass: every Learning page uses the same dark palette (surfaces #362035 / #533152, pink #f1c3ef, white text) */
+html.dark body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-settings-input,.jp-settings-check,.jp-btn:not(.jp-btn--primary),.jp-kstage__kana,.jp-kstage__more-body,.paper,.jp-side-tiles,.jp-link-btn,.jp-furi-toggle):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-settings-input,.jp-settings-check,.jp-btn:not(.jp-btn--primary),.jp-kstage__kana,.jp-kstage__more-body,.paper,.jp-side-tiles,.jp-link-btn,.jp-furi-toggle):not(#skx){background-color:#322430!important;border-color:#985a90!important;color:#fff!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(.jpath-day-row__chips,.jp-sk-seg):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jpath-day-row__chips,.jp-sk-seg):not(#skx){background:#3b2438!important;border-color:#985a90!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(button.on,label.on,.jp-settings-check:has(input:checked)):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(button.on,label.on,.jp-settings-check:has(input:checked)):not(#skx){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark body#jlabBasePage #jlabBaseContent .chip:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .chip:not(#skx){background:#4e364b!important;color:#fff!important;border:1px solid #b783b0!important}
+html.dark body#jlabBasePage #jlabBaseContent caption:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent caption:not(#skx){color:#fff!important}
+html.dark body#jlabBasePage a.jp-btn:not(.jp-btn--primary):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage a.jp-btn:not(.jp-btn--primary):not(#skx):not(#skx2){background:rgba(255,255,255,.12)!important;border:1px solid #f1d7ed!important;color:#fff!important}
+/* uniform pass 2: same dark surfaces/inputs/text on comm pages as on JLPT pages */
+html.dark body#jlabBasePage #jlabBaseContent :is(.switch,ul.tasks,li.task,.jp-goals__row):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.switch,ul.tasks,li.task,.jp-goals__row):not(#skx){background-color:#3b2438!important;border-color:#985a90!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(#skx){background-color:#322430!important;color:#fff!important;border:1px solid #985a90!important;border-radius:8px!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(.st-card__vi,small):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.st-card__vi,small):not(#skx){color:#fff!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skm .st-card--lock .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .st-card--lock .st-card__jp:not(#skx){color:#423240!important}
+/* ONE background = the polka-dot page. Content blocks have no fill of their own (hairline outline only) on every Learning page */
+html.dark body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;padding:20px 24px!important;gap:18px!important}
+
+/* settings: no frame, roomier layout */
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx), html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx){display:grid;gap:22px!important;padding:24px 8px!important}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options,.cp-settings__actions):not(#skx){gap:12px 14px;margin:2px 0}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__actions:not(#skx){margin-top:10px}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings :is(h2,h3,.cp-settings__desc):not(#skx){margin-bottom:6px}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__preview:not(#skx){margin:6px 0 4px}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings .jp-btn:not(#skx){min-height:46px;padding:10px 26px}
+
+/* uniform buttons: one shape (square-ish), one height, both themes */
+body#jlabBasePage #jlabBaseContent :is(.jp-btn,.jp-back,.jp-sk-back,.cp-btn-primary,.cp-btn-ghost,.cp-btn-danger,.jp-link-btn,.skm-pop .b,.wsk__go,.go__cta,.jp-settings-check,.jp-sk-seg button,.jpath-day-row__chips button,.cp-settings__options label,.chip):not(#skx):not(#skx2){border-radius:6px!important;min-height:44px;padding:10px 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;font-weight:600;line-height:1.2}
+body#jlabBasePage #jlabBaseContent :is(.jp-sk-seg button,.jpath-day-row__chips button,.cp-settings__options label,.chip):not(#skx):not(#skx2){min-height:40px;padding:8px 16px}
+body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options,.cp-settings__actions):not(#skx){gap:10px}
+body#jlabBasePage #jlabBaseContent :is(.cp-settings__options label,.jp-sk-seg button,.chip):not(#skx):not(#skx2){padding:8px 12px;font-size:.92rem;white-space:nowrap}
+body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options):not(#skx){min-width:0}
+body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options label):not(#skx):not(#skx2){flex:0 1 auto;font-size:.88rem}
+/* light: buttons same height, readable text, fox fully opaque */
+html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-ghost,.cp-btn-primary,.jp-btn,.jp-back,.jp-sk-back):not(#skx):not(#skx2){height:44px;min-height:44px;color:#6d2a6b;font-weight:600;opacity:1;align-self:center}
+html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.jp-btn--primary):not(#skx):not(#skx2){color:#fff}
+html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-ghost,.jp-back,.jp-sk-back,.jp-btn):not(#skx):not(#skx2)::before,html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-ghost,.jp-back):not(#skx):not(#skx2)::after{opacity:1!important;filter:none!important}
+/* back/ghost fox buttons: fox + text centred on the same line, both themes */
+body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-sk-back,.cp-btn-ghost.jp-sk-back):not(#skx):not(#skx2){height:44px!important;min-height:44px!important;padding:0 22px 0 76px!important;display:inline-flex!important;align-items:center!important;line-height:1!important;position:relative}
+body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-sk-back):not(#skx):not(#skx2)::before{top:50%!important;bottom:auto!important;left:14px!important;width:52px!important;height:34px!important;transform:translateY(-50%)!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important}
+body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-sk-back):not(#skx):not(#skx2)::after{top:50%!important;bottom:auto!important;left:6px!important;transform:translateY(-50%)!important}
+body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.cp-btn-ghost,.cp-btn-danger,.jp-btn):not(#skx):not(#skx2){height:44px!important;padding-top:0!important;padding-bottom:0!important;align-self:center}
+/* fox in back buttons: fade the image's own backdrop so no box shows */
+body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-sk-back):not(#skx):not(#skx2)::before{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
+/* final: same size for settings action buttons, crisper fox */
+html body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__actions{align-items:center}
+html body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__actions > :is(a,button):not(#skx):not(#skx2){height:48px!important;min-height:48px!important;max-height:48px!important;padding-top:0!important;padding-bottom:0!important;margin:0!important;line-height:1!important;box-sizing:border-box!important;font-size:1rem!important;flex:0 0 auto}
+body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-sk-back):not(#skx):not(#skx2)::before{-webkit-mask-image:radial-gradient(ellipse 70% 75% at 50% 50%,#000 80%,transparent 100%)!important;mask-image:radial-gradient(ellipse 70% 75% at 50% 50%,#000 80%,transparent 100%)!important;opacity:1!important;filter:none!important}
+/* settings rows: no frame, proper left padding */
+html body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__switch,.cp-settings__option,.cp-settings__depth):not(#skx):not(#skx2){border:0!important;border-bottom:1px dashed rgba(235,184,234,.35)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:14px 6px!important;min-height:0!important;height:auto!important;display:flex;align-items:flex-start;gap:14px;box-sizing:border-box}
+html body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__switch > span{flex:1 1 auto;min-width:0;text-align:left}
+html:not(.dark) body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__switch,.cp-settings__option,.cp-settings__depth):not(#skx):not(#skx2){border-bottom-color:rgba(180,75,177,.25)!important}
+/* skill session: content blocks are fill-less over the dot page */
+html.dark body#jlabBasePage #jlabBaseContent :is(.jp-skill-lesson__hero,.jp-skill-passage,.jp-skill-block,.jp-skill-q,.jp-skill-check):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-skill-lesson__hero,.jp-skill-passage,.jp-skill-block,.jp-skill-q,.jp-skill-check):not(#skx):not(#skx2){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}
+/* comm pages: blocks are fill-less and frame-less over the dot page */
+html.dark body#jlabBasePage #jlabBaseContent :is(.jp-dayd__banner,.cp-state-card,.cp-final-steps,.cp-ft__card,.cp-pb__list,.cp-survey__card,.cp-survey__foot,.cp-sit-stage,.cp-sit-foot,.cp-game__intro,.cp-notebook__empty):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-dayd__banner,.cp-state-card,.cp-final-steps,.cp-ft__card,.cp-pb__list,.cp-survey__card,.cp-survey__foot,.cp-sit-stage,.cp-sit-foot,.cp-game__intro,.cp-notebook__empty):not(#skx):not(#skx2){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}
+html.dark body#jlabBasePage #jlabBaseContent #cpathGameRoot div:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent #cpathGameRoot div:not(#skx):not(#skx2),html.dark body#jlabBasePage #jlabBaseContent [id^="cpathNotebook"] div:not(#skx):not(#skx2){background-color:transparent!important;box-shadow:none!important}
+html.dark body#jlabBasePage #jlabBaseContent #cpathGameRoot:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent #cpathGameRoot:not(#skx):not(#skx2){background:transparent!important;border:0!important;box-shadow:none!important}
+/* reading tools: keep the two buttons apart (both themes) */
+body#jlabBasePage #jlabBaseContent :has(> .jp-furi-toggle):not(#skx){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+body#jlabBasePage #jlabBaseContent .jp-furi-toggle ~ .jp-btn:not(#skx):not(#skx2){margin-left:0}
+
+
+/* check / answer buttons: the magnifier fox, facing the label */
+body#jlabBasePage #jlabBaseContent :is([data-skill-tool="result"],[data-skill-tool="answer"],.skm-pop .b--check,.wsk__go):not(#skx):not(#skx2){display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px!important;min-height:52px!important;padding:0 20px 0 10px!important}
+body#jlabBasePage #jlabBaseContent :is([data-skill-tool="result"],[data-skill-tool="answer"],.skm-pop .b--check,.wsk__go):not(#skx):not(#skx2)::before{content:""!important;position:static!important;flex:0 0 auto;width:64px!important;height:46px!important;margin:0!important;transform:none!important;background:url(/img/jpath/check-fox.webp) center/contain no-repeat!important;mix-blend-mode:normal!important;border-radius:0!important;box-shadow:none!important;opacity:1!important}
+
+/* lesson stepper: round marks, filled when done, thick track */
+body#jlabBasePage #jlabBaseContent .jp-skill-steps .jp-step__mark:not(#skx):not(#skx2){width:40px!important;height:40px!important;border-radius:50%!important;display:grid!important;place-items:center;font-weight:700;font-size:16px;border:2px solid #f79cf4!important;background:transparent!important;color:#f79cf4!important;box-shadow:0 0 0 5px rgba(213,112,209,.16)!important}
+body#jlabBasePage #jlabBaseContent .jp-skill-steps .jp-step--done .jp-step__mark:not(#skx):not(#skx2){background:linear-gradient(135deg,#dc76d9,#f79cf4)!important;border-color:transparent!important;color:#fff!important}
+body#jlabBasePage #jlabBaseContent .jp-skill-steps .jp-step__mark svg:not(#skx){width:20px;height:20px}
+body#jlabBasePage #jlabBaseContent .jp-skill-steps .jp-step__label:not(#skx){font-size:16px;font-weight:700}
+/* survey (dark): wizard card and loading bar in the Learning palette, no navy */
+html.dark #surveyWizard.survey-wizard:not(#skx):not(#skx2),html[data-theme="dark"] #surveyWizard.survey-wizard:not(#skx):not(#skx2){background:#322430!important;border-color:#985a90!important}
+/* quick check / weekly check: right and wrong answers clearly coloured in dark */
+html.dark body#jlabBasePage #jlabBaseContent .jp-check-opt.jp-ok:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-check-opt.jp-ok:not(#skx):not(#skx2){background:#14532d!important;border:2px solid #4ade80!important;color:#fff!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-check-opt.jp-bad:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-check-opt.jp-bad:not(#skx):not(#skx2){background:#7f1d1d!important;border:2px solid #f87171!important;color:#fff!important}
+/* map tasks: the solo button sits under its own task, not in a far corner */
+body#jlabBasePage #jlabBaseContent .jp-skm li.task .task__st:has(.solo):not(#skx){position:static!important;grid-column:2/-1;justify-self:start;align-self:start;flex-basis:100%;margin:2px 0 0}
+/* study card page: the tray and card frame follow the dark tone (were white) */
+html.dark body#jlabBasePage .jp-study .jp-sks .tray:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage .jp-study .jp-sks .tray:not(#skx):not(#skx2){background:#322430!important}
+html.dark body#jlabBasePage .jp-study #jpathStudyRoot:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-study #jpathStudyRoot:not(#skx){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+/* owner 13/12: wrong-item chips and the 済 stamp must read on the dark page */
+html.dark body#jlabBasePage #jlabBaseContent.jp-sk-sub .jp-sk-done .wrong li:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent.jp-sk-sub .jp-sk-done .wrong li:not(#skx):not(#skx2),html.dark body#jlabBasePage #jlabBaseContent .jp-sk-done ul.jp-done__wrong li:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-sk-done ul.jp-done__wrong li:not(#skx):not(#skx2){background:#7f1d1d!important;border:1px solid #f87171!important;color:#fff!important}
+html.dark body#jlabBasePage #jlabBaseContent .done-hero .stamp:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .done-hero .stamp:not(#skx):not(#skx2){color:#f7caf1!important;border-color:#f7caf1!important;opacity:1}
+/* owner 13/12: status beside the date; no square behind the round day nodes */
+body#jlabBasePage #jlabBaseContent .jp-dayd__titlerow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+body#jlabBasePage #jlabBaseContent .jp-dayd__titlerow :is(h1,p){margin:0}
+body#jlabBasePage #jlabBaseContent #cpathDayRoot .jp-dayd__node:not(#skx):not(#skx2){background:transparent!important;border:0!important;box-shadow:none!important}
+/* owner 13/12: extra-practice links readable in light; the stray cross under a wrong item covered the print button */
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent a.jp-extra__link:not(#skx):not(#skx2){color:#8d338a!important;background:#fff!important;border:1px solid #eab8e8!important}
+body#jlabBasePage #jlabBaseContent .jp-dayd__item.is-wrong:not(#skx)::before,body#jlabBasePage #jlabBaseContent .jp-dayd__item.is-wrong:not(#skx)::after{display:none!important}
+body#jlabBasePage #jlabBaseContent .jp-done .jp-dayd__actions:not(#skx){position:static!important}
+/* owner 13/12: "Luyện thêm" links on the map were white on white in light */
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent .side-more .g a:not(#skx):not(#skx2),html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent .side-more .g a:not(#skx):not(#skx2) *{color:#7a2e7e!important}
+/* owner 13/12: check buttons — Kitsu with a magnifying glass searching at the top right corner */
+body#jlabBasePage #jlabBaseContent :is([data-skill-tool="result"],[data-skill-tool="answer"],.skm-pop .b--check,.wsk__go):not(#skx):not(#skx2):not(#skx3){position:relative!important;overflow:visible!important;margin-top:24px!important}
+body#jlabBasePage #jlabBaseContent :is([data-skill-tool="result"],[data-skill-tool="answer"],.skm-pop .b--check,.wsk__go):not(#skx):not(#skx2):not(#skx3)::before{position:absolute!important;right:auto!important;left:calc(100% - 33px)!important;top:-32px!important;width:46px!important;height:39.5px!important;z-index:2;transform-origin:55.8% 98.9%!important;transform:rotate(45deg)!important;background:url(/img/jpath/fox-search.webp) center bottom/contain no-repeat!important;pointer-events:none;transition:transform .2s ease}
+body#jlabBasePage #jlabBaseContent :is([data-skill-tool="result"],[data-skill-tool="answer"],.skm-pop .b--check,.wsk__go):not(#skx):not(#skx2):not(#skx3):hover::before{transform:rotate(45deg) translateY(-2px)!important}
+/* owner 13/12: the climbing fox replaces the second fox head in the same box */
+body#jlabBasePage #jlabBaseContent .wsk .today__fox:not(#skx){display:none!important}
+/* owner 13/12: "Kiểm tra" and "Để sau" are the same small size */
+body#jlabBasePage #jlabBaseContent .wsk .wsk__a:not(#skx){gap:28px!important;justify-content:center;align-items:flex-end!important}
+body#jlabBasePage #jlabBaseContent .wsk .wsk__a :is(.wsk__go,.wsk__no):not(#skx):not(#skx2):not(#skx3):not(#skx4){box-sizing:border-box!important;width:104px!important;height:38px!important;min-height:38px!important;flex:0 0 auto!important;padding:0 10px!important;justify-content:center!important;align-self:flex-end!important}
+body#jlabBasePage #jlabBaseContent .wsk .wsk__a .wsk__no:not(#skx):not(#skx2):not(#skx3):not(#skx4){margin:0!important}
+/* owner 13/12: the skip-check box is centred; its old left padding held a fox that is now on the button */
+body#jlabBasePage #jlabBaseContent .wsk:not(#skx):not(#skx2):not(#skx3):not(#skx4):not([hidden]){display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:14px!important;padding:18px 16px!important;text-align:center!important}
+body#jlabBasePage #jlabBaseContent .wsk .wsk__t:not(#skx):not(#skx2){margin:0!important;text-align:center!important}
+body#jlabBasePage #jlabBaseContent .wsk .wsk__a:not(#skx):not(#skx2){width:100%!important}
+/* owner 14/12: the old washi-tape decoration reads as a stray empty box in the new style */
+body#jlabBasePage #jlabBaseContent .jp-kstage .paper.tape:not(#skx):not(#skx2)::before{display:none!important}
+/* owner 14/12: the room kept for a task button squeezed names to one word per line when there is no button */
+body#jlabBasePage #jlabBaseContent .jp-skm .task:has(.task__st:empty) .task__name:not(#skx):not(#skx2){padding-right:0!important}
+@media (max-width:1100px){body#jlabBasePage #jlabBaseContent .jp-skm .tasks:not(#skx):not(#skx2){grid-template-columns:1fr!important}}
+/* 14/12: white text on the light pink button was unreadable in dark */
+html.dark .smart-test-body :is(.survey-next,.smart-test-primary):not(:disabled):not(#skx),html.dark .smart-test-body :is(.survey-next,.smart-test-primary):not(:disabled):not(#skx) *,html[data-theme="dark"] .smart-test-body :is(.survey-next,.smart-test-primary):not(:disabled):not(#skx),html[data-theme="dark"] .smart-test-body :is(.survey-next,.smart-test-primary):not(:disabled):not(#skx) *{color:#3a1638!important}
+html.dark body #jlabBaseContent :is(#surveyNextButton,#surveyStartTest):not(:disabled):not(#skx):not(#skx2),html.dark body #jlabBaseContent :is(#surveyNextButton,#surveyStartTest):not(:disabled):not(#skx):not(#skx2) *,html[data-theme="dark"] body #jlabBaseContent :is(#surveyNextButton,#surveyStartTest):not(:disabled):not(#skx):not(#skx2),html[data-theme="dark"] body #jlabBaseContent :is(#surveyNextButton,#surveyStartTest):not(:disabled):not(#skx):not(#skx2) *{color:#3a1638!important}
+/* 14/12 study page in dark: white tab label on a white pill, speaker icons lost on light pink */
+html.dark body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3),html.dark body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3) > :not(.k),html[data-theme="dark"] body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3),html[data-theme="dark"] body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3) > :not(.k){color:#3a1638!important}
+html.dark body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3),html.dark body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3) *,html[data-theme="dark"] body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3),html[data-theme="dark"] body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3) *{color:#3a1638!important}
+html.dark body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4),html.dark body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4) *,html[data-theme="dark"] body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4),html[data-theme="dark"] body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4) *{color:#3a1638!important}
+/* 14/12 history on a phone: the search label wrapped between the range buttons */
+@media (max-width:640px){#jlabBaseContent .jp-ws__main label.jp-side__note:has(> [data-role="search"]){display:block;width:100%;margin-top:8px}}

@@ -30,12 +30,11 @@
   var SVG_PEN = '<svg class="jp-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.5 7.5"/></svg>';
   var SVG_CHECK = '<svg class="jp-dayd__node-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2L6.6 11.3L12.5 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var SVG_LOCK = '<svg class="jp-dayd__node-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7.5" width="9" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7.5V5.6a2.5 2.5 0 0 1 5 0v1.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  var SVG_SCENERY = '<svg class="jp-dayd__scenery" viewBox="0 0 800 140" preserveAspectRatio="none" aria-hidden="true">'
     + '<defs>'
     + '<linearGradient id="jpDaySky" x1="0" y1="0" x2="1" y2="1">'
     + '<stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.78"/>'
     + '<stop offset="52%" stop-color="#fef3c7" stop-opacity="0.65"/>'
-    + '<stop offset="100%" stop-color="#fce7f3" stop-opacity="0.72"/>'
+    + '<stop offset="100%" stop-color="#fae9f9" stop-opacity="0.72"/>'
     + '</linearGradient>'
     + '<linearGradient id="jpDayHillBack" x1="0" y1="0" x2="0" y2="1">'
     + '<stop offset="0%" stop-color="#c4b5fd" stop-opacity="0.35"/>'
@@ -54,7 +53,7 @@
     + '</g>'
     + '<path d="M0 108 Q180 68 380 98 T800 86 L800 140 L0 140 Z" fill="url(#jpDayHillBack)"/>'
     + '<path d="M0 118 Q240 84 490 112 T800 102 L800 140 L0 140 Z" fill="url(#jpDayHillFront)"/>'
-    + '<g fill="#f472b6" opacity="0.55">'
+    + '<g fill="#ea7ce7" opacity="0.55">'
     + '<path d="M180 24c4-3 9 0 7 5-2 4-7 5-10 2-2-3 0-5 3-7z"/>'
     + '<path d="M310 42c3-2 7 0 6 4-1 3-6 4-8 1-2-2 0-4 2-5z"/>'
     + '<path d="M610 26c4-3 8 0 7 4-2 4-6 5-9 2-2-2 0-4 2-6z"/>'
@@ -139,7 +138,6 @@
         + inner + '</a></li>';
     });
     return '<div class="jp-dayd__banner">'
-      + SVG_SCENERY
       + '<nav class="jp-dayd__week" aria-label="Các ngày trong tuần"><ol class="jp-dayd__week-list">'
       + cells.join('') + '</ol></nav>'
       + '</div>';
@@ -226,10 +224,10 @@
         + (reviewed.length ? reviewed.length + ' thẻ ôn' : '')
         + '</span>'
       : '';
-    var html = strip
-      + '<div class="jp-dayd__hero-card">'
+    // owner 10/12 (mockup trang-12): title, week strip, parts, then Hôm trước/Hôm sau, then "Xem lại bài đã học"
+    var html = '<div class="jp-dayd__hero-card">'
       + '<header class="jp-dayd__head"><h1 class="jp-page-head__title">' + title(day) + ' · '
-      + esc(KIND[x.kind] || 'Ngoài lộ trình') + '</h1>' + nav + '</header>'
+      + esc(KIND[x.kind] || 'Ngoài lộ trình') + '</h1></header>'
       + '<div class="jp-dayd__hero-row">'
       + '<div class="jp-dayd__hero-info">'
       + '<p class="jp-dayd__sum"><span class="' + statusCls + '">' + (x.done ? SVG_CHECK + ' ' : '') + statusText + '</span>' + cpBadge + countBadge + '</p>'
@@ -238,12 +236,11 @@
         + scores.join('') + '</ul><a class="jp-link-btn" href="/learning/jlpt/history?day=' + esc(day)
         + '">Làm lại một bài kiểm tra</a></details>' : '')
       + '</div>'
-      + '</div>';
+      + '</div>' + strip;
     if (!items.length) {
-      return html + '<div class="jp-dayd__empty"><p class="jp-side__note">Chưa có mục học trong ngày này.</p>'
+      return html + nav + '<div class="jp-dayd__empty"><p class="jp-side__note">Chưa có mục học trong ngày này.</p>'
         + '<a class="jp-btn jp-btn--primary" data-back-auto href="/learning?view=jlpt">Về lộ trình</a></div>';
     }
-    html += '<div data-jpath-revisit="' + esc(day) + '"></div>';
     html += '<div class="jp-dayd__sections">';
     TABS.forEach(function (t) {
       var mine = fresh.filter(function (i) { return i.itemType === t[0]; });
@@ -277,7 +274,7 @@
       + '<div class="jp-dayd__actions-main">'
       + (wrongAll.length ? '<p class="jp-muted">Mục sai sẽ tự quay lại trong phần Ôn. <a class="jp-link-btn" href="/learning/jlpt/notebook">Xem Sổ tay</a></p>' : '')
       + tools + '</div></div>'; // owner 01/12: the back link at the top is the only one
-    return html;
+    return html + nav + '<div data-jpath-revisit="' + esc(day) + '"></div>';
   }
 
   function hydrateMeanings(el, items) {

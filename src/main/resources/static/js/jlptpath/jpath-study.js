@@ -263,7 +263,7 @@
     var html = '<form class="jp-retype" data-jp-retype>'
       + '<input class="jp-input jp-ja" type="text" name="typed" autocomplete="off" autocapitalize="off" spellcheck="false"'
       + ' lang="ja" aria-label="Gõ cách đọc"' + (answered ? ' disabled' : '') + ' value="' + esc(r && r.typed) + '">'
-      + '<button type="submit" class="jp-btn jp-btn--primary"' + (answered ? ' disabled' : '') + '>Kiểm tra</button>'
+      + '<button type="submit" class="jp-btn jp-btn--primary jp-btn--check"' + (answered ? ' disabled' : '') + '>Kiểm tra</button>'
       + '</form><p class="jp-retype-msg' + (r && r.verdict ? ' jp-retype-msg--' + esc(r.verdict) : '')
       + '" role="status" aria-live="polite">' + esc(r && r.message) + '</p>';
     return html;
@@ -518,11 +518,11 @@
   var SWIPE_HINT_TEXT = 'Vuốt phải = Nhớ rồi · Vuốt trái = Chưa nhớ';
 
   // L20: back to the tab just studied (the path page otherwise opens Chữ cái while kana is unfinished)
-  var DONE_TAB = { VOCAB: 'vocab', KANJI: 'kanji', GRAMMAR: 'grammar', KANA: 'kana', SKILL: 'skills' };
+  var DONE_TAB = { KANA: '/learning/jlpt/kana', SKILL: '/learning/jlpt/skills' };
   function doneUrl(flow) {
     var t = flow && DONE_TAB[flow.tab];
     return flow && flow.session && flow.session.mode === 'BROWSE' && t
-      ? '/learning?view=jlpt&mode=free&tab=' + t + '&saved=1' : DONE_URL;
+      ? t : DONE_URL;
   }
 
   // L18b: the session view is fetched once; cards answered since then move the step counts and the minutes left
@@ -1079,8 +1079,16 @@
     whenSaved(page, function () {
       draw(page);
       // owner 04/12: a check opened from the round replaces it, so Back never reopens the round into the check again
-      if (/^\/learning\/jlpt\/check\//.test(String(url))) root.location.replace(url);
-      else root.location.assign(url);
+      if (/^\/learning\/jlpt\/check\//.test(String(url))) { root.location.replace(url); return; }
+      // owner 10/12: the whole day done (and no multi-path run going on) -> the "Xong hôm nay" page (mockup trang-11)
+      var http = root.JpathApi, run = root.LearningRun;
+      if (url === DONE_URL && http && !(run && run.active && run.active())) {
+        Promise.resolve(http.get(BASE + '/today/summary')).then(function (sm) {
+          root.location.assign(sm && sm.allDone ? '/learning/jlpt/done' : url);
+        }, function () { root.location.assign(url); });
+        return;
+      }
+      root.location.assign(url);
     });
   }
 

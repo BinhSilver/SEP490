@@ -8,7 +8,7 @@
   --jp-muted: var(--muted, var(--lp-muted));
   --jp-primary: var(--lp-purple, var(--accent));
   --jp-primary-soft: var(--lp-purple-soft);
-  --jp-primary-hover: var(--accent-hover, #481a9e);
+  --jp-primary-hover: var(--accent-hover, #70486f);
   --jp-line: var(--border, var(--lp-line));
   --jp-danger: var(--lp-danger, var(--color-error));
   --jp-danger-soft: var(--lp-danger-soft, var(--color-error-container));
@@ -373,24 +373,24 @@ html.dark .jp-furi-toggle {
 .jp-check,
 .jp-check-page,
 .cp-page {
-  --jp-c-purple-900: #260b5c !important;
-  --jp-c-purple-500: #5521b5 !important;
-  --jp-c-purple-100: #e3d6ff !important;
+  --jp-c-purple-900: #3f283e !important;
+  --jp-c-purple-500: #9d399a !important;
+  --jp-c-purple-100: #fbdaf8 !important;
 
-  --jp-c-indigo-900: #1d145c !important;
-  --jp-c-indigo-500: #3f30b8 !important;
+  --jp-c-indigo-900: #442c43 !important;
+  --jp-c-indigo-500: #a345a0 !important;
   --jp-c-indigo-100: #dcdafa !important;
 
-  --jp-c-mauve-900: #3d0d66 !important;
-  --jp-c-mauve-500: #7222b8 !important;
-  --jp-c-mauve-100: #ebd6ff !important;
+  --jp-c-mauve-900: #462d45 !important;
+  --jp-c-mauve-500: #a03a9d !important;
+  --jp-c-mauve-100: #fbdaf8 !important;
 
-  --jp-primary: #5521b5 !important;
-  --jp-primary-soft: #e3d6ff !important;
-  --jp-primary-hover: #441994 !important;
-  --cp-done: #5521b5 !important;
-  --cp-done-soft: #d9c7ff !important;
-  --cp-done-ring: rgba(85, 33, 181, 0.42) !important;
+  --jp-primary: #9d399a !important;
+  --jp-primary-soft: #fbdaf8 !important;
+  --jp-primary-hover: #694468 !important;
+  --cp-done: #9d399a !important;
+  --cp-done-soft: #faccf8 !important;
+  --cp-done-ring: rgba(157, 57, 154, 0.42) !important;
 }
 
 /* Match develop's "plum" dark mode via theme-bridge.css (--bg, --surface, --surface-2, --text, --muted, --border, --accent) */
@@ -408,46 +408,46 @@ html[data-theme="dark"] .jp-check-page,
 html.dark .jp-check-page,
 html[data-theme="dark"] .cp-page,
 html.dark .cp-page {
-  --lp-canvas: var(--bg, #231829);
-  --lp-surface: var(--surface, #2e2035);
-  --lp-ink: var(--text, #f5eef8);
-  --lp-muted: var(--muted, #d9c9df);
-  --lp-line: var(--border, #563a5e);
-  --lp-purple: var(--accent, #dcaee8);
-  --lp-purple-soft: var(--surface-2, #382840);
-  --lp-danger: var(--color-error, #f5b5b5);
-  --lp-danger-soft: var(--color-error-container, #4e2328);
+  --lp-canvas: var(--bg, #261a24);
+  --lp-surface: var(--surface, #30252e);
+  --lp-ink: var(--text, #f7eff6);
+  --lp-muted: var(--muted, #dbccda);
+  --lp-line: var(--border, #554353);
+  --lp-purple: var(--accent, #e0b6da);
+  --lp-purple-soft: var(--surface-2, #3a2e38);
+  --lp-danger: var(--color-error, #edbde7);
+  --lp-danger-soft: var(--color-error-container, #432e40);
 
-  --jp-canvas: var(--bg, #231829) !important;
-  --jp-surface: var(--surface, #2e2035) !important;
-  --jp-surface-2: var(--surface-2, #382840) !important;
-  --jp-white: var(--surface, #2e2035) !important;
-  --jp-ink: var(--text, #f5eef8) !important;
-  --jp-muted: var(--muted, #d9c9df) !important;
-  --jp-line: var(--border, #563a5e) !important;
+  --jp-canvas: var(--bg, #261a24) !important;
+  --jp-surface: var(--surface, #30252e) !important;
+  --jp-surface-2: var(--surface-2, #3a2e38) !important;
+  --jp-white: var(--surface, #30252e) !important;
+  --jp-ink: var(--text, #f7eff6) !important;
+  --jp-muted: var(--muted, #dbccda) !important;
+  --jp-line: var(--border, #554353) !important;
 
-  --jp-c-slate-900: var(--text, #f5eef8) !important;
-  --jp-c-slate-500: var(--muted, #d9c9df) !important;
-  --jp-c-slate-100: var(--surface, #2e2035) !important;
+  --jp-c-slate-900: var(--text, #f7eff6) !important;
+  --jp-c-slate-500: var(--muted, #dbccda) !important;
+  --jp-c-slate-100: var(--surface, #30252e) !important;
 
-  --jp-c-purple-900: var(--text, #f5eef8) !important;
-  --jp-c-purple-500: #b37cf5 !important;
-  --jp-c-purple-100: var(--surface-2, #382840) !important;
-  --jp-c-purple-50: var(--surface-2, #382840) !important; /* [JLAS-W0108] C4: Kitsu bubble was light-on-light */
+  --jp-c-purple-900: var(--text, #f7eff6) !important;
+  --jp-c-purple-500: #ba50ac !important;
+  --jp-c-purple-100: var(--surface-2, #3a2e38) !important;
+  --jp-c-purple-50: var(--surface-2, #3a2e38) !important; /* [JLAS-W0108] C4: Kitsu bubble was light-on-light */
 
-  --jp-c-indigo-900: #e9d8fd !important;
-  --jp-c-indigo-500: #9f7aea !important;
-  --jp-c-indigo-100: #332348 !important;
+  --jp-c-indigo-900: #f8ddf4 !important;
+  --jp-c-indigo-500: #d27ec7 !important;
+  --jp-c-indigo-100: #3e2d3c !important;
 
-  --jp-c-mauve-900: #fae8ff !important;
-  --jp-c-mauve-500: #d69ef8 !important;
-  --jp-c-mauve-100: #3d2449 !important;
+  --jp-c-mauve-900: #fbecf9 !important;
+  --jp-c-mauve-500: #e397d9 !important;
+  --jp-c-mauve-100: #3f2e3d !important;
 
-  --jp-primary: #b37cf5 !important;
-  --jp-primary-soft: var(--surface-2, #382840) !important;
-  --jp-primary-hover: var(--accent, #dcaee8) !important;
-  --cp-done: #b37cf5 !important;
-  --cp-done-soft: rgba(179, 124, 245, 0.24) !important;
+  --jp-primary: #ba50ac !important;
+  --jp-primary-soft: var(--surface-2, #3a2e38) !important;
+  --jp-primary-hover: var(--accent, #e0b6da) !important;
+  --cp-done: #ba50ac !important;
+  --cp-done-soft: rgba(196, 86, 181, 0.24) !important;
 }
 
 /* Minimum 40px touch target for all path buttons & controls (Task 2) + keyboard focus-visible (Task 5) */
@@ -513,13 +513,13 @@ html.dark .cp-page {
 .jp-net-notice {
   position: fixed; left: 4vw; right: 4vw; margin: 0 auto; width: fit-content; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 1000;
   display: flex; align-items: center; gap: 10px; max-width: 92vw; padding: 10px 12px 10px 16px;
-  border-radius: 12px; background: var(--jp-ink, #1f1a33); color: var(--jp-surface, #fff); box-shadow: 0 6px 24px rgba(0,0,0,.25);
+  border-radius: 12px; background: var(--jp-ink, #2f1e2e); color: var(--jp-surface, #fff); box-shadow: 0 6px 24px rgba(0,0,0,.25);
   font-size: .92rem;
 }
 .jp-net-notice[hidden] { display: none; }
 /* [JLAS-W0108] F158: Stats cards set display:grid, which beat the hidden attribute (empty "Đầu vào" card) */
 .jp-side-card[hidden] { display: none !important; }
-.jp-net-notice__retry { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--jp-primary, #6b4bd6); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.jp-net-notice__retry { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--jp-primary, #c061bd); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .jp-net-notice__close { min-width: 36px; min-height: 36px; border: 0; background: transparent; color: inherit; font-size: 1.2rem; cursor: pointer; }
 
 /* [JLAS-W0108] F186: the "wrong ?d=" notice on the day pages sat glued onto the week strip */
@@ -545,24 +545,24 @@ html.dark .cp-page {
   width: 38px;
   height: 38px;
   padding: 0;
-  border: 1px solid var(--jp-border, #d9d6ee);
+  border: 1px solid var(--jp-border, #ebd9eb);
   border-radius: 999px;
   background: var(--jp-surface, #fff);
-  color: var(--jp-primary, #5b3cc4);
+  color: var(--jp-primary, #af51ac);
   cursor: pointer;
   vertical-align: middle;
   transition: background .15s, transform .15s;
 }
-.jp-speak-btn:hover { background: color-mix(in srgb, var(--jp-primary, #5b3cc4) 10%, var(--jp-surface, #fff)); }
+.jp-speak-btn:hover { background: color-mix(in srgb, var(--jp-primary, #af51ac) 10%, var(--jp-surface, #fff)); }
 .jp-speak-btn:active { transform: scale(.94); }
-.jp-speak-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--jp-primary, #5b3cc4) 45%, transparent); outline-offset: 2px; }
+.jp-speak-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--jp-primary, #af51ac) 45%, transparent); outline-offset: 2px; }
 .jp-speak-btn svg { width: 18px; height: 18px; }
 .jp-speak-btn--corner { position: absolute; top: 12px; right: 12px; z-index: 2; }
 
 /* [JLAS-W0108] F196: save-to-notebook button next to the corner speaker; filled when the card is saved */
 .jp-save-btn { position: absolute; top: 12px; right: 58px; z-index: 2; }
-.jp-save-btn.is-saved { --jp-save-fill: currentColor; background: color-mix(in srgb, var(--jp-primary, #5b3cc4) 12%, var(--jp-surface, #fff)); }
-.jp-save-btn--inline.is-saved { color: var(--jp-primary, #5b3cc4); background: color-mix(in srgb, var(--jp-primary, #5b3cc4) 12%, var(--jp-surface, #fff)); }
+.jp-save-btn.is-saved { --jp-save-fill: currentColor; background: color-mix(in srgb, var(--jp-primary, #af51ac) 12%, var(--jp-surface, #fff)); }
+.jp-save-btn--inline.is-saved { color: var(--jp-primary, #af51ac); background: color-mix(in srgb, var(--jp-primary, #af51ac) 12%, var(--jp-surface, #fff)); }
 
 /* [JLAS-W0108] F206: long grammar meanings (N3–N1 have 300+ chars) stay two lines in the list; the detail pane shows all */
 .jp-grow__text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -619,13 +619,13 @@ html body .jp-parts__list:has(.jp-parts__popover),
 html body .jp-parts__step:has(.jp-parts__popover),
 html body .jp-parts__node-row:has(.jp-parts__popover) { z-index: auto !important; }
 /* Owner 17/11: "Đã biết tuần tới / Đã thuộc chữ cái" folded into one compact collapsible line. */
-.jp-week-skip-box { border: 1px solid var(--jp-line, #e6e1f5); border-radius: 14px; background: var(--jp-surface, #fff); }
+.jp-week-skip-box { border: 1px solid var(--jp-line, #f3e3f1); border-radius: 14px; background: var(--jp-surface, #fff); }
 .jp-week-skip-box__sum { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; font-weight: 600; }
 .jp-week-skip-box__sum::-webkit-details-marker { display: none; }
-.jp-week-skip-box__sum::after { content: "▾"; margin-left: auto; transition: transform .2s; color: var(--jp-muted, #6b6880); }
+.jp-week-skip-box__sum::after { content: "▾"; margin-left: auto; transition: transform .2s; color: var(--jp-muted, #7c6c7b); }
 .jp-week-skip-box[open] > .jp-week-skip-box__sum::after { transform: rotate(180deg); }
 .jp-week-skip-box__count { font-size: .8rem; font-weight: 600; padding: 2px 8px; border-radius: 99px;
-  background: var(--jp-c-purple-50, #f1ecff); color: var(--jp-c-purple-700, #4b1fa6); }
+  background: var(--jp-c-purple-50, #feedfc); color: var(--jp-c-purple-700, #784d76); }
 .jp-week-skip-box__body { display: grid; gap: 8px; padding: 0 10px 10px; }
 .jp-week-skip-box__body .jp-warmup { margin: 0 !important; padding: 10px 12px !important; }
 .jp-week-skip-box__body .jp-warmup__title { font-size: .95rem; margin: 0; }
@@ -635,54 +635,54 @@ html body .jp-parts__node-row:has(.jp-parts__popover) { z-index: auto !important
 html body .jp-path .jp-tools { display: grid; gap: 10px; }
 html body .jp-path .jp-tools__bar { display: flex; flex-wrap: wrap; gap: 8px; }
 html body .jp-path .jp-tools__chip { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 14px 6px 16px;
-  border: 1px solid var(--jp-line, #e6e1f5); border-radius: 999px; background: var(--jp-surface, #fff); color: var(--jp-ink, #1f1b2e);
+  border: 1px solid var(--jp-line, #f3e3f1); border-radius: 999px; background: var(--jp-surface, #fff); color: var(--jp-ink, #2b1e2b);
   font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
 html body .jp-path .jp-tools__chip::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
   transform: translateY(-2px) rotate(45deg); opacity: .6; transition: transform .2s; }
-html body .jp-path .jp-tools__chip[aria-expanded="true"] { border-color: var(--jp-c-purple-500, #5521b5); background: var(--jp-c-purple-50, #f3eeff); color: var(--jp-c-purple-700, #4b1fa6); }
+html body .jp-path .jp-tools__chip[aria-expanded="true"] { border-color: var(--jp-c-purple-500, #9d399a); background: var(--jp-c-purple-50, #feeffc); color: var(--jp-c-purple-700, #784d76); }
 html body .jp-path .jp-tools__chip[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
-html body .jp-path .jp-tools__chip:hover { border-color: var(--jp-c-purple-500, #5521b5); }
-html body .jp-path .jp-tools__count { font-size: .78rem; padding: 2px 8px; border-radius: 99px; background: var(--jp-c-purple-50, #f1ecff); color: var(--jp-c-purple-700, #4b1fa6); }
-html body .jp-path .jp-tools__panel { margin: 0 !important; padding: 14px 16px !important; border: 1px solid var(--jp-line, #e6e1f5) !important;
+html body .jp-path .jp-tools__chip:hover { border-color: var(--jp-c-purple-500, #9d399a); }
+html body .jp-path .jp-tools__count { font-size: .78rem; padding: 2px 8px; border-radius: 99px; background: var(--jp-c-purple-50, #feedfc); color: var(--jp-c-purple-700, #784d76); }
+html body .jp-path .jp-tools__panel { margin: 0 !important; padding: 14px 16px !important; border: 1px solid var(--jp-line, #f3e3f1) !important;
   border-radius: 16px !important; background: var(--jp-surface, #fff) !important; display: grid; gap: 10px; }
 html body .jp-path .jp-tools__panel[hidden] { display: none !important; }
 html body .jp-path .jp-tools__panel .jp-path__slider > * { margin: 0 !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; background: none !important; }
-html body .jp-path .jp-tools__more { margin: 0; padding-top: 10px; border-top: 1px dashed var(--jp-line, #e6e1f5); font-size: .88rem; }
-html body .jp-path .jp-tools__more a { color: var(--jp-c-purple-700, #4b1fa6); font-weight: 600; text-decoration: none; }
+html body .jp-path .jp-tools__more { margin: 0; padding-top: 10px; border-top: 1px dashed var(--jp-line, #f3e3f1); font-size: .88rem; }
+html body .jp-path .jp-tools__more a { color: var(--jp-c-purple-700, #784d76); font-weight: 600; text-decoration: none; }
 html body .jp-path .jp-tools__panel .jp-warmup { margin: 0 !important; padding: 12px 0 !important; background: none !important; border: 0 !important;
-  border-bottom: 1px solid var(--jp-line, #e6e1f5) !important; border-radius: 0 !important; }
+  border-bottom: 1px solid var(--jp-line, #f3e3f1) !important; border-radius: 0 !important; }
 html body .jp-path .jp-tools__panel .jp-warmup:last-child { border-bottom: 0 !important; padding-bottom: 0 !important; }
 html body .jp-path .jp-tools__panel .jp-warmup:first-child { padding-top: 0 !important; }
 html body .jp-path .jp-stage .jp-weekguide, html body .jp-path .jp-path__stage .jp-weekguide { margin: 4px 0 !important; }
 /* Owner 17/11: shared goals panel (jpath-goals.js) */
 .jp-goals { display: grid; gap: 12px; }
 .jp-goals__title { margin: 0; font-size: 1.15rem; }
-.jp-goals__row { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--jp-line, #e6e1f5); }
-.jp-goals__label { margin: 0; font-weight: 700; color: var(--jp-muted, #6b6880); font-size: .9rem; }
-.jp-goals__note { margin: 4px 0 0; font-size: .86rem; color: var(--jp-muted, #6b6880); }
-.jp-goals__none { color: var(--jp-muted, #6b6880); }
+.jp-goals__row { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--jp-line, #f3e3f1); }
+.jp-goals__label { margin: 0; font-weight: 700; color: var(--jp-muted, #7c6c7b); font-size: .9rem; }
+.jp-goals__note { margin: 4px 0 0; font-size: .86rem; color: var(--jp-muted, #7c6c7b); }
+.jp-goals__none { color: var(--jp-muted, #7c6c7b); }
 .jp-goals__paused { margin: 0; padding-left: 18px; }
 .jp-goals__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .jp-goals__warn { padding: 12px 14px; border-radius: 12px; border: 1px solid #f0c27a; background: #fff7e8; color: #6b3d00; display: grid; gap: 8px; justify-items: start; }
 .jp-goals__warn p { margin: 0; }
-.jp-goals__rules summary { cursor: pointer; font-weight: 600; color: var(--jp-c-purple-700, #4b1fa6); }
+.jp-goals__rules summary { cursor: pointer; font-weight: 600; color: var(--jp-c-purple-700, #784d76); }
 .jp-goals__rules ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; }
-.jp-goals__msg { margin: 0; font-weight: 600; color: var(--jp-c-purple-700, #4b1fa6); }
+.jp-goals__msg { margin: 0; font-weight: 600; color: var(--jp-c-purple-700, #784d76); }
 @media (max-width: 600px) { .jp-goals__row { grid-template-columns: 1fr; gap: 4px; } }
 /* Owner 17/11 "chỗ này cũng xấu": offers in the tools panel — text on top, actions in one tidy row below:
    check buttons as soft chips, "Tôi biết cả bảng chữ" as an outline chip, "Để sau" as quiet text at the end. */
 html body .jp-path .jp-tools__panel .jp-warmup { display: grid !important; grid-template-columns: 1fr; gap: 10px; align-items: start; }
 html body .jp-path .jp-tools__panel .jp-warmup__actions { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-start; }
 html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-btn { min-height: 34px; padding: 5px 14px; border-radius: 999px; font-size: .88rem; font-weight: 600;
-  border: 1px solid color-mix(in srgb, var(--jp-c-purple-500, #5521b5) 35%, transparent); background: var(--jp-c-purple-50, #f3eeff);
-  color: var(--jp-c-purple-700, #4b1fa6); box-shadow: none; }
-html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-btn:hover { background: color-mix(in srgb, var(--jp-c-purple-500, #5521b5) 16%, transparent); }
+  border: 1px solid color-mix(in srgb, var(--jp-c-purple-500, #9d399a) 35%, transparent); background: var(--jp-c-purple-50, #feeffc);
+  color: var(--jp-c-purple-700, #784d76); box-shadow: none; }
+html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-btn:hover { background: color-mix(in srgb, var(--jp-c-purple-500, #9d399a) 16%, transparent); }
 html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-link-btn { min-height: 34px; padding: 5px 14px; border-radius: 999px; font-size: .88rem; font-weight: 600;
-  text-decoration: none; border: 1px solid var(--jp-line, #e6e1f5); background: var(--jp-surface, #fff); color: var(--jp-ink, #1f1b2e); }
+  text-decoration: none; border: 1px solid var(--jp-line, #f3e3f1); background: var(--jp-surface, #fff); color: var(--jp-ink, #2b1e2b); }
 html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-link-btn[data-week-skip-later] { margin-left: auto; border-color: transparent; background: none;
-  color: var(--jp-muted, #6b6880); font-weight: 500; }
-html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-link-btn[data-week-skip-later]:hover { color: var(--jp-ink, #1f1b2e); }
-html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-link-btn:not([data-week-skip-later]) { border: 1px solid var(--jp-line, #d9d3ea) !important; background: var(--jp-surface, #fff) !important; }
+  color: var(--jp-muted, #7c6c7b); font-weight: 500; }
+html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-link-btn[data-week-skip-later]:hover { color: var(--jp-ink, #2b1e2b); }
+html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-link-btn:not([data-week-skip-later]) { border: 1px solid var(--jp-line, #e7d6e7) !important; background: var(--jp-surface, #fff) !important; }
 html body .jp-path .jp-tools__chip::after { content: "▾"; width: auto; height: auto; border: 0; transform: none; font-size: .8rem; }
 html body .jp-path .jp-tools__chip[aria-expanded="true"]::after { transform: rotate(180deg); }
 html body .jp-path .jp-tools__panel .jp-warmup__actions .jp-btn { border-radius: 999px !important; }
@@ -693,14 +693,14 @@ html body .jp-path .jp-today .jp-today__top > .jp-today__kitsu { display: none !
 
 /* owner 17/11: "Học hôm nay" / "Tự chọn bài" as two modes on the path pages (jpath-mode.js) */
 .jp-path .jp-modebar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px; margin: 0 0 16px;
-  background: var(--jp-surface-2, #f3f1fb); border: 1px solid var(--jp-line, #e4e0f2); border-radius: 16px; }
+  background: var(--jp-surface-2, #faf2f9); border: 1px solid var(--jp-line, #f1e1ef); border-radius: 16px; }
 .jp-path .jp-modebar__tab { display: grid; gap: 2px; justify-items: start; text-align: left; padding: 10px 16px; border: 0;
-  border-radius: 12px; background: transparent; color: var(--jp-ink-2, #5b5670); cursor: pointer; font: inherit; }
+  border-radius: 12px; background: transparent; color: var(--jp-ink-2, #6c5a6c); cursor: pointer; font: inherit; }
 .jp-modebar__tab:hover { background: rgba(255,255,255,.6); }
-.jp-modebar__tab.is-on { background: var(--jp-surface, #fff); color: var(--jp-ink, #1f1b2e); box-shadow: 0 1px 4px rgba(40,30,90,.12); }
-.jp-modebar__tab:focus-visible { outline: 2px solid var(--jp-accent, #6c4ed9); outline-offset: 2px; }
+.jp-modebar__tab.is-on { background: var(--jp-surface, #fff); color: var(--jp-ink, #2b1e2b); box-shadow: 0 1px 4px rgba(73, 47, 72,.12); }
+.jp-modebar__tab:focus-visible { outline: 2px solid var(--jp-accent, #c364c0); outline-offset: 2px; }
 .jp-modebar__label { font-weight: 700; font-size: 1rem; }
-.jp-modebar__tab.is-on .jp-modebar__label { color: var(--jp-accent, #6c4ed9); }
+.jp-modebar__tab.is-on .jp-modebar__label { color: var(--jp-accent, #c364c0); }
 .jp-modebar__sub { font-size: .82rem; opacity: .8; }
 .jp-path__main[data-mode="today"] [data-mode-part="free"],
 .jp-path__main[data-mode="free"] [data-mode-part="today"] { display: none !important; }
@@ -710,18 +710,18 @@ html body .jp-path .jp-today .jp-today__top > .jp-today__kitsu { display: none !
 .jp-revisit { display: grid; gap: 10px; margin: 16px 0; }
 .jp-revisit__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .jp-revisit__title { margin: 0; font-size: 1.1rem; }
-.jp-revisit__history { font-weight: 600; color: var(--jp-accent, #6c4ed9); text-decoration: none; }
+.jp-revisit__history { font-weight: 600; color: var(--jp-accent, #c364c0); text-decoration: none; }
 .jp-revisit__history:hover { text-decoration: underline; }
-.jp-revisit__note { margin: 0; font-size: .88rem; color: var(--jp-ink-2, #5b5670); }
+.jp-revisit__note { margin: 0; font-size: .88rem; color: var(--jp-ink-2, #6c5a6c); }
 .jp-revisit__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .jp-revisit__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 14px; border: 1px solid var(--jp-line, #e4e0f2); border-radius: 12px; background: var(--jp-surface-2, #f8f7fd); }
+  padding: 10px 14px; border: 1px solid var(--jp-line, #f1e1ef); border-radius: 12px; background: var(--jp-surface-2, #fdf7fc); }
 .jp-revisit__name { display: grid; gap: 2px; }
-.jp-revisit__meta { font-size: .86rem; color: var(--jp-ink-2, #5b5670); }
+.jp-revisit__meta { font-size: .86rem; color: var(--jp-ink-2, #6c5a6c); }
 .jp-revisit__score.is-ok { color: var(--jp-c-mint-700, #1f7a4d); font-weight: 600; }
-.jp-revisit__score.is-miss { color: var(--jp-c-rose-700, #b4234a); font-weight: 600; }
+.jp-revisit__score.is-miss { color: var(--jp-c-rose-700, #a0379c); font-weight: 600; }
 .jp-revisit__acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.jp-revisit__msg { margin: 0; color: var(--jp-c-rose-700, #b4234a); font-size: .88rem; }
+.jp-revisit__msg { margin: 0; color: var(--jp-c-rose-700, #a0379c); font-size: .88rem; }
 @media (max-width: 560px) { .jp-revisit__acts { width: 100%; } .jp-revisit__acts .jp-btn { flex: 1; justify-content: center; } }
 
 /* [JLAS-W0108] owner 18/11 sweep: on a phone nothing may be cut at the card edge — page links and legend chips wrap */
@@ -995,8 +995,8 @@ html[data-theme="dark"] .jp-stat--sky, html.dark .jp-stat--sky { --jp-st-900: #b
 .jp-stat-badges__ring-fg { stroke: var(--jp-c-indigo-500, #4f46e5); }
 
 /* Owner 23/11: "Mỗi ngày" stacked day chart. Palette validated (dataviz validator, both modes): Học mới / Ôn lại. */
-.jp-daychart { --jp-dc-new: #6d3fd6; --jp-dc-rev: #0d9488; --jp-dc-grid: color-mix(in srgb, var(--jp-muted, #6b7280) 22%, transparent); }
-html[data-theme="dark"] .jp-daychart, html.dark .jp-daychart { --jp-dc-new: #9360e3; --jp-dc-rev: #13a596; }
+.jp-daychart { --jp-dc-new: #be57bb; --jp-dc-rev: #0d9488; --jp-dc-grid: color-mix(in srgb, var(--jp-muted, #6b7280) 22%, transparent); }
+html[data-theme="dark"] .jp-daychart, html.dark .jp-daychart { --jp-dc-new: #ba50ac; --jp-dc-rev: #13a596; }
 .jp-daychart__legend { display: flex; gap: 16px; margin: 0 0 10px; font-size: .82rem; color: var(--jp-muted, #6b7280); }
 .jp-daychart__legend span { display: inline-flex; align-items: center; gap: 6px; }
 .jp-daychart__sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
@@ -1027,8 +1027,8 @@ html[data-theme="dark"] .jp-daychart, html.dark .jp-daychart { --jp-dc-new: #936
 .jp-daychart__empty { color: var(--jp-muted, #6b7280); font-size: .9rem; }
 /* dark mode: the indigo-900 token turns light there, so the chevron button keeps its own deep fill */
 html[data-theme="dark"] .jp-stat-badges .jp-side-btn.jp-stat-badges__more, html.dark .jp-stat-badges .jp-side-btn.jp-stat-badges__more {
-  background: #4b3a86; color: #fff; border-color: rgba(255, 255, 255, .12); }
-html[data-theme="dark"] .jp-stat-badges .jp-side-btn.jp-stat-badges__more:hover, html.dark .jp-stat-badges .jp-side-btn.jp-stat-badges__more:hover { background: #5d4aa3; }
+  background: #6e526b; color: #fff; border-color: rgba(255, 255, 255, .12); }
+html[data-theme="dark"] .jp-stat-badges .jp-side-btn.jp-stat-badges__more:hover, html.dark .jp-stat-badges .jp-side-btn.jp-stat-badges__more:hover { background: #96578e; }
 
 /* owner 23/11: the month picker of "Lịch học" as one compact pill: ‹ Tháng 11/2026 › */
 .jp-side-month-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
@@ -1038,9 +1038,9 @@ html[data-theme="dark"] .jp-stat-badges .jp-side-btn.jp-stat-badges__more:hover,
 .jp-month-pill [data-role="month-label"] { min-width: 7.5em; padding: 0 4px; text-align: center; font-size: .88rem; font-weight: 600;
   font-variant-numeric: tabular-nums; }
 .jp-month-pill .jp-side-btn { display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0;
-  border-radius: 50%; background: transparent; color: var(--jp-c-purple-500, #5521b5); box-shadow: none; }
-.jp-month-pill .jp-side-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--jp-c-purple-500, #5521b5) 12%, transparent); }
-.jp-month-pill .jp-side-btn:focus-visible { outline: 2px solid var(--jp-c-purple-500, #5521b5); outline-offset: 1px; }
+  border-radius: 50%; background: transparent; color: var(--jp-c-purple-500, #9d399a); box-shadow: none; }
+.jp-month-pill .jp-side-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--jp-c-purple-500, #9d399a) 12%, transparent); }
+.jp-month-pill .jp-side-btn:focus-visible { outline: 2px solid var(--jp-c-purple-500, #9d399a); outline-offset: 1px; }
 .jp-month-pill .jp-side-btn:disabled { color: var(--jp-muted, #9ca3af); opacity: .4; cursor: default; }
 .jp-month-pill__chev { width: 16px; height: 16px; }
 /* owner 23/11: the stats calendar fills its card so it lines up with the month pill (was capped at 560px) */
