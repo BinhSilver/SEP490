@@ -31,7 +31,7 @@ public interface JpathStudySessionRepository extends JpaRepository<JpathStudySes
 
     /** The session {@code id} when it belongs to {@code userId} (plan decision 43: never looked up without the owner). */
     @Query("select s from JpathStudySession s where s.id = :id and s.userId = :userId "
-            + "and (:pathId is null or s.planId in (select p.id from JpathDailyPlan p where p.pathId = :pathId))")
+            + "and (:pathId is null or s.planId is null or s.planId in (select p.id from JpathDailyPlan p where p.pathId = :pathId))")
     Optional<JpathStudySession> findOwnedSelected(@Param("id") Long id, @Param("userId") Long userId,
             @Param("pathId") Long pathId);
 
@@ -42,7 +42,7 @@ public interface JpathStudySessionRepository extends JpaRepository<JpathStudySes
     /** {@link #findByIdAndUserId} locked for writing (study events; taken after the path → level → plan → tabs locks). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from JpathStudySession s where s.id = :id and s.userId = :userId "
-            + "and (:pathId is null or s.planId in (select p.id from JpathDailyPlan p where p.pathId = :pathId))")
+            + "and (:pathId is null or s.planId is null or s.planId in (select p.id from JpathDailyPlan p where p.pathId = :pathId))")
     Optional<JpathStudySession> lockOwnedSelected(@Param("id") Long id, @Param("userId") Long userId,
             @Param("pathId") Long pathId);
 

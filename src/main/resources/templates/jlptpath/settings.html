@@ -4,15 +4,13 @@
 <head th:replace="~{fragments/head :: standard('Cài đặt lộ trình JLPT - KotsuKotsu', null)}"></head>
 <th:block th:replace="~{jlptpath/fragments/jpath :: assets('jpath-settings')}"></th:block>
 <link rel="stylesheet" th:href="@{/css/pages/jpath-day-picker.css(v=${jpathAssetVersion})}" />
+<link rel="stylesheet" th:href="@{/css/pages/jpath-sk-settings.css(v=${jpathAssetVersion})}" />
 <body id="jlabBasePage" class="app-body jp-body">
 <div id="jlabBaseShellMount"></div>
-<main id="jlabBaseContent" class="jp-page jp-settings" data-inline-dictionary data-jpath-settings>
+<main id="jlabBaseContent" class="jp-page jp-settings jp-sk-settings" data-inline-dictionary data-jpath-settings>
 <div class="jp-ws jp-ws--norail">
     <th:block th:replace="~{jlptpath/fragments/jpath :: crumbs('Cài đặt lộ trình')}"></th:block>
-    <aside class="jp-ws__side" aria-label="Mục lục cài đặt">
-        <div data-jp-toc-auto="[data-jpath-settings] section[data-block]" data-jp-toc-label="Mục lục cài đặt"></div>
-        <th:block th:replace="~{jlptpath/fragments/jpath :: sidenav('/learning/jlpt/settings')}"></th:block>
-    </aside>
+    <!-- Shinkansen redesign (owner 10/12): mockup trang-14 is one column, no side menu / table of contents -->
     <div class="jp-ws__main">
         <header class="jp-page-head jp-settings__header">
             <h1 class="jp-page-head__title jp-settings__title">Cài đặt lộ trình JLPT</h1>
@@ -23,6 +21,7 @@
         <p class="jp-settings__loading jp-skel jp-skel--form" role="status" data-role="loading" aria-busy="true"><span class="jp-skel__sr">Đang tải cài đặt…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__b jp-skel__b--btn"></i></p>
 
         <div class="jp-settings__content" data-role="content" hidden>
+            <div data-jpath-goals></div>
             <section class="jp-card" data-block="target" aria-labelledby="jp-settings-target-title">
                 <h2 class="jp-settings-card__title" id="jp-settings-target-title">Đích của bạn</h2>
                 <p class="jp-settings-muted">Chọn cấp JLPT và ngày thi để tính nhịp học.</p>
@@ -72,7 +71,8 @@
                     <span class="jp-settings-field__label">Ngày kỹ năng thứ 3 (giai đoạn Rèn)</span>
                     <select class="jp-settings-input" data-field="thirdSkillDay"></select>
                 </label>
-                <div class="jp-settings-checks" data-role="extra-skill-wrap" hidden>
+                <div class="jp-settings-checks jp-sk-row" data-role="extra-skill-wrap" hidden>
+                    <span class="jp-settings-field__label">Ngày kỹ năng thứ 3 (giai đoạn Rèn)</span>
                     <label class="jp-settings-check"><input type="checkbox" data-role="extra-skill" /> Thêm 1 ngày kỹ năng Đọc · Nghe mỗi tuần (3 thay vì 2)</label>
                     <span class="jp-settings-muted">Được bật sẵn khi Smart Test cho thấy Đọc hoặc Nghe còn yếu. Số từ mỗi ngày không đổi; ngày kỹ năng thêm thay cho một ngày học từ.</span>
                     <span class="jp-settings-saved" role="status" data-role="extra-skill-saved" hidden></span>
@@ -83,14 +83,14 @@
                     <button type="button" class="jp-settings-btn" data-role="undo-schedule" hidden>Hoàn tác lần đổi vừa rồi</button>
                     <span class="jp-settings-saved" role="status" data-role="saved" hidden></span>
                 </div>
-                <details class="jp-settings-detail">
+                <details class="jp-settings-detail" open>
                     <summary>Lịch sử chỉnh</summary>
                     <ul class="jp-settings-history" data-role="history"></ul>
                 </details>
             </section>
 
             <section class="jp-card" data-block="skip" aria-labelledby="jp-settings-skip-title">
-                <details class="jp-settings-detail">
+                <details class="jp-settings-detail" open>
                 <summary><h2 class="jp-settings-card__title" id="jp-settings-skip-title" style="display:inline">Đã biết trước? Kiểm tra để bỏ qua</h2></summary>
                 <p class="jp-settings-muted">Đúng ≥ 90% bài kiểm tra để bỏ qua tuần tới.</p>
                 <div data-slot="week-skip" aria-live="polite"><p class="jp-settings-muted">Đang tìm tuần có thể bỏ qua…</p></div>
@@ -128,7 +128,8 @@
                         </select>
                     </label>
                 </div>
-                <div class="jp-settings-checks">
+                <div class="jp-settings-checks jp-sk-row">
+                    <span class="jp-settings-field__label">Furigana</span>
                     <label class="jp-settings-check"><input type="checkbox" data-field="furiganaHiddenAll" /> Ẩn furigana ở tất cả các trang</label>
                 </div>
                 <p class="jp-settings-error" role="alert" data-role="block-error" hidden></p>
@@ -160,9 +161,8 @@
 
 
             <section class="jp-card jp-settings-change" data-block="change" aria-labelledby="jp-settings-change-title">
-                <details class="jp-settings-detail">
+                <details class="jp-settings-detail" open>
                 <summary><h2 class="jp-settings-card__title" id="jp-settings-change-title" style="display:inline">Mục tiêu và quản lý lộ trình</h2></summary>
-                <div data-jpath-goals></div>
                 <div class="jp-settings-options">
                     <div class="jp-settings-option" data-role="lower" hidden>
                         <h3 class="jp-settings-subtitle">Học cấp thấp hơn</h3>
@@ -208,6 +208,7 @@
 <script th:src="@{/js/jlptpath/jpath-settings.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-tools-nudge.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-week-skip.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/jlptpath/jpath-sk-settings.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 </body>
 </html>

@@ -537,7 +537,7 @@
       html += '<div class="jp-order__pool" lang="ja">' + (q.options || []).map(function (o) {
         return '<button type="button" class="jp-order__piece" data-piece="' + esc(o.id) + '"'
           + (placed.indexOf(o.id) >= 0 ? ' disabled' : '') + '>' + esc(o.label) + '</button>';
-      }).join('') + '</div><button type="button" class="jp-btn jp-btn--primary" data-action="submit-order"'
+      }).join('') + '</div><button type="button" class="jp-btn jp-btn--primary jp-btn--check" data-action="submit-order"'
         + (placed.length < (q.options || []).length || qs.pending ? ' disabled' : '') + '>Kiểm tra</button>';
       return html;
     }
@@ -551,7 +551,7 @@
     if (!a) {
       return '<div class="jp-fill"><input type="text" class="jp-input jp-fill__input" data-part="fill" lang="ja"'
         + ' autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Câu trả lời"' + (qs.pending ? ' disabled' : '')
-        + '><button type="button" class="jp-btn jp-btn--primary" data-action="submit-fill"' + (qs.pending ? ' disabled' : '')
+        + '><button type="button" class="jp-btn jp-btn--primary jp-btn--check" data-action="submit-fill"' + (qs.pending ? ' disabled' : '')
         + '>Kiểm tra</button></div>';
     }
     var right = a.correct ? '' : ' Đáp án: <span lang="ja">' + esc(a.correctValue) + '</span>';

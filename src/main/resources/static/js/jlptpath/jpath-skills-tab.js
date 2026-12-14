@@ -246,6 +246,15 @@
     });
   }
 
+  if (root.document && typeof root.document.addEventListener === 'function' && typeof module === 'undefined') {
+    var start = function () {
+      var el = root.document.querySelector('[data-jpath-skills-page]');
+      if (el) mount(el, {});
+    };
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
+    else start();
+  }
+
   return { bannerHtml: bannerHtml, cardHtml: cardHtml, typesHtml: typesHtml, groupHtml: groupHtml, actionsHtml: actionsHtml,
     readinessHtml: readinessHtml, tabHtml: tabHtml, hasContent: hasContent, mount: mount };
 });

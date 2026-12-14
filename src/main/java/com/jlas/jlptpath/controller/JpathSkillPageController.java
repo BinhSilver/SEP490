@@ -28,6 +28,16 @@ public class JpathSkillPageController {
 
     private final JpathPathService paths;
 
+    @GetMapping("/learning/jlpt/skills")
+    public String hub(@AuthenticationPrincipal UserPrincipal user, Model model) {
+        String blocked = guard(user);
+        if (blocked != null) {
+            return blocked;
+        }
+        model.addAttribute("layoutMode", "app");
+        return "jlptpath/skills";
+    }
+
     @GetMapping("/learning/jlpt/skills/session/{id}")
     public String session(@AuthenticationPrincipal UserPrincipal user, @PathVariable long id, Model model) {
         String blocked = guard(user);

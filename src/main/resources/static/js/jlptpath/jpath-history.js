@@ -125,6 +125,7 @@
           var url = new root.URL(root.location.href);
           url.searchParams.delete('filter');
           url.searchParams.delete('view');
+          if (view !== 'days') url.searchParams.delete('day');
           if (view === 'known') url.searchParams.set('filter', 'known');
           else if (view === 'days') url.searchParams.set('view', 'days');
           root.history.replaceState(null, '', url.pathname + url.search);
@@ -167,6 +168,7 @@
       var summary = main.querySelector('[data-role="summary"]');
       if (summary) summary.textContent = filtered.length + ' ngày trong danh sách';
       page = Math.min(page, pages - 1);
+      if (openDay && !detail.hidden && !filtered.some(function (d) { return String(d.day) === String(openDay); })) detail.hidden = true;
       list.innerHTML = filtered.slice(page * 20, page * 20 + 20).map(rowMarkup).join('');
       pager.hidden = pages <= 1;
       pager.querySelector('[data-page="prev"]').disabled = page === 0;
@@ -175,7 +177,11 @@
       status.textContent = filtered.length ? '' : (days.length ? 'Không tìm thấy ngày phù hợp.' : 'Chưa có ngày học nào trong khoảng này.');
     }
 
+    var openDay = null;
+    var loadSeq = 0;
+
     function show(d) {
+      openDay = d && d.day;
       detail.innerHTML = detailMarkup(d);
       detail.hidden = false;
       if (typeof detail.scrollIntoView === 'function') detail.scrollIntoView({ block: 'nearest' });
@@ -184,6 +190,7 @@
     var serverToday = null;
 
     function load(range) {
+      var seq = ++loadSeq;
       main.querySelectorAll('[data-range]').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.getAttribute('data-range') === String(range)));
       });
@@ -198,6 +205,7 @@
         query = '?from=' + isoDay(from) + '&to=' + isoDay(to);
       }
       return api.get(BASE + '/history' + query).then(function (h) {
+        if (seq !== loadSeq) return null;
         if (!query && h && h.today) {
           serverToday = String(h.today);
           return load(range);
@@ -205,7 +213,7 @@
         days = (h && Array.isArray(h.days)) ? h.days : [];
         page = 0;
         draw();
-      }, function (err) { status.textContent = (err && (err.code || err.status) && err.message) || 'Không tải được lịch sử.'; });
+      }, function (err) { if (seq === loadSeq) status.textContent = (err && (err.code || err.status) && err.message) || 'Không tải được lịch sử.'; });
     }
 
     main.addEventListener('click', function (e) {
