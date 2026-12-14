@@ -141,6 +141,7 @@
   function drawBar(doc, run, doneMsg) {
     var old = doc.querySelector('.lr-bar');
     if (old) old.remove();
+    if (!doneMsg) return null; // owner 10/12: not in the mockup — no standing bar; only the short "done, moving on" note
     var html = barHtml(run, doneMsg);
     if (!html || !doc.body) return null;
     doc.body.insertAdjacentHTML('beforeend', html);

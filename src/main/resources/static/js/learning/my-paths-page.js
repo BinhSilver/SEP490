@@ -107,7 +107,7 @@
       function () { return null; });
     function withIo(v) {
       if (!v || !io || !io.paths) return v;
-      (v.paths || []).forEach(function (p) { if (io.paths[p.key]) p.io = io.paths[p.key]; });
+      (v.paths || []).forEach(function (p) { var x = io.paths[p.key] || (p.kind === 'JLPT' ? io.paths.JLPT : null); if (x) p.io = x; }); // the JLPT entry is keyed 'JLPT', the path 'JLPT:<id>'
       return v;
     }
     function syncSideNav(v) {
@@ -145,7 +145,9 @@
     function draw(v) {
       view = withIo(v);
       el.setAttribute('aria-busy', 'false');
-      el.innerHTML = core().dashboardHtml(v);
+      var sk = root.JpathSkMyPaths; // Shinkansen redesign (owner 10/12): mockup trang-2 map layout
+      el.innerHTML = sk ? sk.html(v) : core().dashboardHtml(v);
+      if (sk) sk.bind(el);
       syncSideNav(v);
     }
     function fail(err) {

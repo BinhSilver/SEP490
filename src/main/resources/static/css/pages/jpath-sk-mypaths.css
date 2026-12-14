@@ -1,0 +1,76 @@
+/* [JLAS-W0108] Shinkansen redesign (owner 10/12): "Lộ trình của tôi" = mockup trang-2 (map left, today + cards right).
+   Values copied from target/mau-thiet-ke/trang-2-lo-trinh-cua-toi.html (pink tone 08/12, frameless map). */
+html:not(.dark) #jlabBaseContent.mp-page .skp-workspace{display:block!important;max-width:1240px;margin:0 auto;padding:28px 28px 64px}
+.skp-workspace .jp-ws__main{max-width:none!important;padding:0!important}
+.skp-workspace .mp-page__head h1{margin:0 0 12px;font-size:26px;font-weight:600;color:var(--color-on-surface,#161d1f)}
+
+.skp-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:22px;align-items:start}
+@media (max-width:980px){.skp-layout{grid-template-columns:1fr}}
+
+.skp-map{position:relative}
+.skp-svg{display:block;width:100%;height:auto}
+.skp-map .land{fill:#fff;filter:drop-shadow(0 10px 18px rgb(180 75 177/.16)) drop-shadow(0 0 0.6px #e4bde3);stroke:#f0d2ef;stroke-width:1.4}
+.skp-map .sea{font:600 15px var(--font-jp-display,"Klee One"),sans-serif;fill:#e4bce2;letter-spacing:6px;text-anchor:middle}
+.skp-map .lbl{font:600 16px "Klee One","Noto Sans JP",sans-serif;fill:#161d1f;paint-order:stroke;stroke:#fff;stroke-width:6px}
+.skp-map .sub{font:500 12px var(--font-body,system-ui),sans-serif;fill:#494551;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.skp-map .arc{fill:none;stroke-width:1;stroke-dasharray:2 5;stroke-linecap:round;opacity:.8}
+.skp-map .arc--done{stroke-width:1.8}
+.skp-map .pin{filter:drop-shadow(0 2px 3px rgb(0 0 0/.2))}
+.skp-map .line-g{cursor:pointer;transition:opacity .2s}
+.skp-map.focus .line-g:not(.on){opacity:.28}
+.skp-map .map__key{display:flex;gap:18px;flex-wrap:wrap;margin:4px 0 0 8px;font-size:12.5px;color:var(--color-on-surface-variant,#494551)}
+.skp-map .map__key i{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:8px;vertical-align:3px}
+
+.skp-side .today{display:grid;grid-template-columns:72px 1fr;gap:4px 16px;align-items:center;padding:20px 22px 20px 0}
+.skp-side .today img{width:72px;height:72px;grid-row:span 3}
+.skp-side .today small{color:var(--color-on-surface-variant,#494551);font-size:13px}
+.skp-side .today h2{margin:0;font-size:20px;font-weight:600;color:var(--color-on-surface,#161d1f)}
+.skp-side .today p{margin:0;color:var(--color-on-surface-variant,#494551);font-size:14px}
+.skp-side .today .today__warn{grid-column:1/-1;color:#8d338a}
+.skp-side .cta{grid-column:1/-1;margin-top:14px;height:48px;border-radius:8px;background:#b44bb1;color:#fff;font-weight:600;font-size:16px;display:grid;place-items:center;text-decoration:none}
+.skp-side .cta:hover{background:#8d338a;color:#fff}
+
+.skp-side .lines{margin-top:18px;display:grid;gap:12px}
+.skp-side .lines h3{margin:6px 2px 0;font-size:14px;font-weight:600;color:var(--color-on-surface-variant,#494551)}
+.skp-side .lines .muted{font-weight:400}
+.skp-side .card{padding:16px 18px 16px 0;display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:center;border-bottom:1px dashed #e5b4e3;transition:border-color .15s}
+.skp-side .card__badge{grid-row:span 2;width:40px;height:40px;border-radius:8px;background:var(--c);color:#fff;display:grid;place-items:center;font:600 18px "Klee One","Noto Sans JP",sans-serif}
+.skp-side .card__name{font-weight:600;color:var(--color-on-surface,#161d1f)}
+.skp-side .card__info{font-size:13.5px;color:var(--color-on-surface-variant,#494551)}
+.skp-side .card__go{grid-row:span 2;height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--c);background:transparent;color:var(--c);font-weight:600;font-size:15px;font-family:inherit;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.skp-side .card__go:hover{background:var(--c);color:#fff}
+.skp-side .card__acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.skp-side .card__acts :is(a,button){border:0;border-radius:8px;background:var(--color-surface-container-lowest,#fff);color:#8d338a;font-weight:600;font-size:13px;font-family:inherit;text-decoration:none;min-height:32px;padding:0 14px;display:inline-flex;align-items:center;box-shadow:0 0 0 1.5px #e5b4e3;cursor:pointer}
+.skp-side .card__acts :is(a,button):hover{box-shadow:0 0 0 1.5px #b44bb1}
+.skp-side .bar{grid-column:2/4;height:6px;border-radius:3px;background:#e8eff1;margin-top:8px;overflow:hidden}
+.skp-side .bar i{display:block;height:100%;background:var(--c);border-radius:3px}
+.skp-side .card--paused{opacity:.7}
+.skp-side .card--paused .card__badge{background:#9a95a2}
+.skp-side .add{height:44px;border-radius:8px;border:1px dashed #7a7582;color:var(--color-on-surface-variant,#494551);font-weight:500;display:grid;place-items:center;text-decoration:none}
+.skp-side .add:hover{border-color:#b44bb1;color:#8d338a}
+/* keep other pages' .today / .card rules out */
+.skp-side .today>:is(small,h2,p:not(.today__warn)){grid-column:2}
+.skp-side .card{background:transparent!important;border:0!important;border-bottom:1px dashed #e5b4e3!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+/* owner 10/12 "đẹp chuẩn như mẫu": mockup type scale is 15px body */
+.skp-workspace{font-size:15px;line-height:1.55}
+.skp-workspace .mp-page__head h1{line-height:1.7}
+.skp-side .today>.lf-fox{grid-row:1/span 3;align-self:center}
+.skp-side .card__name{font-size:15px}
+.skp-side .lines h3{line-height:1.7}
+.skp-side .card__go{height:45px;padding:0 18px}
+.skp-side .card__badge{width:45px;height:45px}
+
+/* 11/12: dark mode — headings and texts were dark on a dark page */
+html.dark #jlabBaseContent.mp-page :is(h1,h2,h3,h4,strong){color:#f4ebf3!important}
+html.dark #jlabBaseContent.mp-page :is(p,span.mp-count){color:#d6c6d4!important}
+html.dark #jlabBaseContent.mp-page .mp-today__warn{color:#eeaee5!important}
+
+/* loading skeleton mirrors the real layout: map left, today + paths right */
+.skp-skel{padding:0}
+.skp-skel .skp-skel__map{display:block;width:100%;height:560px;border-radius:16px}
+.skp-skel__side{display:grid;gap:12px;align-content:start}
+.skp-skel .skp-skel__today{display:block;height:150px;border-radius:12px}
+.skp-skel .skp-skel__line{display:block;height:92px;border-radius:12px}
+@media (max-width:980px){.skp-skel .skp-skel__map{height:240px}}
+#jlabBaseContent.mp-page{width:100%;box-sizing:border-box}
+#jlabBaseContent.mp-page .skp-workspace{width:100%;box-sizing:border-box}
