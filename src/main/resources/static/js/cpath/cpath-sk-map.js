@@ -14,7 +14,8 @@
   var KANJI = ['東京', '仙台', '盛岡', '新青森', '新函館北斗', '札幌'];
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ddmm(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
-  function st(s) { return s === 'DONE' || s === 'PASSED' ? 'DONE' : s === 'TODAY' ? 'TODAY' : s === 'LOCKED' ? 'LOCKED' : 'NEXT'; }
+  // QA 16/12 C10: a situation finished today (TODAY_DONE) is learnt, not "Sắp tới · Học trước"
+  function st(s) { return s === 'DONE' || s === 'PASSED' || s === 'TODAY_DONE' ? 'DONE' : s === 'TODAY' ? 'TODAY' : s === 'LOCKED' ? 'LOCKED' : 'NEXT'; }
   function goalQ(goal) { return goal ? '?goal=' + encodeURIComponent(goal) : ''; }
   function sitUrl(id, goal) { return '/learning/comm/situation?id=' + encodeURIComponent(id) + (goal ? '&goal=' + encodeURIComponent(goal) : ''); }
 
@@ -37,17 +38,25 @@
       days.push({ kind: 'check', jp: '確認', vi: 'Kiểm tra tuần ' + w.index, st: 'LOCKED', week: w.index, topics: topicTests[w.index] || [] });
       weekSize = Math.max(weekSize, n + 1);
     });
-    if (goalTest) days.push({ kind: 'exam', jp: '試験', vi: goalTest.titleVi || 'Kiểm tra cuối', st: st(goalTest.status), url: goalTest.url });
+    if (goalTest) days.push({ kind: 'exam', jp: '試験', vi: goalTest.titleVi || 'Kiểm tra cuối', st: st(goalTest.status),
+      // QA 16/12 C11: the map opens the same final-test guide as "Lộ trình của tôi" (topics, time, pass mark), not the bare scenario
+      url: goalTest.url ? '/learning/comm/final-test' + goalQ(goal) : '' });
+    // the final test is passed: the whole line is travelled (same as a passed JLPT path)
+    var finished = !!goalTest && st(goalTest.status) === 'DONE';
+    if (finished) days.forEach(function (d) { d.st = 'DONE'; });
     var now = 1, i;
     for (i = 0; i < days.length; i++) if (days[i].kind === 'day' && days[i].st === 'TODAY') { now = i + 1; break; }
     if (now === 1) for (i = 0; i < days.length; i++) if (days[i].kind === 'day' && days[i].st !== 'DONE') { now = i + 1; break; }
+    if (finished && days.length) now = days.length;
     var curWeek = (days[now - 1] && days[now - 1].week) || 1;
     var big = [{ k: KANJI[0], lv: 'Bài nền', sub: 'Từ và mẫu câu', s: 'done', level: 'CORE' }];
     weeks.forEach(function (w, j) {
-      var s = w.index < curWeek ? 'done' : w.index === curWeek ? 'now' : 'lock';
-      big.push({ k: KANJI[Math.min(j + 1, KANJI.length - 2)], lv: 'Chặng ' + w.index, sub: s === 'now' ? 'Đang học' : s === 'done' ? 'Đã qua' : 'Sắp tới', s: s, level: 'W' + w.index });
+      var s = finished || w.index < curWeek ? 'done' : w.index === curWeek ? 'now' : 'lock';
+      // owner 17/12: the station shows the week's topic, not a numbered "Chặng N"
+      var wTopic = (days.filter(function (d) { return d.week === w.index && d.topic; })[0] || {}).topic;
+      big.push({ k: KANJI[Math.min(j + 1, KANJI.length - 2)], lv: wTopic || 'Tuần ' + w.index, sub: s === 'now' ? 'Đang học' : s === 'done' ? 'Đã qua' : 'Sắp tới', s: s, level: 'W' + w.index });
     });
-    big.push({ k: KANJI[KANJI.length - 1], lv: 'Về đích', sub: 'Kiểm tra cuối', s: 'lock', level: 'GOAL' });
+    big.push({ k: KANJI[KANJI.length - 1], lv: 'Về đích', sub: finished ? 'Đã đậu' : 'Kiểm tra cuối', s: finished ? 'now' : 'lock', level: 'GOAL' });
     var cur = big.filter(function (b) { return b.s === 'now'; })[0] || big[1] || big[0];
     var prev = big[Math.max(0, big.indexOf(cur) - 1)];
     var weekTopic = (days.filter(function (d) { return d.week === curWeek && d.topic; })[0] || {}).topic || '';
@@ -61,12 +70,14 @@
     var pr = path.progress || {};
     var doneN = Number(pr.doneSituations) || 0, total = Number(pr.totalSituations) || 0;
     return {
-      kanaOn: false, big: big, days: days, total: Math.max(1, days.length), now: now, weekSize: weekSize, weekEnd: 'Kiểm tra cuối',
+      kanaOn: false, big: big, days: days, total: Math.max(1, days.length), now: now, weekSize: weekSize, weekEnd: finished ? 'Đã đậu' : 'Kiểm tra cuối',
       legTitle: 'Chặng <span>' + esc(prev.k) + '</span> đến <span>' + esc(cur.k) + '</span>' + (weekTopic ? ' · ' + esc(weekTopic) : ''),
       bigDone: 'calc((100% - 100%/' + big.length + ') * ' + (Math.max(0, big.indexOf(cur)) / Math.max(1, big.length - 1)).toFixed(3) + ')',
       ticket: { f1: KANJI[0], f2: 'Bài nền', t1: KANJI[KANJI.length - 1], t2: 'Về đích', goal: t.focusField || path.nameVi || '', train: 'はやぶさ',
-        perDay: (path.dailySituations || 1) + ' tình huống', arrive: ddmm(path.finishDate), went: doneN, left: Math.max(0, total - doneN), unit: 'tình huống' },
-      today: { noLesson: !sits.length, allDone: sits.length > 0 && sits.every(function (x) { return x.status === 'DONE'; }),
+        perDay: (path.dailySituations || 1) + ' tình huống', arrive: finished ? 'Đã đậu' : ddmm(path.finishDate), went: doneN, left: finished ? 0 : Math.max(0, total - doneN), unit: 'tình huống' },
+      passedLabel: finished ? 'Đã đậu kiểm tra cuối' : '',
+      passedUrl: finished ? '/learning/comm/certificate' + goalQ(goal) : '',
+      today: { noLesson: !sits.length, finished: !sits.length && total > 0 && doneN >= total, allDone: sits.length > 0 && sits.every(function (x) { return x.status === 'DONE'; }),
         estimatedMinutes: t.restDay && !sits.length ? 0 : (path.dailySituations || 1) * 15,
         ctaLabel: t.restDay && !sits.length ? 'Xem ngày học' : '',
         goLabel: !t.restDay && !sits.length ? 'Mở bài nền' : '',
@@ -116,6 +127,7 @@
       q('#skm-lineName').textContent = 'Tuyến Tōhoku · ' + (r[0] && r[0].nameVi || 'Giao tiếp');
       model.hooks = {
         today: function () {
+          if (model.passedUrl) { root.location.assign(model.passedUrl); return; }
           // a finished day or a rest day has no lesson to open: show the day instead of the first situation
           if (model.today.allDone || model.today.ctaLabel) root.location.assign('/learning/comm/day' + goalQ(goal));
           else root.location.assign(model.firstId ? sitUrl(model.firstId, goal) : '/learning/comm/core' + goalQ(goal));
@@ -125,8 +137,13 @@
           else root.location.assign(sitUrl(r.id, goal));
         },
         station: function (s) { if (s.level === 'CORE') root.location.assign('/learning/comm/core' + goalQ(goal)); },
+        rows: function (d, done) {
+          if (d.kind === 'check') return [{ box: '確', check: true, name: d.vi, href: '/learning/comm/weekly' + goalQ(goal), label: 'Xem kiểm tra tuần' }];
+          if (d.kind === 'exam') return [{ box: '試', name: d.vi, locked: d.st === 'LOCKED' || !d.url, href: d.url, label: 'Vào thi', done: done }];
+          return [{ box: '話', name: d.vi + (d.topic ? ' · ' + d.topic : ''), href: sitUrl(d.id, goal), label: done ? 'Học lại' : 'Học trước', done: done }];
+        },
         pop: function (d, now, done) {
-          if (d.kind === 'check') return '<h3>' + esc(d.vi) + '</h3>Mở khi học xong các tình huống của tuần.<div class="skm-pop__a"><a class="b p" href="/learning/comm/weekly' + goalQ(goal) + '">Xem kiểm tra tuần</a>'
+          if (d.kind === 'check') return '<h3>' + esc(d.vi) + '</h3>Mở khi học xong các tình huống của tuần.<div class="skm-pop__a"><a class="b p b--check" href="/learning/comm/weekly' + goalQ(goal) + '">Xem kiểm tra tuần</a>'
             + (d.topics || []).map(function (x) { return '<a class="b" href="/learning/comm/weekly?mode=topic&code=' + encodeURIComponent(x.code) + (goal ? '&goal=' + encodeURIComponent(goal) : '') + '">Nhập vai: ' + esc(x.name) + '</a>'; }).join('') + '</div>';
           if (d.kind === 'exam') return '<h3>' + esc(d.vi) + '</h3>' + (d.st !== 'LOCKED' && d.url ? 'Đã mở.' : 'Mở khi học xong mọi chặng và đạt đủ các chủ đề.') + '<div class="skm-pop__a">' + (d.st !== 'LOCKED' && d.url ? '<a class="b p" href="' + esc(d.url) + '">Làm bài</a>' : '<a class="b" href="/learning/comm/final-test' + goalQ(goal) + '">Xem còn thiếu gì</a>') + '</div>';
           return '<h3>' + esc(d.vi) + '</h3>' + esc(d.topic || '') + ' · ' + (done ? 'Đã học' : now ? 'Hôm nay' : 'Sắp tới')
@@ -137,7 +154,7 @@
       Array.prototype.forEach.call(doc.querySelectorAll('#jlabBaseContent > .mp-switch'), function (n) { n.remove(); });
       page.hidden = true; // old view keeps its data handlers; the map is what the learner sees
       ctl.paint(model);
-    }).catch(function () { host.remove(); main.classList.remove('jp-skm-on'); });
+    }).catch(function () { Map.showLoadError(host); });
   }
   if (root && root.document && typeof root.MutationObserver !== 'undefined') {
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', boot); else boot();

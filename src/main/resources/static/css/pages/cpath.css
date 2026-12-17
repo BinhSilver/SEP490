@@ -2172,10 +2172,11 @@ button.jp-sidenav__link {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* owner 15/12 ("xanh rồi dấu tích vậy thì hơi thô" on the final test): a passed score wears the path's wine, not green */
 .cp-page .jp-check-page .jp-result__score.jp-ok {
-  border-color: color-mix(in srgb, #1f9d55 30%, transparent);
-  border-top-color: #1f9d55;
-  color: #17804a;
+  border-color: color-mix(in srgb, #a3409f 28%, transparent);
+  border-top-color: #a3409f;
+  color: #772c75;
 }
 .cp-page .jp-check-page .jp-result__title { margin: 0; font-size: 1.15rem; }
 .cp-page .jp-check-page .jp-result__note {
@@ -2511,6 +2512,8 @@ html[data-theme="dark"] .cp-flashcard { background: var(--color-surface-lowest) 
   border-radius: 0; background: transparent;
   border-bottom: 0.0625rem solid var(--jp-line); overflow: hidden; }
 .cp-ft__eyebrow { margin: 0 0 0.25rem; color: var(--jp-c-purple-500); font-weight: 600; font-size: 0.9rem; }
+/* 15/12 contrast sweep: the path pink is 4.4:1 on the light page; small labels take the deep pink */
+html:not(.dark) .cp-ft__eyebrow { color: #8d338a; }
 .cp-ft__hero h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.25rem); font-weight: 600; }
 .cp-ft__goal { display: inline-block; margin: 0.75rem 0 0; padding: 0.3rem 0.85rem; border-radius: 999px;
   background: var(--jp-c-purple-500); color: var(--jp-white); font-weight: 600; font-size: 0.875rem; }

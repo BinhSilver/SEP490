@@ -76,8 +76,8 @@
     q._order = order;
     var opts = order.map(function (k, pos) {
       return '<button type="button" class="jp-check-opt' + (picked === k ? ' is-picked' : '') + '" data-weekly-pick="' + k + '"'
-        + (picked === k ? ' aria-pressed="true"' : '') + '><span class="jp-check-opt__key">'
-        + (pos + 1) + '</span> ' + esc(q.options[k]) + '</button>';
+        + (picked === k ? ' aria-pressed="true"' : '') + '><span class="cp-weekly-option"><span class="jp-check-opt__key">'
+        + (pos + 1) + '</span><span>' + esc(q.options[k]) + '</span></span></button>';
     }).join('');
     return '<section class="jp-check" aria-labelledby="cpWeeklyQ">'
       + '<header class="jp-check__head"><span class="jp-check__count">Câu ' + (i + 1) + '/' + n + '</span>'
