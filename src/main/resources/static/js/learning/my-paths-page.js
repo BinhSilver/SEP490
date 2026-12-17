@@ -32,7 +32,7 @@
     return p ? p.title : 'Lộ trình';
   }
 
-  /** A small dialog with one button per choice plus Huỷ; resolves the chosen key or null. */
+  /** A small dialog with one button per choice plus Hủy; resolves the chosen key or null. */
   function choose(message, choices) {
     var doc = root.document;
     return new Promise(function (resolve) {
@@ -46,7 +46,7 @@
       el.innerHTML = '<div class="mp-dialog__backdrop" data-mp-cancel></div><div class="mp-dialog__panel">'
         + '<p id="mp-dialog-msg" class="mp-dialog__msg">' + esc(message) + '</p><div class="mp-dialog__actions">'
         + choices.map(function (c) { return '<button type="button" class="jp-btn" data-mp-choice="' + esc(c.key) + '">' + esc(c.label) + '</button>'; }).join('')
-        + '<button type="button" class="jp-btn mp-dialog__cancel" data-mp-cancel>Huỷ</button></div></div>';
+        + '<button type="button" class="jp-btn mp-dialog__cancel" data-mp-cancel>Hủy</button></div></div>';
       function close(v) {
         doc.removeEventListener('keydown', onKey, true);
         el.remove();
@@ -92,7 +92,7 @@
   function confirmPause(title) {
     var msg = 'Tạm dừng ' + title + '? Tiến độ được giữ, các lộ trình khác không đổi. Bấm Học tiếp để học lại đúng chỗ đã dừng.';
     return typeof root.JlasConfirm === 'function'
-      ? root.JlasConfirm(msg, { confirmText: 'Tạm dừng', cancelText: 'Huỷ', label: 'Tạm dừng lộ trình' })
+      ? root.JlasConfirm(msg, { confirmText: 'Tạm dừng', cancelText: 'Hủy', label: 'Tạm dừng lộ trình' })
       : Promise.resolve(root.confirm ? root.confirm(msg) : true);
   }
 
