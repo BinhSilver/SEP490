@@ -4,6 +4,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const source=fs.readFileSync(path.resolve(__dirname,'../../main/resources/static/js/pages/jlpt-practice.js'),'utf8');
+const furiganaSource=fs.readFileSync(path.resolve(__dirname,'../../main/resources/static/js/pages/jlpt-furigana.js'),'utf8');
+const explanationSource=fs.readFileSync(path.resolve(__dirname,'../../main/resources/static/js/pages/jlpt-ai-explanation.js'),'utf8');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 async function page(settings={}){
   const nodes=new Map(),scrolls=[],furiganaRequests=[],aiRequests=[],wrongRequests=[];let selected='1';
@@ -23,12 +25,16 @@ async function page(settings={}){
   node('practiceReviewQuestions').querySelectorAll=selector=>selector==='[data-practice-review-id]'?reviewRows:[];
   const win={scrollTo(p){scrolls.push(p);}};
   vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../../main/resources/static/js/components/practice-result-ui.js'),'utf8'),{window:win});
-  vm.runInNewContext(source,{document:{getElementById:node,createElement(){return{innerHTML:'',content:{querySelectorAll(){return[];}}};},querySelector(s){if(s==='#practiceLimit input:checked')return{value:'20'};if(s==='input[name="practiceChoice"]:checked')return selected===null?null:{value:selected};throw Error(s);}},window:win,fetch:(url,options)=>{
+  const fetch=(url,options)=>{
     if(url==='/api/jlpt/furigana')return new Promise((resolve,reject)=>furiganaRequests.push({texts:JSON.parse(options.body).texts,resolve,reject}));
     if(url==='/api/jlpt/explanations')return new Promise((resolve,reject)=>aiRequests.push({payload:JSON.parse(options.body),resolve,reject}));
     if(url==='/api/jlpt/practice/wrong-vocabulary')wrongRequests.push(JSON.parse(options.body));
     return Promise.resolve({ok:true,json:async()=>({success:true,data:url.startsWith('/api/jlpt/practice/types')?types:questions})});
-  }});
+  };
+  win.fetch=fetch;
+  vm.runInNewContext(explanationSource,{window:win});
+  vm.runInNewContext(furiganaSource,{window:win});
+  vm.runInNewContext(source,{document:{getElementById:node,createElement(){return{innerHTML:'',content:{querySelectorAll(){return[];}}};},querySelector(s){if(s==='#practiceLimit input:checked')return{value:'20'};if(s==='input[name="practiceChoice"]:checked')return selected===null?null:{value:selected};throw Error(s);}},window:win,fetch});
   await flush();node('practiceStart').listeners.click();await flush();
   assert.equal(node('practiceRunner').hidden,false);
   scrolls.length=0;
@@ -231,13 +237,13 @@ test('a failed Furigana request gives feedback and can be retried',async()=>{
   await p.replyFurigana(1);assert.equal(p.node('practiceFuriganaStatus').textContent,'');
 });
 
-test('Furigana preserves figures, table structure, entities and existing readings',async()=>{
-  const original='<table class="reading"><tr><td title="x > y">予定&nbsp;<u>変更</u></td></tr></table><img src="/images/example.png"><ruby>漢字<rt>かんじ</rt></ruby>';
+test('Furigana preserves markup and hides saved and generated readings for underlined words',async()=>{
+  const original='<table class="reading"><tr><td title="x > y">予定&nbsp;<u>変更</u>と<u><ruby>確認<rp>(</rp><rt>かくにん</rt><rp>)</rp></ruby></u></td></tr></table><img src="/images/example.png"><ruby>漢字<rt>かんじ</rt></ruby>';
   const p=await page({questionHtml:original});p.toggleFurigana();
-  assert.deepEqual(p.furiganaRequests[0].texts,['予定','変更','正しい','違う']);
+  assert.deepEqual(p.furiganaRequests[0].texts,['予定','正しい','違う']);
   await p.replyFurigana(0);
   assert.match(p.node('practicePrompt').innerHTML,/<table class="reading"><tr><td title="x > y">/);
-  assert.match(p.node('practicePrompt').innerHTML,/&nbsp;<u><ruby>変更/);
+  assert.match(p.node('practicePrompt').innerHTML,/<ruby>予定<rt>よみ<\/rt><\/ruby>&nbsp;<u>変更<\/u>と<u>確認<\/u>/);
   assert.match(p.node('practicePrompt').innerHTML,/<img src="\/images\/example.png">/);
   assert.match(p.node('practicePrompt').innerHTML,/<ruby>漢字<rt>かんじ<\/rt><\/ruby>/);
   p.toggleFurigana();assert.equal(p.node('practicePrompt').innerHTML,original);

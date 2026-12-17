@@ -8,13 +8,11 @@
     if(levels.includes(presetParams.get('level')))state.level=presetParams.get('level');
     if(presetParams.get('type'))resultPreset={level:state.level,section:presetParams.get('section'),type:presetParams.get('type')};
   }
-  var furiganaCache=Object.create(null),furiganaRequests=Object.create(null);
+  var furigana=window.JlptFurigana.create(function(texts){
+    return fetchData('/api/jlpt/furigana',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texts:texts})});
+  });
   function furiganaEnabled(){return $('practiceRunner').classList.contains('is-furigana-on');}
-  // Keep source markup (tables, figures, underlines and existing ruby) intact.
-  // Only Japanese text between tags/entities is sent to the reading service.
-  function readingParts(value){return String(value||'').split(/(<ruby\b[^>]*>[\s\S]*?<\/ruby\s*>|<!--[\s\S]*?-->|<(?:"[^"]*"|'[^']*'|[^'">])*>|&(?:#\d+|#x[\da-f]+|[a-z][\w]*);)/gi).filter(Boolean);}
-  function readingText(part){return part.charAt(0)!=='<'&&part.charAt(0)!=='&'&&/[\u3400-\u9fff]/.test(part);}
-  function furiganaHtml(value){if(!furiganaEnabled())return value;return readingParts(value).map(function(part){return readingText(part)&&furiganaCache[part]||part;}).join('');}
+  function furiganaHtml(value){return furiganaEnabled()?furigana.html(value):value;}
   function furiganaTargets(q){
     var targets=[];
     function add(element,source,render){if(element&&source)targets.push({element:element,source:source,render:render});}
@@ -22,7 +20,7 @@
     if(q.passage&&!$('practicePassage').hidden)add($('practicePassage'),q.passage.html||esc(q.passage.ja||''));
     add($('practicePrompt'),q.html||esc(q.text||''));
     if(!usesSentenceOrder(q))$('practiceChoices').querySelectorAll('.jlpt-practice-choice > span').forEach(function(element,index){
-      var option=q.options[index];add(element,option.html||esc(option.text||''),function(html){return highlightUsageTarget(q,safeHtml(html));});
+      var option=q.options[index];add(element,highlightUsageTarget(q,safeHtml(option.html||esc(option.text||''))));
     });
     $('practiceAudio').querySelectorAll('.jlpt-practice-segment__text p').forEach(function(element){
       add(element,element.dataset.ja,function(html){var translation=$('practiceTranslationToggle');return transcriptBilingualHtml(html,element.dataset.vi,!!translation&&translation.getAttribute('aria-pressed')==='true');});
@@ -34,17 +32,12 @@
     var targets=furiganaTargets(q),status=$('practiceFuriganaStatus'),enabled=furiganaEnabled();
     function paint(){targets.forEach(function(target){var html=enabled?furiganaHtml(target.source):target.source;target.element.innerHTML=target.render?target.render(html):safeHtml(html);});if(usesSentenceOrder(q))renderSentenceOrder(q,state.answers[q.id]||{});}
     paint();status.textContent='';if(!enabled)return;
-    var missing=targets.map(function(t){return t.source;});
-    if(usesSentenceOrder(q))(q.options||[]).forEach(function(option){missing.push(option.html||esc(option.text||''));});
-    missing=missing.flatMap(readingParts).filter(function(text,index,all){return readingText(text)&&!Object.prototype.hasOwnProperty.call(furiganaCache,text)&&all.indexOf(text)===index;});
-    if(!missing.length)return;
+    var sources=targets.map(function(t){return t.source;});
+    if(usesSentenceOrder(q))(q.options||[]).forEach(function(option){sources.push(option.html||esc(option.text||''));});
+    var request=furigana.load(sources);
+    if(!request)return;
     status.textContent='Đang tải cách đọc…';
-    var key=JSON.stringify(missing);
-    if(!furiganaRequests[key]){
-      var batches=[];for(var i=0;i<missing.length;i+=200)batches.push(missing.slice(i,i+200));
-      furiganaRequests[key]=Promise.all(batches.map(function(batch){return fetchData('/api/jlpt/furigana',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texts:batch})}).then(function(data){batch.forEach(function(text,index){furiganaCache[text]=data.html[index]||text;});});})).finally(function(){delete furiganaRequests[key];});
-    }
-    furiganaRequests[key].then(function(){if(current()===q&&furiganaEnabled()){paint();status.textContent='';}}).catch(function(){if(current()===q&&furiganaEnabled())status.textContent='Chưa tải được Furigana. Hãy tắt rồi bật lại để thử.';});
+    request.then(function(){if(current()===q&&furiganaEnabled()){paint();status.textContent='';}}).catch(function(){if(current()===q&&furiganaEnabled())status.textContent='Chưa tải được Furigana. Hãy tắt rồi bật lại để thử.';});
   }
   function $(id){return document.getElementById(id);}
   function esc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -61,8 +54,13 @@
 
   function transcriptTurns(value){var speaker=/^\s*(?:narrator|man|woman|người dẫn|nam|nữ|ナレーター|男|女)\s*\d*\s*[:：]/i;return String(value||'').split(/\r?\n/).reduce(function(turns,line){var clean=line.trim();if(!clean)return turns;if(!turns.length||speaker.test(clean))turns.push(clean);else turns[turns.length-1]+=' '+clean;return turns;},[]);}
   function transcriptBilingualHtml(japanese,vietnamese,showTranslation){japanese=furiganaHtml(japanese);if(!showTranslation||!String(vietnamese||'').trim())return transcriptTextHtml(japanese);var ja=transcriptTurns(japanese),vi=transcriptTurns(vietnamese),rows=[];for(var index=0;index<Math.max(ja.length,vi.length);index++)rows.push('<span class="jlpt-practice-transcript-line">'+(ja[index]?transcriptTextHtml(ja[index]):'')+(vi[index]?'<small lang="vi">'+esc(transcriptWithoutSpeaker(vi[index]))+'</small>':'')+'</span>');return rows.join('');}
-  function usageTarget(question){if(String(question.typeCode||'').toUpperCase()!=='USAGE')return '';var box=document.createElement('div');box.innerHTML=safeHtml(question.html||question.text||'');return box.textContent.replace(/^\s*\d+\s*[.)．。]\s*/,'').trim();}
-  function highlightUsageTarget(question,html){var word=usageTarget(question);if(!word||word.length<2)return html;var escaped=word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),pattern=word.endsWith('する')?new RegExp(escaped.slice(0,-2)+'(?:する|した|して|しない|します|された|される)'):word.endsWith('る')?new RegExp(escaped.slice(0,-1)+'(?:る|った|って|らない|られ|り|れ|ろ|ります|れば)'):new RegExp(escaped),box=document.createElement('div');box.innerHTML=html;var walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),node;while(node=walker.nextNode()){if(node.parentElement&&node.parentElement.closest('u'))continue;var match=node.nodeValue.match(pattern);if(!match)continue;var fragment=document.createDocumentFragment(),term=document.createElement('u');fragment.append(document.createTextNode(node.nodeValue.slice(0,match.index)));term.className='jlpt-usage-term';term.textContent=match[0];fragment.append(term,document.createTextNode(node.nodeValue.slice(match.index+match[0].length)));node.replaceWith(fragment);break;}return box.innerHTML;}
+  function usageTarget(question){
+    if(String(question.typeCode||'').toUpperCase()!=='USAGE')return '';
+    var box=document.createElement('div');box.innerHTML=safeHtml(question.html||question.text||'');
+    box.querySelectorAll('rt, rp').forEach(function(reading){reading.remove();});
+    return box.textContent.replace(/^\s*\d+\s*[.)．。]\s*/,'').trim();
+  }
+  function highlightUsageTarget(question,html){var word=usageTarget(question);if(!word||word.length<2)return html;var escaped=word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),pattern=word.endsWith('する')?new RegExp(escaped.slice(0,-2)+'(?:する|した|して|しない|します|された|される)'):word.endsWith('る')?new RegExp(escaped.slice(0,-1)+'(?:る|った|って|らない|られ|り|れ|ろ|ります|れば)'):new RegExp(escaped),box=document.createElement('div');box.innerHTML=html;var walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),node;while(node=walker.nextNode()){if(node.parentElement&&node.parentElement.closest('u, rt, rp'))continue;var match=node.nodeValue.match(pattern);if(!match)continue;var fragment=document.createDocumentFragment(),term=document.createElement('u');fragment.append(document.createTextNode(node.nodeValue.slice(0,match.index)));term.className='jlpt-usage-term';term.textContent=match[0];fragment.append(term,document.createTextNode(node.nodeValue.slice(match.index+match[0].length)));node.replaceWith(fragment);break;}return box.innerHTML;}
   function fetchData(url,options){return fetch(url,options).then(function(response){return response.json().then(function(body){if(!response.ok||body.success===false)throw new Error(body.message||'Không tải được dữ liệu.');return body.data;});});}
   function updateSummary(){var type=state.types.find(function(t){return t.code===state.type&&t.section===state.section;});$('practiceSummaryLevel').textContent=state.level;$('practiceSummaryType').textContent=type?type.nameVi:'Chọn dạng câu hỏi';$('practiceSummaryCount').textContent=document.querySelector('#practiceLimit input:checked').value+' câu';}
   function pauseAudio(){var player=$('practiceAudioPlayer');if(player)player.pause();if(window.JlptReviewAudio)window.JlptReviewAudio.pause($('practiceReviewQuestions'));}
