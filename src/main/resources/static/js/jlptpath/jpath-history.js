@@ -70,7 +70,7 @@
       + '<span class="jp-side-day__date">' + esc(dayLabel(d.day)) + '</span>'
       + '<span class="jp-side-day__kind">' + mark + esc(DAY_KIND[d.kind] || 'Ngoài lộ trình') + (d.done ? ' ' + icon('circle-check') : '')
       + '</span><span class="jp-side-day__nums">' + esc(Number(d.newLearned) || 0) + ' mới · '
-      + esc(Number(d.reviewed) || 0) + ' ôn' + (checks.length ? ' · ' + checks.length + ' bài kiểm' : '') + '</span>'
+      + esc(Number(d.reviewed) || 0) + ' ôn' + (checks.length ? ' · ' + checks.length + ' bài kiểm tra' : '') + '</span>'
       + '</button></li>';
   }
 

@@ -302,10 +302,38 @@
     var rendered = d.rendered || function (x) { D().rendered(x); };
     var code = el.getAttribute('data-grammar-code');
     var lesson = null;
+    // 15/12 (owner): the display choices left Cài đặt; this page carries its own Furigana and font buttons.
+    // displayNow is the latest choice, kept across the in-place swaps to the next pattern.
+    var displayNow = null;
+    var saver = null;
     var env = { api: apiClient, navigate: d.navigate || function (u) { root.location.assign(u); },
       returnTo: ((loc && loc.pathname) || '/learning') + ((loc && loc.search) || '') };
+    function displayTools(display) {
+      var hero = el.querySelector && el.querySelector('.jp-lesson__hero');
+      if (!hero) return;
+      var box = hero.querySelector('.jp-lesson__tools');
+      if (!box) {
+        box = (doc || root.document).createElement('div');
+        box.className = 'jp-lesson__tools';
+        hero.insertBefore(box, hero.firstChild);
+      }
+      box.innerHTML = D().controlsHtml(display, { romaji: false });
+    }
     el.addEventListener('click', function (ev) {
       var t = ev.target;
+      var ctl = t && typeof t.closest === 'function' ? t.closest('[data-jp-control]') : null;
+      if (ctl) {
+        if (!displayNow) return;
+        var r = D().controlPatch(displayNow, ctl.getAttribute('data-jp-control'), ctl.getAttribute('data-jp-font'));
+        if (!r.patch) return;
+        displayNow = r.display;
+        try { D().applyDisplay(displayTarget(el), displayNow); } catch (e) { /* defaults stay */ }
+        if (el.__jpFuri) el.__jpFuri.setAll(!!displayNow.furiganaHiddenAll);
+        displayTools(displayNow);
+        if (!saver) saver = D().createSaver(d.send ? { send: d.send } : {});
+        saver.save(r.patch);
+        return;
+      }
       var line = t && typeof t.closest === 'function' ? t.closest('.is-vi-hidden .jp-example') : null;
       if (line && !t.closest('[data-action]')) { line.classList.toggle('is-shown'); return; }
       var btn = t && typeof t.closest === 'function' ? t.closest('[data-action]') : null;
@@ -344,10 +372,12 @@
     function render(view) {
     return Promise.all([view, settings]).then(function (res) {
       lesson = res[0] || {};
-      var display = res[1];
+      var display = displayNow || res[1] || {};
+      displayNow = display;
       try { D().applyDisplay(displayTarget(el), display); } catch (e) { /* defaults stay */ }
-      if (!el.__jpToggleBound) { el.__jpToggleBound = true; F().bindToggle(el, !!display.furiganaHiddenAll); }
+      if (!el.__jpToggleBound) { el.__jpToggleBound = true; el.__jpFuri = F().bindToggle(el, !!display.furiganaHiddenAll); }
       el.innerHTML = grammarLessonHtml(lesson);
+      displayTools(display);
       el.setAttribute('aria-busy', 'false');
       if (doc && has(lesson.pattern)) doc.title = lesson.pattern + ' - KotsuKotsu';
       el.classList.remove('is-swapping');

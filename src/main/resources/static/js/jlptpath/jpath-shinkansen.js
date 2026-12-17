@@ -105,3 +105,51 @@
 
   return { stationJa: stationJa, ticketHtml: ticketHtml, stampHtml: stampHtml, petals: petals, STATIONS: STATIONS, navKind: navKind, decorateNav: decorateNav };
 });
+
+/* owner 15/12: the sakura burst on buttons lives in jpath-sakura.js (pages without these scripts load it too) */
+
+/* owner 15/12: a button right under a card never touches it, whichever page drew it */
+(function (root) {
+  'use strict';
+  var doc = root && root.document;
+  if (!doc || !root.MutationObserver || root.__skGap) return;
+  root.__skGap = true;
+  var pending = false;
+  // 15/12 owner "lệch nút": a heading with only a line under it ("5 ngày trong danh sách") counted as a card, so the
+  // first of the "14 ngày / 30 ngày" buttons moved down alone and its neighbour stretched. A card has a whole box.
+  function boxed(el) {
+    if (el.matches && el.matches('a, button')) return false;
+    var cs = root.getComputedStyle(el);
+    return cs.boxShadow !== 'none' || (parseFloat(cs.borderBottomWidth) > 0 && parseFloat(cs.borderTopWidth) > 0);
+  }
+  function run() {
+    pending = false;
+    var main = doc.getElementById('jlabBaseContent');
+    if (!main) return;
+    Array.prototype.forEach.call(main.querySelectorAll('a[class*="btn"], button[class*="btn"], a.jp-back'), function (el) {
+      var n = el, prev = null;
+      while (n && n !== main && !(prev = n.previousElementSibling)) n = n.parentElement;
+      if (!prev || n === main || !boxed(prev)) return;
+      // the element right under the card moves: the button itself, or the whole row that holds it
+      var a = prev.getBoundingClientRect(), b = n.getBoundingClientRect();
+      var gap = b.top - a.bottom;
+      if (a.width < 200 || !b.width || gap < -4 || gap >= 12) return;
+      if (root.getComputedStyle(n).display === 'inline') n.style.display = 'inline-block';
+      n.style.setProperty('margin-top', (16 - gap + (parseFloat(root.getComputedStyle(n).marginTop) || 0)) + 'px', 'important');
+    });
+  }
+  function ask() { if (!pending) { pending = true; root.setTimeout(run, 120); } }
+  // the hover flowers come and go on <body>; they move nothing, so they never ask for a new pass
+  function onlyFlowers(list) {
+    return list.every(function (m) {
+      var nodes = Array.prototype.slice.call(m.addedNodes).concat(Array.prototype.slice.call(m.removedNodes));
+      return nodes.length > 0 && nodes.every(function (x) { return x.classList && x.classList.contains('sk-burst'); });
+    });
+  }
+  function start() {
+    new root.MutationObserver(function (list) { if (!onlyFlowers(list)) ask(); })
+      .observe(doc.body, { childList: true, subtree: true });
+    ask();
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();
+})(typeof window !== 'undefined' ? window : null);

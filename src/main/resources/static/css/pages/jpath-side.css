@@ -11,6 +11,11 @@
   border: 1px solid var(--jp-line); border-radius: var(--jp-radius-interactive);
   background: var(--jp-surface); color: var(--jp-ink); font: inherit; }
 .jp-side__note input[type="search"]:focus-visible { outline: 3px solid var(--jp-primary); outline-offset: 2px; }
+/* 15/12: the search label sat on the 14/30-day button row and the field below it was an empty box; the field now carries its own hint and a search icon */
+.jp-side__find { display: block; margin-top: 12px; }
+.jp-side__find-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.jp-side__find input[type="search"] { padding-left: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236b6673' stroke-width='1.8'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13.2 13.2 3.8 3.8' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 14px center; background-size: 18px; }
+.jp-side__find input[type="search"]::placeholder { color: #6b6673; opacity: 1; }
 
 .jp-side-btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--jp-line); border-radius: var(--jp-radius-interactive);
   background: var(--jp-surface); color: var(--jp-ink); font: inherit; cursor: pointer; }
@@ -1195,3 +1200,6 @@ html.dark .cp-page {
     justify-self: center;
   }
 }
+/* 15/12: on the dark surface the hint and icon take a light grey (8:1) */
+html.dark .jp-side__find input[type="search"]::placeholder,html[data-theme="dark"] .jp-side__find input[type="search"]::placeholder { color: #cbbfc8; }
+html.dark .jp-side__find input[type="search"],html[data-theme="dark"] .jp-side__find input[type="search"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23cbbfc8' stroke-width='1.8'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13.2 13.2 3.8 3.8' stroke-linecap='round'/%3E%3C/svg%3E"); }

@@ -328,7 +328,7 @@
 @media (max-width:640px){.jp-skm .task:nth-child(odd){border-right:0}
 .jp-skm .task{border-bottom:1px solid #eadfcb}
 }
-.jp-skm .task:nth-child(1) .task__box{background:#ffe3d8;color:#c4532e}
+.jp-skm .task:nth-child(1) .task__box{background:#ffe3d8;color:#a8401f}
 .jp-skm .task:nth-child(2) .task__box{background:#f8e4f6;color:#a0559e}
 .jp-skm .task:nth-child(3) .task__box{background:#d9f2ec;color:#1f7d6c}
 .jp-skm .task:nth-child(4) .task__box{background:#fff0c9;color:#a86c00}
@@ -379,6 +379,9 @@
 .jp-skm.t-amber .stations.v-tanzaku .st-card__jp{background:#fef8fe}
 .jp-skm.t-amber .stations.v-tanzaku .st-card__jp::before{background:#dfa0dd}
 .jp-skm.t-amber .ticket{--tk1:#fef8fe;--tk2:#fceffb;--tka:#b884b6;--tki:#533152}
+/* 15/12: the ticket's small text (train name + goal, pace) was 2.8:1 in --tka; text takes a deeper pink (4.7:1),
+   the stripes and the arrow keep --tka */
+html:not(.dark) .jp-skm.t-amber .ticket :is(.tk__top,.tk__arrow){color:#8f5f8d}
 .jp-skm.t-amber .ticket.lv-N5{--tk1:#fef1fd;--tk2:#fbe4f9;--tka:#bb70b8;--tki:#522750}
 .jp-skm.t-amber .ticket.lv-N4{--tk1:#fbe8f9;--tk2:#f7d6f4;--tka:#af5fad;--tki:#4a2249}
 .jp-skm.t-amber .ticket.lv-N3{--tk1:#f8dcf6;--tk2:#f3c7f2;--tka:#a04f9d;--tki:#421c41}
@@ -457,7 +460,7 @@
 .jp-skm .tourbox div{display:flex;justify-content:space-between}
 .jp-skm .tourbox button{border:1px solid #eab8e8;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}
 .jp-skm .tourbox button.p{background:#b44bb1;color:#fff;border-color:#b44bb1}
-.jp-skm .st-flag__txt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23c873c5'/%3E%3Cstop offset='.18' stop-color='%23edaceb'/%3E%3Cstop offset='.38' stop-color='%23ce7fcc'/%3E%3Cstop offset='.6' stop-color='%23eca7ea'/%3E%3Cstop offset='.82' stop-color='%23c570c2'/%3E%3Cstop offset='1' stop-color='%23b860b5'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' y1='0' y2='1' x2='0'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.35'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%2360255e' stop-opacity='.18'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 5 C40 1 80 9 120 5 C150 2 178 6 200 4 L200 35 C178 37 150 32 120 35 C80 39 40 31 2 35 L16 20 Z' fill='url%28%23g%29'/%3E%3Cpath d='M2 5 C40 1 80 9 120 5 C150 2 178 6 200 4 L200 35 C178 37 150 32 120 35 C80 39 40 31 2 35 L16 20 Z' fill='url%28%23s%29'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 4px 6px rgb(145 68 142/.25));padding:6px 16px 7px 26px!important;text-shadow:0 1px 1px rgb(79 50 78/.35);transform-origin:100% 50%;animation:skm-cloth 3.6s ease-in-out infinite}
+.jp-skm .st-flag__txt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23d994d6'/%3E%3Cstop offset='.18' stop-color='%23edaceb'/%3E%3Cstop offset='.38' stop-color='%23da96d8'/%3E%3Cstop offset='.6' stop-color='%23eca7ea'/%3E%3Cstop offset='.82' stop-color='%23d992d6'/%3E%3Cstop offset='1' stop-color='%23d18bce'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' y1='0' y2='1' x2='0'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.35'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%2360255e' stop-opacity='.18'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 5 C40 1 80 9 120 5 C150 2 178 6 200 4 L200 35 C178 37 150 32 120 35 C80 39 40 31 2 35 L16 20 Z' fill='url%28%23g%29'/%3E%3Cpath d='M2 5 C40 1 80 9 120 5 C150 2 178 6 200 4 L200 35 C178 37 150 32 120 35 C80 39 40 31 2 35 L16 20 Z' fill='url%28%23s%29'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 4px 6px rgb(145 68 142/.25));padding:6px 16px 7px 26px!important;text-shadow:none;transform-origin:100% 50%;animation:skm-cloth 3.6s ease-in-out infinite}
 .jp-skm .st-flag__txt::before{display:none!important}
 @keyframes skm-cloth{0%,100%{transform:perspective(200px) rotateY(0deg) skewY(0deg)}30%{transform:perspective(200px) rotateY(-8deg) skewY(-1.2deg)}65%{transform:perspective(200px) rotateY(5deg) skewY(.8deg)}}
 @media (prefers-reduced-motion:reduce){.jp-skm .st-flag__txt{animation:none}
@@ -553,10 +556,10 @@
 .jp-skm .task{background:#fbefd6!important}
 .jp-skm .tasks .task{border-color:#e6d3a8!important}
 .jp-skm .task__name{color:#282128!important;font-size:16px}
-.jp-skm .task__min{color:#7d6f75!important}
+.jp-skm .task__min{color:#685a60!important}
 .jp-skm .task__box{filter:saturate(1.35)}
 .jp-skm .task--done{background:#fcf8fb!important}
-.jp-skm .task--done .task__name{color:#9a8e93!important}
+.jp-skm .task--done .task__name{color:#6b6673!important}
 .jp-skm .task--next{box-shadow:inset 3px 0 0 #b44bb1!important}
 
 /* ===== real page glue (not in the mockup) ===== */
@@ -711,7 +714,7 @@ html body #jlabBaseContent.jp-skm-on .jp-modebar{display:none!important}
 .jp-skm .lvp__gate{margin:14px 18px 0;padding:12px;border:1.5px dashed #eab8e8;border-radius:12px}
 .jp-skm .lvp__gate-t{display:flex;justify-content:space-between;font-size:13px;color:#836182}.jp-skm .lvp__gate-t b{color:#b44bb1}
 .jp-skm .lvp__bar{height:8px;border-radius:999px;background:#f8dcf6;margin:6px 0;overflow:hidden}.jp-skm .lvp__bar i{display:block;height:100%;background:#b44bb1;min-width:4px}
-.jp-skm .lvp__gate small{color:#968195;font-size:12px}
+.jp-skm .lvp__gate small{color:#6b5568;font-size:12px}
 .jp-skm .lvp__a{display:flex;gap:8px;padding:16px 18px 18px}
 .jp-skm .lvp__go{flex:1;text-align:center;background:#b44bb1;color:#fff;border-radius:999px;padding:11px;font-weight:600;text-decoration:none}
 .jp-skm .lvp__x{border:1px solid #eab8e8;background:#fff;border-radius:999px;padding:0 20px;color:#836182;font:600 14px inherit;cursor:pointer}
@@ -734,6 +737,17 @@ html body #jlabBaseContent.jp-skm-on .jp-modebar{display:none!important}
 .jp-skm .toprow:not(:has(.wsk:not([hidden])))>*{max-width:none!important;width:100%!important}
 .jp-skm .tasks>.task:only-child{grid-column:1/-1}
 .jp-skm.t-amber.comm{--line:#b16eaf}
+/* 15/12 owner "check các nút tương tự": the comm pink is 3.5:1 on the light page; its text and the white-on-pink hover
+   take a deeper shade of it (4.9:1), the line art keeps the approved colour */
+html:not(.dark) .jp-skm.t-amber.comm :is(.alllines,.st--now .st__kanji,.st--now .st__level){color:#9a5598}
+html:not(.dark) .jp-skm.t-amber:not(.comm) :is(.alllines,.st--now .st__kanji,.st--now .st__level){color:#a3409f}
+html:not(.dark) .jp-skm.t-amber .st--lock :is(.st__kanji,.st__level){color:#6b6673}
+/* 15/12: on a phone "Tuần 1/8" and "Luyện đề" broke into two lines each; the dots give way instead */
+.jp-skm .wk__n,.jp-skm .wk__e{white-space:nowrap;flex:none}
+.jp-skm .wk{max-width:100%}
+.jp-skm .wk__r{flex:1 1 auto;min-width:0}
+.jp-skm .wk__d{flex:0 1 22px;min-width:6px}
+html:not(.dark) .jp-skm.t-amber.comm .task__st .solo:hover{background:#9a5598}
 .jp-skm.t-amber.comm .big__done,.jp-skm.t-amber.comm .st--done{--line:#dcb4da}
 
 /* owner 10/12 responsive: on phones the route line scrolls sideways instead of squeezing station names; the
@@ -758,3 +772,72 @@ html.dark .jp-skm .task--go:hover{background:#faebf8!important}
 
 /* warm-up card above the map */
 html body #jlabBaseContent.jp-skm-on > [data-slot="warmup"] .jp-warmup{box-sizing:border-box!important;margin:0 auto 18px!important;max-width:1100px!important;padding:16px 20px!important;border:1.5px solid #eab8e8!important;border-radius:12px!important;background:var(--color-surface-container-lowest,#fff)!important}
+
+/* Keep the legacy handlers mounted behind the map, including on a failed load. */
+#jlabBaseContent.jp-skm-boot.jp-skm-on>.jp-path__grid{display:none!important}
+@keyframes jp-boot-pulse{50%{opacity:.5}}
+/* owner 15/12 "lẹm cạnh": .today has no frame of its own, so it no longer clips; the task card ring showed cut on the left */
+.jp-skm .today{overflow:visible}
+/* 16/12 contrast sweep of the map popovers: "Đang khóa", the × close and the 語/字/文 discs were 3.6:1 */
+.jp-skm .skm-pop__lock,.jp-skm .skm-pop__x{color:#6b6673}
+html.dark .jp-skm :is(.skm-pop__lock,.skm-pop__x),html[data-theme="dark"] .jp-skm :is(.skm-pop__lock,.skm-pop__x){color:#e3cfe0!important}
+.jp-skm .lvp__tile i{color:#8d338a}
+/* QA 16/12 J2/J25: at 945px the today ticket shared the row with the week-skip box and its fixed 150px button left
+   ~29px for "Hôm nay của bạn" (one word per line); the two boxes stack until the row is really wide */
+@media (max-width:1180px){.jp-skm .toprow{grid-template-columns:minmax(0,1fr)!important}}
+.jp-skm .toprow .today__foot .go__cta{width:auto!important;min-width:120px;flex:0 0 auto;padding:0 18px!important;white-space:nowrap}
+/* QA 16/12 G17: "Kiểm tra" and "Để sau" side by side share the row evenly */
+.jp-skm .wsk__a>:is(a,button){flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+/* QA 17/12 G6: when the flag would be cut on the left it hangs after the train */
+.jp-skm .st-flag.is-after{right:auto;left:100%;margin-right:0;margin-left:6px;transform-origin:0 50%}
+.jp-skm .st-flag.is-after::after{left:auto;right:100%}
+/* QA 17/12 G2: the old layout no longer comes back after 15s on a slow load; the placeholder keeps pulsing */
+#jlabBaseContent.jp-skm-boot:not(.jp-skm-on)>.jp-path__grid{animation:none!important;visibility:hidden!important;height:0!important}
+#jlabBaseContent.jp-skm-boot:not(.jp-skm-on)::before{content:"";display:block;min-height:720px;max-width:1100px;margin:0 auto;border-radius:12px;background:rgba(200,120,195,.14);animation:jp-boot-pulse 1.3s ease-in-out infinite}
+/* QA 17/12 UI11: the error sits on its own line under the button */
+.jp-skm [data-skm-err]:not(:empty){display:block;margin-top:6px}
+
+/* Keep long station details and controls reachable even when the map is zoomed. */
+.jp-skm .skm-pop {
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.jp-skm .skm-pop .b { max-width: 100%; white-space: normal; border-radius: 6px; }
+.jp-skm .skm-pop__a [data-skm-err]:not(:empty) { flex-basis: 100%; }
+@media (max-width: 560px) {
+  body#jlabBasePage #jlabBaseContent .jp-skm .tasks:has(.b--check) { margin-inline: 0 !important; padding-inline: 0 !important; }
+  body#jlabBasePage #jlabBaseContent .jp-skm li.task:has(.b--check) { padding-inline: 6px !important; }
+}
+body#jlabBasePage #jlabBaseContent .jp-skm li.task .task__st:has(.b--check) { grid-column: 1 / -1 !important; justify-self: center !important; }
+body#jlabBasePage #jlabBaseContent .jp-skm :is(.task__st,.skm-pop__a) .b--check {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 40px !important;
+  border-radius: 6px !important;
+  padding: 4px 42px 4px 12px !important;
+  font-size: 13px !important;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+}
+body#jlabBasePage #jlabBaseContent .jp-skm :is(.task__st,.skm-pop__a) .b--check::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  width: 36px !important;
+  height: 31px !important;
+  right: 3px;
+  bottom: 0;
+  margin: 0 !important;
+  border-radius: 0;
+  background: url(/img/jpath/fox-search.webp) center bottom / contain no-repeat !important;
+  pointer-events: none;
+}
+.skm-load-error { text-align: center; margin: 3rem auto; padding: 1rem; }
+.skm-load-error button { background: #862f84; color: white; border: 0; padding: 12px 22px; border-radius: 6px; cursor: pointer; }

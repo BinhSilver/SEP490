@@ -22,7 +22,7 @@
 .jp-sk-settings .jp-settings-group legend{float:left;padding:0}
 .jp-sk-settings .jp-settings-field__row{display:flex;gap:10px;align-items:center}
 .jp-sk-settings .jp-goals__val{font-size:14px}
-.jp-sk-settings .jp-goals__note{margin:0;font-size:13px;color:#857c8c}
+.jp-sk-settings .jp-goals__note{margin:0;font-size:13px;color:#6b6673}
 
 /* inputs */
 .jp-sk-settings select.jp-settings-input{font:inherit;font-size:14px;border:0;border-radius:6px;padding:6px 10px;background:var(--color-surface-container-lowest,#fff);box-shadow:0 0 0 1px #e5b4e3;max-width:240px}
@@ -90,7 +90,7 @@
 /* fixes after the 8080 check */
 .jp-sk-settings .jp-settings-group>.jp-settings-radios{grid-column:2;flex-wrap:nowrap!important;width:max-content}
 .jp-sk-settings .jp-settings-radios .jp-settings-check{white-space:nowrap}
-.jp-sk-settings .jp-settings-group>.jp-settings-hint{grid-column:1/-1;margin:0;font-size:13px;color:#857c8c}
+.jp-sk-settings .jp-settings-group>.jp-settings-hint{grid-column:1/-1;margin:0;font-size:13px;color:#6b6673}
 .jp-sk-settings .jp-sk-seg{flex-wrap:nowrap!important}
 .jp-sk-settings .jp-sk-seg button{white-space:nowrap}
 .jp-sk-settings details.jp-settings-detail>summary::before,.jp-sk-settings details.jp-settings-detail>summary::after{content:none!important;display:none!important}
@@ -105,3 +105,15 @@ html body #jlabBaseContent.jp-sk-settings .jp-goals .jp-goals__row{background:no
 .jp-sk-settings .jp-warmup__actions{justify-content:flex-start!important;display:flex;gap:8px;flex-wrap:wrap}
 html body #jlabBaseContent.jp-sk-settings .jp-goals .jp-goals__row{border:0!important;border-bottom:1px dashed #e5b4e3!important;outline:0!important}
 html body #jlabBaseContent.jp-sk-settings .jp-goals__actions .jp-btn{box-shadow:0 0 0 1.5px #e5b4e3!important}
+/* 15/12: small grey notes were 3.8:1 (#857c8c), now 5.3:1 (#6b6673 above); the "Lịch sử chỉnh" toggle took the
+   path pink (4.4:1 on the page), it takes the deep pink of the other toggles */
+html:not(.dark) .jp-sk-settings :is(.jp-settings-advanced,.jp-settings-detail)>summary{color:var(--jp-sk-line-deep,#8d338a)}
+
+/* QA 16/12 P3: on a phone the 170px label column + text + button squeezed the title to 8px and stood the words on end;
+   below 640px every row stacks: label, text, then the action */
+@media (max-width: 640px){
+  .jp-sk-settings :is(.jp-settings-field,.jp-settings-group,.jp-sk-row,.jp-goals__row,.jpath-day-row,.jp-settings-option){grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  .jp-sk-settings [data-block=sound] .jp-settings-check{grid-template-columns:minmax(0,1fr) auto}
+  .jp-sk-settings .jp-settings-option--danger>.jp-settings-field{grid-column:1/-1!important;grid-template-columns:minmax(0,1fr)!important}
+  .jp-sk-settings .jp-settings-option :is(button,.jp-btn){justify-self:start;max-width:100%;white-space:normal}
+}

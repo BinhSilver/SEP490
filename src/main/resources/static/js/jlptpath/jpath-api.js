@@ -235,5 +235,29 @@
     });
   }
 
-  return { get: get, send: send, upload: upload };
+  /**
+   * QA 16/12: with two comm paths running, a link like "Về lộ trình" (/learning/comm/path) dropped the page's
+   * ?goal= and opened the main path. Links inside a goal page keep that goal when clicked.
+   */
+  function withLinkGoal(href) {
+    var found = /[?&]goal=([A-Z_]{1,40})(?:&|$)/.exec(String(root && root.location && root.location.search || ''));
+    var h = String(href || '');
+    if (!found || !/^\/learning\/comm(\/|\?|#|$)/.test(h) || /^\/learning\/comm\/survey/.test(h) || /[?&]goal=/.test(h)) return h;
+    var hash = h.indexOf('#') >= 0 ? h.slice(h.indexOf('#')) : '';
+    var base = hash ? h.slice(0, h.indexOf('#')) : h;
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'goal=' + found[1] + hash;
+  }
+  var doc = root && root.document;
+  if (doc && doc.addEventListener && !root.__jpGoalLinks) {
+    root.__jpGoalLinks = true;
+    doc.addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+      if (!a) return;
+      var h = a.getAttribute('href');
+      var next = withLinkGoal(h);
+      if (next !== h) a.setAttribute('href', next);
+    }, true);
+  }
+
+  return { get: get, send: send, upload: upload, withLinkGoal: withLinkGoal };
 });

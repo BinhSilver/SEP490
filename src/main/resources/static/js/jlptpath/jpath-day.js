@@ -28,8 +28,6 @@
   var KITSU_BASE = '/images/mascots/fox/';
   var SVG_PRINT = '<svg class="jp-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg>';
   var SVG_PEN = '<svg class="jp-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.5 7.5"/></svg>';
-  var SVG_CHECK = '<svg class="jp-dayd__node-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2L6.6 11.3L12.5 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var SVG_LOCK = '<svg class="jp-dayd__node-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7.5" width="9" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7.5V5.6a2.5 2.5 0 0 1 5 0v1.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     + '<defs>'
     + '<linearGradient id="jpDaySky" x1="0" y1="0" x2="1" y2="1">'
     + '<stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.78"/>'
@@ -89,6 +87,12 @@
     if (!d) return esc(day);
     return WEEKDAY[d.getUTCDay()] + ' ' + shortDate(day);
   }
+  // 15/12: the weekday over a large date in the page title (reads the same as title() for screen readers)
+  function titleHtml(day) {
+    var d = parse(day);
+    if (!d) return esc(day);
+    return '<span class="jp-dayd__wday">' + WEEKDAY[d.getUTCDay()] + '</span> <span class="jp-dayd__date">' + esc(shortDate(day)) + '</span>';
+  }
 
   function weekDays(day) {
     var d = parse(day);
@@ -118,9 +122,8 @@
         + (isToday ? ' is-today' : '')
         + (isFuture ? ' is-future' : ' is-past')
         + (isPastDone ? ' is-done' : '');
-      var badge = isPastDone
-        ? '<span class="jp-dayd__node-tick" title="Đã học">' + SVG_CHECK + '</span>'
-        : (isFuture ? '<span class="jp-dayd__node-lockwrap" title="Chưa mở">' + SVG_LOCK + '</span>' : '');
+      // owner 15/12: the days studied carry the 済 seal of the Shinkansen pages, not a check mark; no lock glyph
+      var badge = isPastDone ? '<span class="jp-dayd__node-tick" title="Đã học" lang="ja">済</span>' : '';
       var inner = '<span class="jp-dayd__circle">'
         + '<span class="jp-dayd__wd">' + esc(wdShort) + '</span>'
         + '<span class="jp-dayd__dm">' + esc(dm) + '</span>'
@@ -213,24 +216,24 @@
       return '<li><span>' + esc(t[1]) + ':</span> <b>' + best[t[0]] + '%</b></li>';
     });
     var statusText = x.done ? 'Đã xong ngày' : (items.length ? 'Chưa xong ngày' : 'Ngày này chưa học');
+    var seal = '<span class="jp-dayd__seal" lang="ja" aria-hidden="true">済</span>';
     var statusCls = x.done ? 'jp-dayd__badge jp-dayd__badge--done' : (items.length ? 'jp-dayd__badge jp-dayd__badge--pending' : 'jp-dayd__badge');
     var cpBadge = Number(x.cpAwarded) > 0
       ? ' <span class="jp-dayd__points-sep">·</span> <span class="jp-dayd__badge jp-dayd__badge--cp">+' + esc(x.cpAwarded) + ' CP</span>'
       : '';
-    var countBadge = items.length > 0
-      ? ' <span class="jp-dayd__points-sep">·</span> <span class="jp-dayd__badge jp-dayd__badge--count">'
-        + (fresh.length ? fresh.length + ' mục mới' : '')
-        + (fresh.length && reviewed.length ? ' · ' : '')
-        + (reviewed.length ? reviewed.length + ' thẻ ôn' : '')
-        + '</span>'
-      : '';
+    // 15/12: one chip per fact (no "A · B" strings)
+    // QA 16/12: the server's counters (same as History and the summary) when sent; the item lists are only a fallback
+    var nNew = x.newLearned != null ? Number(x.newLearned) || 0 : fresh.length;
+    var nRev = x.reviewed != null ? Number(x.reviewed) || 0 : reviewed.length;
+    var countBadge = (nNew ? ' <span class="jp-dayd__badge jp-dayd__badge--count">' + nNew + ' mục mới</span>' : '')
+      + (nRev ? ' <span class="jp-dayd__badge jp-dayd__badge--count">' + nRev + ' thẻ ôn</span>' : '');
     // owner 10/12 (mockup trang-12): title, week strip, parts, then Hôm trước/Hôm sau, then "Xem lại bài đã học"
     var html = '<div class="jp-dayd__hero-card">'
-      + '<header class="jp-dayd__head"><h1 class="jp-page-head__title">' + title(day) + ' · '
-      + esc(KIND[x.kind] || 'Ngoài lộ trình') + '</h1></header>'
+      + '<header class="jp-dayd__head"><h1 class="jp-page-head__title">' + titleHtml(day)
+      + '<span class="jp-dayd__sep" aria-hidden="true"> · </span><span class="jp-dayd__kind">' + esc(KIND[x.kind] || 'Ngoài lộ trình') + '</span></h1></header>'
       + '<div class="jp-dayd__hero-row">'
       + '<div class="jp-dayd__hero-info">'
-      + '<p class="jp-dayd__sum"><span class="' + statusCls + '">' + (x.done ? SVG_CHECK + ' ' : '') + statusText + '</span>' + cpBadge + countBadge + '</p>'
+      + '<p class="jp-dayd__sum"><span class="' + statusCls + '">' + (x.done ? seal : '') + statusText + '</span>' + cpBadge + countBadge + '</p>'
       // owner 17/11: scores, "Học lại như mới" and "Làm lại kiểm tra" live in one card below (jpath-revisit.js)
       + (scores.length && !root.JpathRevisit ? '<details class="jp-dayd__quiz"><summary class="jp-btn jp-dayd__quiz-btn">Xem kết quả kiểm tra</summary><ul>'
         + scores.join('') + '</ul><a class="jp-link-btn" href="/learning/jlpt/history?day=' + esc(day)
@@ -248,8 +251,8 @@
       var wrong = mine.filter(isWrong).length;
       html += '<section class="jp-dayd__sec jp-dayd__sec--' + t[0].toLowerCase() + '">'
         + '<header class="jp-dayd__sec-head"><h2 class="jp-dayd__h"><span class="jp-dayd__h-title">' + esc(t[1]) + '</span>'
-        + '<span class="jp-dayd__meta"> · ' + mine.length + ' ' + t[2] + ' mới</span>'
-        + (wrong ? ' <span class="jp-dayd__bad">· sai ' + wrong + '</span>' : '') + '</h2>'
+        + '<span class="jp-dayd__meta">' + mine.length + ' ' + t[2] + ' mới</span>'
+        + (wrong ? ' <span class="jp-dayd__bad">sai ' + wrong + '</span>' : '') + '</h2>'
         + (WRITABLE[t[0]] ? '<span class="jp-dayd__sec-hint">Bấm vào mục để luyện viết</span>' : '')
         + '</header><ul class="jp-dayd__list jp-parts__items jp-dayd__list--' + t[0].toLowerCase() + '">'
         + mine.map(itemHtml).join('') + '</ul></section>';
@@ -258,7 +261,7 @@
       var forgot = reviewed.filter(isWrong).length;
       html += '<section class="jp-dayd__sec jp-dayd__sec--review">'
         + '<header class="jp-dayd__sec-head"><h2 class="jp-dayd__h"><span class="jp-dayd__h-title">Ôn thẻ</span>'
-        + '<span class="jp-dayd__meta"> · ' + reviewed.length + ' thẻ · '
+        + '<span class="jp-dayd__meta">' + reviewed.length + ' thẻ: '
         + (reviewed.length - forgot) + ' nhớ, ' + forgot + ' quên</span></h2></header>'
         + '<ul class="jp-dayd__list jp-parts__items">'
         + reviewed.map(itemHtml).join('') + '</ul></section>';
@@ -338,6 +341,8 @@
         var d = res[0];
         var weekMap = res[1];
         if (d && d.today) today = String(d.today);
+        // QA 16/12: with no ?d= the browser date was only a guess; the app clock (Demo can move it) decides today
+        if (!m && !notice && d && d.today && day !== today) { day = today; load(); return; }
         if (day > today) { day = today; notice = 'Ngày đó chưa tới nên đang mở hôm nay.'; load(); return; }
         if (d && weekMap) d.weekStatus = weekMap;
         if (el.setAttribute) el.setAttribute('aria-busy', 'false'); if (el.classList) el.classList.remove('is-swapping');

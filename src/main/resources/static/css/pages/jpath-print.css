@@ -165,3 +165,12 @@ body.jp-print {
   .jp-print-toolbar__tabs a.is-on{background:#b44bb1;color:#fff}
 }
 @media screen and (max-width:560px){.jp-print-toolbar__title{font-size:21px}}
+/* QA 17/12 UI05: on a phone the 10 writing cells kept their print size and ran past the sheet; they shrink to fit */
+.jp-print-cells { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.jp-print-cell { min-width: 0; overflow: hidden; }
+@media (max-width: 640px) {
+  .jp-print-page { max-width: 100%; overflow: hidden; }
+  .jp-print-cell--faded .jp-print-kanji { font-size: 5.5vw; }
+}
+/* QA 17/12 UI05: the name / date / self-check line fits a phone width on one line each */
+@media (max-width: 640px) { .jp-print-who { flex-wrap: wrap; gap: 2mm 6mm; } .jp-print-who span { flex: 1 1 40%; white-space: nowrap; } }

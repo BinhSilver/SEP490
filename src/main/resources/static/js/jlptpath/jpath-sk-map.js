@@ -36,7 +36,8 @@
     if (path.kanaTab) big.push({ k: sj('KANA'), lv: 'Nhập môn', sub: kanaOn ? 'Chữ cái · đang học' : 'Đã qua', s: kanaOn ? 'now' : 'done', level: 'KANA' });
     (path.levels || []).forEach(function (l) {
       var s = l.state === 'OPEN' ? (kanaOn ? 'lock' : 'now') : (l.state === 'LOCKED' ? 'lock' : 'done');
-      var sub = s === 'now' ? 'Đang học · ' + (l.percent || 0) + '%' : (l.note || (s === 'lock' ? 'Xem trước' : 'Đã qua'));
+      var sub = path.stage === 'PASSED' && l.state === 'OPEN' ? 'Đã đậu'
+        : s === 'now' ? 'Đang học · ' + (l.percent || 0) + '%' : (l.note || (s === 'lock' ? 'Xem trước' : 'Đã qua'));
       if (kanaOn && l.state === 'OPEN') sub = 'Mở sau Nhập môn';
       big.push({ k: sj(l.level), lv: l.level, sub: sub, s: s, level: l.level });
     });
@@ -53,7 +54,8 @@
         var slice = list.slice(w * WEEK_SPAN, (w + 1) * WEEK_SPAN);
         slice.forEach(function (p) {
           
-          days.push({ kind: 'day', jp: dayTag(p.index), vi: 'Phần ' + p.index, st: p.status, part: p.index, tab: parts.tab, items: p.items || [] });
+          days.push({ kind: 'day', jp: dayTag(p.index), vi: 'Phần ' + p.index, st: p.status, part: p.index, of: list.length, tab: parts.tab, items: p.items || [], day: p.day || null,
+            nextNo: list.filter(function (x) { return x.status === 'NEXT' && x.index < p.index; }).length });
         });
         var allDone = slice.every(function (p) { return isDone(p.status); });
         days.push({ kind: 'check', jp: '確認', vi: 'Kiểm tra tuần ' + (w + 1), st: allDone ? 'NEXT' : 'LOCKED', week: w + 1,
@@ -61,8 +63,11 @@
       }
       // the server gives mockExamUrl only when the exam is open; a finished path keeps it as done
       var passed = path.stage === 'PASSED' && path.openLevel === path.targetLevel;
-      var examUrl = /^\/[^/\\]/.test(String(path.mockExamUrl || '')) ? path.mockExamUrl : '';
-      if (days.length) days.push({ kind: 'exam', jp: '試験', vi: 'Thi thử ' + (path.openLevel || ''), st: passed ? 'DONE' : examUrl ? 'NEXT' : 'LOCKED', url: examUrl });
+      // owner 15/12: to the exam list of the level, never straight into one exam
+      var examUrl = /^\/[^/\\]/.test(String(path.mockExamUrl || '')) ? '/learning/jlpt/skills#luyen-de' : '';
+      // the target is passed: the whole line is travelled, every part stays open to study again
+      if (passed) days.forEach(function (d) { d.st = 'DONE'; });
+      if (days.length) days.push({ kind: 'exam', jp: '試験', vi: 'Luyện đề ' + (path.openLevel || ''), st: passed ? 'DONE' : examUrl ? 'NEXT' : 'LOCKED', url: examUrl });
     }
     var now = 1;
     for (var i = 0; i < days.length; i++) { if (days[i].kind === 'day' && /^TODAY/.test(days[i].st)) { now = i + 1; break; } }
@@ -71,15 +76,24 @@
     var prev = big[Math.max(0, big.indexOf(cur) - 1)] || cur;
     var legTitle = kanaOn ? 'Chặng <span>' + esc(cur.k) + '</span> · Chữ cái'
       : 'Chặng <span>' + esc(prev === cur ? cur.k : prev.k) + '</span> đến <span>' + esc(cur.k) + '</span> · cấp ' + esc(cur.lv);
+    if (passed && days.length) now = days.length;
     var target = path.targetLevel || path.openLevel;
     var doneDays = days.filter(function (x) { return x.kind === 'day' && isDone(x.st); }).length;
     var allDays = days.filter(function (x) { return x.kind === 'day'; }).length;
+    var goalFinish = path.targetFinish || path.levelFinish;
+    // owner 15/12: "Còn" counts the days until the "Đến nơi" date, so the two never disagree
+    var dated = !passed && goalFinish && today && today.day;
+    var left = passed ? 0 : dated ? Math.max(0, Math.round((Date.parse(goalFinish) - Date.parse(today.day)) / 86400000))
+      : Math.max(0, allDays - doneDays);
     return {
       kanaOn: kanaOn, big: big, days: days, total: Math.max(1, days.length), now: now, legTitle: legTitle,
       bigDone: big.length > 1 ? 'calc((100% - 100%/' + big.length + ') * ' + (Math.max(0, big.indexOf(cur)) / (big.length - 1)).toFixed(3) + ')' : '0%',
       tab: parts && parts.tab || 'VOCAB', ticket: { f1: big[0] ? big[0].k : '', f2: big[0] ? big[0].lv : '', t1: sj(target), t2: target, goal: target,
-        perDay: (path.sliders && path.sliders.dailyMinutes || '') + ' phút', arrive: ddmm(path.levelFinish), went: doneDays, left: Math.max(0, allDays - doneDays) },
-      today: today, openLevel: path.openLevel
+        perDay: (path.sliders && path.sliders.dailyMinutes || '') + ' phút', arrive: passed ? 'Đã đậu' : ddmm(goalFinish), went: doneDays, left: left, unit: passed ? 'phần' : 'ngày' },
+      today: today, openLevel: path.openLevel,
+      passedLabel: passed ? 'Đã đậu ' + path.openLevel : '',
+      passedUrl: passed ? '/learning/jlpt/levels/' + encodeURIComponent(path.openLevel) + '/certificate'
+        + (path.pathId ? '?pathId=' + encodeURIComponent(path.pathId) : '') : ''
     };
   }
 
@@ -116,7 +130,7 @@
       var W = Math.max(1, Math.ceil(model.days.filter(function (d) { return d.kind !== 'exam'; }).length / span));
       var c = Math.min(W, Math.ceil(model.now / span) || 1), h = '';
       for (var w = 1; w <= W; w++) h += '<i class="wk__d ' + (w < c ? 'ok' : w === c ? 'on' : '') + (w === W ? ' ex' : '') + '" title="Tuần ' + w + '"></i>';
-      return '<span class="wk"><span class="wk__n">Tuần <b>' + c + '</b>/' + W + '</span><span class="wk__r">' + h + '</span><span class="wk__e">' + (model.weekEnd || (model.kanaOn ? 'Xong chữ cái' : 'Thi thử')) + '</span></span>';
+      return '<span class="wk"><span class="wk__n">Tuần <b>' + c + '</b>/' + W + '</span><span class="wk__r">' + h + '</span><span class="wk__e">' + (model.weekEnd || (model.passedUrl ? 'Đã đậu' : model.kanaOn ? 'Xong chữ cái' : 'Luyện đề')) + '</span></span>';
     }
     function place(p, vel) {
       if (!model) return;
@@ -140,13 +154,16 @@
       }
       var i = Math.min(model.total, Math.round(pct * (model.total - 1)) + 1);
       $('ledNow').textContent = dayInfo(i).vi;
-      $('ledNext').textContent = i < model.total ? dayInfo(i + 1).vi : 'Ga cuối';
+      // at the last station there is no next one to announce
+      var end = i >= model.total, label = $('ledNext').previousElementSibling;
+      $('ledNext').textContent = end ? '' : dayInfo(i + 1).vi;
+      if (label) label.style.display = end ? 'none' : '';
     }
     function drawStops() {
       var row = $('stops');
       if (!builtFor) {
         var h = '';
-        for (var i = 1; i <= model.total; i++) { var d = dayInfo(i); h += '<button type="button" class="' + clsFor(i) + '" data-i="' + i + '"><span class="st-card__jp" lang="ja">' + esc(d.jp) + '</span><span class="st-card__vi">' + esc(d.vi) + '</span></button>'; }
+        for (var i = 1; i <= model.total; i++) { var d = dayInfo(i); h += '<button type="button" class="' + clsFor(i) + '" data-i="' + i + '"><span class="st-card__jp' + (String(d.jp || '').length >= 4 ? ' st-card__jp--long' : '') + '" lang="ja">' + esc(d.jp) + '</span><span class="st-card__vi">' + esc(d.vi) + '</span></button>'; }
         row.innerHTML = h; builtFor = true;
         Array.prototype.forEach.call(row.querySelectorAll('.st-card'), function (c) { c.onclick = function () { pick(+c.dataset.i, c); }; });
       }
@@ -162,15 +179,30 @@
         row.appendChild(m);
       }
       var tx = m.querySelector('.st-flag__txt'), name = dayInfo(model.now).vi;
-      var when = isUpcoming(dayInfo(model.now)) ? 'Sắp tới' : 'Hôm nay';
+      var when = model.passedUrl ? 'Đã đến đích' : isUpcoming(dayInfo(model.now)) ? 'Sắp tới' : 'Hôm nay';
       if (tx.textContent !== when + ' · ' + name) tx.textContent = name ? when + ' · ' + name : when;
       var f = p * (model.total - 1), i0 = Math.floor(f) + 1, i1 = Math.min(model.total, i0 + 1), t = f - Math.floor(f);
       var c = function (i) { var el = row.querySelector('[data-i="' + i + '"]'); return el ? el.offsetLeft + el.offsetWidth / 2 : 0; };
       var fl = m.querySelector('.st-flag');
+      // every situation learned: nothing is coming next, so the train carries no flag
+      if (fl) fl.hidden = picked !== model.now || !!(model.today && model.today.finished);
       var x = Math.max(0, c(i0) + (c(i1) - c(i0)) * t - 30);
       m.style.transform = 'translateX(' + x + 'px)';
       /* no room on the left (first station): the flag goes after the train instead of being cut off */
-      if (fl && !row.__pad) { row.__pad = 1; var need = fl.offsetWidth + 70 - c(1); if (need > 0) { row.style.paddingLeft = need + 'px'; } }
+      if (!fl || fl.hidden) return;
+      if (!row.__pad) { row.__pad = 1; var need = fl.offsetWidth + 70 - c(1); if (need > 0) { row.style.paddingLeft = need + 'px'; } }
+      var bounds = row.getBoundingClientRect();
+      fl.classList.remove('is-after');
+      if (fl.getBoundingClientRect().left < bounds.left + 4) fl.classList.add('is-after');
+      var flagRect = fl.getBoundingClientRect();
+      fl.style.visibility = flagRect.left < bounds.left || flagRect.right > bounds.right - 2 ? 'hidden' : '';
+    }
+    // Changing viewport width does not necessarily scroll the strip (notably at stop 1).
+    if (root.ResizeObserver) {
+      var stripSize = new root.ResizeObserver(function () {
+        if (model && host.isConnected) miniAt(camP);
+      });
+      stripSize.observe($('stops'));
     }
     function glideRow(i) {
       var row = $('stops'); cancelAnimationFrame(rowTween);
@@ -179,12 +211,60 @@
       var step = function (n) { var k = dur ? Math.min(1, (n - t0) / dur) : 1; row.scrollLeft = from + (target() - from) * ease(k); if (k < 1) rowTween = requestAnimationFrame(step); };
       rowTween = requestAnimationFrame(step);
     }
+    /* owner 15/12: the scenery follows the journey and the clock, or whatever the learner picks behind the sakura */
+    var SCENE_KEY = 'jpSkScene', scenePct = 0;
+    var SEASON_PICKS = [['road', 'Theo chặng'], ['real', 'Theo ngày thật'], ['xuan', 'Xuân'], ['he', 'Hè'], ['thu', 'Thu'], ['dong', 'Đông']];
+    var TIME_PICKS = [['auto', 'Theo giờ thật'], ['dawn', 'Sáng sớm'], ['day', 'Ban ngày'], ['dusk', 'Chiều'], ['night', 'Tối']];
+    function scenePrefs() { try { return JSON.parse(root.localStorage.getItem(SCENE_KEY)) || {}; } catch (e) { return {}; } }
+    function saveScene(key, value) {
+      var p = scenePrefs(); p[key] = value;
+      try { root.localStorage.setItem(SCENE_KEY, JSON.stringify(p)); } catch (e) { /* private mode: this visit only */ }
+    }
+    function sceneChip() {
+      var chip = $('seasonChip');
+      if (chip.querySelector('.season__btn')) return chip;
+      var petals = '';
+      for (var a = 0; a < 360; a += 72) petals += '<ellipse cx="0" cy="-5.5" rx="3.6" ry="5.2" transform="rotate(' + a + ')"/>';
+      chip.innerHTML = '<button type="button" class="season__btn" aria-expanded="false" title="Chỉnh mùa và buổi">'
+        + '<span class="season__hana" aria-hidden="true"><svg viewBox="-11 -11 22 22" width="18" height="18">' + petals + '<circle r="2" fill="#fff3b0"/></svg></span>'
+        + '<span class="season__now"></span></button><div class="season__menu" hidden></div>';
+      var btn = chip.querySelector('.season__btn'), menu = chip.querySelector('.season__menu');
+      function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); chip.classList.remove('is-open'); }
+      function row(title, key, picks, current) {
+        return '<p>' + title + '</p><div role="group" aria-label="' + title + '">' + picks.map(function (x) {
+          return '<button type="button" data-scene="' + key + '" data-value="' + x[0] + '" aria-pressed="' + (current === x[0]) + '">' + x[1] + '</button>';
+        }).join('') + '</div>';
+      }
+      function draw() {
+        var p = scenePrefs();
+        menu.innerHTML = row('Mùa', 'season', SEASON_PICKS, p.season || 'road') + row('Buổi', 'time', TIME_PICKS, p.time || 'auto');
+      }
+      btn.onclick = function () {
+        if (!menu.hidden) { close(); return; }
+        draw(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); chip.classList.add('is-open');
+      };
+      menu.onclick = function (e) {
+        var pick = e.target.closest('[data-scene]');
+        if (!pick) return;
+        e.stopPropagation();
+        saveScene(pick.getAttribute('data-scene'), pick.getAttribute('data-value'));
+        applyScene(scenePct); draw();
+      };
+      document.addEventListener('click', function (e) { if (!chip.contains(e.target)) close(); });
+      chip.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); btn.focus(); } });
+      return chip;
+    }
     function applyScene(pct) {
-      var w = $('win'), h = new Date().getHours();
-      var t = h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'dusk' : 'night';
-      curSeason = pct < .25 ? 'he' : pct < .5 ? 'thu' : pct < .8 ? 'dong' : 'xuan';
+      scenePct = pct;
+      var w = $('win'), now = new Date(), h = now.getHours(), m = now.getMonth(), p = scenePrefs();
+      var clock = h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'dusk' : 'night';
+      var t = p.time === 'dawn' || p.time === 'day' || p.time === 'dusk' || p.time === 'night' ? p.time : clock;
+      var byRoad = pct < .25 ? 'he' : pct < .5 ? 'thu' : pct < .8 ? 'dong' : 'xuan';
+      var byMonth = m >= 2 && m <= 4 ? 'xuan' : m >= 5 && m <= 7 ? 'he' : m >= 8 && m <= 10 ? 'thu' : 'dong';
+      curSeason = p.season === 'real' ? byMonth : SEASONS[p.season] ? p.season : byRoad;
       w.className = 'window' + (w.classList.contains('moving') ? ' moving' : '') + ' t-' + t + ' s-' + curSeason;
-      var s = SEASONS[curSeason]; $('seasonChip').innerHTML = '<b lang="ja">' + s[0] + '</b>' + s[1];
+      var s = SEASONS[curSeason];
+      sceneChip().querySelector('.season__now').innerHTML = '<b lang="ja">' + s[0] + '</b>' + s[1];
     }
     function forward(sel) { var el = old(sel); if (el) { el.click(); return true; } return false; }
     function startMode(mode, tab) {
@@ -198,24 +278,56 @@
       button.click();
       button.remove();
     }
+    // QA 16/12 #9: the day's parts can be done while due cards are still waiting; that day is not over yet
+    function workLeft() {
+      if (!model || model.hooks) return false;
+      return (model.tasks || tasksFor(model)).some(function (r) { return !r.done; });
+    }
     // the train can wait at a station that is not today's lesson (rest day, or today is already done)
     function isUpcoming(d) {
       var t = model.today || {};
-      return !!t.noLesson || !!(t.allDone && !(d.kind === 'day' && isDone(d.st)));
+      return !!t.noLesson || !!(t.allDone && !workLeft() && !(d.kind === 'day' && isDone(d.st)));
     }
     function startToday() {
       if (model && model.hooks && model.hooks.today) { model.hooks.today(); return; }
+      if (model && model.passedUrl) { root.location.assign(model.passedUrl); return; }
+      if (model && model.today && model.today.allDone && workLeft()) {
+        var solo = host.querySelector('#skm-tasks [data-skm-solo]');
+        if (solo) { solo.click(); return; }
+      }
       if (model && model.today && model.today.allDone) { root.location.assign('/learning/jlpt/done'); return; }
       if (forward('[data-slot="today"] [data-action="run-day"]')) return;
       if (forward('[data-slot="today"] [data-action="start-mode"][data-mode="COMBINED"]')) return;
       if (old('[data-slot="today"] [data-action="start-mode"]')) { startMode('COMBINED'); return; }
       // owner 11/12: no "Tự chọn bài" view any more: kana has its own page, otherwise open the current station
       if (model && model.kanaOn) { root.location.assign('/learning/jlpt/kana'); return; }
-      var card = model && host.querySelector('.st-card[data-i="' + model.now + '"]');
-      if (card) pick(model.now, card);
+      // owner 15/12: straight into the lesson, never the station preview in between
+      if (!deps.api) return;
+      var go = $('goBtn');
+      go.disabled = true;
+      Promise.resolve(deps.api.send('POST', '/api/learning/jlpt/sessions', { tab: 'COMBINED', mode: 'TODAY' })).then(function (res) {
+        var id = res && (res.sessionId != null ? res.sessionId : res.id);
+        if (id == null) throw new Error('');
+        root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id));
+      }).catch(function (e) {
+        go.disabled = false;
+        $('dayNote').textContent = (e && (e.code || e.status) && e.message) || 'Chưa mở được bài hôm nay. Thử lại sau.';
+      });
     }
     /* open a study part (or week check) the same way the old part list did */
-    function openPart(d, btn) {
+    /* QA 17/12: a week of one part reads "Phần 36", not "Phần 36–36" */
+    function partSpan(d) { return d.from === d.to ? String(d.from) : d.from + '–' + d.to; }
+    /* QA 17/12: send the part's own size (the label's 20 từ / 2 mẫu), else the server's default 10 opens a different slice */
+    var opening = false;
+    function beginOpening() {
+      if (opening) return false;
+      opening = true;
+      host.querySelectorAll('[data-skm-err]').forEach(function (el) { el.textContent = ''; });
+      return true;
+    }
+    function openPart(d, btn, chain) {
+      if (!beginOpening()) return;
+      try { root.sessionStorage.removeItem('jp-ahead'); } catch (e) { /* private mode */ }
       var call = d.kind === 'check'
         ? deps.api.send('POST', '/api/learning/jlpt/checks', { kind: 'FREE_QUIZ', tab: model.tab, source: 'WEEK', count: 10,
           direction: model.tab === 'GRAMMAR' ? null : 'MIXED', timerOn: false }).then(function (res) {
@@ -223,43 +335,201 @@
           if (!token) throw new Error('');
           root.location.assign('/learning/jlpt/check/' + encodeURIComponent(token) + '?return=' + encodeURIComponent('/learning?view=jlpt'));
         })
-        : deps.api.send('POST', '/api/learning/jlpt/sessions', d.today ? { tab: d.tab, mode: 'TODAY' } : { tab: d.tab, mode: 'BROWSE', startItemCode: ((d.items || [])[0] || {}).code }).then(function (res) {
+        : deps.api.send('POST', '/api/learning/jlpt/sessions', d.today ? { tab: d.tab, mode: 'TODAY' } : { tab: d.tab, mode: 'BROWSE', startItemCode: ((d.items || [])[0] || {}).code, count: Math.min(200, d.count || (d.items || []).length) || undefined }).then(function (res) {
           var id = res && (res.sessionId != null ? res.sessionId : res.id);
           if (id == null) throw new Error('');
+          if (chain && chain.length > 1) try { root.sessionStorage.setItem('jp-ahead', JSON.stringify({ at: 0, sessionId: String(id), steps: chain })); } catch (e) { /* one skill only */ }
           root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id));
         });
-      btn.disabled = true;
+      // QA 17/12 UI10: a slow open says so, and every other open button waits too (no second request)
+      var others = Array.prototype.filter.call(host.querySelectorAll('button[data-skm-row], button[data-skm-open]'), function (b) { return b !== btn && !b.disabled; });
+      var label = btn.textContent;
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Đang mở…';
+      others.forEach(function (b) { b.disabled = true; });
       Promise.resolve(call).catch(function (e) {
-        btn.disabled = false;
-        var err = btn.parentNode.querySelector('[data-skm-err]');
-        if (err) err.textContent = (e && (e.code || e.status) && e.message) || 'Chưa mở được. Thử lại sau.';
+        opening = false;
+        btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label;
+        others.forEach(function (b) { b.disabled = false; });
+        var err = btn.isConnected ? btn.parentNode.querySelector('[data-skm-err]') : host.querySelector('#skm-tasks [data-skm-err]');
+        if (err) {
+          err.textContent = (e && (e.code || e.status) && e.message) || 'Chưa mở được. Thử lại sau.';
+          var panel = btn.closest('.skm-pop');
+          if (panel && panel.getBoundingClientRect().bottom > root.innerHeight - 12)
+            panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
       });
     }
+    /* owner 15/12: the area under the map follows the picked station: review a learned part, or study ahead */
+    var PART_TABS = [['VOCAB', 'từ'], ['KANJI', 'Kanji'], ['GRAMMAR', 'mẫu']], tabParts = {};
+    function partsOf(tab) {
+      if (!tabParts[tab]) tabParts[tab] = Promise.resolve(deps.api.get('/api/learning/jlpt/parts?tab=' + tab))
+        .then(function (r) { return r && r.parts || []; }).catch(function () { delete tabParts[tab]; return []; });
+      return tabParts[tab];
+    }
+    /* each tab numbers its own parts: match a studied part by its day, a coming one by its place in the queue */
+    function samePart(list, d) {
+      if (d.st === 'NEXT') return list.filter(function (p) { return p.status === 'NEXT'; })[d.nextNo];
+      var studied = d.day && list.filter(function (p) { return p.status !== 'NEXT' && p.day === d.day; })[0];
+      if (studied) return studied;
+      // never studied on a day (passed by the exam, or skipped): the same stretch of this skill's own list
+      var from = Math.floor((d.part - 1) * list.length / d.of), to = Math.max(from + 1, Math.floor(d.part * list.length / d.of));
+      var slice = list.slice(from, to);
+      var items = slice.reduce(function (all, p) { return all.concat(p.items || []); }, []);
+      // QA 17/12 #6: keep this skill's own status; without it the row borrowed the vocabulary station's "done"
+      var allDone = slice.length > 0 && slice.every(function (p) { return isDone(p.status); });
+      return items.length ? { items: items, status: allDone ? 'DONE' : 'NEXT' } : undefined;
+    }
+    /* owner 18/12: a station reads "Đã học" only when all three skills are done; some done = "Đang học" */
+    function stateWord(doneN, total) { return total && doneN === total ? 'Đã học' : doneN ? 'Đang học' : 'Sắp tới'; }
+    function partBtnWord(doneN, total) { return total && doneN === total ? 'Học lại phần này' : doneN ? 'Học tiếp phần này' : 'Học trước phần này'; }
+    function partState(d) {
+      return Promise.all(PART_TABS.map(function (t) { return partsOf(t[0]); })).then(function (lists) {
+        var total = 0, doneN = 0;
+        lists.forEach(function (l) { var p = samePart(l, d); if (p && p.items && p.items.length) { total++; if (p.status ? isDone(p.status) : isDone(d.st)) doneN++; } });
+        return { total: total, done: doneN };
+      });
+    }
+    /* "Học trước / Học lại phần này": the whole part, one skill after another */
+    function openWholePart(d, btn) {
+      if (!beginOpening()) return;
+      var label = btn.textContent;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = 'Đang mở…';
+      Promise.all(PART_TABS.map(function (t) { return partsOf(t[0]); })).then(function (lists) {
+        var chain = [];
+        PART_TABS.forEach(function (t, k) {
+          var p = samePart(lists[k], d);
+          if (p && p.items && p.items.length) chain.push({ tab: t[0], code: p.items[0].code, n: p.items.length });
+        });
+        opening = false;
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.textContent = label;
+        if (!chain.length) { openPart(d, btn); return; }
+        openPart({ kind: 'day', tab: chain[0].tab, items: [{ code: chain[0].code }], count: chain[0].n }, btn, chain);
+      });
+    }
+    function showRows(i, head, rows) {
+      $('dayprog').innerHTML = '<span><b>' + esc(head) + '</b></span><span class="dayprog__bar"></span><button type="button" class="solo" data-skm-back>Về hôm nay</button>';
+      $('tasks').innerHTML = rows.map(function (r, j) {
+        var cls = r.check ? 'solo b--check' : 'solo';
+        var go = r.locked ? '<span class="skm-pop__lock">Đang khóa</span>'
+          : r.href ? '<a class="' + cls + '" href="' + esc(r.href) + '">' + esc(r.label) + '</a>'
+          : '<button type="button" class="' + cls + '" data-skm-row="' + j + '">' + esc(r.label) + '</button><span class="skm-pop__lock" role="status" data-skm-err></span>';
+        return '<li class="task' + (r.done ? ' task--done' : ' task--go') + '"><span class="task__box" lang="ja">' + esc(r.box) + '</span><span class="task__name">' + esc(r.name) + '</span><span class="task__min"></span><span class="task__st">' + go + '</span></li>';
+      }).join('');
+      $('dayNote').textContent = '';
+      var back = $('dayprog').querySelector('[data-skm-back]');
+      if (i === model.now) back.remove(); else back.onclick = function () { pick(model.now, null); };
+      Array.prototype.forEach.call($('tasks').querySelectorAll('[data-skm-row]'), function (b) {
+        b.onclick = function () { var r = rows[+b.getAttribute('data-skm-row')]; openPart(r.d, b); };
+      });
+    }
+    function paintPart(i) {
+      var d = dayInfo(i);
+      // the train waits at a coming station once today is done: the area below shows that station, not yesterday's work
+      var waiting = i === model.now && d.kind === 'day' && !!(model.today && model.today.allDone) && isUpcoming(d);
+      if (i === model.now && !waiting) { paintToday(); return; }
+      var done = d.kind === 'day' && isDone(d.st), label = done ? 'Học lại' : 'Học trước';
+      var head = d.kind === 'day' ? (d.tab === 'KANA' ? d.vi + ' · ' : '') + 'Phần ' + d.part + ' · ' + (done ? 'Đã học' : 'Sắp tới') : d.vi;
+      if (model.hooks && model.hooks.rows) { showRows(i, d.kind === 'day' ? (done ? 'Đã học' : 'Sắp tới') : d.vi, model.hooks.rows(d, done)); return; }
+      if (d.kind === 'check') { showRows(i, head, [{ box: '確', check: true, name: 'Ôn các mục phần ' + partSpan(d), locked: d.st === 'LOCKED', label: 'Làm kiểm tra', d: d }]); return; }
+      if (d.kind === 'exam') { showRows(i, head, [{ box: '試', name: d.vi, locked: !d.url, href: d.url, label: 'Vào thi', done: d.st === 'DONE' }]); return; }
+      if (d.tab === 'KANA') { showRows(i, head, [{ box: '仮', name: (d.rows || []).join(' · '), href: '/learning/jlpt/kana?part=' + encodeURIComponent(d.part), label: label, done: done }]); return; }
+      Promise.all(PART_TABS.map(function (t) { return partsOf(t[0]); })).then(function (lists) {
+        if (picked !== i) return;
+        var rows = [];
+        PART_TABS.forEach(function (t, k) {
+          var p = samePart(lists[k], d), n = p && p.items ? p.items.length : 0;
+          if (!n) return;
+          // QA 17/12 #6: each skill row keeps its own part status; vocabulary done must not mark Kanji/grammar done
+          var own = p.status ? isDone(p.status) : done;
+          rows.push({ box: TAB_BOX[t[0]] || '学', name: (TAB_VI[t[0]] || t[0]) + ' · ' + n + ' ' + t[1], label: own ? 'Học lại' : 'Học trước', done: own,
+            d: { kind: 'day', tab: t[0], items: p.items } });
+        });
+        var doneN = rows.filter(function (r) { return r.done; }).length;
+        showRows(i, 'Phần ' + d.part + ' · ' + stateWord(doneN, rows.length), rows);
+      });
+    }
+    var closePopup = null;
     function popPart(card, html) {
-      var p = host.querySelector('.skm-pop');
-      if (p) p.remove();
-      p = document.createElement('div'); p.className = 'skm-pop'; p.setAttribute('role', 'dialog'); p.innerHTML = html + '<button type="button" class="skm-pop__x" aria-label="Đóng">×</button>';
+      if (closePopup) closePopup();
+      var p = document.createElement('div');
+      p.className = 'skm-pop';
+      p.setAttribute('role', 'dialog');
+      p.innerHTML = html + '<button type="button" class="skm-pop__x" aria-label="Đóng">×</button>';
       host.appendChild(p);
-      var r = card.getBoundingClientRect(), hr = host.getBoundingClientRect(), z = hr.width / (host.offsetWidth || hr.width) || 1;
-      /* .jp-skm is zoomed: client rects are scaled, absolute offsets are not */
-      p.style.left = Math.max(8, Math.min((r.left - hr.left + r.width / 2) / z - 150, hr.width / z - 316)) + 'px';
-      p.style.top = ((r.bottom - hr.top) / z + 8) + 'px';
-      var close = function () { p.remove(); document.removeEventListener('click', outside, true); };
-      var outside = function (e) { if (!p.contains(e.target) && !card.contains(e.target)) close(); };
-      setTimeout(function () { document.addEventListener('click', outside, true); }, 0);
+      var title = p.querySelector('h3');
+      if (title) p.setAttribute('aria-label', title.textContent);
+      // Viewport coordinates include the map zoom. Convert to local units only at the CSS boundary.
+      var hr = host.getBoundingClientRect(), z = hr.width / host.offsetWidth || 1;
+      var hd = document.getElementById('jlabBaseHeader');
+      var top = (hd ? hd.getBoundingClientRect().bottom : 0) + 8;
+      var bottom = root.innerHeight - 12;
+      var left = Math.max(0, hr.left) + 8;
+      var right = Math.min(document.documentElement.clientWidth, hr.right) - 8;
+      p.style.maxWidth = (right - left) / z + 'px';
+      p.style.maxHeight = (bottom - top) / z + 'px';
+      var r = card.getBoundingClientRect(), size = p.getBoundingClientRect();
+      var x = Math.max(left, Math.min(r.left + r.width / 2 - size.width / 2, right - size.width));
+      p.style.left = (x - hr.left) / z + 'px';
+      var y = r.bottom + 8;
+      var back = host.querySelector('[data-skm-back]');
+      // Prefer the space above the card if opening below would cover the navigation button.
+      if (back) {
+        var br = back.getBoundingClientRect();
+        if (x < br.right && x + size.width > br.left && y < br.bottom && y + size.height > br.top)
+          y = r.top - size.height - 8;
+      }
+      p.style.top = (y - hr.top) / z + 'px';
+      var dy = y < top ? y - top : Math.max(0, y + size.height - bottom);
+      if (dy) root.scrollBy({ top: dy, behavior: 'instant' });
+      // At the document limits we may not have been able to scroll the entire distance.
+      var actual = p.getBoundingClientRect().top;
+      var fit = Math.max(top, Math.min(actual, bottom - size.height));
+      if (fit !== actual) p.style.top = (fit - host.getBoundingClientRect().top) / z + 'px';
+      // Keyboard focus can finish scrolling after Enter. Keep the dialog while its anchor is visible.
+      function onScroll() {
+        var anchor = card.getBoundingClientRect();
+        if (anchor.bottom <= top || anchor.top >= bottom) { close(); return; }
+        var box = p.getBoundingClientRect();
+        var next = anchor.bottom + 8;
+        if (next + box.height > bottom && anchor.top - 8 - box.height >= top)
+          next = anchor.top - 8 - box.height;
+        next = Math.max(top, Math.min(next, bottom - box.height));
+        p.style.top = (next - host.getBoundingClientRect().top) / z + 'px';
+      }
+      function outside(e) { if (!p.contains(e.target) && !card.contains(e.target)) close(); }
+      function escape(e) { if (e.key === 'Escape') { close(); card.focus({ preventScroll: true }); } }
+      function close() {
+        p.remove();
+        document.removeEventListener('click', outside, true);
+        document.removeEventListener('keydown', escape);
+        root.removeEventListener('resize', close);
+        root.removeEventListener('scroll', onScroll);
+        closePopup = null;
+      }
+      closePopup = close;
+      root.addEventListener('resize', close);
+      root.addEventListener('scroll', onScroll, { passive: true });
+      document.addEventListener('click', outside, true);
+      document.addEventListener('keydown', escape);
       p.querySelector('.skm-pop__x').onclick = close;
       var go = p.querySelector('[data-skm-today]'); if (go) go.onclick = function () { close(); startToday(); };
     }
     function pick(i, card) {
+      if (opening) return;
       picked = i;
       Array.prototype.forEach.call(host.querySelectorAll('.st-card'), function (s) { s.classList.toggle('is-picked', +s.dataset.i === i && i !== model.now); });
       moveTrain((i - 1) / Math.max(1, model.total - 1)); glideRow(i);
+      paintPart(i);
       if (!card) return;
       if (model.hooks && model.hooks.pop) { var dd = dayInfo(i); popPart(card, model.hooks.pop(dd, i === model.now && !isUpcoming(dd), dd.kind === 'day' && isDone(dd.st))); return; }
       var d = dayInfo(i), now = i === model.now && !isUpcoming(d), done = d.kind === 'day' && isDone(d.st);
       var html, act;
       if (d.kind === 'check') {
-        html = '<h3>Kiểm tra tuần ' + d.week + ' · Phần ' + d.from + '–' + d.to + '</h3>Ôn các mục trong tuần · mục sai vào Sổ tay.';
+        html = '<h3>Kiểm tra tuần ' + d.week + ' · Phần ' + partSpan(d) + '</h3>Ôn các mục trong tuần · mục sai vào Sổ tay.';
         act = d.st === 'LOCKED' ? '<span class="skm-pop__lock">Đang khóa</span>' : '<button type="button" class="b p b--check" data-skm-open>Làm kiểm tra</button><span class="skm-pop__lock" role="status" data-skm-err></span>';
       } else if (d.kind === 'exam') {
         html = '<h3>' + esc(d.vi) + '</h3>' + (d.st === 'DONE' ? 'Bạn đã vượt qua bài thi.' : d.url ? 'Bạn đã đủ điều kiện thi.' : 'Mở khi học xong cấp ' + esc(model.openLevel || '') + '.');
@@ -273,7 +543,13 @@
           : '<button type="button" class="b p" data-skm-open>' + (done ? 'Học lại phần này' : 'Học trước phần này') + '</button><span class="skm-pop__lock" role="status" data-skm-err></span>';
       }
       popPart(card, html + '<div class="skm-pop__a">' + act + '</div>');
-      var open = host.querySelector('.skm-pop [data-skm-open]'); if (open) open.onclick = function () { openPart(d, open); };
+      if (d.kind === 'day' && d.tab !== 'KANA' && !now) partState(d).then(function (s) {
+        var pop = host.querySelector('.skm-pop'), h = pop && pop.querySelector('h3');
+        if (picked !== i || !h || !h.nextSibling || h.nextSibling.nodeType !== 3) return;
+        h.nextSibling.nodeValue = stateWord(s.done, s.total);
+        var b = pop.querySelector('[data-skm-open]'); if (b && !b.disabled) b.textContent = partBtnWord(s.done, s.total);
+      });
+      var open = host.querySelector('.skm-pop [data-skm-open]'); if (open) open.onclick = function () { if (d.kind === 'day') openWholePart(d, open); else openPart(d, open); };
     }
     function soloQuiz(btn) {
       var tabs = ['VOCAB', 'KANJI', 'GRAMMAR'];
@@ -293,13 +569,28 @@
     }
     function paintToday() {
       var rows = model.tasks || tasksFor(model), n = rows.length, k = rows.filter(function (r) { return r.done; }).length;
-      var title = model.todayTitle || 'Ngày ' + model.now + ': ' + (dayInfo(model.now).vi || 'Hôm nay');
+      // today done: the train already points at the next station, so the ticket must not take its day number
+      var title = model.todayTitle || (model.today && model.today.allDone && workLeft() ? 'Còn ôn thẻ hôm nay'
+        : model.today && model.today.allDone && isUpcoming(dayInfo(model.now)) ? 'Đã xong hôm nay'
+        : model.today && model.today.kind === 'REVIEW_ONLY' ? 'Hôm nay: chỉ ôn thẻ'
+        : 'Ngày ' + model.now + ': ' + (dayInfo(model.now).vi || 'Hôm nay'));
       host.classList.add('skm-ready');
       $('tasks').innerHTML = rows.map(function (r, j) {
         var tabKey = r.tab === 'REVIEW' ? '' : r.tab.toLowerCase();
         var solo = r.done ? '' : r.active ? '<button type="button" class="solo" data-skm-go>Học tiếp</button>' : '<button type="button" class="solo" data-skm-solo="' + (tabKey || 'review') + '">' + (r.tab === 'REVIEW' ? 'Ôn ngay' : r.tab === 'KANA' ? 'Học' : 'Học riêng') + '</button>';
         return '<li class="task' + (r.done ? ' task--done' : ' task--go') + (r.active ? ' task--next' : '') + '"><span class="task__box" lang="ja">' + (TAB_BOX[r.tab] || '学') + '</span><span class="task__name">' + esc(r.name) + '</span><span class="task__min">' + esc(r.min) + '</span><span class="task__st">' + solo + '</span></li>';
       }).join('');
+      // owner 15/12: a skill left halfway through its flashcards says how far it got
+      if (deps.api && !model.hooks) rows.forEach(function (r, j) {
+        if (r.done || !/^(VOCAB|KANJI)$/.test(r.tab)) return;
+        var li = $('tasks').children[j];
+        Promise.resolve(deps.api.send('GET', '/api/learning/jlpt/flashcards?tab=' + r.tab)).then(function (res) {
+          var p = ((res && res.parts) || []).filter(function (x) { return x && /^TODAY/.test(x.status); })[0];
+          if (!p || p.recallComplete || !(p.remembered > 0) || !li.isConnected) return;
+          var name = li.querySelector('.task__name');
+          if (name) name.textContent = r.name + ' · đang nhớ ' + p.remembered + '/' + p.total + ' thẻ';
+        }, function () { /* the box keeps its plain count */ });
+      });
       Array.prototype.forEach.call($('tasks').querySelectorAll('[data-skm-solo]'), function (b) {
         b.onclick = function () {
           var tab = b.getAttribute('data-skm-solo');
@@ -322,10 +613,20 @@
       });
       Array.prototype.forEach.call($('tasks').querySelectorAll('[data-skm-go]'), function (b) { b.onclick = startToday; });
       var mins = model.today && model.today.estimatedMinutes || 0;
+      // QA 16/12 J23: cards still due never show "0 phút" (0.15 min a card, as the study page counts them)
+      if (!mins && workLeft()) mins = Math.max(1, Math.ceil((model.tasks || tasksFor(model)).reduce(function (a, r) {
+        var m = !r.done && r.tab === 'REVIEW' && /(\d+)\/(\d+)/.exec(r.name); return a + (m ? Math.max(0, m[2] - m[1]) * 0.15 : 0);
+      }, 0)));
       $('dayprog').innerHTML = (n || !model.today || !model.today.emptyLabel ? '<span><b>' + k + '/' + n + '</b> việc</span>' : '<span>' + model.today.emptyLabel + '</span>') + '<span class="dayprog__bar"><i style="width:' + (n ? k / n * 100 : 0) + '%"></i></span><span><b>' + mins + '</b> phút</span>';
       var btn = $('goBtn'), allDone = model.today && model.today.allDone;
       btn.disabled = false;
-      btn.innerHTML = '<span class="go__next"><small>Hôm nay của bạn</small>' + esc(title) + '</span><span class="go__cta">' + ((model.today && (model.today.ctaLabel || model.today.goLabel)) || (allDone ? 'Xem tổng kết' : 'Học hôm nay')) + '</span>';
+      if (model.passedUrl) {
+        btn.innerHTML = '<span class="go__next"><small>Đã hoàn thành lộ trình</small>' + esc(model.passedLabel) + '</span><span class="go__cta">Xem chứng nhận</span>';
+        btn.onclick = startToday;
+        $('dayNote').textContent = '';
+        return;
+      }
+      btn.innerHTML = '<span class="go__next"><small>Hôm nay của bạn</small>' + esc(title) + '</span><span class="go__cta">' + ((model.today && (model.today.ctaLabel || model.today.goLabel)) || (allDone && workLeft() ? 'Ôn ngay' : allDone ? 'Xem tổng kết' : 'Học hôm nay')) + '</span>';
       btn.onclick = startToday;
       $('dayNote').textContent = '';
     }
@@ -333,7 +634,7 @@
       var nudge = old('[data-slot="tools-nudge"]'), rowEl = nudge && !nudge.hidden && Array.prototype.filter.call(nudge.querySelectorAll('.jp-nudge__row'), function (r) { return r.querySelector('[data-nudge-later="skip"]'); })[0];
       var w = host.querySelector('.wsk');
       var fox = host.querySelector('.today__fox');
-      if (!rowEl || model.kanaOn || model.hooks) { w.hidden = true; return; } // mockup: the fox lives only in the week-skip box
+      if (!rowEl || model.kanaOn || model.hooks || model.passedUrl) { w.hidden = true; return; } // mockup: the fox lives only in the week-skip box
       if (fox && fox.parentNode !== w) w.appendChild(fox);
       var link = rowEl.querySelector('a');
       w.hidden = false;
@@ -350,8 +651,13 @@
     }
     /* owner 10/12: level preview as a station board, not a wall of text. Same data as the old dialog
        (GET /levels/{lv}/preview: counts, previewItems, conditionVi, currentPercent, mockUrl). */
+    var lvpSeq = 0;
     function previewLevel(st) {
+      // QA 16/12 J16: two quick clicks (N3 then N1) left two boards stacked; only the last request may open one
+      var seq = ++lvpSeq;
       deps.api.get('/api/learning/jlpt/levels/' + encodeURIComponent(st.level) + '/preview').then(function (p) {
+        if (seq !== lvpSeq) return;
+        Array.prototype.forEach.call(host.querySelectorAll('.lvp-back'), function (o) { if (o._close) o._close(); else o.remove(); });
         p = p || {};
         var c = p.counts || {}, pct = Math.max(0, Math.min(100, +p.currentPercent || 0)), open = model.openLevel || '';
         var prev = model.big[model.big.indexOf(st) - 1] || {};
@@ -362,17 +668,23 @@
           return '<button type="button" class="lvp__card" aria-pressed="false"><span class="lvp__f" lang="ja"><b>' + esc(it.expression) + '</b><small>' + esc(it.reading) + '</small></span><span class="lvp__b">' + esc(it.meaning) + '</span></button>';
         }).join('');
         var mock = /^\/[^/]/.test(String(p.mockUrl || '')) ? p.mockUrl : '';
+        // the goal is passed: nothing to sit again, the next level opens from the goal setting
+        var next = model.passedUrl && st.level === { N5: 'N4', N4: 'N3', N3: 'N2', N2: 'N1' }[open];
+        var go = next ? '<a class="lvp__go" href="/learning/jlpt/settings#jp-settings-target-title">Học tiếp ' + esc(st.lv) + '</a>'
+          : mock ? '<a class="lvp__go" href="/learning/jlpt/skills#luyen-de">Luyện đề JLPT ' + esc(open) + '</a>' : '';
+        if (model.passedUrl) pct = 100;
         var d = document.createElement('div');
         d.className = 'lvp-back';
         d.innerHTML = '<div class="lvp" role="dialog" aria-modal="true" aria-labelledby="lvp-t">'
-          + '<div class="lvp__sign"><span class="lvp__lock">Đang khóa</span><b id="lvp-t" lang="ja">' + esc(st.k) + '</b><span class="lvp__lv">' + esc(st.lv) + '</span>'
+          + '<div class="lvp__sign"><span class="lvp__lock">' + (next ? 'Chưa mở' : 'Đang khóa') + '</span><b id="lvp-t" lang="ja">' + esc(st.k) + '</b><span class="lvp__lv">' + esc(st.lv) + '</span>'
           + '</div>'
           + '<div class="lvp__tiles">' + tiles + '</div>'
           + (cards ? '<div class="lvp__cards" title="Bấm để xem nghĩa">' + cards + '</div>' : '')
           + '<div class="lvp__gate"><div class="lvp__bar"><i style="width:' + pct + '%"></i></div><small>' + esc(p.conditionVi || '') + '</small></div>'
-          + '<div class="lvp__a">' + (mock ? '<a class="lvp__go" href="' + esc(mock) + '">Thi thử JLPT ' + esc(open) + '</a>' : '') + '<button type="button" class="lvp__x">Đóng</button></div></div>';
+          + '<div class="lvp__a">' + go + '<button type="button" class="lvp__x">Đóng</button></div></div>';
         host.appendChild(d);
         var close = function () { d.remove(); document.removeEventListener('keydown', key); };
+        d._close = close;
         var key = function (e) { if (e.key === 'Escape') close(); };
         document.addEventListener('keydown', key);
         d.addEventListener('click', function (e) {
@@ -381,6 +693,7 @@
         });
         d.querySelector('.lvp__x').focus();
       }, function () {
+        if (seq !== lvpSeq) return;
         var t = document.createElement('button'); t.hidden = true; t.setAttribute('data-action', 'preview'); t.setAttribute('data-preview-level', st.level);
         oldRoot.appendChild(t); t.click(); t.remove();
       });
@@ -393,7 +706,7 @@
       });
       model.big.forEach(function (s) {
         var b = document.createElement('button'); b.className = 'st st--' + s.s; b.type = 'button';
-        b.innerHTML = '<span class="st__dot"></span><span class="st__kanji" lang="ja">' + esc(s.k) + '</span><span class="st__level">' + esc(s.lv) + '</span><span class="st__sub">' + esc(s.sub) + '</span>';
+        b.innerHTML = '<span class="st__dot"></span><span class="st__kanji" lang="ja">' + esc(s.k) + '</span><span class="st__level" title="' + esc(s.lv) + '">' + esc(s.lv) + '</span><span class="st__sub">' + esc(s.sub) + '</span>';
         b.onclick = function () {
           if (model.hooks && model.hooks.station) { model.hooks.station(s); return; }
           if (s.level === 'KANA') { root.location.assign('/learning/jlpt/kana'); return; }
@@ -414,8 +727,10 @@
       paintBig();
       $('legTitle').innerHTML = model.legTitle; $('legMeta').innerHTML = wk();
       drawStops(); paintTicket(); paintToday(); paintWsk();
+      picked = model.now; paintPart(model.now);
       moveTrain(0, true);
       setTimeout(function () { moveTrain((model.now - 1) / Math.max(1, model.total - 1)); }, 150);
+      $('stops').onscroll = function () { miniAt(camP); };
       $('stPrev').onclick = function () { $('stops').scrollBy({ left: -390, behavior: 'smooth' }); };
       $('stNext').onclick = function () { $('stops').scrollBy({ left: 390, behavior: 'smooth' }); };
     }
@@ -430,7 +745,7 @@
       cx.restore();
     }
     function loop() {
-      if (!host.isConnected) return;
+      if (!host.isConnected || host.hidden) return;
       var r = fx.getBoundingClientRect(); if (fx.width !== Math.round(r.width)) { fx.width = r.width; fx.height = r.height; }
       cx.clearRect(0, 0, fx.width, fx.height);
       var kind = curSeason, want = kind === 'he' ? 0 : (RM ? 12 : (kind === 'dong' ? 90 : 46));
@@ -451,6 +766,15 @@
     };
   }
 
+  function showLoadError(host) {
+    host.hidden = true;
+    var error = document.createElement('div');
+    error.className = 'skm-load-error';
+    error.setAttribute('role', 'alert');
+    error.innerHTML = '<p>Chưa tải được bản đồ. Kiểm tra kết nối và thử lại.</p><button type="button">Thử lại</button>';
+    error.querySelector('button').onclick = function () { root.location.reload(); };
+    host.parentNode.insertBefore(error, host);
+  }
   function boot() {
     var doc = root.document, page = doc.getElementById('jpathPathRoot'), main = doc.getElementById('jlabBaseContent');
     if (!page || !main) return;
@@ -461,6 +785,10 @@
     host.innerHTML = TEMPLATE;
     main.insertBefore(host, main.firstChild);
     main.classList.add('jp-skm-on');
+    Promise.resolve(api.get('/api/learning/jlpt/premium-gate')).then(function (gate) {
+      var html = root.JpathPath && root.JpathPath.premiumBoxHtml ? root.JpathPath.premiumBoxHtml(gate) : '';
+      if (html && host.parentNode === main) host.insertAdjacentHTML('beforebegin', html);
+    }, function () { /* the server still blocks the sessions */ });
     // 11/12: the warm-up card asks for a decision, so it sits above the map instead of under the fold
     var warm = page.querySelector('[data-slot="warmup"]');
     if (warm) main.insertBefore(warm, host);
@@ -488,7 +816,7 @@
         });
       });
     }
-    load().catch(function () { host.remove(); main.classList.remove('jp-skm-on'); });
+    load().catch(function () { showLoadError(host); });
     var pending = false;
     new root.MutationObserver(function () {
       if (pending) return; pending = true;
@@ -499,5 +827,5 @@
   if (root && root.document && root.MutationObserver) {
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', boot); else boot();
   }
-  return { buildModel: buildModel, tasksFor: tasksFor, dayTag: dayTag, mount: mount, TEMPLATE: TEMPLATE };
+  return { buildModel: buildModel, tasksFor: tasksFor, dayTag: dayTag, mount: mount, showLoadError: showLoadError, TEMPLATE: TEMPLATE };
 });

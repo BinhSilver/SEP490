@@ -440,7 +440,8 @@
       + '<img class="jp-sdone__fox" src="/images/mascots/kitsu/kitsu-celebrate-30-128.webp" alt="" width="112" height="112">'
       + '<p class="jp-sdone__eyebrow">Hoàn thành</p>'
       + '<h2 class="jp-sdone__title">Xong buổi ' + esc(listen ? 'Nghe' : 'Đọc') + '</h2>'
-      + '<p class="jp-sdone__lead">Cả ba bước Lý thuyết, Luyện và Chép chính tả đã xong. Giỏi lắm!</p>'
+      // QA 16/12 #12: Reading has two steps (no dictation), so name the steps this session really had
+      + '<p class="jp-sdone__lead">' + (listen ? 'Cả ba bước Lý thuyết, Luyện và Chép chính tả đã xong.' : 'Cả hai bước Lý thuyết và Luyện đã xong.') + ' Giỏi lắm!</p>'
       + '<ul class="jp-sdone__stats">' + stats.map(function (x) {
         return '<li><span class="jp-sdone__num">' + x[1] + '</span><span class="jp-sdone__lbl">' + esc(x[0]) + '</span><span class="jp-sdone__sub">' + esc(x[2]) + '</span></li>';
       }).join('') + '</ul>'
