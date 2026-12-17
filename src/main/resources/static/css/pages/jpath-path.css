@@ -3012,6 +3012,10 @@ html.dark .jp-path {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Giữ độ dịch ngang để nút khớp với đường nối SVG. */
+  .jp-parts__head {
+    transition: none !important;
+  }
   .jp-parts__popover,
   .jp-parts__orb--today,
   .jp-parts__orb--today-done,
@@ -3032,7 +3036,6 @@ html.dark .jp-path {
   .jp-parts__banner,
   .jp-parts__stage,
   .jp-parts__hill,
-  .jp-parts__head,
   .jp-parts__orb,
   .jp-parts__curve,
   .jp-parts__popover,

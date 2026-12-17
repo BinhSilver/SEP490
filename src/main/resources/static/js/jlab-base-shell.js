@@ -794,7 +794,7 @@
     if (state.rewardFxLoading) return;
     state.rewardFxLoading = true;
     var script = document.createElement('script');
-    script.src = '/js/components/reward-fx.js?v=20260927c';
+    script.src = '/js/components/reward-fx.js?v=20261207-credit-revision';
     script.onload = function () { if (window.RewardFX) window.RewardFX.boot(); };
     document.head.appendChild(script);
   }
