@@ -1355,7 +1355,8 @@ public class CpathService {
     public Map<String, Object> day(Long userId, LocalDate requested) {
         // the app's learner day, never the server's calendar
         LocalDate day = requested == null ? clock.today(userId) : requested;
-        Map<String, Object> p = requirePath(userId);
+        // QA 17/12 C20: the day page of a paused path (?goal=TRAVEL) shows that path, not the active main one
+        Map<String, Object> p = pathForView(userId, com.jlas.mypaths.MyPathsGoalFilter.currentGoal());
         Long pathId = ((Number) p.get("id")).longValue();
         List<Map<String, Object>> rows = db.queryForList("SELECT u.*, s.title_vi, s.title_ja, s.topic_code FROM cpath_user_situation u "
                 + "JOIN cpath_situation s ON s.code = u.situation_code JOIN cpath_topic t ON t.code = s.topic_code WHERE u.path_id = ? AND u.study_day = ? ORDER BY t.sort_order, s.sort_order, u.situation_code", pathId, day);
@@ -2742,7 +2743,11 @@ public class CpathService {
                 left = (int) (plan.isEmpty() ? daily : open) * MINUTES_PER_SITUATION;
             }
             m.put("todayMinutesLeft", left);
-            m.put("todayDone", active && !rest && left == 0); // owner 28/11: a rest day is not "done"
+            // QA 17/12 #5: the day page lists due review cards as today's first task, so the path is not done
+            // until they are reviewed (same rule as path().today.reviewDue)
+            boolean reviewOpen = active && !rest && !reviewDoneOn(pathId, today)
+                    && !reviewQuestions(userId, p).isEmpty();
+            m.put("todayDone", active && !rest && left == 0 && !reviewOpen); // owner 28/11: a rest day is not "done"
             m.put("restDay", active && rest);
             // focus and last study day matter only for a path being studied (paused / finished rows skip the reads)
             Map<String, Object> next = active ? order.stream().filter(x -> !done(prog.get(x.get("code")))).findFirst().orElse(null) : null;
