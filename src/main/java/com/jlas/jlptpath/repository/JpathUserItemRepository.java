@@ -37,6 +37,14 @@ public interface JpathUserItemRepository extends JpaRepository<JpathUserItem, Lo
     /** Items of one type counted towards progress on any level (badges KNOWN_n). */
     long countByUserIdAndItemTypeAndCountedAtIsNotNull(Long userId, JpathItemType itemType);
 
+    /**
+     * 15/12: items of one type the learner has studied on any level (studied or counted), the "đã học" of the
+     * history page, same rule as the level summary and the today card (JpathLevelSummaryReader L2).
+     */
+    @Query("select count(i) from JpathUserItem i where i.userId = :userId and i.itemType = :type"
+            + " and (i.firstLearnedAt is not null or i.countedAt is not null)")
+    long countStudied(@Param("userId") Long userId, @Param("type") JpathItemType type);
+
     /** Items of a level counted before {@code before} (learner local time), e.g. before the start of today. */
     long countByUserIdAndLevelAndItemTypeAndCountedAtBefore(Long userId, String level, JpathItemType itemType,
                                                             LocalDateTime before);

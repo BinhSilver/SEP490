@@ -42,6 +42,11 @@ public class MyPathsNotifier {
         send(userId, "Đã đổi nhịp học", title + " dự kiến xong ngày " + VN_DATE.format(finish) + ".", "mypaths-pace-" + stamp);
     }
 
+    public void paceRestored(Long userId, String title, LocalDate finish, String stamp) {
+        send(userId, "Đã hoàn tác thay đổi nhịp học", title + " đã trở về nhịp học trước. Dự kiến xong ngày "
+                + VN_DATE.format(finish) + ".", "mypaths-pace-undo-" + stamp);
+    }
+
     /** Once per week and path (the key carries the Monday of the week). */
     public void idle(Long userId, String key, String title, LocalDate weekMonday) {
         send(userId, "Bạn chưa học " + title + " 7 ngày",
