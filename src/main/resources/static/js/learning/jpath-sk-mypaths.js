@@ -68,6 +68,8 @@
         g += '<path class="arc arc--done" d="' + path + '" stroke="' + col + '"/>';
       }
     }
+    // QA 16/12 G10: station names are drawn after the pin so the pin never hides 京都 · N4
+    var labels = '';
     R.st.forEach(function (s, idx) {
       if (idx === 0) return;
       var x = s[2], y = s[3], passed = !paused && idx <= d;
@@ -75,15 +77,15 @@
       var dx = { r: 14, l: -14, t: 0, b: 0, bl: -12 }[s[4]], dy = { t: -10, b: 18, bl: 16, l: 4 }[s[4]];
       dx = dx === undefined ? 14 : dx; dy = dy === undefined ? 4 : dy;
       var anc = { r: 'start', l: 'end', t: 'middle', b: 'middle', bl: 'end' }[s[4]] || 'start';
-      g += '<text class="lbl" x="' + (x + dx) + '" y="' + (y + dy) + '" text-anchor="' + anc + '" lang="ja">' + s[0] + '</text>';
-      if (s[1]) g += '<text class="sub" x="' + (x + dx) + '" y="' + (y + dy + 14) + '" text-anchor="' + anc + '">' + esc(s[1]) + '</text>';
+      labels += '<text class="lbl" x="' + (x + dx) + '" y="' + (y + dy) + '" text-anchor="' + anc + '" lang="ja">' + s[0] + '</text>';
+      if (s[1]) labels += '<text class="sub" x="' + (x + dx) + '" y="' + (y + dy + 14) + '" text-anchor="' + anc + '">' + esc(s[1]) + '</text>';
     });
     if (!paused && d % 1) {
       var j = Math.floor(d), cc = ctrl(pts[j], pts[j + 1], j), q = qp(pts[j], cc, pts[j + 1], d - j);
       g += '<g class="pin"><path d="M' + q[0] + ',' + q[1] + ' c-2,-6 -11,-10 -11,-19 a11,11 0 1 1 22,0 c0,9 -9,13 -11,19z" fill="' + col
         + '" stroke="#fff" stroke-width="2"/><circle cx="' + q[0] + '" cy="' + (q[1] - 19) + '" r="4.5" fill="#fff"/></g>';
     }
-    return g + '</g>';
+    return g + labels + '</g>';
   }
 
   /** owner 14/12: the plain map gets life: Kitsu searching from the sea and a small train on each running line. */
@@ -141,7 +143,7 @@
     var date = '<small>' + C.todayLabel(null, view && view.today) + '</small>';
     if (!list.length) {
       return '<section class="today"><img src="/images/mascots/fox/kitsu-resting-30-128.webp" alt="">' + date
-        + '<h2>Chưa có lộ trình nào đang học</h2><p>Chọn Học tiếp ở một lộ trình bên dưới, hoặc thêm lộ trình mới.</p></section>';
+        + '<h2>Chưa có lộ trình nào đang học</h2><p>' + C.emptyHint(view) + '</p></section>';
     }
     var left = list.reduce(function (s, p) { return s + (p.todayDone || p.restDay || p.mockExamUrl ? 0 : num(p.todayMinutesLeft)); }, 0);
     var sub = [];
@@ -179,7 +181,7 @@
     } else {
       go = '<a class="card__go" href="' + url + '">Xem lại</a>';
       if (p.kind === 'JLPT' && p.certificateUrl) acts.push('<a href="' + esc(C.safeUrl(p.certificateUrl)) + '">Chứng nhận lộ trình</a>');
-      else if (/^COMM:[A-Z_]+$/.test(String(p.key || ''))) acts.push('<a href="/learning/comm/certificate?goal=' + esc(String(p.key).slice(5)) + '">Xem chứng chỉ</a>');
+      else if (/^COMM:[A-Z_]+$/.test(String(p.key || ''))) acts.push('<a href="/learning/comm/certificate?goal=' + esc(String(p.key).slice(5)) + '">Chứng nhận lộ trình</a>');
     }
     var pct = Math.max(0, Math.min(100, Math.round(num(p.percent))));
     return '<article class="card' + (p.status === 'ACTIVE' ? '' : ' card--paused') + '" data-line="' + key + '" data-mp-card="' + key + '" style="--c:' + color + '">'

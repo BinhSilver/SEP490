@@ -77,7 +77,8 @@
         </section>
         <div class="result-actions"><a id="createPathButton" class="smart-test-primary" href="#"><span>Tạo lộ trình học</span><span class="material-symbols-outlined">route</span></a><a id="updatePathButton" class="smart-test-secondary" href="#" hidden>Cập nhật lộ trình theo kết quả này</a><button id="restartButton" class="smart-test-secondary" type="button"><span>Thực hiện khảo sát mới</span><span class="material-symbols-outlined">refresh</span></button></div>
     </section>
-    <section id="emptyView" class="st-empty" hidden><span class="st-stamp" lang="ja">無</span><h2>Chưa có bài kiểm tra</h2><p>Hoàn thành khảo sát đầu vào trước khi bắt đầu Smart Test.</p><a class="tkbtn" href="/survey"><span class="tkbtn__l"><small lang="ja">案内</small>Khảo sát</span><span class="tkbtn__r">Đi đến khảo sát</span></a></section>
+    <!-- owner 15/12: the empty state is the Kitsu fox card used by every empty / error state -->
+    <section id="emptyView" class="st-empty" hidden><h2>Chưa có bài kiểm tra</h2><p>Hoàn thành khảo sát đầu vào trước khi bắt đầu Smart Test.</p><a class="st-empty__go" href="/survey">Đi đến khảo sát</a></section>
 </div></main>
 <div id="smartConfirm" class="smart-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="smartConfirmTitle" aria-describedby="smartConfirmMessage">
     <div class="smart-confirm__card">
@@ -98,4 +99,5 @@
 </div>
 <script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script><script th:src="@{/js/pages/smart-test-result-route.js?v=20261025-entry}"></script><script th:src="@{/js/pages/smart-test-safe-html.js?v=20261022}"></script><script th:src="@{/js/jlptpath/jpath-survey-flow.js?v=20261102-jpath2}"></script><script th:src="@{/js/learning/path-io-core.js?v=20261124-f240}"></script><script th:src="@{/js/jlptpath/jpath-entry-offer.js?v=20261202}"></script><script th:src="@{/js/pages/smart-test.js?v=20261202-offer}"></script><script th:src="@{/js/learning-demo/learning-demo-panel.js?v=20261120-survey}"></script>
 <th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>
+<script th:src="@{/js/jlptpath/jpath-sakura.js(v=20261215)}"></script>
 </body></html>
