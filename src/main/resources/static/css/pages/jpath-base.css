@@ -1093,3 +1093,7 @@ html body .jp-parts__pop-actions > .jp-btn:not(.jp-parts__pop-main-btn) { flex: 
 .jp-page .jp-link-btn { padding: 7px 12px; min-height: 36px; border-radius: 8px; }
 .jp-page .jp-link-btn:hover { background: var(--jp-primary-soft) !important; }
 .jp-page a:focus-visible, .jp-page button:focus-visible { outline-offset: 3px; }
+/* QA 17/12 UI12: "Hôm nay" under the last column ran over the label before it */
+.jp-daychart__col:last-child .jp-daychart__day{left:auto;right:0;transform:none}
+.jp-daychart__col:first-child:nth-last-child(n+15)~.jp-daychart__col:nth-last-child(-n+5):not(:last-child) .jp-daychart__day{visibility:hidden}
+@media (max-width:480px){.jp-daychart__col:nth-last-child(2) .jp-daychart__day{visibility:hidden}}

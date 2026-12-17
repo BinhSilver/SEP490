@@ -14,7 +14,7 @@
     <div class="jp-ws__main">
         <header class="jp-page-head jp-settings__header">
             <h1 class="jp-page-head__title jp-settings__title">Cài đặt lộ trình JLPT</h1>
-            <p class="jp-page-head__lede jp-settings__lead">Hiển thị & âm thanh tự lưu; đích & lịch có nút Lưu riêng.</p>
+            <p class="jp-page-head__lede jp-settings__lead">Âm thanh tự lưu; đích & lịch có nút Lưu riêng.</p>
         </header>
 
         <p class="jp-settings__alert" role="alert" data-role="error" hidden></p>
@@ -98,48 +98,10 @@
             </section>
 
 
-            <div class="jp-card">
-            <section data-block="display" aria-labelledby="jp-settings-display-title">
-                <h2 class="jp-settings-card__title" id="jp-settings-display-title">Hiển thị và cách học</h2>
-                <p class="jp-settings-muted">Cách hiện chữ Nhật ở mọi trang JLPT. Tự lưu khi bạn bấm.</p>
-                <fieldset class="jp-settings-group">
-                    <legend class="jp-settings-field__label">Cách học mặc định</legend>
-                    <div class="jp-settings-radios">
-                        <label class="jp-settings-check"><input type="radio" name="jp-settings-mode" value="COMBINED" data-field="studyMode" /> Gộp</label>
-                        <label class="jp-settings-check"><input type="radio" name="jp-settings-mode" value="SPLIT" data-field="studyMode" /> Tách</label>
-                    </div>
-                    <p class="jp-settings-hint" data-role="mode-hint" hidden></p>
-                </fieldset>
-                <div class="jp-settings-fields">
-                    <label class="jp-settings-field">
-                        <span class="jp-settings-field__label">Romaji</span>
-                        <select class="jp-settings-input" data-field="romajiMode">
-                            <option value="AUTO">Tự động (bật ở N5, tắt từ N4)</option>
-                            <option value="ON">Luôn bật</option>
-                            <option value="OFF">Tắt</option>
-                        </select>
-                    </label>
-                    <label class="jp-settings-field">
-                        <span class="jp-settings-field__label">Cỡ chữ</span>
-                        <select class="jp-settings-input" data-field="fontSize">
-                            <option value="S">Nhỏ</option>
-                            <option value="M">Vừa</option>
-                            <option value="L">Lớn</option>
-                        </select>
-                    </label>
-                </div>
-                <div class="jp-settings-checks jp-sk-row">
-                    <span class="jp-settings-field__label">Furigana</span>
-                    <label class="jp-settings-check"><input type="checkbox" data-field="furiganaHiddenAll" /> Ẩn furigana ở tất cả các trang</label>
-                </div>
-                <p class="jp-settings-error" role="alert" data-role="block-error" hidden></p>
-                <div class="jp-settings-save">
-                    <span class="jp-settings-saved" role="status" data-role="saved" hidden></span>
-                </div>
-            </section>
-
-            <section class="jp-settings-subblock" data-block="sound" aria-labelledby="jp-settings-sound-title">
-                <h3 class="jp-settings-subtitle" id="jp-settings-sound-title">Âm thanh và nhắc học</h3>
+            <!-- 15/12 (owner): "Hiển thị và cách học" left this page: Furigana / Romaji / cỡ chữ sit on the study card and
+                 the grammar lesson, Gộp / Tách on the map ("Học hôm nay" or one part at a time). -->
+            <section class="jp-card" data-block="sound" aria-labelledby="jp-settings-sound-title">
+                <h2 class="jp-settings-card__title" id="jp-settings-sound-title">Âm thanh và nhắc học</h2>
                 <p class="jp-settings-muted">Tự lưu khi bạn bấm.</p>
                 <label class="jp-settings-field">
                     <span class="jp-settings-field__label">Giờ nhắc học</span>
@@ -157,7 +119,6 @@
                     <span class="jp-settings-saved" role="status" data-role="saved" hidden></span>
                 </div>
             </section>
-            </div>
 
 
             <section class="jp-card jp-settings-change" data-block="change" aria-labelledby="jp-settings-change-title">

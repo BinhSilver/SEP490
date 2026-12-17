@@ -160,7 +160,7 @@
     if (!d.hiraganaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="HIRAGANA">Tôi đã biết Hiragana</button>';
     if (!d.katakanaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="KATAKANA">Tôi đã biết Katakana</button>';
     var focus = shown ? '<section class="paper tape jp-kstage__focus jp-kstage__part--' + partClass(shown.status) + '">'
-      + '<h2 class="jp-kstage__focus-title">' + (isToday(shown) ? 'Hôm nay · ' : '') + 'Phần ' + esc(shown.index) + ' · '
+      + '<h2 class="jp-kstage__focus-title">' + (isToday(shown) && !d.todayDone ? 'Hôm nay · ' : '') + 'Phần ' + esc(shown.index) + ' · '
       + esc(SCRIPT[shown.script] || shown.script) + ' · <span lang="ja">' + esc(list(shown.rows).map(function (r) { return String(r).replace(/^Hàng\s*/, ''); }).join('・')) + '</span></h2>'
       + '<p class="jp-kstage__count">' + list(shown.items).length + ' chữ</p>' + partPanelHtml(shown) + '</section>' : '';
     var side = '<div class="jp-kstage__views jp-seg" role="group" aria-label="Cách xem">'
@@ -237,7 +237,10 @@
             .then(function (res) {
               var id = res && (res.sessionId != null ? res.sessionId : res.id);
               if (id == null) throw new Error('Chưa mở được hàng chữ này. Thử lại sau.');
-              root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id));
+              // QA 17/12 #7 (owner): finishing goes back to this part of the kana page, not Phần 1
+              var panel = row.closest('.jp-kstage__panel');
+              var pn = panel && /(\d+)$/.exec(panel.id || '');
+              root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id) + (pn ? '&part=' + pn[1] : ''));
             });
         } else {
           call = client.send('POST', BASE + '/week-skip/KANA/check?script=' + encodeURIComponent(skip.getAttribute('data-kstage-skip')))
@@ -258,10 +261,25 @@
     return Promise.resolve(client.get(BASE + '/kana-stage')).then(function (data) {
       if (el.__seq !== seq) return;
       el.__data = data;
+      // QA 17/12 #7: ?item=<code> (back from a review session) opens the part holding that kana
+      if (el.__state.item && data && data.parts) {
+        var hit = data.parts.filter(function (p) {
+          return (p.items || []).some(function (it) { return it.code === el.__state.item; })
+            || (p.rowCodes || []).indexOf(el.__state.item) >= 0;
+        })[0];
+        if (hit) el.__state.open = String(hit.index);
+        delete el.__state.item;
+      }
       // no kana stage for this learner (goal chosen with kana already known): back to the map
       if (data && !data.on && root.location && root.location.replace) { root.location.replace('/learning?view=jlpt'); return; }
       render();
       if (o.onData) o.onData(data);
+      // the server calls the first unfinished part TODAY even when today's lesson is done: then it is not "today"
+      Promise.resolve(client.get(BASE + '/today/summary')).then(function (s) {
+        if (el.__seq !== seq || !s || !s.allDone) return;
+        data.todayDone = true;
+        render();
+      }, function () { /* the label stays */ });
     }, function (e) {
       if (el.__seq !== seq) return;
       el.hidden = false;
@@ -276,6 +294,10 @@
     // [JLAS-W0108] C2: a station on the map opens the part it names, not today's part
     var part = /[?&]part=(\d+)/.exec((root.location && root.location.search) || '');
     if (part) el.__state = { open: part[1] };
+    else {
+      var item = /[?&]item=([^&]+)/.exec((root.location && root.location.search) || '');
+      if (item) el.__state = { item: decodeURIComponent(item[1]) };
+    }
     mount(el, { onData: function (data) {
       var chip = doc.querySelector('[data-role="kana-summary"]');
       if (chip) { chip.textContent = summaryText(data); chip.hidden = false; }

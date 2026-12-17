@@ -58,6 +58,8 @@
 .jp-sk-sub .tkbtn:hover{transform:translateY(-2px);filter:drop-shadow(0 8px 16px rgb(180 75 177/.28))}
 .jp-sk-sub .tkbtn__l{flex:1;padding:10px 16px;font-weight:600;font-size:14px;line-height:1.3}
 .jp-sk-sub .tkbtn__l small{display:block;font:600 11px var(--font-jp);letter-spacing:.15em;color:var(--line);margin-bottom:2px}
+/* 15/12: the small 印刷 / 確認 tag over a ticket button was 4.4:1 in the line pink */
+html:not(.dark) .jp-sk-sub .tkbtn__l small{color:var(--jp-sk-line-deep,#8d338a)}
 .jp-sk-sub .tkbtn__r{width:118px;display:grid;place-items:center;background:var(--line);color:#fff;font-weight:600;font-size:15px;border-left:2px dashed rgb(255 255 255/.55)}
 .jp-sk-sub .tkbtn:hover .tkbtn__r{background:var(--line-deep)}
 .jp-sk-sub .stamp{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2.5px solid var(--stamp);color:var(--stamp);font:600 22px var(--font-jp-display);transform:rotate(-12deg);opacity:.9}
@@ -103,6 +105,13 @@ html:not(.dark) body main.jp-page.jp-page.jp-page.jp-page{
   --rf-paper:#fff;--rf-paper-edge:#f1d5f0;--rf-tape:rgb(228 184 227/.55);
   --jp-primary:#b44bb1;--jp-line:#efdeed;
 }
+/* 15/12 owner "hiệu ứng trỏ vào nút bị lỗi": base.css paints every a:hover with --color-primary-container, the pale
+   tint above, so plain links (Xem chứng nhận, calendar days, Mở Sổ tay chung) turned almost white on hover. Same weight
+   as base a:hover, so every class hover of these pages still wins. */
+:where(html:not(.dark) body main.jp-page) a{color:var(--jp-sk-line-deep,#8d338a)}
+/* 15/12 contrast sweep: plain links ("Xem chứng nhận") took the path pink token, 4.4:1 on the page; the deep pink
+   reads 7:1. Same weight as base a, so every link with its own colour keeps it */
+:where(html:not(.dark) body main.jp-page) a:hover{color:var(--color-on-primary-container)}
 html:not(.dark) body main.jp-page.jp-side .jp-ws{display:block!important;max-width:960px;margin:0 auto;padding:0 20px}
 html:not(.dark) body main.jp-page.jp-side .jp-ws__main{max-width:none!important;width:100%}
 html:not(.dark) body main.jp-page.jp-side h1{font-weight:600}
@@ -118,7 +127,10 @@ html:not(.dark) body main.jp-page.jp-side .jp-stat-card{background:var(--color-s
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__icon{display:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;color:#b44bb1!important;font-weight:600}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__label{font-size:13.5px!important;font-weight:600;color:var(--color-on-surface,#161d1f)!important}
-html:not(.dark) body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!important;color:#8a7a80!important}
+html:not(.dark) body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!important;color:#6b6673!important}
+/* 15/12 contrast sweep: the small notes under the history numbers were 4.1:1 (#8a7a80, now #6b6673 = 5.6:1) and the
+   chart's "Hôm nay" label took the bar pink (4.0:1); the label takes the deep pink, the bar keeps its colour */
+html:not(.dark) .jp-daychart__col.is-today .jp-daychart__day{color:#a3409f}
 html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell{border-radius:8px!important;background:#f5eaf4;border:0!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-badge{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:10px!important;box-shadow:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-badges__more,html:not(.dark) body main.jp-page.jp-side .jp-stat-badges__ring{display:none!important}
@@ -147,11 +159,11 @@ html:not(.dark) body main.jp-page .jp-pair{background:var(--color-surface-contai
 /* ---- Bài ngữ pháp (mockup trang-36): title free, each part its own white card with a small grey label ---- */
 #jlabBaseContent .jp-lesson__hero{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 14px!important}
 #jlabBaseContent .jp-lesson__hero::before,#jlabBaseContent .jp-lesson__hero::after{display:none!important}
-#jlabBaseContent .jp-lesson__eyebrow{color:#b44bb1!important;font-size:11.5px!important;font-weight:600;letter-spacing:.06em}
+#jlabBaseContent .jp-lesson__eyebrow{color:#8d338a!important;font-size:11.5px!important;font-weight:600;letter-spacing:.06em}
 #jlabBaseContent .jp-lesson__pattern{font:400 34px var(--font-jp,inherit)!important;margin:6px 0 14px!important}
 #jlabBaseContent .jp-lesson__meaning{background:none!important;padding:0!important;font-size:15px!important;color:var(--color-on-surface,#161d1f)!important}
 #jlabBaseContent .jp-lesson__part,#jlabBaseContent .jp-lesson__hero .jp-lesson__formula,#jlabBaseContent .jp-lesson__explain,#jlabBaseContent .jp-lesson__compare{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:8px!important;padding:12px 16px!important;margin:0 0 12px!important;box-shadow:none!important}
-#jlabBaseContent .jp-lesson__label{display:block;font-size:12px!important;color:#8a7a80!important;font-weight:400!important;margin:0 0 4px!important;text-transform:none!important;letter-spacing:0!important}
+#jlabBaseContent .jp-lesson__label{display:block;font-size:12px!important;color:#6b6673!important;font-weight:400!important;margin:0 0 4px!important;text-transform:none!important;letter-spacing:0!important}
 #jlabBaseContent .jp-struct__chip{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #e5b4e3!important;color:var(--color-on-surface,#161d1f)!important}
 #jlabBaseContent .jp-struct__chip.is-hl,#jlabBaseContent .jp-struct__chip:last-child{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
 #jlabBaseContent .jp-examples{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:8px!important;padding:8px 16px!important}
@@ -198,23 +210,33 @@ html:not(.dark) body main.jp-page .jp-pair{background:var(--color-surface-contai
 #jlabBaseContent .cp-sit-meta{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--color-on-surface-variant,#494551)}
 #jlabBaseContent .cp-sit-topic-badge{background:none!important;border:0!important;padding:0!important;color:var(--color-on-surface-variant,#494551)!important;font-size:13.5px!important;font-weight:400!important}
 #jlabBaseContent .cp-sit-know{border:1px solid #eab8e8!important;background:var(--color-surface-container-lowest,#fff)!important;border-radius:999px!important;padding:4px 12px!important;font-size:12.5px!important;color:#836182!important}
-#jlabBaseContent .cp-sit-seg{display:inline-flex;gap:4px;background:#f8dcf6;border-radius:999px;padding:4px}
-#jlabBaseContent .cp-sit-seg .cp-btn-ghost{border:0!important;background:transparent!important;border-radius:999px!important;padding:6px 16px!important;color:#772c75!important;font-size:13.5px;box-shadow:none!important;min-width:80px}
-#jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:var(--color-surface-container-lowest,#fff)!important;box-shadow:0 1px 3px rgb(180 75 177/.25)!important;font-weight:600}
+/* 15/12 (owner): Furigana / Bản dịch / Romaji look like the JLPT display buttons: a white group, the switched-on ones pale pink
+   (they were white tiles on a pink pill, so "on" read as "off") */
+#jlabBaseContent .cp-sit-seg{display:inline-flex;align-items:center;gap:2px;background:var(--color-surface-container-lowest,#fff);border-radius:10px;padding:3px;box-shadow:0 0 0 1px #ebc4ea}
+#jlabBaseContent .cp-sit-seg .cp-btn-ghost{border:0!important;background:transparent!important;border-radius:8px!important;padding:0 12px!important;min-height:32px!important;color:#6b6673!important;font-size:13px;font-weight:600;box-shadow:none!important;min-width:0}
+#jlabBaseContent .cp-sit-seg .cp-btn-ghost:hover{background:#fbeef9!important;color:#772c75!important}
+#jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:#f8dcf6!important;color:#772c75!important;box-shadow:none!important}
 #jlabBaseContent .cp-sit-steps{display:grid!important;grid-template-columns:repeat(4,1fr);gap:0;background:none!important;border:0!important;border-bottom:1px solid #efdeed!important;box-shadow:none!important;padding:0!important;margin:0 0 18px!important;border-radius:0!important}
 #jlabBaseContent .cp-sit-steps>*{background:none!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;box-shadow:none!important;padding:10px 6px!important;color:#625161!important;font-weight:500;margin-bottom:-1px}
 #jlabBaseContent .cp-sit-steps>[aria-current],#jlabBaseContent .cp-sit-steps>.is-active,#jlabBaseContent .cp-sit-steps>[aria-selected=true]{border-bottom-color:#b44bb1!important;color:#943990!important;font-weight:600}
 #jlabBaseContent .cp-step-tab__num{background:none!important;color:inherit!important;border:0!important;width:auto!important;height:auto!important;font-weight:600}
-#jlabBaseContent .cp-sit-stage{background:var(--color-surface-container-lowest,#fff)!important;border:0!important;border-radius:12px!important;padding:22px 24px!important;box-shadow:0 1px 0 #efdeed,0 18px 40px rgb(180 75 177/.12)!important}
+/* 15/12 (owner): no white sheet behind the step content, it sits on the page as in the dark theme */
+#jlabBaseContent .cp-sit-stage{background:transparent!important;border:0!important;border-radius:0!important;padding:4px 0 0!important;box-shadow:none!important}
+#jlabBaseContent .cp-sit-stage::before{content:none!important}
 #jlabBaseContent .cp-wordlist{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
 #jlabBaseContent .cp-wordrow{background:#fdf7fc!important;border:0!important;border-radius:10px!important;box-shadow:0 0 0 1.5px #efdeed!important;padding:10px 14px!important;margin:0!important}
 #jlabBaseContent .cp-deck-tabs{background:none!important;border:0!important;box-shadow:none!important}
 #jlabBaseContent .cp-deck-tab{border-radius:999px!important}
 @media (max-width:760px){#jlabBaseContent .cp-wordlist{grid-template-columns:1fr}}
 #jlabBaseContent .cp-sit-topbar .cp-sit-head-info{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:0!important}
-#jlabBaseContent .cp-sit-topbar .cp-sit-seg{display:inline-flex!important;gap:4px!important;background:#f8dcf6!important;border-radius:999px!important;padding:4px!important}
-#jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost{border:0!important;background:transparent!important;border-radius:999px!important;padding:6px 16px!important;color:#772c75!important;box-shadow:none!important;min-height:0!important}
-#jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:var(--color-surface-container-lowest,#fff)!important;box-shadow:0 1px 3px rgb(180 75 177/.25)!important;font-weight:600}
+#jlabBaseContent .cp-sit-topbar .cp-sit-seg{display:inline-flex!important;gap:2px!important;background:var(--color-surface-container-lowest,#fff)!important;border:0!important;border-radius:10px!important;padding:3px!important;box-shadow:0 0 0 1px #ebc4ea!important}
+#jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost{border:0!important;background:transparent!important;border-radius:8px!important;padding:0 12px!important;color:#6b6673!important;box-shadow:none!important;min-height:32px!important}
+#jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost:hover{background:#fbeef9!important;color:#772c75!important}
+#jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:#f8dcf6!important;color:#772c75!important;box-shadow:none!important}
+html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg,html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg{background:#322430!important;box-shadow:0 0 0 1px #6a4a66!important}
+html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost,html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost{color:#cbbfc8!important}
+html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost:hover,html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost:hover{background:#4a3446!important;color:#fff!important}
+html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:#a3409f!important;color:#fff!important;border-color:transparent!important}
 
 /* ---- Giao tiếp · Bài nền (mockup trang-26): 3-column cards in one white sheet ---- */
 #jlabBaseContent .cp-core-cards{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:12px!important;background:var(--color-surface-container-lowest,#fff);border-radius:12px;padding:20px!important;box-shadow:0 1px 0 #efdeed,0 18px 40px rgb(180 75 177/.12);list-style:none;margin:0}
@@ -297,7 +319,7 @@ html:not(.dark) body main.jp-page .jp-pair{background:var(--color-surface-contai
   #jlabBaseContent .cp-core-cards{grid-template-columns:1fr!important;padding:12px!important}
   #jlabBaseContent .cp-sit-title{font-size:22px!important}
   #jlabBaseContent .cp-sit-steps>*{font-size:12px;padding:8px 2px!important}
-  #jlabBaseContent .cp-sit-stage{padding:14px!important}
+  #jlabBaseContent .cp-sit-stage{padding:4px 0 0!important}
   #jlabBaseContent #cpathGameRoot:has(.cp-game__start){padding:20px 16px}
   #jlabBaseContent .cp-game__tiles strong{font-size:19px}
   #jlabBaseContent .cp-pb__list{padding:4px 12px!important}
@@ -378,3 +400,150 @@ html[data-theme="dark"] .jp-kstage .jp-btn--primary{background:#b748a8;border-co
 .jp-skm:not(.skm-ready) #skm-tasks:empty::after{opacity:.65;width:82%}
 @keyframes skmShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
 @media (prefers-reduced-motion:reduce){.jp-skm:not(.skm-ready) #skm-tasks:empty::before,.jp-skm:not(.skm-ready) #skm-tasks:empty::after{animation:none}}
+/* 15/12 (owner): the display choices left Cài đặt; the grammar lesson carries Furigana and A- A A+ at the top right */
+#jlabBaseContent .jp-lesson__hero{position:relative!important}
+#jlabBaseContent .jp-lesson__tools{display:flex;justify-content:flex-end;margin:0 0 8px}
+@media (min-width:640px){#jlabBaseContent .jp-lesson__tools{position:absolute;top:0;right:0;margin:0;z-index:1}}
+#jlabBaseContent .jp-lesson__tools .jp-display-controls{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--color-surface-container-lowest,#fff);box-shadow:0 0 0 1px #ebc4ea}
+#jlabBaseContent .jp-lesson__tools .jp-display-btn{min-width:34px;min-height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#6b6673;font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer}
+#jlabBaseContent .jp-lesson__tools .jp-display-btn:hover{color:#772c75;background:#fbeef9}
+#jlabBaseContent .jp-lesson__tools .jp-display-btn[aria-pressed="true"]{background:#f8dcf6;color:#772c75}
+#jlabBaseContent .jp-lesson__tools .jp-display-btn:focus-visible{outline:2px solid #8d338a;outline-offset:2px}
+html.dark #jlabBaseContent .jp-lesson__tools .jp-display-controls,html[data-theme="dark"] #jlabBaseContent .jp-lesson__tools .jp-display-controls{background:#322430;box-shadow:0 0 0 1px #6a4a66}
+html.dark #jlabBaseContent .jp-lesson__tools .jp-display-btn:hover,html[data-theme="dark"] #jlabBaseContent .jp-lesson__tools .jp-display-btn:hover{background:#4a3446}
+html.dark #jlabBaseContent .jp-lesson__tools .jp-display-btn[aria-pressed="true"],html[data-theme="dark"] #jlabBaseContent .jp-lesson__tools .jp-display-btn[aria-pressed="true"]{background:#a3409f}
+/* 15/12: the line step tabs dropped the 40px room of the 済 seal, so between 641 and ~900px it sat on the label;
+   it now follows the label (phones keep the F209 corner seal) */
+@media (min-width:641px){
+#jlabBaseContent .cp-sit-steps>.cp-step-tab{gap:6px}
+#jlabBaseContent .cp-sit-steps .cp-step-stamp{position:relative;top:auto;right:auto;transform:none;flex:0 0 20px;width:20px;height:20px}
+#jlabBaseContent .cp-sit-steps .cp-step-stamp__seal{font-size:.62rem;border-width:1.5px}
+}
+/* phones: the corner seal (F209) touched the first line of the label under the line tabs' 8px top padding */
+@media (max-width:640px){#jlabBaseContent .cp-sit-steps .cp-step-stamp{top:-13px}}
+/* 15/12 (owner "lơ lửng"): the step footer floats, no band behind it; every button / note carries its own shadow and
+   the empty part of the bar lets clicks through to the page */
+#jlabBaseContent .cp-sit-foot{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none}
+#jlabBaseContent .cp-sit-foot>*{pointer-events:auto;box-shadow:0 8px 22px rgb(120 40 110/.20),0 1px 3px rgb(120 40 110/.16)!important}
+#jlabBaseContent .cp-sit-foot>.cp-btn-ghost{background:var(--color-surface-container-lowest,#fff)!important}
+#jlabBaseContent .cp-sit-foot>span{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:999px;background:var(--color-surface-container-lowest,#fff);color:#6b6673}
+html.dark #jlabBaseContent .cp-sit-foot>*,html[data-theme="dark"] #jlabBaseContent .cp-sit-foot>*{box-shadow:0 8px 22px rgb(0 0 0/.5)!important}
+html.dark #jlabBaseContent .cp-sit-foot>:is(.cp-btn-ghost,span),html[data-theme="dark"] #jlabBaseContent .cp-sit-foot>:is(.cp-btn-ghost,span){background:#322430!important}
+html.dark #jlabBaseContent .cp-sit-foot>span,html[data-theme="dark"] #jlabBaseContent .cp-sit-foot>span{color:#cbbfc8}
+/* 15/12 (owner "con cáo bị kéo dài"): a long answer squeezed the Kitsu picture in the "Chưa đúng" box; mascots never stretch */
+#jlabBaseContent .cp-why-box>img{flex:0 0 44px;width:44px;height:44px}
+#jlabBaseContent img[src*="/mascots/"]{object-fit:contain}
+/* floating footer on tablets: the two buttons stay side by side (text wraps inside them) instead of stacking */
+@media (max-width:900px){#jlabBaseContent .cp-sit-foot{flex-wrap:nowrap!important}#jlabBaseContent .cp-sit-foot>*{flex:0 1 auto;min-width:0;white-space:normal;text-align:center}}
+#jlabBaseContent .cp-listen-bar{background:transparent!important;padding-left:0!important;padding-right:0!important}
+/* 15/12 (owner "làm hiệu ứng ẩn chữ khác"): "Ẩn chữ để tự nhớ" draws the sentence as empty manuscript squares
+   (one per character, punctuation kept) instead of blurring it */
+#jlabBaseContent .cp-speak-mask{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0 4px;font-size:1.1rem;line-height:1}
+#jlabBaseContent .cp-speak-mask i{display:grid;place-items:center;width:1.45em;height:1.45em;border:1.5px solid #ebc4ea;border-radius:4px;background:var(--color-surface-container-lowest,#fff);font-style:normal;color:#8d338a}
+#jlabBaseContent .cp-speak-mask i.is-mark{width:auto;min-width:.7em;border-color:transparent;background:none}
+html.dark #jlabBaseContent .cp-speak-mask i,html[data-theme="dark"] #jlabBaseContent .cp-speak-mask i{border-color:#6a4a66;background:#2a1f29;color:#ecd3e9}
+html.dark #jlabBaseContent .cp-speak-mask i.is-mark,html[data-theme="dark"] #jlabBaseContent .cp-speak-mask i.is-mark{border-color:transparent;background:none}
+/* 15/12 contrast (situation page, first scan): the pressed "Hiện chữ" toggle in light, the learner's name chip and the
+   record button in dark were 3.6–4.35:1 */
+#jlabBaseContent [data-cp-toggle-hide-text][aria-pressed="true"]{color:#772c75!important}
+html.dark #jlabBaseContent :is(.cp-line.is-learner .cp-line__speaker,.cp-rec-btn:not(:disabled)),html[data-theme="dark"] #jlabBaseContent :is(.cp-line.is-learner .cp-line__speaker,.cp-rec-btn:not(:disabled)){background:#a3409f!important;color:#fff!important}
+/* the 済 seal read 4.27:1 on the page in light; a deeper red keeps the hanko look */
+html:not(.dark) #jlabBaseContent .cp-step-stamp__seal{color:#c23a2b;border-color:#c23a2b}
+
+/* owner 15/12 "xanh rồi dấu tích vậy thì hơi thô", then "mấy trang này làm đẹp lên" (comm final test): the steps
+   are a rail with 済 seals on the stations passed; the result is a Shinkansen ticket — the stub holds the score with
+   the certificate's 合格 hanko, the body the facts (chips like the JLPT level summary), the criteria and the actions */
+#jlabBaseContent .cp-final-steps{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:4px 0 2px!important}
+#jlabBaseContent .cp-final-steps__item{gap:8px;color:#6b6673;font-size:.85rem;line-height:1.35}
+#jlabBaseContent .cp-final-steps__item+.cp-final-steps__item::before{top:13px;height:2px;background:repeating-linear-gradient(90deg,#e5b4e3 0 6px,transparent 6px 11px)}
+#jlabBaseContent .cp-final-steps__item.is-done+.cp-final-steps__item::before{background:#a3409f}
+#jlabBaseContent .cp-final-steps__dot{width:28px;height:28px;border:2px solid #e5b4e3;background:var(--color-surface-container-lowest,#fff);color:#6b6673;font-size:.8rem;box-shadow:none}
+#jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot{border:1.5px solid #c23a2b;color:#c23a2b;font:700 .8rem/1 'Noto Serif JP','Yu Mincho',serif;transform:rotate(-12deg)}
+#jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot::after{content:none}
+#jlabBaseContent .cp-final-steps__item.is-current{color:#772c75;font-weight:600}
+#jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot{border-color:#a3409f;background:#a3409f;color:#fff;box-shadow:0 0 0 5px #f8dcf6}
+/* one ticket: the shadow follows the notched outline */
+#jlabBaseContent .cp-ft__ticket{filter:drop-shadow(0 12px 24px rgb(150 60 140/.12)) drop-shadow(0 1px 2px rgb(150 60 140/.10))}
+html.dark #jlabBaseContent .cp-ft__ticket,html[data-theme="dark"] #jlabBaseContent .cp-ft__ticket{filter:drop-shadow(0 12px 26px rgb(0 0 0/.45))}
+#jlabBaseContent .cp-ft__result{--stub:232px;display:grid;grid-template-columns:var(--stub) minmax(0,1fr);gap:0;align-items:stretch;padding:0!important;overflow:hidden;background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #efcdec!important;border-radius:14px!important;box-shadow:none!important;
+  -webkit-mask:radial-gradient(circle 13px at var(--stub) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at var(--stub) 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 13px at var(--stub) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at var(--stub) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+#jlabBaseContent .cp-ft__score{position:relative;display:grid;align-content:center;justify-items:center;justify-self:stretch;min-width:0;padding:34px 18px;text-align:center;background:repeating-linear-gradient(45deg,rgb(180 75 177/.06) 0 2px,transparent 2px 7px),#fceffb}
+#jlabBaseContent .cp-ft__score .cp-ft__ring-num{font-size:5rem;font-weight:600;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#772c75}
+#jlabBaseContent .cp-ft__score .cp-ft__ring-max{margin-top:8px;font-size:.95rem;color:#6b6673}
+#jlabBaseContent .cp-ft__seal{position:relative;display:block;width:96px;height:96px;margin:-2px 0 0 64px;transform:rotate(-12deg);pointer-events:none}
+#jlabBaseContent .cp-ft__seal svg{display:block;width:100%;height:100%;color:#b347af;opacity:.92;mix-blend-mode:multiply}
+#jlabBaseContent .cp-ft__score.is-pass .cp-ft__seal{animation:cpFtPress .5s .3s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes cpFtPress{from{transform:scale(1.7) rotate(-4deg);opacity:0}}
+#jlabBaseContent .cp-ft__seal--empty{display:grid;place-content:center;justify-items:center;gap:3px;border:2px dashed #dcaad8;border-radius:50%;color:#8d338a}
+#jlabBaseContent .cp-ft__seal--empty b{font-size:1.5rem;font-weight:600;line-height:1}
+#jlabBaseContent .cp-ft__seal--empty small{font-size:.72rem;color:#6b6673}
+#jlabBaseContent .cp-ft__result .cp-ft__result-body{min-width:0;padding:30px 38px 28px;border-left:2px dashed #ebc4ea;text-align:left}
+#jlabBaseContent .cp-ft__result.is-pass .cp-ft__label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#jlabBaseContent .cp-ft__result.is-fail .cp-ft__label{margin:0 0 4px;font-size:.875rem;font-weight:600;color:#8d338a}
+#jlabBaseContent .cp-ft__result .cp-ft__title{margin:0 0 12px;font-size:1.375rem;font-weight:600;line-height:1.35;color:#3d2c3c}
+#jlabBaseContent .cp-ft__stats{list-style:none;margin:0 0 24px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#jlabBaseContent .cp-ft__stats li{border:1px solid #eab8e8;border-radius:999px;padding:4px 13px;font-size:.84rem;background:var(--color-surface-container-lowest,#fff);color:#494551}
+#jlabBaseContent .cp-ft__bars{grid-template-columns:max-content minmax(0,1fr) 2.5rem;gap:12px 16px;max-width:560px;margin:0}
+#jlabBaseContent .cp-ft__bars li{grid-column:1/-1;grid-template-columns:subgrid;gap:0 16px;font-size:.9rem}
+#jlabBaseContent .cp-ft__bar-name{color:#494551}
+#jlabBaseContent .cp-ft__bar{height:8px;background:#f5e3f3}
+#jlabBaseContent .cp-ft__bar span{background:#a3409f}
+#jlabBaseContent .cp-ft__bar-val{color:#772c75;font-variant-numeric:tabular-nums}
+#jlabBaseContent .cp-ft__result .cp-ft__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:28px}
+#jlabBaseContent .cp-ft__result .cp-ft__actions>.cp-ft__btn{min-height:44px;margin:0!important;transform:none}
+#jlabBaseContent .cp-ft__result .cp-ft__link{display:inline-block;margin-top:18px;font-size:.875rem;font-weight:600;color:#8d338a;text-decoration:underline;text-underline-offset:4px}
+#jlabBaseContent .cp-ft__result .cp-ft__h3{margin:24px 0 8px}
+html.dark #jlabBaseContent .cp-final-steps__dot,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__dot{background:#2a1f29;border-color:#6a4a66}
+html.dark #jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot{border-color:#ee8a7c}
+html.dark #jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot{background:#a3409f;border-color:#a3409f;box-shadow:0 0 0 5px #4a3446}
+html.dark #jlabBaseContent .cp-final-steps__item+.cp-final-steps__item::before,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item+.cp-final-steps__item::before{background:repeating-linear-gradient(90deg,#6a4a66 0 6px,transparent 6px 11px)}
+html.dark #jlabBaseContent .cp-final-steps__item.is-done+.cp-final-steps__item::before,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item.is-done+.cp-final-steps__item::before{background:#c25bbb}
+html.dark body#jlabBasePage #jlabBaseContent .cp-ft__result:not(#skx):not(#skx2):not(#skx3),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .cp-ft__result:not(#skx):not(#skx2):not(#skx3){background:#2b1d2a!important;border:1px solid #5e3d5a!important}
+html.dark #jlabBaseContent .cp-ft__score,html[data-theme="dark"] #jlabBaseContent .cp-ft__score{background:repeating-linear-gradient(45deg,rgb(240 160 235/.07) 0 2px,transparent 2px 7px),#3b2438}
+html.dark #jlabBaseContent .cp-ft__result .cp-ft__result-body,html[data-theme="dark"] #jlabBaseContent .cp-ft__result .cp-ft__result-body{border-left-color:#6a4a66}
+html.dark #jlabBaseContent .cp-ft__seal svg,html[data-theme="dark"] #jlabBaseContent .cp-ft__seal svg{color:#e08bd9;opacity:1;mix-blend-mode:normal}
+html.dark #jlabBaseContent .cp-ft__seal-core,html[data-theme="dark"] #jlabBaseContent .cp-ft__seal-core{fill:#a3409f}
+html.dark #jlabBaseContent .cp-ft__seal--empty,html[data-theme="dark"] #jlabBaseContent .cp-ft__seal--empty{border-color:#985a90}
+html.dark #jlabBaseContent .cp-ft__stats li,html[data-theme="dark"] #jlabBaseContent .cp-ft__stats li{background:#3e2a3b;border-color:#985a90}
+html.dark #jlabBaseContent .cp-ft__bar,html[data-theme="dark"] #jlabBaseContent .cp-ft__bar{background:#4a3446}
+html.dark #jlabBaseContent .cp-ft__bar span,html[data-theme="dark"] #jlabBaseContent .cp-ft__bar span{background:#e08bd9}
+@media (max-width:720px){
+  #jlabBaseContent .cp-ft__result{grid-template-columns:minmax(0,1fr);-webkit-mask:none;mask:none}
+  #jlabBaseContent .cp-ft__score{grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:10px;padding:22px 18px 18px}
+  #jlabBaseContent .cp-ft__score .cp-ft__ring-num{grid-column:1;font-size:4rem}
+  #jlabBaseContent .cp-ft__score .cp-ft__ring-max{grid-column:1;margin-top:4px}
+  #jlabBaseContent .cp-ft__seal{grid-column:2;grid-row:1/3;width:84px;height:84px;margin:0}
+  #jlabBaseContent .cp-ft__result .cp-ft__result-body{padding:22px 20px 24px;border-left:0;border-top:2px dashed #ebc4ea}
+  html.dark #jlabBaseContent .cp-ft__result .cp-ft__result-body,html[data-theme="dark"] #jlabBaseContent .cp-ft__result .cp-ft__result-body{border-top-color:#6a4a66}
+}
+@media (max-width:640px){
+  #jlabBaseContent .cp-final-steps__item{font-size:.78rem}
+  #jlabBaseContent .cp-ft__bars{grid-template-columns:minmax(0,max-content) minmax(0,1fr) 2.25rem}
+}
+@media (prefers-reduced-motion:reduce){#jlabBaseContent .cp-ft__score.is-pass .cp-ft__seal{animation:none}}
+/* owner 15/12 "lỗi": the reset row put the typed-confirm box under the "Đặt lại từ đầu" button. Title + note on one line,
+   the box and its button on the next, side by side */
+#jlabBaseContent .cp-settings__option--danger:not(#skx):not(#skx2){flex-wrap:wrap!important;align-items:center}
+#jlabBaseContent .cp-settings__option--danger>h3{flex:0 0 auto;margin:0}
+#jlabBaseContent .cp-settings__option--danger>.cp-settings__desc{flex:1 1 280px;margin:0}
+#jlabBaseContent .cp-settings .cp-settings__option--danger>.cp-settings__date{flex:1 1 360px;max-width:none;display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 12px;border-bottom:0!important;padding:0!important}
+#jlabBaseContent .cp-settings__option--danger>.cp-settings__date input{flex:0 1 220px;min-width:0;min-height:44px}
+#jlabBaseContent .cp-settings__option--danger>.cp-settings__actions{flex:0 0 auto;margin:0!important}
+/* 16/12 contrast sweep, Đọc · Nghe page: the title and the "Hôm nay" chip were #b44bb1 (4.37 and 3.61:1) */
+html:not(.dark) #jpathSkillsRoot .jp-section-title,html:not(.dark) #jpathSkillsRoot .jp-skill-type__today{color:#8d338a}
+/* QA 17/12 UI03: the floating Câu trước / Câu sau sat over the instructions (desktop) and answer 2 (phone); it now
+   follows the content instead of floating over it */
+#jlabBaseContent .cp-sit-foot{position:static!important;margin-top:12px}
+/* QA 17/12 UI02: "Tạm dừng lộ trình" ran past the right edge; text and button wrap on narrow screens */
+#jlabBaseContent .cp-settings__option{flex-wrap:wrap!important}
+#jlabBaseContent .cp-settings__option>:first-child{flex:1 1 200px;min-width:0}
+#jlabBaseContent .cp-settings__option>:is(button,a,.cp-btn-ghost,.cp-btn-danger,.cp-btn-primary){flex:0 0 auto;max-width:100%;white-space:normal}
+/* QA 17/12 D8/UI08: a picked pair in dark kept the light #fcecfa fill under light text */
+html.dark #jlabBaseContent.jp-check-page :is(.jp-check__options>[aria-pressed=true],.jp-check__options>.is-picked,.jp-pair[aria-pressed=true],.jp-pair.is-picked),html[data-theme="dark"] #jlabBaseContent.jp-check-page :is(.jp-check__options>[aria-pressed=true],.jp-check__options>.is-picked,.jp-pair[aria-pressed=true],.jp-pair.is-picked){background:#5a2f56!important;border-color:#eec6e9!important;color:#fff!important}
+/* QA 17/12 UI09: the answer number keeps its width beside long answers */
+#jlabBaseContent .jp-check-opt__key{flex:0 0 auto;min-width:1.4em;margin-right:8px}
+
+/* Keep the choice number beside the first line while centering the whole group in the button. */
+#jlabBaseContent .cp-weekly-option { display: flex; align-items: baseline; min-width: 0; text-align: left; }
+#jlabBaseContent .cp-weekly-option > span:last-child { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }

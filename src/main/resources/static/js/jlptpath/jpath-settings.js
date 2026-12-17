@@ -4,8 +4,9 @@
  *   RESTART_TEXT                   'BẮT ĐẦU LẠI'
  *   restartTextOk(text)            same rule as the server: outer whitespace trimmed, NFC, upper-cased
  *   stateFromView(view)            flat editable state from GET /settings (auto third day = '', no exam = '')
- *   pick(state, block)             the fields of one block: 'target' | 'schedule' | 'display' | 'sound'
- *                                  (display and sound save on every change, F61)
+ *   pick(state, block)             the fields of one block: 'target' | 'schedule' | 'sound'
+ *                                  (sound saves on every change, F61; the display block left the page 15/12:
+ *                                  its buttons sit on the study card and the grammar lesson)
  *   diff(original, current)        only the changed fields; day lists compare as sets; a removed exam date
  *                                  becomes {clearExamDate:true}
  *   thirdDayOptions(skill, rest)   days left for the 3rd skill day
@@ -43,11 +44,10 @@
   var BLOCKS = {
     target: ['targetLevel', 'examDate'],
     schedule: ['vocabPerDay', 'skillDays', 'restDays', 'thirdSkillDay'],
-    display: ['studyMode', 'furiganaHiddenAll', 'romajiMode', 'fontSize'],
     sound: ['soundOn', 'autoplayAudio', 'quizTimerOn', 'grammarTimerOn', 'reminderWeb', 'reminderEmail', 'reminderTime']
   };
   // F61: these blocks save as soon as a field changes (no Lưu button); their fields lock while the PUT runs
-  var INSTANT = { display: true, sound: true };
+  var INSTANT = { sound: true };
   var TABS = [['vocab', 'Từ vựng'], ['kanji', 'Kanji'], ['grammar', 'Ngữ pháp']];
   var KIND_LABELS = { INITIAL: 'Ban đầu', CONFIRM: 'Xác nhận', FIRST_DRAG: 'Lần kéo đầu', REBALANCE: 'Cân lại',
     TARGET_CHANGE: 'Đổi đích' };
@@ -320,9 +320,14 @@
     function drawSuggestion() {
       var s = view.suggestion;
       var hint = part('mode-hint');
-      hint.textContent = s && s.mode ? 'Gợi ý: ' + (s.mode === 'SPLIT' ? 'Tách' : 'Gộp') +
-        (s.reasonVi ? ' — ' + s.reasonVi : '') : '';
-      hint.hidden = !hint.textContent;
+      // 15/12: the server reason already reads "Gợi ý Gộp vì …"; prefixing it again showed "Gợi ý: Gộp — Gợi ý Gộp vì …"
+      // (the Gộp / Tách choice left this page the same day; the hint stays drawn only where the slot still exists)
+      if (hint) {
+        hint.textContent = !s || !s.mode ? ''
+          : s.reasonVi && /^Gợi ý/.test(s.reasonVi) ? s.reasonVi
+            : 'Gợi ý: ' + (s.mode === 'SPLIT' ? 'Tách' : 'Gộp') + (s.reasonVi ? ' — ' + s.reasonVi : '');
+        hint.hidden = !hint.textContent;
+      }
       var email = el.querySelector('[data-field="reminderEmail"]');
       if (email) email.disabled = !view.emailAvailable;
       if (part('email-off')) part('email-off').hidden = !!view.emailAvailable;
@@ -430,8 +435,25 @@
         });
       }
       part('exam-clear').hidden = !current.examDate;
+      showPassed();
       var restart = part('restart');
       restart.disabled = !restartTextOk(part('restart-text').value) || !!busy.change;
+    }
+
+    // owner 15/12: the target is passed: review only, so no exam date, no weekly pace and nothing to skip.
+    // Choosing a higher target brings the exam date back.
+    function showPassed() {
+      var done = view.stage === 'PASSED' && view.openLevel === view.targetLevel;
+      var date = el.querySelector('[data-field="examDate"]');
+      var field = date && date.closest ? date.closest('.jp-settings-field') : null;
+      var same = done && current.targetLevel === view.targetLevel;
+      if (field) field.hidden = same;
+      var intro = el.querySelector('[data-block="target"] .jp-settings-muted');
+      if (intro) intro.textContent = same ? 'Bạn muốn học tiếp thì chọn cấp cao hơn.' : 'Chọn cấp JLPT và ngày thi để tính nhịp học.';
+      ['schedule', 'skip'].forEach(function (name) {
+        var section = el.querySelector('[data-block="' + name + '"]');
+        if (section) section.hidden = done;
+      });
     }
 
     // ---- changes ---------------------------------------------------------------------------------
@@ -512,6 +534,7 @@
       api.send('PUT', SETTINGS_URL, body).then(function (next) {
         busy[blockName] = false;
         applyView(next, blockName);
+        if (blockName === 'target' || blockName === 'schedule') refreshPanels();
         if (blockName === 'schedule') {
           scheduleUndo = forcedBody ? null : previousSchedule;
           part('undo-schedule').hidden = !scheduleUndo;
@@ -553,6 +576,14 @@
       drawChange();
       applyFont();
       refreshButtons();
+    }
+
+    /** The path list and the week-skip offers follow a new level or status too. */
+    function refreshPanels() {
+      var goals = el.querySelector('[data-jpath-goals]');
+      if (goals && win && win.JpathGoals) win.JpathGoals.mount(goals);
+      var skip = el.querySelector('[data-slot="week-skip"]');
+      if (skip && win && win.JpathWeekSkip) win.JpathWeekSkip.mount(skip);
     }
 
     function loadHistory() {
@@ -604,8 +635,14 @@
           if (name === 'target' && view.stage === 'PASSED'
               && JLPT_LEVELS.indexOf(current.targetLevel) > JLPT_LEVELS.indexOf(view.openLevel)) {
             var nextLevel = JLPT_LEVELS[JLPT_LEVELS.indexOf(view.openLevel) + 1];
-            Promise.resolve(ask('Bạn đã đỗ ' + view.openLevel + '. Mở ' + nextLevel + ' ngay hôm nay?',
-              { confirmText: 'Mở ' + nextLevel, cancelText: 'Hủy', label: 'Mở cấp tiếp theo' }))
+            // owner 29/11: a Cao cấp need is said before the level opens, not after
+            Promise.resolve(api.get('/api/learning/jlpt/premium-gate?level=' + nextLevel))
+              .then(function (gate) { return !!(gate && gate.locked); }, function () { return false; })
+              .then(function (locked) {
+                return ask('Bạn đã đậu ' + view.openLevel + '. '
+                  + (locked ? 'Bài học ' + nextLevel + ' cần gói Cao cấp. ' : '') + 'Mở ' + nextLevel + ' ngay hôm nay?',
+                  { confirmText: 'Mở ' + nextLevel, cancelText: 'Hủy', label: 'Mở cấp tiếp theo' });
+              })
               .then(function (confirmed) { if (confirmed) save(name); });
             return;
           }

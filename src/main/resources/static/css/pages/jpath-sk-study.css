@@ -19,6 +19,9 @@ html:not(.dark) .jp-sks-on { max-width: 900px; margin: 0 auto; }
 .jp-sks .speed { position: absolute; right: 18px; top: 14px; z-index: 2; color: #fff; text-align: right; text-shadow: 0 1px 6px rgb(0 0 0 / .4); }
 .jp-sks .speed b { font: 600 34px/1 var(--font-jp, sans-serif); font-variant-numeric: tabular-nums; }
 .jp-sks .speed small { display: block; font-size: 12px; opacity: .9; }
+/* 15/12 contrast sweep: white on a bright sky photo; a tight dark halo keeps "0/24 bước đã học" readable on any scene */
+.jp-sks .speed { text-shadow: 0 1px 2px rgb(0 0 0 / .7), 0 0 10px rgb(0 0 0 / .45); }
+.jp-sks .speed small { opacity: 1; font-weight: 600; }
 .jp-sks .rail { position: absolute; left: 24px; right: 24px; bottom: 16px; height: 20px; z-index: 2; }
 .jp-sks .rail::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 2px; background: rgb(255 255 255 / .55); }
 .jp-sks .rail i { position: absolute; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .6); transform: translateX(-50%); }
@@ -71,3 +74,11 @@ html:not(.dark) .jp-sks-on { max-width: 900px; margin: 0 auto; }
 .jp-sks #jpathStudyRoot [class*="actions"], .jp-sks #jpathStudyRoot [class*="__grade"], .jp-sks #jpathStudyRoot [class*="__flip"] { margin-top: 16px !important; }
 #jlabBaseContent .jp-sks .jp-rate-bar{margin-top:18px!important;gap:12px}
 #jlabBaseContent .jp-sks .jp-rate{border-radius:999px!important}
+
+/* owner 15/12: the old study heading never flashes before the new shell */
+#jlabBaseContent.jp-sks-boot:not(.jp-sks-on)>*{visibility:hidden;animation:jp-sks-late 0s linear 8s forwards}
+@keyframes jp-sks-late{to{visibility:visible}}
+/* QA 17/12: "11/23 · bước đã học" white on the bright house photo at 390px; a dark glass plate like .led keeps it readable on every scene */
+.jp-sks .speed { background: rgb(33 21 32 / .72); border-radius: 6px; padding: 6px 12px 7px; backdrop-filter: blur(4px); text-shadow: none; }
+.jp-sks .speed small { color: #fadef6; }
+@media (max-width: 640px) { .jp-sks .speed { right: 12px; top: 12px; padding: 5px 10px 6px; } .jp-sks .led { left: 12px; top: 12px; max-width: calc(100% - 140px); } }
