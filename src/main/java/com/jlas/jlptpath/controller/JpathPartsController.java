@@ -89,12 +89,13 @@ public class JpathPartsController {
 
     @GetMapping("/parts")
     public ResponseEntity<ApiResponse<JpathPartsService.Parts>> parts(@AuthenticationPrincipal UserPrincipal user,
-            @RequestParam String tab) {
+            @RequestParam(required = false) String tab) {
+        // 15/12: a missing or unknown tab answers 400 in the shared envelope, not an empty body
         JpathTab t;
         try {
-            t = JpathTab.valueOf(tab.trim().toUpperCase(Locale.ROOT));
+            t = JpathTab.valueOf(tab == null ? "" : tab.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            t = null;
+            throw new com.jlas.common.exception.ApiException(com.jlas.common.exception.ErrorCode.JPATH_TAB_INVALID);
         }
         return ResponseEntity.ok(ApiResponse.ok("OK", partsService.parts(user.userId(), t)));
     }

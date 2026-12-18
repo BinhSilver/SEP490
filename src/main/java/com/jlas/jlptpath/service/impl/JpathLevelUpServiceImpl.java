@@ -73,6 +73,7 @@ public class JpathLevelUpServiceImpl implements JpathLevelUpService {
     private final ObjectProvider<JpathRewardHook> hooks;
     private final ObjectProvider<CreditAwardService> awards;
     private final ObjectProvider<JpathTodayTargetsPort> todayTargets;
+    private final ObjectProvider<JpathPaceService> paces;
     private final TransactionTemplate tx;
     private final TransactionTemplate readTx;
     private final ObjectMapper json = new ObjectMapper();
@@ -82,7 +83,7 @@ public class JpathLevelUpServiceImpl implements JpathLevelUpService {
             JpathDailyPlanService dailyPlans, JpathCatalogService catalog, JpathClock clock,
             JpathLevelSummaryReader summaries, ObjectProvider<JpathRewardHook> hooks,
             ObjectProvider<CreditAwardService> awards, ObjectProvider<JpathTodayTargetsPort> todayTargets,
-            PlatformTransactionManager txManager) {
+            ObjectProvider<JpathPaceService> paces, PlatformTransactionManager txManager) {
         this.paths = paths;
         this.levels = levels;
         this.results = results;
@@ -94,6 +95,7 @@ public class JpathLevelUpServiceImpl implements JpathLevelUpService {
         this.hooks = hooks;
         this.awards = awards;
         this.todayTargets = todayTargets;
+        this.paces = paces;
         this.tx = new TransactionTemplate(txManager);
         this.readTx = new TransactionTemplate(txManager);
         this.readTx.setReadOnly(true);
@@ -181,6 +183,10 @@ public class JpathLevelUpServiceImpl implements JpathLevelUpService {
         JpathUserLevel row = levels.findForUpdate(path.getId(), next).orElse(null);
         if (row == null) {
             JpathSliderValues recommended = JpathPacingEngine.recommend(next, path.getDailyMinutes());
+            JpathPaceService pace = paces.getIfAvailable();
+            JpathSliderValues balanced = pace == null ? null
+                    : pace.balanced(path.getUserId(), next, recommended.vocab());
+            recommended = balanced == null ? recommended : balanced;
             levels.save(JpathUserLevel.builder()
                     .pathId(path.getId())
                     .level(next)

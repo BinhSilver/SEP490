@@ -1,5 +1,6 @@
 package com.jlas.jlptpath.service.impl;
 
+import com.jlas.jlptpath.enums.JpathDayKind;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
 import com.jlas.jlptpath.dto.JpathDaySummaryView;
@@ -75,6 +76,17 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
             throw new IllegalStateException("ensurePlanExists called while the transaction holds the path lock");
         }
         Optional<JpathDailyPlan> current = views.currentPlan(userId);
+        // owner 15/12: a lesson planned before the target level was passed turns into a review day
+        if (current.isPresent() && current.get().getDayKind() == JpathDayKind.STUDY && inserter.pathComplete(userId)) {
+            try {
+                inserter.switchToReviewDay(userId);
+            } catch (ApiException e) {
+                if (e.getErrorCode() != ErrorCode.JPATH_REVIEW_DAY_NOT_ALLOWED) {
+                    throw e;
+                }
+            }
+            return;
+        }
         if (current.isPresent() && !current.get().isKanaPhase()) {
             return;
         }
@@ -216,6 +228,33 @@ public class JpathDailyPlanServiceImpl implements JpathDailyPlanService, JpathTo
                 || !views.openTodaySessions(userId, plan).isEmpty()
                 || inserter.hasSkillSession(userId, plan.getId());
         return !started && inserter.rebuildForSchedule(path, level, plan, tabs);
+    }
+
+    @Override
+    @Transactional
+    public boolean openLevelToday(Long userId) {
+        Optional<JpathUserPath> active = pathService.findActive(userId);
+        if (active.isEmpty()) {
+            return false;
+        }
+        JpathUserPath path = active.get();
+        JpathUserLevel level = levels.findForUpdate(path.getId(), path.getOpenLevel())
+                .orElseThrow(() -> new ApiException(ErrorCode.INTERNAL_ERROR));
+        Optional<JpathDailyPlan> found = plans.lockSelected(userId, path.getId(), clock.today(userId));
+        if (found.isEmpty()) {
+            return false;
+        }
+        JpathDailyPlan plan = found.get();
+        List<JpathDailyTab> tabs = dailyTabs.findForUpdateByPlanId(plan.getId());
+        // a day with nothing to do is stamped done by itself; only work done today keeps the old level's day
+        boolean finished = plan.getCpAwarded() != null && plan.getCpAwarded() > 0
+                || tabs.stream().anyMatch(t -> t.getNewDone() > 0)
+                || plan.getAllDoneAt() != null && tabs.stream().anyMatch(t -> t.getReviewDone() > 0);
+        if (finished) {
+            return false;
+        }
+        inserter.moveToLevel(path, level, plan, tabs);
+        return true;
     }
 
     // ---- reads -------------------------------------------------------------------------------------------------

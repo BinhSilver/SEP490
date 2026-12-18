@@ -371,8 +371,12 @@ public class CpathController {
             String k = myPaths.commKey(user.userId(), null);
             if (k != null) learningPace.manualChange(user.userId(), k);
         }
-        if (myPaths != null) { String k = myPaths.commKey(user.userId(), null); if (k != null) myPaths.notifyPace(user.userId(), k); }
-        return ResponseEntity.ok(ApiResponse.ok("Đã lưu nhịp học.", out));
+        boolean undo = Boolean.TRUE.equals(body.get("undo"));
+        if (myPaths != null) {
+            String k = myPaths.commKey(user.userId(), null);
+            if (k != null) myPaths.notifyPace(user.userId(), k, undo);
+        }
+        return ResponseEntity.ok(ApiResponse.ok(undo ? "Đã hoàn tác về nhịp học trước." : "Đã lưu nhịp học.", out));
     }
 
     /** F61: furigana / romaji / translation saved for the main path. */
@@ -444,6 +448,12 @@ public class CpathController {
     @GetMapping("/core")
     public ResponseEntity<ApiResponse<Map<String, Object>>> core(@AuthenticationPrincipal UserPrincipal user) {
         return ResponseEntity.ok(ApiResponse.ok("OK", core.overview(user.userId())));
+    }
+
+    @GetMapping("/core/learned")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> coreLearned(@AuthenticationPrincipal UserPrincipal user,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page) {
+        return ResponseEntity.ok(ApiResponse.ok("OK", core.learned(user.userId(), page)));
     }
 
     @GetMapping("/core/lesson")

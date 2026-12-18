@@ -112,6 +112,7 @@ public class JpathPrintServiceImpl implements JpathPrintService {
             case "KANA" -> kanaSheet(request, date);
             case "TODAY", "LIST", "DAY" -> itemSheet(userId, scope, request, date);
             case "PART" -> partSheet(userId, request, date);
+            case "PICK" -> pickSheet(request, date);
             default -> throw invalid("Phạm vi in không hợp lệ.");
         };
     }
@@ -183,6 +184,31 @@ public class JpathPrintServiceImpl implements JpathPrintService {
                 + " · " + ("TODAY".equals(scope) ? "Hôm nay" : "DAY".equals(scope)
                         ? "Ngày " + printedDay.format(DATE_VI) : "Danh sách đang chọn");
         return sheet(title, date, scope, truncated, rows);
+    }
+
+    /** owner 18/12: "In" inside "Luyện viết" — exactly the characters the learner picked (codes in q, comma separated). */
+    private JpathPrintSheet pickSheet(JpathPrintRequest request, String date) {
+        String tabName = upper(request.tab());
+        List<String> codes = java.util.Arrays.stream(String.valueOf(request.q() == null ? "" : request.q()).split(","))
+                .map(String::trim).filter(c -> !c.isEmpty()).distinct().limit(MAX_ITEMS).toList();
+        if (codes.isEmpty()) {
+            throw invalid("Chưa chọn chữ để in.");
+        }
+        List<JpathPrintRow> rows;
+        String what;
+        if ("KANA".equals(tabName)) {
+            rows = content.kanaItems(codes).stream().map(JpathPrintServiceImpl::kanaRow).toList();
+            what = "Chữ cái";
+        } else if ("KANJI".equals(tabName)) {
+            rows = content.kanjis(codes).stream().map(this::kanjiRow).toList();
+            what = "Kanji";
+        } else if ("VOCAB".equals(tabName)) {
+            rows = content.vocabs(codes).stream().map(JpathPrintServiceImpl::vocabRow).toList();
+            what = "Từ vựng";
+        } else {
+            throw invalid("Tab không hợp lệ.");
+        }
+        return sheet(TITLE + " · " + what + " · Chữ đã chọn", date, "PICK", false, rows);
     }
 
     /**

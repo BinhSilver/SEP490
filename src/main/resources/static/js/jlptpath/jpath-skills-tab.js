@@ -95,6 +95,8 @@
       action = '<p class="jp-muted">Mở vào ngày kỹ năng.</p>';
     }
     var activeToday = Boolean((o && o.skillDay) || card.doneToday || card.openSessionId != null);
+    // a passed level has no skill day left to wait for: the list of types below is for reviewing
+    if (o && o.stage === 'PASSED' && !activeToday) return '';
     return '<div class="jp-skill-card' + (card.doneToday ? ' is-done' : '') + '">'
       + '<p class="jp-skill-card__kicker">' + (activeToday ? 'Buổi hôm nay' : 'Buổi ngày kỹ năng') + '</p>'
       + '<p class="jp-skill-card__type"><strong>' + esc(name) + '</strong>' + ja + '</p>'
@@ -163,7 +165,7 @@
     if (!hasContent(o)) return comingSoonHtml();
     return '<h2 class="jp-section-title">Đọc · Nghe ' + esc(o.level || '') + '</h2>' + bannerHtml(o)
       + '<div class="jp-skill-groups">' + groupHtml('READING', o.reading, o) + groupHtml('LISTENING', o.listening, o) + '</div>'
-      + '<details class="jp-skills__more"><summary>Luyện thi theo phần và mức sẵn sàng thi</summary>'
+      + '<details class="jp-skills__more"><summary>Luyện thi theo phần' + (o.readiness ? ' và mức sẵn sàng thi' : '') + '</summary>'
       + actionsHtml(o) + readinessHtml(o.readiness) + '</details>'
       + '<div data-jpath-mock-card></div><p class="jp-skills__msg" role="alert" data-skill-msg hidden></p>';
   }
@@ -244,6 +246,15 @@
       el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc((e && (e.code || e.status) && e.message) || 'Không tải được phần Đọc · Nghe.') + '</p>';
       return null;
     });
+  }
+
+  if (root.document && typeof root.document.addEventListener === 'function' && typeof module === 'undefined') {
+    var start = function () {
+      var el = root.document.querySelector('[data-jpath-skills-page]');
+      if (el) mount(el, {});
+    };
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
+    else start();
   }
 
   return { bannerHtml: bannerHtml, cardHtml: cardHtml, typesHtml: typesHtml, groupHtml: groupHtml, actionsHtml: actionsHtml,

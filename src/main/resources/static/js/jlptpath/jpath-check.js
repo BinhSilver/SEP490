@@ -115,7 +115,7 @@
     var byId = {};
     var state = { token: check && check.token, kind: check && check.kind, tab: check && check.tab,
       timerOn: !!(check && check.timerOn), questions: qs, types: {}, boards: {}, answers: {}, pending: {}, placed: {},
-      firstWrong: {}, retryFlash: {}, stalled: {},
+      firstWrong: {}, triedWrong: {}, retryFlash: {}, stalled: {},
       qStartedMs: now || 0, index: 0 };
     qs.forEach(function (q) {
       byId[q.id] = q;
@@ -206,6 +206,13 @@
     return Math.max(0, Math.ceil((Number(timerSec) * 1000 - (Number(nowMs) - Number(startedMs))) / 1000));
   }
 
+  /** QA 16/12 G14: the question timer reads like a small digital clock (00:28), thin slanted digits in the Learning pink. */
+  function clockHtml(sec) {
+    var n = Math.max(0, Math.floor(Number(sec) || 0));
+    var mm = String(Math.floor(n / 60)), ss = String(n % 60);
+    return icon('timer') + ' <b class="jp-check__clock" aria-label="Còn ' + n + ' giây">' + (mm.length < 2 ? '0' + mm : mm) + ':' + (ss.length < 2 ? '0' + ss : ss) + '</b>';
+  }
+
   function headerHtml(check, state) {
     var qs = questionsOf(check);
     var ps = parts(check);
@@ -225,7 +232,7 @@
     var pct = qs.length ? Math.round(100 * done / qs.length) : 0;
     var html = '<div class="jp-check__head"><h1 class="jp-check__title">' + esc(bits.join(' · ')) + '</h1>';
     if (timerActive(check, state)) {
-      html += '<span class="jp-check__timer" data-part="timer" aria-live="off">' + icon('timer') + ' ' + esc(q.timerSec) + ' giây</span>'
+      html += '<span class="jp-check__timer" data-part="timer" aria-live="off">' + clockHtml(q.timerSec) + '</span>'
         + '<button type="button" class="jp-link-btn jp-check__timer-off" data-action="timer-off">' + icon('timer-off') + ' Tắt</button>';
     }
     html += '</div><div class="jp-check__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'
@@ -380,6 +387,9 @@
           && !r.checkClosed && r.lockedValue == null) {
         s.firstWrong = copy(state.firstWrong);
         if (!Object.prototype.hasOwnProperty.call(s.firstWrong, qid)) s.firstWrong[qid] = state.pending[qid];
+        // QA 16/12 D3: every wrong pick stays red and can't be picked again (no cycling through all four)
+        s.triedWrong = copy(state.triedWrong || {});
+        s.triedWrong[qid] = (s.triedWrong[qid] || []).concat([state.pending[qid]]);
         s.retryFlash = copy(state.retryFlash);
         s.retryFlash[qid] = true;
         delete s.pending[qid];
@@ -436,6 +446,7 @@
       answer: state.answers[q.id] || null, pending: Object.prototype.hasOwnProperty.call(state.pending, q.id),
       placed: state.placed[q.id] || [],
       retryFlash: !!(state.retryFlash && state.retryFlash[q.id]),
+      tried: (state.triedWrong && state.triedWrong[q.id]) || [],
       hasNext: Array.isArray(state.questions) ? (state.index + 1 < state.questions.length) : true };
   }
 
@@ -470,11 +481,19 @@
     return '<div class="jp-compare" aria-label="So sánh">' + col(c.a) + col(c.b) + '</div>';
   }
 
+  /* QA 17/12 D4: "explanation … Nghĩa: translation" in one long paragraph; side by side when both parts are there */
+  function explainHtml(text) {
+    var t = String(text), at = t.search(/(^|[\s.;])(Nghĩa|Dịch)\s*:/);
+    if (at <= 0) return '<p class="jp-check__explain">' + esc(t) + '</p>';
+    var left = t.slice(0, at + 1).trim(), right = t.slice(at + 1).trim();
+    return '<div class="jp-check__explain jp-check__explain--2"><p>' + esc(left) + '</p><p>' + esc(right) + '</p></div>';
+  }
+
   function feedbackHtml(a, extra) {
     if (!a) return '';
     var html = '<div class="jp-check__feedback ' + (a.correct ? 'jp-ok' : 'jp-bad') + '">'
       + (a.correct ? 'Đúng rồi!' : (a.value === null ? 'Hết giờ.' : 'Chưa đúng.')) + (extra || '') + '</div>';
-    if (has(a.explanation)) html += '<p class="jp-check__explain">' + esc(a.explanation) + '</p>';
+    if (has(a.explanation)) html += explainHtml(a.explanation);
     html += compareHtml(a.compare);
     return html + '<button type="button" class="jp-btn jp-btn--primary jp-check__next" data-action="next">Tiếp</button>';
   }
@@ -511,15 +530,16 @@
     var a = qs.answer;
     return '<div class="jp-check__options" role="group" aria-label="Các lựa chọn">' + (q.options || []).map(function (o, i) {
       var cls = 'jp-check-opt';
+      var tried = (qs.tried || []).indexOf(o.id) >= 0;
       if (a && a.correctValue === o.id) cls += ' jp-ok';
-      else if (a && a.value === o.id) cls += ' jp-bad';
+      else if ((a && a.value === o.id) || tried) cls += ' jp-bad';
       // the label alone carries lang="ja", so the furigana toggle can annotate it
       var ja = /[぀-ヿ一-鿿]/.test(String(o.label || ''));
       return '<button type="button" class="' + cls + '" data-option="' + esc(o.id) + '"'
-        + (a || qs.pending ? ' disabled' : '') + '>'
+        + (a || qs.pending || tried ? ' disabled' : '') + (tried && !a ? ' aria-label="' + esc(o.label) + ' (đã chọn sai)"' : '') + '>'
         + (i < 9 ? '<span class="jp-key" aria-hidden="true">' + (i + 1) + '</span> ' : '')
         + '<span' + (ja ? ' lang="ja"' : '') + '>' + esc(o.label) + '</span>'
-        + (a && a.correctValue === o.id ? ' ' + icon('check') : (a && a.value === o.id ? ' ' + icon('x') : '')) + '</button>';
+        + (a && a.correctValue === o.id ? ' ' + icon('check') : ((a && a.value === o.id) || tried ? ' ' + icon('x') : '')) + '</button>';
     }).join('') + '</div>';
   }
 
@@ -537,7 +557,7 @@
       html += '<div class="jp-order__pool" lang="ja">' + (q.options || []).map(function (o) {
         return '<button type="button" class="jp-order__piece" data-piece="' + esc(o.id) + '"'
           + (placed.indexOf(o.id) >= 0 ? ' disabled' : '') + '>' + esc(o.label) + '</button>';
-      }).join('') + '</div><button type="button" class="jp-btn jp-btn--primary" data-action="submit-order"'
+      }).join('') + '</div><button type="button" class="jp-btn jp-btn--primary jp-btn--check" data-action="submit-order"'
         + (placed.length < (q.options || []).length || qs.pending ? ' disabled' : '') + '>Kiểm tra</button>';
       return html;
     }
@@ -551,7 +571,7 @@
     if (!a) {
       return '<div class="jp-fill"><input type="text" class="jp-input jp-fill__input" data-part="fill" lang="ja"'
         + ' autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Câu trả lời"' + (qs.pending ? ' disabled' : '')
-        + '><button type="button" class="jp-btn jp-btn--primary" data-action="submit-fill"' + (qs.pending ? ' disabled' : '')
+        + '><button type="button" class="jp-btn jp-btn--primary jp-btn--check" data-action="submit-fill"' + (qs.pending ? ' disabled' : '')
         + '>Kiểm tra</button></div>';
     }
     var right = a.correct ? '' : ' Đáp án: <span lang="ja">' + esc(a.correctValue) + '</span>';
@@ -695,9 +715,15 @@
 
   /** next.url → ?return= (only /learning…) → the study round of ?session= → /learning. */
   function nextHref(result, search, tab) {
-    var n = result && result.next;
-    if (n && typeof n.url === 'string' && safeReturn(n.url) === n.url) return n.url;
     var p = searchParams(search);
+    var n = result && result.next;
+    // A saved part applies only to "Xong lượt học". A back link or intermediate step stays in the session.
+    if (n && n.action === 'DONE' && /^\d+$/.test(p.session || '')) {
+      var kanaRet = null;
+      try { kanaRet = root && root.sessionStorage ? root.sessionStorage.getItem('jpath-kana-ret-' + p.session) : null; } catch (e) { kanaRet = null; }
+      if (kanaRet && /^\/learning\/jlpt\/kana\?(?:part=\d+|item=[\w.%-]+)$/.test(kanaRet)) return kanaRet;
+    }
+    if (n && typeof n.url === 'string' && safeReturn(n.url) === n.url) return n.url;
     if (has(p['return'])) return safeReturn(p['return']);
     if (/^\d+$/.test(p.session || '')) return '/learning/jlpt/study?session=' + p.session;
     // F180 (AI test L20): back on the tab the check was about; plain /learning opened the Chữ cái tab during the kana phase
@@ -934,7 +960,7 @@
           }).join('') + '</ul></details>';
         }
       }
-      if (has(a.explanation)) html += '<p class="jp-check__explain">' + esc(a.explanation) + '</p>';
+      if (has(a.explanation)) html += explainHtml(a.explanation);
       html += aiSlotHtml(check && check.token, q.id);
       html += '</li>';
     });
@@ -1117,8 +1143,8 @@
       var q = current(state);
       var left = timerRemaining(q.timerSec, state.qStartedMs, env.now());
       var t = el.querySelector && el.querySelector('[data-part="timer"]');
-      var label = ' ' + left + ' giây';
-      if (t && t.textContent !== label) t.innerHTML = icon('timer') + label; // 4 ticks a second: only a new second is drawn
+      // 4 ticks a second: only a new second is drawn
+      if (t && t.getAttribute('data-left') !== String(left)) { t.innerHTML = clockHtml(left); t.setAttribute('data-left', String(left)); }
       if (left <= 0) sendAnswer({ type: 'TIMEOUT', questionId: q.id, nowMs: env.now() });
     }
 
