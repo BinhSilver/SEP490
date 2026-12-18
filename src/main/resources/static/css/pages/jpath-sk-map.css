@@ -286,7 +286,7 @@
 .jp-skm .st--now .st__level{color:var(--line)}
 .jp-skm .st--now::before{content:"";position:absolute;left:50%;bottom:-17px;width:44px;height:11px;transform:translateX(-30%);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 14'%3E%3Cpath d='M2 3h34c10 0 18 3 22 9v1H2z' fill='%23fff' stroke='%239aa3b8'/%3E%3Cpath d='M2 9h54' stroke='%231f4fa8' stroke-width='1.6'/%3E%3Cg fill='%2326314a'%3E%3Crect x='5' y='5' width='3' height='2'/%3E%3Crect x='10' y='5' width='3' height='2'/%3E%3Crect x='15' y='5' width='3' height='2'/%3E%3Crect x='20' y='5' width='3' height='2'/%3E%3Cpath d='M36 5h6l5 3h-11z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;z-index:2}
 .jp-skm .task__name{padding-right:64px}
-.jp-skm{background-color:#f7fafb!important;background-image:radial-gradient(circle,#c9d0d6 1px,transparent 1.3px)!important;background-size:20px 20px!important}
+.jp-skm{background:transparent!important}
 .jp-skm .route,.jp-skm .leg,.jp-skm .today,.jp-skm .more button{background:transparent!important;border:0!important;box-shadow:none!important}
 .jp-skm .route{padding-left:0!important;padding-right:0!important}
 .jp-skm .leg{padding-left:0!important;padding-right:0!important}
@@ -308,7 +308,6 @@
 .jp-skm.t-amber .dayprog__bar i{background:linear-gradient(90deg,#f0abee,#fcd6f8)!important}
 .jp-skm.t-amber .task--next::before{background:#f0abee}
 .jp-skm.t-amber .task--next .task__st{background:#fbe5f9;color:#8d338a}
-.jp-skm.t-amber{background-image:radial-gradient(circle,#e5b4e3 1px,transparent 1.3px)!important}
 .jp-skm.themed.comm{--line:var(--line-comm)}
 .jp-skm.themed .st-card--now .st-card__jp{box-shadow:0 0 0 1px color-mix(in srgb,var(--warm) 45%,transparent),0 0 22px 6px color-mix(in srgb,var(--warm) 30%,transparent)!important}
 .jp-skm.themed .st--now{box-shadow:0 0 0 1px color-mix(in srgb,var(--warm) 45%,transparent),0 0 18px 4px color-mix(in srgb,var(--warm) 28%,transparent)!important}
@@ -870,4 +869,22 @@ body#jlabBasePage #jlabBaseContent .jp-skm :is(.task__st,.skm-pop__a) .b--check:
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--done .st-card__jp::after {
   color: #f7caf1 !important;
   border-color: currentColor !important;
+}
+/* owner 18/12: no sun (orange glow) over the scene photo */
+.jp-skm .sky .sun{display:none!important}
+/* owner 18/12: train with a nose at both ends (viewBox 317 wide instead of 230) */
+.jp-skm .train{width:min(455px,90%);left:min(100%,max(36%,calc(min(455px,90%) + 16px)))}
+/* owner 18/12: season chip collapsed to the flower + kanji; the words stay as title and for screen readers */
+.jp-skm .season .season__txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.jp-skm .season b{margin-right:0}
+.jp-skm .season{padding:4px 10px}
+/* owner 18/12 "giao diện mobile hợp lí hơn": on a phone the six big stations fit the width,
+   the scene is shorter so the stations and today's ticket show sooner */
+@media (max-width:600px){
+  .jp-skm .route{flex-wrap:wrap}
+  .jp-skm .big{min-width:0!important;width:100%!important;flex:1 1 100%}
+  .jp-skm .big .st__kanji{font-size:15px!important}
+  .jp-skm .big :is(small,.st__lv,.st__vi){font-size:10px!important}
+  .jp-skm .window{height:210px!important}
+  .jp-skm .go__cta{padding:0 12px!important;font-size:14px!important}
 }
