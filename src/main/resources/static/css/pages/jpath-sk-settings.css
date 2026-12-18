@@ -137,3 +137,14 @@ html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk
 .jp-sk-settings .jp-settings__content{margin-top:0!important}
 .jp-sk-settings .jp-settings-muted:empty{display:none}
 .cp-settings-page > .jp-sk-off{display:none!important}
+
+/* owner 18/12: "Lộ trình của tôi" keeps its text off the frame, on both settings pages */
+html body#jlabBasePage #jlabBaseContent .jp-goals .jp-goals__row:not(#a):not(#b):not(#c):not(#d){padding:14px 18px!important;border:1px solid #ead3e7!important;border-radius:12px!important;background:var(--color-surface-container-lowest,#fff)!important;align-items:start!important;font-size:14px}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-goals .jp-goals__row:not(#a):not(#b):not(#c):not(#d){background:#322430!important;border-color:#564060!important}
+.jp-goals .jp-goals__row ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.jp-goals .jp-goals__row .jp-goals__label{font-size:14px;font-weight:500}
+.jp-goals .jp-goals__row .jp-goals__note{margin:8px 0 0;font-size:13px}
+/* the communication page uses the JLPT page's column and title */
+#jlabBaseContent .jp-ws:has(.cp-settings-page){max-width:680px!important;margin-inline:auto!important}
+#jlabBaseContent .cp-settings-page .cp-settings__head .jp-page-head__title{font-size:26px!important;font-weight:600!important;margin:0!important;justify-self:start!important;text-align:left!important}
+#jlabBaseContent .cp-settings-page .cp-settings__head{justify-items:start!important;justify-self:start;margin:0 0 8px!important}

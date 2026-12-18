@@ -331,3 +331,27 @@ html:not(.dark):not([data-theme="dark"]) body .jlpt-library-levels :is(.is-activ
 html:is(.dark,[data-theme="dark"]) body :is(.dict-search-card, .jlpt-library-intro):not(#p1):not(#p2) { background: #322430 !important; background-image: none !important; border: 1px solid #564060 !important; }
 html:is(.dark,[data-theme="dark"]) body .jlpt-library-intro:not(#p1) :is(a, button):not(#p2) { background: #3a2a42 !important; border: 1px solid #564060 !important; color: #f0c4ec !important; }
 html:is(.dark,[data-theme="dark"]) body .dict-search-card:not(#p1) .dict-tab.is-active:not(#p2) { background: #4a3454 !important; border: 1px solid #f0c4ec !important; color: #f8dcf6 !important; }
+/* owner 18/12: the verb practice page uses the same palette as the dictionary (its setup, play, result and dialogs) */
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp { --color-primary: #772c75; --color-primary-container: #5f215e; --color-primary-fixed: #f8dcf6; --color-on-primary-container: #772c75; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp :is(h1, h2) { color: #3d2c3c !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp .vp-card { background: #fff !important; border: 1px solid #e8d7e5 !important; box-shadow: 0 6px 20px rgb(119 44 117 / .06) !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp :is(.vp-button.primary, .pr-button.is-primary):not(#p1):not(#p2) { background: #772c75 !important; border-color: #772c75 !important; color: #fff !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp :is(.vp-button.primary, .pr-button.is-primary):not(#p1):not(#p2):hover:not(:disabled) { background: #5f215e !important; border-color: #5f215e !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp :is(.vp-open-rules, .vp-open-catalog):not(#p1):not(#p2) { background: #fff !important; border: 1px solid #efdeed !important; color: #772c75 !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp :is(.vp-open-rules, .vp-open-catalog):not(#p1):not(#p2):hover { background: #f8dcf6 !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp :is(.vp-level-choices button[aria-pressed="true"], .vp-form-chips input:checked + span):not(#p1):not(#p2) { background: #f8dcf6 !important; border-color: #772c75 !important; color: #772c75 !important; box-shadow: none !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp .vp-soft-label { color: #772c75 !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp .jl-select__trigger:not(#p1) { background: #fdf8fc !important; border-color: #ead3e7 !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp .vp-reading-toggle input:checked ~ .vp-toggle-track { background: #772c75 !important; }
+html:is(.dark,[data-theme="dark"]) body.verb-page #verbApp .vp-card:not(#p1) { background: #322430 !important; border: 1px solid #564060 !important; box-shadow: none !important; }
+html:is(.dark,[data-theme="dark"]) body.verb-page #verbApp .jl-select__trigger:not(#p1) { background: #3a2a42 !important; border-color: #564060 !important; }
+html:is(.dark,[data-theme="dark"]) body.verb-page #verbApp :is(.vp-open-rules, .vp-open-catalog):not(#p1):not(#p2) { background: #3a2a42 !important; border: 1px solid #564060 !important; color: #f0c4ec !important; }
+html:is(.dark,[data-theme="dark"]) body.verb-page #verbApp :is(.vp-level-choices button[aria-pressed="true"], .vp-form-chips input:checked + span):not(#p1):not(#p2) { background: #4a3454 !important; border-color: #f0c4ec !important; color: #f8dcf6 !important; box-shadow: none !important; }
+html:not(.dark):not([data-theme="dark"]) body.verb-page #verbApp .vp-catalog-dialog :is(input[type="search"], input[type="text"]):not(#p1):not(#p2):not(#p3) { background: #fdf8fc !important; border-color: #ead3e7 !important; }
+html:is(.dark,[data-theme="dark"]) body.verb-page #verbApp .vp-catalog-dialog :is(input[type="search"], input[type="text"]):not(#p1):not(#p2):not(#p3) { background: #3a2a42 !important; border-color: #564060 !important; }
+/* owner 18/12: on a phone the four dictionary tabs fit in one row, without a scroll bar */
+@media (max-width: 480px) {
+  html body .dict-search-card .dict-tabs { gap: 6px !important; scrollbar-width: none; }
+  html body .dict-search-card .dict-tabs::-webkit-scrollbar { display: none; }
+  html body .dict-search-card .dict-tabs .dict-tab { flex: 1 1 auto; justify-content: center; text-align: center; min-width: 0; padding-inline: 6px !important; font-size: 13px !important; white-space: nowrap; }
+}
