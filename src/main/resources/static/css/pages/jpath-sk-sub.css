@@ -113,21 +113,32 @@ html:not(.dark) body main.jp-page.jp-page.jp-page.jp-page{
    reads 7:1. Same weight as base a, so every link with its own colour keeps it */
 :where(html:not(.dark) body main.jp-page) a:hover{color:var(--color-on-primary-container)}
 html:not(.dark) body main.jp-page.jp-side .jp-ws{display:block!important;max-width:960px;margin:0 auto;padding:0 20px}
+html:not(.__a) body main.jp-page.jp-side .jp-ws{max-width:960px;margin:0 auto;padding:0 20px}
 html:not(.dark) body main.jp-page.jp-side .jp-ws__main{max-width:none!important;width:100%}
+html:not(.__a) body main.jp-page.jp-side .jp-ws__main{max-width:none!important;width:100%}
 html:not(.dark) body main.jp-page.jp-side h1{font-weight:600}
+html:not(.__a) body main.jp-page.jp-side h1{font-weight:600}
 
 /* ---- Lịch sử học (mockup trang-13) ---- */
 html:not(.dark) body main.jp-page.jp-side .jp-side__views,html:not(.dark) body main.jp-page.jp-side .jp-side__range,html:not(.dark) body main.jp-page.jp-side .jp-side__tabs{display:inline-flex!important;gap:6px;flex-wrap:wrap;background:none!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0 0 14px}
+html:not(.__a) body main.jp-page.jp-side .jp-side__views,html:not(.__a) body main.jp-page.jp-side .jp-side__range,html:not(.__a) body main.jp-page.jp-side .jp-side__tabs{gap:6px;padding:0!important;margin:0 0 14px}
 html:not(.dark) body main.jp-page.jp-side .jp-side__views .jp-side-btn,html:not(.dark) body main.jp-page.jp-side .jp-side__range .jp-side-btn,html:not(.dark) body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed]{min-width:100px;text-align:center;border:1px solid #eab8e8!important;background:var(--color-surface-container-lowest,#fff)!important;border-radius:999px!important;padding:7px 16px!important;color:#836182!important;font-weight:600;font-size:13.5px;box-shadow:none!important;text-decoration:none!important}
+html:not(.__a) body main.jp-page.jp-side .jp-side__views .jp-side-btn,html:not(.__a) body main.jp-page.jp-side .jp-side__range .jp-side-btn,html:not(.__a) body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed]{min-width:100px;padding:7px 16px!important;font-weight:600;font-size:13.5px}
 html:not(.dark) body main.jp-page.jp-side .jp-side-btn[aria-pressed=true]{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-btn[aria-pressed]::after{display:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-card{background:var(--color-surface-container-lowest,#fff)!important;border:0!important;border-radius:6px!important;box-shadow:0 1px 0 #f1d5f0,0 10px 24px -14px rgb(180 75 177/.28)!important;padding:18px 22px!important}
+html:not(.__a) body main.jp-page.jp-side .jp-side-card{padding:18px 22px!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-card h2{font-size:16px!important;font-weight:600!important}
+html:not(.__a) body main.jp-page.jp-side .jp-side-card h2{font-size:16px!important;font-weight:600!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:10px!important;padding:12px 14px!important;box-shadow:none!important}
+html:not(.__a) body main.jp-page.jp-side .jp-stat-card{padding:12px 14px!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__icon{display:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;color:#b44bb1!important;font-weight:600}
+html:not(.__a) body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;font-weight:600}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__label{font-size:13.5px!important;font-weight:600;color:var(--color-on-surface,#161d1f)!important}
+html:not(.__a) body main.jp-page.jp-side .jp-stat-card__label{font-size:13.5px!important;font-weight:600}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!important;color:#6b6673!important}
+html:not(.__a) body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!important}
 /* 15/12 contrast sweep: the small notes under the history numbers were 4.1:1 (#8a7a80, now #6b6673 = 5.6:1) and the
    chart's "Hôm nay" label took the bar pink (4.0:1); the label takes the deep pink, the bar keeps its colour */
 html:not(.dark) .jp-daychart__col.is-today .jp-daychart__day{color:#a3409f}
@@ -135,23 +146,35 @@ html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell{border-radius:8px!
 html:not(.dark) body main.jp-page.jp-side .jp-side-badge{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:10px!important;box-shadow:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-badges__more,html:not(.dark) body main.jp-page.jp-side .jp-stat-badges__ring{display:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-badges{max-height:none!important;overflow:visible!important}
+html:not(.__a) body main.jp-page.jp-side .jp-side-badges{max-height:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-badges>li[hidden]{display:flex!important}
 html:not(.dark) body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed=true][aria-pressed=true]{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-range{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:not(.__a) body main.jp-page.jp-side .jp-stat-range{padding:0!important}
 
 /* ---- Phân biệt dễ nhầm (mockup trang-15): search first, then two pill groups, no frame ---- */
 html:not(.dark) body main.jp-page .jp-conf-bar{display:flex!important;flex-direction:column-reverse;gap:14px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 18px}
+html:not(.__a) body main.jp-page .jp-conf-bar{gap:14px;padding:0!important;margin:0 0 18px}
 html:not(.dark) body main.jp-page .jp-conf-bar::before,html:not(.dark) body main.jp-page .jp-conf-bar::after{display:none!important}
 html:not(.dark) body main.jp-page .jp-conf-bar__search{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+html:not(.__a) body main.jp-page .jp-conf-bar__search{gap:12px}
 html:not(.dark) body main.jp-page .jp-conf-search{width:260px!important;border:1px solid #e5b4e3!important;border-radius:999px!important;padding:8px 16px!important;background:var(--color-surface-container-lowest,#fff)!important;font-size:14px}
+html:not(.__a) body main.jp-page .jp-conf-search{width:260px!important;padding:8px 16px!important;font-size:14px}
 html:not(.dark) body main.jp-page .jp-conf-bar__search .jp-side__status{margin:0;font-size:13px;color:#625161}
+html:not(.__a) body main.jp-page .jp-conf-bar__search .jp-side__status{margin:0;font-size:13px}
 html:not(.dark) body main.jp-page .jp-conf-bar__row{display:flex!important;gap:16px;flex-wrap:wrap;justify-content:flex-start!important}
+html:not(.__a) body main.jp-page .jp-conf-bar__row{gap:16px}
 html:not(.dark) body main.jp-page .jp-conf-tabs,html:not(.dark) body main.jp-page .jp-conf-mode{display:inline-flex!important;gap:4px;background:#f8dcf6!important;border:0!important;border-radius:999px!important;padding:4px!important;box-shadow:none!important}
+html:not(.__a) body main.jp-page .jp-conf-tabs,html:not(.__a) body main.jp-page .jp-conf-mode{gap:4px;padding:4px!important}
 html:not(.dark) body main.jp-page .jp-conf-tab,html:not(.dark) body main.jp-page .jp-conf-mode .jp-seg__btn{min-width:90px;border:0!important;background:transparent!important;border-radius:999px!important;padding:6px 16px!important;color:#772c75!important;font-size:13.5px;font-weight:500;box-shadow:none!important}
+html:not(.__a) body main.jp-page .jp-conf-tab,html:not(.__a) body main.jp-page .jp-conf-mode .jp-seg__btn{min-width:90px;padding:6px 16px!important;font-size:13.5px;font-weight:500}
 html:not(.dark) body main.jp-page .jp-conf-tab[aria-pressed=true],html:not(.dark) body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true]{background:var(--color-surface-container-lowest,#fff)!important;box-shadow:0 1px 3px rgb(180 75 177/.25)!important;font-weight:600}
+html:not(.__a) body main.jp-page .jp-conf-tab[aria-pressed=true],html:not(.__a) body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true]{font-weight:600}
 html:not(.dark) body main.jp-page .jp-pairs{display:grid!important;grid-template-columns:repeat(2,1fr);gap:18px}
+html:not(.__a) body main.jp-page .jp-pairs{grid-template-columns:repeat(2,1fr);gap:18px}
 html:not(.dark) body main.jp-page .jp-pair{background:var(--color-surface-container-lowest,#fff)!important;border:0!important;border-radius:6px!important;box-shadow:0 1px 0 #f1d5f0,0 10px 24px -14px rgb(180 75 177/.28)!important}
-@media (max-width:760px){html:not(.dark) body main.jp-page .jp-pairs{grid-template-columns:1fr}}
+@media (max-width:760px){html:not(.dark) body main.jp-page .jp-pairs{grid-template-columns:1fr}
+html:not(.__a) body main.jp-page .jp-pairs{grid-template-columns:1fr}}
 #jlabBaseContent .jp-conf-bar .jp-conf-bar__search{flex-direction:row!important;flex-wrap:nowrap!important}
 #jlabBaseContent .jp-conf-bar input.jp-conf-search{width:260px!important;max-width:260px!important;flex:0 0 260px!important;border:1px solid #e5b4e3!important;border-radius:999px!important;padding:8px 16px!important;box-shadow:none!important;outline:0;height:auto!important}
 #jlabBaseContent .jp-conf-bar input.jp-conf-search:focus{border-color:#b44bb1!important}

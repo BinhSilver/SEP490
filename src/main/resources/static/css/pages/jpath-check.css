@@ -1569,3 +1569,6 @@ html.dark .jp-check__clock, html[data-theme="dark"] .jp-check__clock { color: #f
 .jp-check__explain--2{display:grid;gap:8px 20px}
 .jp-check__explain--2>p{margin:0}
 @media (min-width:760px){.jp-check__explain--2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* owner 18/12: the pronunciation button sits in the prompt's top-right corner, not under the word */
+.jp-check__prompt:has(> .jp-speak-btn--corner) { position: relative; padding-top: 14px; padding-inline: 56px; }

@@ -390,12 +390,19 @@
 /* owner 10/12: confirm page like trang-5-xac-nhan.html — ticket across the top, rows below in one column, no header fox */
 html:not(.dark) #jlabBaseContent .jp-confirm__mascot{display:none!important}
 html:not(.dark) #jlabBaseContent .jp-confirm-card:not([hidden]){display:grid!important;grid-template-columns:180px 1fr;gap:6px 24px;align-items:start;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:18px 0!important;border-bottom:1px dashed #e5b4e3!important}
+html:not(.__a) #jlabBaseContent .jp-confirm-card:not([hidden]){grid-template-columns:180px 1fr;gap:6px 24px;padding:18px 0!important}
 html:not(.dark) #jlabBaseContent .jp-confirm-card>*:not(.jp-confirm-card__title){grid-column:2}
 html:not(.dark) #jlabBaseContent .jp-confirm-card__title{grid-column:1;grid-row:1/span 9;font-size:14px;font-weight:500;color:#494551;margin:0}
+html:not(.__a) #jlabBaseContent .jp-confirm-card__title{font-size:14px;font-weight:500;margin:0}
 html:not(.dark) #jlabBaseContent .jp-confirm__group{display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
-@media (max-width:700px){html:not(.dark) #jlabBaseContent .jp-confirm-card:not([hidden]){grid-template-columns:1fr}html:not(.dark) #jlabBaseContent .jp-confirm-card>*,html:not(.dark) #jlabBaseContent .jp-confirm-card__title{grid-column:1;grid-row:auto}}
+html:not(.__a) #jlabBaseContent .jp-confirm__group{padding:0!important;margin:0!important}
+@media (max-width:700px){html:not(.dark) #jlabBaseContent .jp-confirm-card:not([hidden]){grid-template-columns:1fr}
+html:not(.__a) #jlabBaseContent .jp-confirm-card:not([hidden]){grid-template-columns:1fr}html:not(.dark) #jlabBaseContent .jp-confirm-card>*,html:not(.dark) #jlabBaseContent .jp-confirm-card__title{grid-column:1;grid-row:auto}}
 /* owner 10/12 "khác với mẫu": back to trang-5 exactly — ticket across the top, label column on the left */
 html:not(.dark) #jlabBaseContent .jp-confirm__layout{display:block!important}
 html:not(.dark) #jlabBaseContent .jp-confirm__aside{position:static!important;width:auto!important;max-width:none!important;margin:0 0 28px}
+html:not(.__a) #jlabBaseContent .jp-confirm__aside{width:auto!important;max-width:none!important;margin:0 0 28px}
 html:not(.dark) #jlabBaseContent .jp-confirm__aside .jp-sk-ticket{width:100%!important;max-width:none!important}
+html:not(.__a) #jlabBaseContent .jp-confirm__aside .jp-sk-ticket{width:100%!important;max-width:none!important}
 html:not(.dark) #jlabBaseContent .jp-confirm__main{width:auto!important;max-width:none!important}
+html:not(.__a) #jlabBaseContent .jp-confirm__main{width:auto!important;max-width:none!important}

@@ -153,3 +153,19 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();
 })(typeof window !== 'undefined' ? window : null);
+
+/* owner 18/12: every Learning page on the dotted background gets the falling sakura petals, not only the maps,
+   My paths and confirm. The maps draw their own petals on a canvas (.skm-fx), so they are skipped. */
+(function (root) {
+  'use strict';
+  var doc = root && root.document;
+  if (!doc || !root.setTimeout) return;
+  function go() {
+    root.setTimeout(function () {
+      if (!doc.body || doc.querySelector('.skm-fx, .jp-sk-petals')) return;
+      if (doc.body.id !== 'jlabBasePage') return;
+      if (root.JpathShinkansen && root.JpathShinkansen.petals) root.JpathShinkansen.petals(doc.body);
+    }, 1500);
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go); else go();
+})(typeof window !== 'undefined' ? window : null);
