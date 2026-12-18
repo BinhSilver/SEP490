@@ -1443,3 +1443,10 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-sk
 /* dark: plain buttons are the same plum ghost as elsewhere; text links-as-buttons stay transparent like light */
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-btn:not(.jp-btn--primary):not(.jp-btn--check):not(.jp-skill-type > *):not(#skx):not(#skx2){background:#2b1a33!important;border-color:#985a90!important;color:#f3d7ee!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-link-btn:not(#skx):not(#skx2){background:transparent!important;border-color:#985a90!important;color:#f0b8e8!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent a.jp-link-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4){color:#f0b8e8!important;border-color:#985a90!important}
+/* dark paper cards keep the light 1px frame so nothing shifts between themes */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent section.paper:not(#skx):not(#skx2):not(#skx3){border-top:1px solid #6d3a6a!important;border-bottom:1px solid #6d3a6a!important}
+body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-link-btn{grid-row:1}
+body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-kstage__row{grid-row:2}
+/* the kana part sheet has top/bottom rules only, so its corners stay square (no bent lines) */
+body#jlabBasePage #jlabBaseContent section.paper.jp-kstage__focus:not(#skx):not(#skx2):not(#skx3){border-radius:0!important}
