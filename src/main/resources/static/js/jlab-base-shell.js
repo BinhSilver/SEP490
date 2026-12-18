@@ -19,6 +19,20 @@
     document.head.appendChild(cpUnitScript);
   }
 
+  // owner 18/12: sakura petals + button burst on every learner page
+  if (!document.querySelector('script[src*="/js/learner-sakura.js"]')) {
+    var sakuraScript = document.createElement('script');
+    sakuraScript.src = '/js/learner-sakura.js?v=20261218c';
+    document.head.appendChild(sakuraScript);
+  }
+
+  // owner 18/12: one skeleton loading look on every learner page
+  if (!document.querySelector('script[src*="/js/learner-skeleton.js"]')) {
+    var skelScript = document.createElement('script');
+    skelScript.src = '/js/learner-skeleton.js?v=20261218i';
+    document.head.appendChild(skelScript);
+  }
+
   // Set the active theme before first paint to avoid a light→dark flash.
   // The theme switch is mounted separately by theme.js. Resolve the same
   // saved/system preference here before the shared navigation is mounted.

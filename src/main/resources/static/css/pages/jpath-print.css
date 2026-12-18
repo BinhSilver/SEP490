@@ -149,7 +149,7 @@ body.jp-print {
 .jp-print-who { display: flex; gap: 8mm; margin: 0 0 4mm; font-size: 10pt; color: #444; }
 .jp-print-who span { flex: 1; padding-bottom: 1mm; border-bottom: .25mm dotted #999; }
 /* owner 10/12: mockup trang-20 palette */
-@media screen{body{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px}
+@media screen{body.jp-print{background:#f7fafb url("../learner-wave.svg") 0 0/60px 30px}
 .jp-print-error a,.jp-print-error button{background:#b44bb1!important;border-color:#b44bb1!important}}
 
 /* owner 10/12 (mockup trang-20): toolbar = title + hint left, pill buttons right, tabs below */
@@ -158,10 +158,10 @@ body.jp-print {
   .jp-print-toolbar__head{flex:1 1 260px;min-width:0}
   .jp-print-toolbar__title{margin:0;font-size:26px;font-weight:600;color:#161d1f}
   .jp-print-toolbar__hint{display:block;margin-top:2px;font-size:13px;color:#494551}
-  .jp-print-toolbar__btn{border-radius:999px!important;padding:8px 18px!important;border:1px solid #eab8e8!important;background:#fff!important;color:#943990!important;font-weight:600}
+  .jp-print-toolbar__btn{border-radius:6px!important;padding:8px 18px!important;border:1px solid #eab8e8!important;background:#fff!important;color:#943990!important;font-weight:600}
   .jp-print-toolbar__btn--primary{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important;box-shadow:0 8px 18px rgb(180 75 177/.28)}
   .jp-print-toolbar__tabs{flex-basis:100%;display:flex;gap:4px}
-  .jp-print-toolbar__tabs a{border-radius:999px;padding:6px 14px;text-decoration:none;color:#772c75;background:#f8dcf6}
+  .jp-print-toolbar__tabs a{border-radius:6px;padding:6px 14px;text-decoration:none;color:#772c75;background:#f8dcf6}
   .jp-print-toolbar__tabs a.is-on{background:#b44bb1;color:#fff}
 }
 @media screen and (max-width:560px){.jp-print-toolbar__title{font-size:21px}}
