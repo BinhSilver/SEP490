@@ -858,6 +858,11 @@
       + (aiHref ? '<a class="cp-btn-ghost" href="' + esc(aiHref) + '">' + (isTravel(sit) ? 'Gọi AI (thêm)' : 'Nói tự do với AI') + '</a>' : '')
       + '<a class="cp-btn-ghost" href="/learning/comm/weekly?mode=quick&amp;code=' + encodeURIComponent(sit.id) + '">Luyện nhanh</a>'
       + '</div>'
+      // owner 18/12 (same as JLPT): learn it again from the first step, or read the day's summary
+      + '<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;">'
+      + '<button type="button" class="cp-btn-ghost" data-cp-goto-step="WORDS">Học lại</button>'
+      + '<a class="cp-btn-ghost" href="' + esc(pageUrl('day')) + '">Xem tóm tắt</a>'
+      + '</div>'
       + '</div>';
   }
 
