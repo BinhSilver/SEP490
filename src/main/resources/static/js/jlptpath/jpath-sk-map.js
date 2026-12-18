@@ -568,7 +568,7 @@
       })(0);
     }
     function paintToday() {
-      var rows = model.tasks || tasksFor(model), n = rows.length, k = rows.filter(function (r) { return r.done; }).length;
+      var rows = model.tasks || tasksFor(model), real = rows.filter(function (r) { return !r.extra; }), n = real.length, k = real.filter(function (r) { return r.done; }).length;
       // today done: the train already points at the next station, so the ticket must not take its day number
       var title = model.todayTitle || (model.today && model.today.allDone && workLeft() ? 'Còn ôn thẻ hôm nay'
         : model.today && model.today.allDone && isUpcoming(dayInfo(model.now)) ? 'Đã xong hôm nay'
@@ -578,7 +578,7 @@
       $('tasks').innerHTML = rows.map(function (r, j) {
         var tabKey = r.tab === 'REVIEW' ? '' : r.tab.toLowerCase();
         var solo = r.done ? '<button type="button" class="solo solo--again" data-skm-solo="' + (tabKey || 'review') + '">' + (r.tab === 'REVIEW' ? 'Xem' : 'Học lại') + '</button>' /* owner 18/12, nhắc nhiều lần: việc xong vẫn có nút học lại / xem */ : r.active ? '<button type="button" class="solo" data-skm-go>Học tiếp</button>' : '<button type="button" class="solo" data-skm-solo="' + (tabKey || 'review') + '">' + (r.tab === 'REVIEW' ? 'Ôn ngay' : r.tab === 'KANA' ? 'Học' : 'Học riêng') + '</button>';
-        return '<li class="task' + (r.done ? ' task--done' : ' task--go') + (r.active ? ' task--next' : '') + '"><span class="task__box" lang="ja">' + (TAB_BOX[r.tab] || '学') + '</span><span class="task__name">' + esc(r.name) + '</span><span class="task__min">' + esc(r.min) + '</span><span class="task__st">' + solo + '</span></li>';
+        return '<li class="task' + (r.done ? ' task--done' : ' task--go') + (r.active ? ' task--next' : '') + '"><span class="task__box" lang="ja">' + (TAB_BOX[r.tab] || (r.tab === 'SIT' ? '話' : r.tab === 'CORE' ? '基' : '学')) + '</span><span class="task__name">' + esc(r.name) + '</span><span class="task__min">' + esc(r.min) + '</span><span class="task__st">' + solo + '</span></li>';
       }).join('');
       // owner 15/12: a skill left halfway through its flashcards says how far it got
       if (deps.api && !model.hooks) rows.forEach(function (r, j) {

@@ -141,6 +141,8 @@
     var allDone = situations.length > 0 && situations.every(function (s) { return s.status === 'DONE' || s.status === 'TODAY_DONE'; });
 
     var strip = weekStripHtml(day, today, allDone, x.weekStatus);
+    // owner 18/12: the latest finished day before this one, for the redo link of an empty day
+    var lastDoneDay = Object.keys(x.weekStatus || {}).filter(function (k) { return k < day && x.weekStatus[k] === 'DONE'; }).sort().pop() || '';
     var nav = '<nav class="jp-dayd__nav" aria-label="Ngày khác">'
       + '<a class="jp-btn jp-dayd__nav-btn" href="' + esc(pageUrl('day', { d: shift(day, -1) })) + '">‹ Hôm trước</a>'
       + (day < today ? '<a class="jp-btn jp-dayd__nav-btn" href="' + esc(pageUrl('day', { d: shift(day, 1) })) + '">Hôm sau ›</a>' : '')
@@ -204,7 +206,9 @@
       + strip
       + '<section class="jp-dayd__sec">'
       + '<h2 class="jp-dayd__h"><span>Tình huống trong ngày</span><span class="jp-dayd__meta">' + situations.length + ' tình huống</span></h2>'
-      + (situations.length || reviewItem ? '<ul class="jp-todo">' + reviewItem + sitItemsHtml + '</ul>' : '<p class="jp-side__note">Chưa có tình huống nào trong ngày này.</p>')
+      + (situations.length || reviewItem ? '<ul class="jp-todo">' + reviewItem + sitItemsHtml + '</ul>' : (restEmpty ? '<p class="jp-side__note">Chưa có tình huống nào trong ngày này.</p>' : '<ul class="jp-todo">' /* owner 18/12: an empty day still offers old lessons to redo */
+        + '<li class="jp-today__pill jp-todo__item is-done"><div class="jp-today__pill-body"><div class="jp-today__pill-head"><strong class="jp-today__pill-title">Bài nền</strong><span class="jp-today__pill-count">Từ và mẫu câu</span></div><div class="cp-survey__sub">Không có tình huống mới hôm nay</div></div><a class="cp-btn-ghost" href="' + esc(pageUrl('core', {})) + '">Học lại</a></li>'
+        + '<li class="jp-today__pill jp-todo__item is-done"><div class="jp-today__pill-body"><div class="jp-today__pill-head"><strong class="jp-today__pill-title">Tình huống đã học</strong></div><div class="cp-survey__sub">' + (lastDoneDay ? 'Ngày học gần nhất · ' + esc(shortDate(lastDoneDay)) : 'Xem trên lộ trình') + '</div></div><a class="cp-btn-ghost" href="' + esc(lastDoneDay ? pageUrl('day', { d: lastDoneDay }) : pageUrl('path', {})) + '">Xem lại</a></li></ul>'))
       + '</section>'
       + (scores.length
         ? '<section class="jp-dayd__sec">'
