@@ -1426,3 +1426,14 @@ body#jlabBasePage #jlabBaseContent details.jp-done__more:not(#skx):not(#skx2){bo
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-extra__link:not(#skx):not(#skx2){background:#2b1a33!important;border-color:#985a90!important;color:#f3d7ee!important}
 /* owner 18/12: the footer never rises to the middle of a short or still-loading Learning page */
 body#jlabBasePage:has(.jp-page,.jp-ws,.jp-skm,.jp-sk-sub,.certificate-page,.lp-page-shell) #jlabBaseContent{min-height:calc(100vh - 64px)}
+/* owner 18/12 skills list: each type is a small card — Japanese name above the Vietnamese, state and button on one aligned row */
+body#jlabBasePage #jlabBaseContent .jp-skill-types:not(#skx){gap:12px!important;align-items:stretch}
+body#jlabBasePage #jlabBaseContent .jp-skill-type:not(#skx):not(#skx2){display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "state btn";align-items:center;gap:12px 10px;padding:14px 16px!important;margin:0!important;border:1px solid #eab8e8!important;border-radius:6px!important;background:#fff!important}
+body#jlabBasePage #jlabBaseContent .jp-skill-type__name:not(#skx){grid-area:name;display:flex!important;flex-direction:column;gap:4px;line-height:1.4}
+body#jlabBasePage #jlabBaseContent .jp-skill-type__name > [lang=ja]:not(#skx){font-size:13px;color:#7a5a78}
+body#jlabBasePage #jlabBaseContent .jp-skill-type__name > span:not([lang]):not(#skx){font-weight:600;font-size:15px}
+body#jlabBasePage #jlabBaseContent .jp-skill-type__state:not(#skx){grid-area:state;text-align:left!important;margin:0!important;font-size:13px;color:#5f5a66}
+body#jlabBasePage #jlabBaseContent .jp-skill-type > .jp-btn:not(#skx):not(#skx2){grid-area:btn;margin:0!important;min-height:36px;padding:0 16px!important;background:#a8409f!important;border-color:#a8409f!important;color:#fff!important;font-weight:600}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skill-type:not(#skx):not(#skx2){background:#2b1a33!important;border-color:#6d3a6a!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skill-type__name > [lang=ja]:not(#skx){color:#d9b8d4}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skill-type__state:not(#skx){color:#d9c6d6}
