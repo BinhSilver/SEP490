@@ -66,8 +66,9 @@
     }
     html += '<li class="jp-done__stat jp-done__cp"><strong>+' + esc(num(s.cpToday)) + '</strong><span>CP · chuỗi '
       + esc(num(s.streak)) + ' ngày</span></li></ul>'
-      + '<div class="lvl jp-done__level"><span>Tiến độ ' + esc(s.level || '') + ': ' + before + '% → ' + after + '%</span>'
-      + '<i class="jp-done__bar" aria-hidden="true"><b style="width:' + Math.max(1, Math.min(100, after)) + '%"></b></i></div>';
+      + '<div class="jp-done__progress"><div class="lvl jp-done__level"><span>Tiến độ ' + esc(s.level || '') + ': ' + before + '% → ' + after + '%</span>'
+      + '<i class="jp-done__bar" aria-hidden="true"><b style="width:' + Math.max(0, Math.min(100, after)) + '%"></b></i></div>'
+      + '<p class="muted jp-done__note">Đầu ngày → cuối ngày · Chỉ tính Từ vựng, Kanji và Ngữ pháp.</p></div>';
     var wrong = (s.wrongItems || []).filter(function (w) { return w && (w.expression || w.code); });
     if (wrong.length) {
       html += '<div class="paper wrong jp-done__wrongbox"><p class="muted jp-done__label"><b>Mục sai hôm nay (' + wrong.length + ')</b> · sẽ tự quay lại trong phần Ôn</p>'

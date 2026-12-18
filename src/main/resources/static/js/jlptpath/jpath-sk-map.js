@@ -199,18 +199,29 @@
       var flagRect = fl.getBoundingClientRect();
       fl.style.visibility = flagRect.left < bounds.left || flagRect.right > bounds.right - 2 ? 'hidden' : '';
     }
-    // Changing viewport width does not necessarily scroll the strip (notably at stop 1).
+    // On rotation the selected station can leave the viewport without a scroll event.
     if (root.ResizeObserver) {
+      var lastWidth = $('stops').clientWidth;
       var stripSize = new root.ResizeObserver(function () {
-        if (model && host.isConnected) miniAt(camP);
+        var row = $('stops'), width = row.clientWidth;
+        if (!model || !host.isConnected || !width) return;
+        if (width !== lastWidth) {
+          lastWidth = width;
+          cancelAnimationFrame(rowTween);
+          row.scrollLeft = rowTarget(row, picked || model.now);
+        }
+        miniAt(camP);
       });
       stripSize.observe($('stops'));
+    }
+    function rowTarget(row, i) {
+      var el = row.querySelector('[data-i="' + i + '"]');
+      return el ? el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2 : row.scrollLeft;
     }
     function glideRow(i) {
       var row = $('stops'); cancelAnimationFrame(rowTween);
       var from = row.scrollLeft, t0 = performance.now(), dur = RM ? 0 : 1400;
-      var target = function () { var el = row.querySelector('[data-i="' + i + '"]'); return el ? el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2 : from; };
-      var step = function (n) { var k = dur ? Math.min(1, (n - t0) / dur) : 1; row.scrollLeft = from + (target() - from) * ease(k); if (k < 1) rowTween = requestAnimationFrame(step); };
+      var step = function (n) { var k = dur ? Math.min(1, (n - t0) / dur) : 1; row.scrollLeft = from + (rowTarget(row, i) - from) * ease(k); if (k < 1) rowTween = requestAnimationFrame(step); };
       rowTween = requestAnimationFrame(step);
     }
     /* owner 15/12: the scenery follows the journey and the clock, or whatever the learner picks behind the sakura */

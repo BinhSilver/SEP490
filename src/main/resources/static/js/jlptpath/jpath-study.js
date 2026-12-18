@@ -1514,6 +1514,34 @@
     return st.key === 'VOCAB' && s.tab && s.tab !== 'COMBINED' ? SPLIT_VOCAB_LABEL : STEP_LABEL[st.key];
   }
 
+  // The held check and the replay button must use the same list, including after a tab change.
+  function listRunKey(s) {
+    var id = s.sessionId || s.id;
+    return id ? 'jpListRun:' + id : null;
+  }
+  function savedRun(s) {
+    var key = listRunKey(s);
+    if (!key) return [];
+    var stores = ['sessionStorage', 'localStorage'];
+    for (var i = 0; i < stores.length; i++) {
+      try {
+        var run = JSON.parse(root[stores[i]].getItem(key) || '[]');
+        if (Array.isArray(run) && run.length && run.every(function (c) {
+          return c && c.code && c.itemType === run[0].itemType && /^(VOCAB|KANJI|GRAMMAR)$/.test(c.itemType);
+        })) return run;
+      } catch (e) { /* Try the other store. */ }
+    }
+    return [];
+  }
+  function saveRun(s, run) {
+    var key = listRunKey(s);
+    if (!key || !run.length) return;
+    var value = JSON.stringify(run);
+    ['sessionStorage', 'localStorage'].forEach(function (store) {
+      try { root[store].setItem(key, value); } catch (e) { /* storage unavailable */ }
+    });
+  }
+
   /** owner 18/12: back from the check, rebuild the studied list from today's history (other tab / device). */
   function loadBackRun(page) {
     page.backRunAsked = true;
@@ -1545,7 +1573,7 @@
     }).then(function (run) {
       page.backRun = run || [];
       if (!page.backRun.length) { root.location.assign('/learning/jlpt/day'); return; }
-      try { root.localStorage.setItem('jpListRun:' + (s.sessionId || ''), JSON.stringify(page.backRun)); } catch (e) { /* ignore */ }
+      saveRun(s, page.backRun);
       draw(page);
     }, function () { root.location.assign('/learning/jlpt/day'); });
   }
@@ -1553,8 +1581,7 @@
   /** owner 18/12: "Học lại" at the end opens a fresh round of the same cards from the first one. */
   function relearnEnd(page, b) {
     var s = (page.flow && page.flow.session) || {};
-    var run = [];
-    try { run = JSON.parse(root.sessionStorage.getItem('jpListRun:' + (s.sessionId || s.id || '')) || '[]') || []; } catch (e) { run = []; }
+    var run = savedRun(s);
     if (!run.length || !root.JpathApi) { root.location.assign('/learning/jlpt/day'); return; }
     b.disabled = true;
     Promise.resolve(root.JpathApi.send('POST', BASE + '/sessions', { tab: run[0].itemType, mode: 'BROWSE', startItemCode: run[0].code, count: run.length }))
@@ -1613,6 +1640,17 @@
     var key = c ? f.position + '|' + c.kind + '|' + c.code : 'none';
     var fresh = key !== page.shownKey;
     if (fresh) { page.shownKey = key; page.shownAt = Date.now(); }
+    if (fresh && isBook(page, c)) {
+      // Grammar uses the pager, so it never enters the vocabulary list branch below.
+      var patterns = f.cards.slice(0, grammarRun(f.cards));
+      var previous = savedRun(s);
+      if (!previous.some(function (x) { return x.itemType === 'GRAMMAR' && x.code === c.code; })) {
+        saveRun(s, patterns.map(function (x) {
+          return { kind: 'NEW', itemType: 'GRAMMAR', code: x.code,
+            expression: (x.grammar && x.grammar.pattern) || x.expression, meaning: x.meaning };
+        }));
+      }
+    }
     // A redraw of the same card (server sync) keeps what the learner is typing.
     var oldInput = fresh ? null : el.querySelector('.jp-retype input');
     var typing = oldInput && !oldInput.disabled ? { value: oldInput.value, focused: page.doc.activeElement === oldInput }
@@ -1633,19 +1671,17 @@
       return;
     }
     var run = !f.retype ? newRun(f) : [];
-    var listKey = 'jpListRun:' + (s.sessionId || s.id || '');
     if (run.length) {
       // owner 18/12: coming back mid-part shows the whole list of the part, as it was first shown, not only the cards left
-      var saved = [];
-      try { saved = JSON.parse(root.sessionStorage.getItem(listKey) || root.localStorage.getItem(listKey) || '[]') || []; } catch (e) { saved = []; }
+      var saved = savedRun(s);
       var inSaved = saved.some(function (x) { return x && x.code === run[0].code; });
       if (inSaved && saved.length >= run.length) run = saved;
       else if ((Number(f.position) || 0) > 0 && page.backRun && page.backRun.some(function (x) { return x.code === run[0].code; })) run = page.backRun;
       else if ((Number(f.position) || 0) > 0 && !page.backRunAsked) loadBackRun(page);
-      else { try { root.sessionStorage.setItem(listKey, JSON.stringify(run)); root.localStorage.setItem(listKey, JSON.stringify(run)); } catch (e) { /* private mode */ } }
+      else saveRun(s, run);
     } else if (c && isCheck(c) && page.heldCheck) {
       // owner 18/12: back from the check, the learner lands on the list they were studying, not a bare "Làm bài luyện"
-      try { run = JSON.parse(root.sessionStorage.getItem(listKey) || root.localStorage.getItem(listKey) || '[]') || []; } catch (e) { run = []; }
+      run = savedRun(s);
       if (!run.length && page.backRun) run = page.backRun;
       if (!run.length && !page.backRunAsked) { loadBackRun(page); }
       page.listBack = run.length > 0;
