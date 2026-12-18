@@ -4,6 +4,8 @@
  */
 (function () {
   'use strict';
+  // owner 18/12: never show the internal "Mã nguồn: …" import code
+  function stripSrc(s){return String(s||'').split(/\r?\n/).filter(function(l){return l.trim()&&!/^\s*Mã nguồn:/i.test(l)}).join(' ').trim();}
 
   var main = document.getElementById('jlabBaseContent');
   var textbookId = main ? main.getAttribute('data-textbook-id') : null;
@@ -106,8 +108,8 @@
     document.getElementById('textbookLevel').textContent = textbook.jlptLevel ? 'Cấp độ ' + textbook.jlptLevel : 'Nhập môn';
     document.getElementById('textbookTitle').textContent = textbook.title || '';
     var descEl = document.getElementById('textbookDescription');
-    descEl.textContent = !hasContent && textbook.description ? textbook.description : '';
-    descEl.hidden = hasContent || !textbook.description;
+    descEl.textContent = !hasContent && stripSrc(textbook.description) ? stripSrc(textbook.description) : '';
+    descEl.hidden = hasContent || !stripSrc(textbook.description);
     document.getElementById('textbookMeta').innerHTML =
       '<span class="tb-badge"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> ' + (textbook.unitCount || 0) + ' unit</span>' +
       statusToggle('textbook', textbook.id, textbook.status);
@@ -142,7 +144,7 @@
           '<span class="unit-card__index">UNIT ' + (index + 1) + '</span>' +
           '<div>' +
             '<h2 class="unit-card__title">' + escapeHtml(unit.title) + '</h2>' +
-            (unit.description ? '<p class="unit-card__desc">' + escapeHtml(unit.description) + '</p>' : '') +
+            (stripSrc(unit.description) ? '<p class="unit-card__desc">' + escapeHtml(stripSrc(unit.description)) + '</p>' : '') +
           '</div>' +
         '</div>' +
         body +

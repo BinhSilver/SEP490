@@ -528,3 +528,30 @@ html[data-theme="dark"] .lp-guest .lp-plan-card:not(.lp-plan-card--pro):not(.lp-
 }
 @keyframes lp-leaf-shade { 0%, 100% { opacity: 0; } 45%, 55% { opacity: 1; } }
 [data-lp-guest-only][hidden] { display: none !important; }
+
+body.page-home .lp-guest {
+  background-color: var(--color-background);
+  background-image: var(--learner-pattern);
+  background-size: var(--learner-tile);
+}
+body.page-home .lp-section--tint {
+  background-color: color-mix(in srgb, var(--color-primary-soft) 55%, transparent);
+}
+body.page-home :is(.lp-btn, .lp-mini-btn, .lp-tile__cta, .home-hero__button) {
+  border-radius: var(--radius-control);
+}
+
+
+/* owner 18/12 "blur hoa văn": soften the wave pattern on the home page and fade it in under the hero */
+body.page-home .lp-guest {
+  background-image:
+    linear-gradient(180deg, #fff6ea 0, color-mix(in srgb, #fff6ea 60%, transparent) 70px, transparent 180px), /* only the seam under the hero is soft */
+    var(--learner-pattern);
+  background-size: 100% 100%, var(--learner-tile);
+  background-attachment: scroll, scroll;
+}
+html:is(.dark, [data-theme="dark"]) body.page-home .lp-guest {
+  background-image:
+    linear-gradient(180deg, var(--color-background) 0, transparent 180px),
+    var(--learner-pattern);
+}

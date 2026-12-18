@@ -449,7 +449,7 @@
       var same = done && current.targetLevel === view.targetLevel;
       if (field) field.hidden = same;
       var intro = el.querySelector('[data-block="target"] .jp-settings-muted');
-      if (intro) intro.textContent = same ? 'Bạn muốn học tiếp thì chọn cấp cao hơn.' : 'Chọn cấp JLPT và ngày thi để tính nhịp học.';
+      if (intro) intro.textContent = same ? 'Bạn muốn học tiếp thì chọn cấp cao hơn.' : '';
       ['schedule', 'skip'].forEach(function (name) {
         var section = el.querySelector('[data-block="' + name + '"]');
         if (section) section.hidden = done;

@@ -12,7 +12,7 @@
   if (root) root.JpathSkMap = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null), function (root) {
   'use strict';
-  var TEMPLATE = "<div class=\"top\">\n<div>\n<h1 id=\"skm-title\">Chuyến Shinkansen JLPT của bạn</h1>\n<p id=\"skm-subtitle\">Mỗi ga nhỏ là một ngày học. Tới ga lớn là thi thử để lên cấp tiếp theo.</p>\n</div>\n<a class=\"alllines\" href=\"/learning/my\">Tất cả tuyến của tôi</a>\n<div class=\"switch\" role=\"group\" aria-label=\"Chọn lộ trình\">\n<button type=\"button\" aria-pressed=\"true\" data-path=\"jlpt\">JLPT</button>\n<button type=\"button\" aria-pressed=\"false\" data-path=\"comm\">Giao tiếp</button>\n</div>\n</div>\n<section class=\"route\" aria-label=\"Toàn tuyến\">\n<div class=\"route__name\"><span class=\"route__badge\" id=\"skm-lineBadge\">東</span><span id=\"skm-lineName\">Tuyến Tōkaidō · Sanyō, từ Nhập môn đến N1</span></div>\n<div class=\"big\" id=\"skm-big\"><div class=\"big__done\" id=\"skm-bigDone\"></div></div>\n</section>\n<section class=\"leg\" aria-label=\"Chặng đang đi\">\n<div class=\"leg__head\">\n<h2 id=\"skm-legTitle\"></h2>\n<div class=\"leg__meta\" id=\"skm-legMeta\"></div>\n</div>\n<div class=\"window\" id=\"skm-win\">\n<div class=\"strip\" id=\"skm-strip\"><img src=\"/images/learning/shinkansen/l1.webp\" style=\"width:1000px;object-position:50% 60%\" alt=\"\"><img src=\"/images/learning/shinkansen/l2.webp\" style=\"width:900px;object-position:50% 40%\" alt=\"\"><img src=\"/images/learning/shinkansen/l3.webp\" style=\"width:1000px;object-position:50% 55%\" alt=\"\"><img src=\"/images/learning/shinkansen/l4.webp\" style=\"width:1000px;object-position:50% 45%\" alt=\"\"></div>\n<div class=\"sky\" id=\"skm-sky\"><i class=\"sun\" id=\"skm-sun\"></i><i class=\"stars\"></i></div>\n<div class=\"tint\" id=\"skm-tint\"></div>\n<canvas class=\"fx\" id=\"skm-fx\"></canvas>\n<div class=\"season\" id=\"skm-seasonChip\"></div>\n<div class=\"haze\"></div>\n<div class=\"bed\" id=\"skm-bed\"></div>\n<svg class=\"train\" id=\"skm-train\" viewBox=\"0 0 230 42\" aria-hidden=\"true\">\n<defs>\n<linearGradient id=\"skm-tb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\".45\" stop-color=\"#f3f5f8\"/><stop offset=\".8\" stop-color=\"#d5dbe3\"/><stop offset=\"1\" stop-color=\"#aeb6c1\"/></linearGradient>\n<linearGradient id=\"skm-tg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1b2433\"/><stop offset=\".6\" stop-color=\"#3b4b66\"/><stop offset=\"1\" stop-color=\"#7d93b5\"/></linearGradient>\n<linearGradient id=\"skm-ts\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#103d8f\"/><stop offset=\"1\" stop-color=\"#1f5fc4\"/></linearGradient>\n</defs>\n<path d=\"M2 10 Q2 6 7 6 H140 Q170 6 196 17 Q216 26 227 32 Q229 35 225 36 H2 Z\" fill=\"url(#skm-tb)\" stroke=\"#9aa3ae\" stroke-width=\".6\"/>\n<path d=\"M150 8.5 Q176 10 196 19 L184 20 Q166 13.5 148 12.5 Z\" fill=\"url(#skm-tg)\"/>\n<path d=\"M2 25 H160 Q190 27 214 33 L212 34.6 Q188 29.4 158 28.6 H2 Z\" fill=\"url(#skm-ts)\"/>\n<path d=\"M2 22.4 H150 Q170 23 186 25.6 L185 26.3 Q168 24 150 23.3 H2 Z\" fill=\"url(#skm-ts)\"/>\n<g class=\"win\" fill=\"#2a3446\"><rect x=\"10\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"17\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"24\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"31\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"38\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"45\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"52\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"59\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"80\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"87\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"94\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"101\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"108\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"115\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"122\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"129\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"136\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/></g>\n<path d=\"M72 7 V35 M144 7 V35\" stroke=\"#8a929d\" stroke-width=\"1\"/>\n<rect x=\"67\" y=\"11.5\" width=\"4\" height=\"13\" rx=\".8\" fill=\"none\" stroke=\"#9aa3ae\" stroke-width=\".7\"/>\n<rect x=\"139\" y=\"11.5\" width=\"4\" height=\"13\" rx=\".8\" fill=\"none\" stroke=\"#9aa3ae\" stroke-width=\".7\"/>\n<path d=\"M96 6 l6 -4 h10 l-5 4\" fill=\"none\" stroke=\"#6b737e\" stroke-width=\"1.1\"/>\n<rect x=\"2\" y=\"35.5\" width=\"212\" height=\"3\" fill=\"#7c848f\"/>\n<g fill=\"#2b2f36\"><rect x=\"14\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"52\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"88\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"124\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"168\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/></g>\n<path d=\"M196 30 q4 1 6 3\" stroke=\"#fff3c4\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>\n</svg>\n<div class=\"led\" aria-live=\"polite\"><span class=\"led__k\">Đang ở</span><b id=\"skm-ledNow\"></b><span class=\"led__k\">Ga sau</span><b id=\"skm-ledNext\"></b></div>\n</div>\n<div class=\"stations v-tanzaku\" id=\"skm-stationsBox\"><button class=\"stations__nav\" id=\"skm-stPrev\" aria-label=\"Xem các ga trước\">‹</button><div class=\"stations__row\" id=\"skm-stops\"></div><button class=\"stations__nav\" id=\"skm-stNext\" aria-label=\"Xem các ga sau\">›</button></div>\n</section>\n<section class=\"board\">\n<div class=\"today\">\n<div class=\"toprow\"><div class=\"today__foot\"><button type=\"button\" class=\"go-btn\" id=\"skm-goBtn\">Học tiếp</button><p class=\"note\" id=\"skm-dayNote\"></p></div><div class=\"wsk\" hidden><b class=\"wsk__t\"></b><div class=\"wsk__a\"><a class=\"wsk__go\" href=\"/learning/jlpt/settings\">Kiểm tra</a><button type=\"button\" class=\"wsk__no\">Để sau</button></div><img class=\"today__fox\" src=\"/images/mascots/fox/kitsu-encouraging-128.webp\" alt=\"\" aria-hidden=\"true\" width=\"56\" height=\"56\"></div></div>\n<div class=\"dayprog\" id=\"skm-dayprog\"></div><ul class=\"tasks\" id=\"skm-tasks\"></ul>\n\n</div>\n<aside class=\"side\">\n<div class=\"ticket\" id=\"skm-ticket\" aria-label=\"Vé của bạn\">\n</div>\n<nav class=\"side-tools\" aria-label=\"Công cụ\"><h3><span lang=\"ja\">道具</span>Công cụ</h3><ul>\n<li><a href=\"/learning/jlpt/confusables\" title=\"Phân biệt dễ nhầm\"><i lang=\"ja\">似</i>Dễ nhầm</a></li>\n<li><a href=\"/games\" title=\"Mini-game\"><i lang=\"ja\">遊</i>Game</a></li>\n<li><a href=\"/learning/jlpt/notebook\" title=\"Sổ tay\"><i lang=\"ja\">帳</i>Sổ tay</a></li>\n<li><a href=\"/learning/jlpt/settings\" title=\"Cài đặt lộ trình\"><i lang=\"ja\">設</i>Cài đặt</a></li>\n</ul></nav>\n<details class=\"side-more\" id=\"skm-luyen-them\"><summary>Luyện thêm</summary><div class=\"g\" data-skm-extra></div></details>\n</aside>\n</section>\n";
+  var TEMPLATE = "<div class=\"top\">\n<div>\n<h1 id=\"skm-title\">Chuyến Shinkansen JLPT của bạn</h1>\n<p id=\"skm-subtitle\">Mỗi ga nhỏ là một ngày học. Tới ga lớn là thi thử để lên cấp tiếp theo.</p>\n</div>\n<a class=\"alllines\" href=\"/learning/my\">Tất cả tuyến của tôi</a>\n<div class=\"switch\" role=\"group\" aria-label=\"Chọn lộ trình\">\n<button type=\"button\" aria-pressed=\"true\" data-path=\"jlpt\">JLPT</button>\n<button type=\"button\" aria-pressed=\"false\" data-path=\"comm\">Giao tiếp</button>\n</div>\n</div>\n<section class=\"route\" aria-label=\"Toàn tuyến\">\n<div class=\"route__name\"><span class=\"route__badge\" id=\"skm-lineBadge\">東</span><span id=\"skm-lineName\">Tuyến Tōkaidō · Sanyō, từ Nhập môn đến N1</span></div>\n<div class=\"big\" id=\"skm-big\"><div class=\"big__done\" id=\"skm-bigDone\"></div></div>\n</section>\n<section class=\"leg\" aria-label=\"Chặng đang đi\">\n<div class=\"leg__head\">\n<h2 id=\"skm-legTitle\"></h2>\n<div class=\"leg__meta\" id=\"skm-legMeta\"></div>\n</div>\n<div class=\"window\" id=\"skm-win\">\n<div class=\"strip\" id=\"skm-strip\"><img src=\"/images/learning/shinkansen/l1.webp\" style=\"width:1000px;object-position:50% 60%\" alt=\"\"><img src=\"/images/learning/shinkansen/l2.webp\" style=\"width:900px;object-position:50% 40%\" alt=\"\"><img src=\"/images/learning/shinkansen/l3.webp\" style=\"width:1000px;object-position:50% 55%\" alt=\"\"><img src=\"/images/learning/shinkansen/l4.webp\" style=\"width:1000px;object-position:50% 45%\" alt=\"\"></div>\n<div class=\"sky\" id=\"skm-sky\"><i class=\"sun\" id=\"skm-sun\"></i><i class=\"stars\"></i></div>\n<div class=\"tint\" id=\"skm-tint\"></div>\n<canvas class=\"fx\" id=\"skm-fx\"></canvas>\n<div class=\"season\" id=\"skm-seasonChip\"></div>\n<div class=\"haze\"></div>\n<div class=\"bed\" id=\"skm-bed\"></div>\n<svg class=\"train\" id=\"skm-train\" viewBox=\"-87 0 317 42\" aria-hidden=\"true\">\n<defs>\n<linearGradient id=\"skm-tb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\".45\" stop-color=\"#f3f5f8\"/><stop offset=\".8\" stop-color=\"#d5dbe3\"/><stop offset=\"1\" stop-color=\"#aeb6c1\"/></linearGradient>\n<linearGradient id=\"skm-tg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1b2433\"/><stop offset=\".6\" stop-color=\"#3b4b66\"/><stop offset=\"1\" stop-color=\"#7d93b5\"/></linearGradient>\n<linearGradient id=\"skm-ts\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#103d8f\"/><stop offset=\"1\" stop-color=\"#1f5fc4\"/></linearGradient>\n</defs>\n<g transform=\"translate(142 0) scale(-1 1)\"><path d=\"M138 6 H140 Q170 6 196 17 Q216 26 227 32 Q229 35 225 36 H138 Z\" fill=\"url(#skm-tb)\" stroke=\"#9aa3ae\" stroke-width=\".6\"/><path d=\"M138 6.3 V35.7\" stroke=\"#f3f5f8\" stroke-width=\"1.4\"/><path d=\"M150 8.5 Q176 10 196 19 L184 20 Q166 13.5 148 12.5 Z\" fill=\"url(#skm-tg)\"/><path d=\"M138 25 H160 Q190 27 214 33 L212 34.6 Q188 29.4 158 28.6 H138 Z\" fill=\"url(#skm-ts)\"/><path d=\"M138 22.4 H150 Q170 23 186 25.6 L185 26.3 Q168 24 150 23.3 H138 Z\" fill=\"url(#skm-ts)\"/><rect x=\"138\" y=\"35.5\" width=\"76\" height=\"3\" fill=\"#7c848f\"/><rect x=\"168\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\" fill=\"#2b2f36\"/><path d=\"M196 30 q4 1 6 3\" stroke=\"#ff9a9a\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></g>\n<path d=\"M2 10 Q2 6 7 6 H140 Q170 6 196 17 Q216 26 227 32 Q229 35 225 36 H2 Z\" fill=\"url(#skm-tb)\" stroke=\"#9aa3ae\" stroke-width=\".6\"/>\n<path d=\"M150 8.5 Q176 10 196 19 L184 20 Q166 13.5 148 12.5 Z\" fill=\"url(#skm-tg)\"/>\n<path d=\"M2 25 H160 Q190 27 214 33 L212 34.6 Q188 29.4 158 28.6 H2 Z\" fill=\"url(#skm-ts)\"/>\n<path d=\"M2 22.4 H150 Q170 23 186 25.6 L185 26.3 Q168 24 150 23.3 H2 Z\" fill=\"url(#skm-ts)\"/>\n<g class=\"win\" fill=\"#2a3446\"><rect x=\"10\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"17\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"24\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"31\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"38\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"45\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"52\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"59\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"80\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"87\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"94\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"101\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"108\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"115\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"122\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"129\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/><rect x=\"136\" y=\"12.5\" width=\"4.2\" height=\"5.2\" rx=\"1\"/></g>\n<path d=\"M72 7 V35 M144 7 V35\" stroke=\"#8a929d\" stroke-width=\"1\"/>\n<rect x=\"67\" y=\"11.5\" width=\"4\" height=\"13\" rx=\".8\" fill=\"none\" stroke=\"#9aa3ae\" stroke-width=\".7\"/>\n<rect x=\"139\" y=\"11.5\" width=\"4\" height=\"13\" rx=\".8\" fill=\"none\" stroke=\"#9aa3ae\" stroke-width=\".7\"/>\n<path d=\"M96 6 l6 -4 h10 l-5 4\" fill=\"none\" stroke=\"#6b737e\" stroke-width=\"1.1\"/>\n<rect x=\"2\" y=\"35.5\" width=\"212\" height=\"3\" fill=\"#7c848f\"/>\n<g fill=\"#2b2f36\"><rect x=\"14\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"52\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"88\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"124\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/><rect x=\"168\" y=\"37\" width=\"16\" height=\"4\" rx=\"1.5\"/></g>\n<path d=\"M196 30 q4 1 6 3\" stroke=\"#fff3c4\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>\n</svg>\n<div class=\"led\" aria-live=\"polite\"><span class=\"led__k\">Đang ở</span><b id=\"skm-ledNow\"></b><span class=\"led__k\">Ga sau</span><b id=\"skm-ledNext\"></b></div>\n</div>\n<div class=\"stations v-tanzaku\" id=\"skm-stationsBox\"><button class=\"stations__nav\" id=\"skm-stPrev\" aria-label=\"Xem các ga trước\">‹</button><div class=\"stations__row\" id=\"skm-stops\"></div><button class=\"stations__nav\" id=\"skm-stNext\" aria-label=\"Xem các ga sau\">›</button></div>\n</section>\n<section class=\"board\">\n<div class=\"today\">\n<div class=\"toprow\"><div class=\"today__foot\"><button type=\"button\" class=\"go-btn\" id=\"skm-goBtn\">Học tiếp</button><p class=\"note\" id=\"skm-dayNote\"></p></div><div class=\"wsk\" hidden><b class=\"wsk__t\"></b><div class=\"wsk__a\"><a class=\"wsk__go\" href=\"/learning/jlpt/settings\">Kiểm tra</a><button type=\"button\" class=\"wsk__no\">Để sau</button></div><img class=\"today__fox\" src=\"/images/mascots/fox/kitsu-encouraging-128.webp\" alt=\"\" aria-hidden=\"true\" width=\"56\" height=\"56\"></div></div>\n<div class=\"dayprog\" id=\"skm-dayprog\"></div><ul class=\"tasks\" id=\"skm-tasks\"></ul>\n\n</div>\n<aside class=\"side\">\n<div class=\"ticket\" id=\"skm-ticket\" aria-label=\"Vé của bạn\">\n</div>\n<nav class=\"side-tools\" aria-label=\"Công cụ\"><h3><span lang=\"ja\">道具</span>Công cụ</h3><ul>\n<li><a href=\"/learning/jlpt/confusables\" title=\"Phân biệt dễ nhầm\"><i lang=\"ja\">似</i>Dễ nhầm</a></li>\n<li><a href=\"/games\" title=\"Mini-game\"><i lang=\"ja\">遊</i>Game</a></li>\n<li><a href=\"/learning/jlpt/notebook\" title=\"Sổ tay\"><i lang=\"ja\">帳</i>Sổ tay</a></li>\n<li><a href=\"/learning/jlpt/settings\" title=\"Cài đặt lộ trình\"><i lang=\"ja\">設</i>Cài đặt</a></li>\n</ul></nav>\n<details class=\"side-more\" id=\"skm-luyen-them\"><summary>Luyện thêm</summary><div class=\"g\" data-skm-extra></div></details>\n</aside>\n</section>\n";
   var WEEK_SPAN = 5;
   var TAB_VI = { VOCAB: 'Từ vựng', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp', KANA: 'Chữ cái', REVIEW: 'Ôn thẻ', SKILL_QUIZ: 'Quiz ôn', READING: 'Đọc', LISTENING: 'Nghe', SKILL: 'Đọc · Nghe' };
   var TAB_BOX = { VOCAB: '語', KANJI: '字', GRAMMAR: '文', REVIEW: '札', KANA: 'か', SKILL_QUIZ: '問', READING: '読', LISTENING: '聴', SKILL: '読' };
@@ -167,7 +167,7 @@
         var h = '';
         for (var i = 1; i <= model.total; i++) { var d = dayInfo(i); h += '<button type="button" class="' + clsFor(i) + '" data-i="' + i + '"><span class="st-card__jp' + (String(d.jp || '').length >= 4 ? ' st-card__jp--long' : '') + '" lang="ja">' + esc(d.jp) + '</span><span class="st-card__vi">' + esc(d.vi) + '</span></button>'; }
         row.innerHTML = h; builtFor = true;
-        Array.prototype.forEach.call(row.querySelectorAll('.st-card'), function (c) { c.onclick = function () { pick(+c.dataset.i, c); }; });
+        Array.prototype.forEach.call(row.querySelectorAll('.st-card'), function (c) { c.onclick = function () { pick(+c.dataset.i); }; });
       }
       Array.prototype.forEach.call(row.querySelectorAll('.st-card'), function (c) { c.toggleAttribute('aria-current', +c.dataset.i === model.now); });
       glideRow(model.now);
@@ -277,7 +277,7 @@
       curSeason = p.season === 'real' ? byMonth : SEASONS[p.season] ? p.season : byRoad;
       w.className = 'window' + (w.classList.contains('moving') ? ' moving' : '') + ' t-' + t + ' s-' + curSeason;
       var s = SEASONS[curSeason];
-      sceneChip().querySelector('.season__now').innerHTML = '<b lang="ja">' + s[0] + '</b>' + s[1];
+      sceneChip().querySelector('.season__now').innerHTML = '<b lang="ja">' + s[0] + '</b><span class="season__txt">' + s[1] + '</span>'; sceneChip().title = s[1];
     }
     function forward(sel) { var el = old(sel); if (el) { el.click(); return true; } return false; }
     function startMode(mode, tab) {
@@ -366,9 +366,6 @@
         var err = btn.isConnected ? btn.parentNode.querySelector('[data-skm-err]') : host.querySelector('#skm-tasks [data-skm-err]');
         if (err) {
           err.textContent = (e && (e.code || e.status) && e.message) || 'Chưa mở được. Thử lại sau.';
-          var panel = btn.closest('.skm-pop');
-          if (panel && panel.getBoundingClientRect().bottom > root.innerHeight - 12)
-            panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         }
       });
     }
@@ -395,13 +392,6 @@
     /* owner 18/12: a station reads "Đã học" only when all three skills are done; some done = "Đang học" */
     function stateWord(doneN, total) { return total && doneN === total ? 'Đã học' : doneN ? 'Đang học' : 'Sắp tới'; }
     function partBtnWord(doneN, total) { return total && doneN === total ? 'Học lại phần này' : doneN ? 'Học tiếp phần này' : 'Học trước phần này'; }
-    function partState(d) {
-      return Promise.all(PART_TABS.map(function (t) { return partsOf(t[0]); })).then(function (lists) {
-        var total = 0, doneN = 0;
-        lists.forEach(function (l) { var p = samePart(l, d); if (p && p.items && p.items.length) { total++; if (p.status ? isDone(p.status) : isDone(d.st)) doneN++; } });
-        return { total: total, done: doneN };
-      });
-    }
     /* "Học trước / Học lại phần này": the whole part, one skill after another */
     function openWholePart(d, btn) {
       if (!beginOpening()) return;
@@ -434,7 +424,7 @@
       }).join('');
       $('dayNote').textContent = '';
       var back = $('dayprog').querySelector('[data-skm-back]');
-      if (i === model.now) back.remove(); else back.onclick = function () { pick(model.now, null); };
+      if (i === model.now) back.remove(); else back.onclick = function () { pick(model.now); };
       Array.prototype.forEach.call($('tasks').querySelectorAll('[data-skm-row]'), function (b) {
         b.onclick = function () { var r = rows[+b.getAttribute('data-skm-row')]; openPart(r.d, b); };
       });
@@ -446,7 +436,7 @@
       if (i === model.now && !waiting) { paintToday(); return; }
       var done = d.kind === 'day' && isDone(d.st), label = done ? 'Học lại' : 'Học trước';
       var head = d.kind === 'day' ? (d.tab === 'KANA' ? d.vi + ' · ' : '') + 'Phần ' + d.part + ' · ' + (done ? 'Đã học' : 'Sắp tới') : d.vi;
-      if (model.hooks && model.hooks.rows) { showRows(i, d.kind === 'day' ? (done ? 'Đã học' : 'Sắp tới') : d.vi, model.hooks.rows(d, done)); return; }
+      if (model.hooks && model.hooks.rows) { showRows(i, d.kind === 'day' ? (d.vi ? d.vi + ' · ' : '') + (done ? 'Đã học' : 'Sắp tới') : d.vi, model.hooks.rows(d, done)); return; }
       if (d.kind === 'check') { showRows(i, head, [{ box: '確', check: true, name: 'Ôn các mục phần ' + partSpan(d), locked: d.st === 'LOCKED', label: 'Làm kiểm tra', d: d }]); return; }
       if (d.kind === 'exam') { showRows(i, head, [{ box: '試', name: d.vi, locked: !d.url, href: d.url, label: 'Vào thi', done: d.st === 'DONE' }]); return; }
       if (d.tab === 'KANA') { showRows(i, head, [{ box: '仮', name: (d.rows || []).join(' · '), href: '/learning/jlpt/kana?part=' + encodeURIComponent(d.part), label: label, done: done }]); return; }
@@ -463,125 +453,19 @@
         });
         var doneN = rows.filter(function (r) { return r.done; }).length;
         showRows(i, 'Phần ' + d.part + ' · ' + stateWord(doneN, rows.length), rows);
+        var progress = $('dayprog');
+        progress.insertAdjacentHTML('beforeend', '<span><button type="button" class="solo" data-skm-open>' +
+          partBtnWord(doneN, rows.length) + '</button><span class="skm-pop__lock" role="status" data-skm-err></span></span>');
+        var open = progress.querySelector('[data-skm-open]');
+        open.onclick = function () { openWholePart(d, open); };
       });
     }
-    var closePopup = null;
-    function popPart(card, html) {
-      if (closePopup) closePopup();
-      var p = document.createElement('div');
-      p.className = 'skm-pop';
-      p.setAttribute('role', 'dialog');
-      p.innerHTML = html + '<button type="button" class="skm-pop__x" aria-label="Đóng">×</button>';
-      host.appendChild(p);
-      var title = p.querySelector('h3');
-      if (title) p.setAttribute('aria-label', title.textContent);
-      // Viewport coordinates include the map zoom. Convert to local units only at the CSS boundary.
-      var hr = host.getBoundingClientRect(), z = hr.width / host.offsetWidth || 1;
-      var hd = document.getElementById('jlabBaseHeader');
-      var top = (hd ? hd.getBoundingClientRect().bottom : 0) + 8;
-      var bottom = root.innerHeight - 12;
-      var left = Math.max(0, hr.left) + 8;
-      var right = Math.min(document.documentElement.clientWidth, hr.right) - 8;
-      p.style.maxWidth = (right - left) / z + 'px';
-      p.style.maxHeight = (bottom - top) / z + 'px';
-      var r = card.getBoundingClientRect(), size = p.getBoundingClientRect();
-      var row = $('stops');
-      function alignX(anchor, y) {
-        var mid = anchor.left + anchor.width / 2;
-        var pos = Math.max(left, Math.min(mid - size.width / 2, right - size.width));
-        var clear = true, back = host.querySelector('[data-skm-back]');
-        var br = back && back.getBoundingClientRect();
-        // Keep the selected card over the popup while leaving room for "Về hôm nay".
-        if (br && y < br.bottom && y + size.height > br.top && pos < br.right && pos + size.width > br.left) {
-          if (mid < br.left - 8 && br.left - 8 - size.width >= left) pos = br.left - 8 - size.width;
-          else if (mid > br.right + 8 && br.right + 8 + size.width <= right) pos = br.right + 8;
-          else clear = false;
-        }
-        p.style.left = (pos - hr.left) / z + 'px';
-        return clear;
-      }
-      // glideRow keeps moving the selected card after the click. The popup lives outside the strip.
-      function onRowScroll() {
-        var anchor = card.getBoundingClientRect(), bounds = row.getBoundingClientRect();
-        if (anchor.right <= bounds.left || anchor.left >= bounds.right) { close(); return; }
-        if (!alignX(anchor, p.getBoundingClientRect().top)) onScroll();
-      }
-      var y = r.bottom + 8;
-      if (!alignX(r, y)) {
-        y = r.top - size.height - 8;
-        alignX(r, y);
-      }
-      p.style.top = (y - hr.top) / z + 'px';
-      var dy = y < top ? y - top : Math.max(0, y + size.height - bottom);
-      if (dy) root.scrollBy({ top: dy, behavior: 'instant' });
-      // At the document limits we may not have been able to scroll the entire distance.
-      var actual = p.getBoundingClientRect().top;
-      var fit = Math.max(top, Math.min(actual, bottom - size.height));
-      if (fit !== actual) p.style.top = (fit - host.getBoundingClientRect().top) / z + 'px';
-      // Keyboard focus can finish scrolling after Enter. Keep the dialog while its anchor is visible.
-      function onScroll() {
-        var anchor = card.getBoundingClientRect();
-        if (anchor.bottom <= top || anchor.top >= bottom) { close(); return; }
-        var box = p.getBoundingClientRect();
-        var next = anchor.bottom + 8;
-        if ((next + box.height > bottom || !alignX(anchor, next)) && anchor.top - 8 - box.height >= top)
-          next = anchor.top - 8 - box.height;
-        next = Math.max(top, Math.min(next, bottom - box.height));
-        alignX(anchor, next);
-        p.style.top = (next - host.getBoundingClientRect().top) / z + 'px';
-      }
-      function outside(e) { if (!p.contains(e.target) && !card.contains(e.target)) close(); }
-      function escape(e) { if (e.key === 'Escape') { close(); card.focus({ preventScroll: true }); } }
-      function close() {
-        p.remove();
-        document.removeEventListener('click', outside, true);
-        document.removeEventListener('keydown', escape);
-        root.removeEventListener('resize', close);
-        root.removeEventListener('scroll', onScroll);
-        row.removeEventListener('scroll', onRowScroll);
-        closePopup = null;
-      }
-      closePopup = close;
-      root.addEventListener('resize', close);
-      root.addEventListener('scroll', onScroll, { passive: true });
-      row.addEventListener('scroll', onRowScroll, { passive: true });
-      document.addEventListener('click', outside, true);
-      document.addEventListener('keydown', escape);
-      p.querySelector('.skm-pop__x').onclick = close;
-      var go = p.querySelector('[data-skm-today]'); if (go) go.onclick = function () { close(); startToday(); };
-    }
-    function pick(i, card) {
+    function pick(i) {
       if (opening) return;
       picked = i;
       Array.prototype.forEach.call(host.querySelectorAll('.st-card'), function (s) { s.classList.toggle('is-picked', +s.dataset.i === i && i !== model.now); });
       moveTrain((i - 1) / Math.max(1, model.total - 1)); glideRow(i);
       paintPart(i);
-      if (!card) return;
-      if (model.hooks && model.hooks.pop) { var dd = dayInfo(i); popPart(card, model.hooks.pop(dd, i === model.now && !isUpcoming(dd), dd.kind === 'day' && isDone(dd.st))); return; }
-      var d = dayInfo(i), now = i === model.now && !isUpcoming(d), done = d.kind === 'day' && isDone(d.st);
-      var html, act;
-      if (d.kind === 'check') {
-        html = '<h3>Kiểm tra tuần ' + d.week + ' · Phần ' + partSpan(d) + '</h3>Ôn các mục trong tuần · mục sai vào Sổ tay.';
-        act = d.st === 'LOCKED' ? '<span class="skm-pop__lock">Đang khóa</span>' : '<button type="button" class="b p b--check" data-skm-open>Làm kiểm tra</button><span class="skm-pop__lock" role="status" data-skm-err></span>';
-      } else if (d.kind === 'exam') {
-        html = '<h3>' + esc(d.vi) + '</h3>' + (d.st === 'DONE' ? 'Bạn đã vượt qua bài thi.' : d.url ? 'Bạn đã đủ điều kiện thi.' : 'Mở khi học xong cấp ' + esc(model.openLevel || '') + '.');
-        act = d.st === 'DONE' ? '' : d.url ? '<a class="b p" href="' + esc(d.url) + '">Vào thi</a>' : '<span class="skm-pop__lock">Đang khóa</span>';
-      } else {
-        var body = d.rows ? d.rows.map(function (r) { return '<li lang="ja">' + esc(r) + '</li>'; }).join('')
-          : (d.items || []).slice(0, 6).map(function (it) { return '<li><span lang="ja">' + esc(it.label) + '</span> · ' + esc(it.meaning || '') + '</li>'; }).join('');
-        html = '<h3>' + esc((d.tab === 'KANA' ? d.vi + ' · ' : '') + 'Phần ' + d.part) + '</h3>' + (done ? 'Đã học' : now ? 'Hôm nay' : 'Sắp tới') + '<ul>' + body + '</ul>';
-        act = now ? '<button type="button" class="b p" data-skm-today>Học hôm nay</button>'
-          : d.tab === 'KANA' ? '<a class="b p" href="/learning/jlpt/kana?part=' + encodeURIComponent(d.part) + '">' + (done ? 'Học lại phần này' : 'Học trước phần này') + '</a>'
-          : '<button type="button" class="b p" data-skm-open>' + (done ? 'Học lại phần này' : 'Học trước phần này') + '</button><span class="skm-pop__lock" role="status" data-skm-err></span>';
-      }
-      popPart(card, html + '<div class="skm-pop__a">' + act + '</div>');
-      if (d.kind === 'day' && d.tab !== 'KANA' && !now) partState(d).then(function (s) {
-        var pop = host.querySelector('.skm-pop'), h = pop && pop.querySelector('h3');
-        if (picked !== i || !h || !h.nextSibling || h.nextSibling.nodeType !== 3) return;
-        h.nextSibling.nodeValue = stateWord(s.done, s.total);
-        var b = pop.querySelector('[data-skm-open]'); if (b && !b.disabled) b.textContent = partBtnWord(s.done, s.total);
-      });
-      var open = host.querySelector('.skm-pop [data-skm-open]'); if (open) open.onclick = function () { if (d.kind === 'day') openWholePart(d, open); else openPart(d, open); };
     }
     function soloQuiz(btn) {
       var tabs = ['VOCAB', 'KANJI', 'GRAMMAR'];
