@@ -119,20 +119,21 @@ html:not(.dark) .jp-sk-settings :is(.jp-settings-advanced,.jp-settings-detail)>s
 }
 
 /* owner 18/12: tab row, one group at a time */
-.jp-sk-settings .jp-sk-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:4px;border-radius:12px;background:#f6eaf4;border:1px solid #ead3e7}
-.jp-sk-settings .jp-sk-tabs button{flex:1 1 auto;font:inherit;font-size:14px;font-weight:500;border:0;border-radius:6px;padding:8px 12px;background:transparent;color:#5b4a5a;cursor:pointer}
-.jp-sk-settings .jp-sk-tabs button:hover{background:#fbf3fa;color:#8d338a}
-.jp-sk-settings .jp-sk-tabs button.on{background:#a8409f;color:#fff}
-.jp-sk-settings .jp-sk-tabs button:focus-visible{outline:2px solid #8d338a;outline-offset:2px}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:4px;border-radius:12px;background:#f6eaf4;border:1px solid #ead3e7}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button{flex:1 1 auto;font:inherit;font-size:14px;font-weight:500;border:0;border-radius:6px;padding:8px 12px;background:transparent;color:#5b4a5a;cursor:pointer}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button:hover{background:#fbf3fa;color:#8d338a}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button.on{background:#a8409f;color:#fff}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button:focus-visible{outline:2px solid #8d338a;outline-offset:2px}
 .jp-sk-settings .jp-settings__content > .jp-sk-off{display:none!important}
 .jp-sk-settings .jp-settings__content .jp-settings-card__title{margin-top:18px!important}
-html:is(.dark,[data-theme="dark"]) .jp-sk-settings .jp-sk-tabs{background:#3a2a42;border-color:#564060}
-html:is(.dark,[data-theme="dark"]) .jp-sk-settings .jp-sk-tabs button{color:#e9d6ea}
-html:is(.dark,[data-theme="dark"]) .jp-sk-settings .jp-sk-tabs button:hover{background:#4a3454;color:#fff}
-html:is(.dark,[data-theme="dark"]) .jp-sk-settings .jp-sk-tabs button.on{background:#a8409f;color:#fff}
-@media (max-width:640px){.jp-sk-settings .jp-sk-tabs button{flex:1 1 30%;padding:8px 6px;font-size:13px}}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs{background:#3a2a42;border-color:#564060}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button{color:#e9d6ea}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button:hover{background:#4a3454;color:#fff}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button.on{background:#a8409f;color:#fff}
+@media (max-width:640px){:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button{flex:1 1 30%;padding:8px 6px;font-size:13px}}
 .jp-sk-settings .jp-ws{padding-top:12px!important}
 .jp-sk-settings .jp-settings__title{margin:8px 0 4px!important}
 .jp-sk-settings .jp-settings__lead{margin:0 0 14px!important}
 .jp-sk-settings .jp-settings__content{margin-top:0!important}
 .jp-sk-settings .jp-settings-muted:empty{display:none}
+.cp-settings-page > .jp-sk-off{display:none!important}
