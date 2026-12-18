@@ -1399,13 +1399,14 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.cp-se
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.jp-btn--primary,.jp-settings-btn--primary):not(#skx):not(#skx2){background:#a8409f!important;border-color:#a8409f!important;color:#fff!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.jp-btn--primary,.jp-settings-btn--primary):not(#skx):not(#skx2):hover{background:#933790!important}
 /* owner 18/12 parity: light draws these without a border, so dark draws its outline as an inset ring — same size in both themes */
-html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm :is(.switch,.switch button,.season):not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:inset 0 0 0 1px #6a4a66!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm :is(.switch,.season):not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:inset 0 0 0 1px #6a4a66!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .switch button:not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:none!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .switch button[aria-pressed=true]:not(#skx):not(#skx2):not(#skx3){box-shadow:none!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .window:not(#skx):not(#skx2){border-width:0!important;box-shadow:0 0 0 1px #985a90!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-settings-btn:not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:inset 0 0 0 1px #985a90!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-side-tiles:not(#skx):not(#skx2):not(#skx3){border:1px solid transparent!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-side-heat__cell.jp-heat-4:not(#skx):not(#skx2){background:#a8409f!important}
-html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-seg,.jp-seg__btn):not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:inset 0 0 0 1px #6a4a66!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-seg,.jp-seg button):not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:none!important}
 /* owner 18/12 "không được méo": option buttons sit on an even grid, edges line up row to row (both themes) */
 body#jlabBasePage #jlabBaseContent .cp-settings__options:not(#skx):not(#skx2){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
 body#jlabBasePage #jlabBaseContent .cp-settings__options:has(> label:nth-child(5)):not(#skx):not(#skx2){grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -1424,3 +1425,5 @@ html:is(.dark,[data-theme="dark"]) .jp-sk-sub .ph h1{isolation:isolate}
 body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important}
 body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-link-btn{justify-self:start}
 body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-kstage__row{width:100%;margin:0!important;justify-content:center}
+/* segmented view switch (kana): like light — filled chips, no outlines; unchosen = soft plum fill */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-seg button:not([aria-pressed=true]):not(#skx):not(#skx2):not(#skx3){background:#4a3047!important;color:#f3d7ee!important}
