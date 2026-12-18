@@ -337,7 +337,7 @@
                 '<a id="jlabBaseKanjiMapAdminLink" class="dropdown__item" href="/admin/kanji-map" role="menuitem"><span aria-hidden="true">字</span><span>Lược đồ Kanji</span></a>' +
               '</div>' +
             '</div>' +
-            '<a id="' + ids.lookupLink + '" href="/dictionary/index.html" title="Tra cứu từ điển">' +
+            '<a id="' + ids.lookupLink + '" href="/search" title="Tra cứu từ điển">' +
               '<i id="' + ids.lookupIcon + '" aria-hidden="true"></i><span id="' + ids.lookupLabel + '">Tra cứu</span>' +
             '</a>' +
             '<a id="' + ids.gameLink + '" href="/games" title="Chơi trò chơi luyện tiếng Nhật">' +

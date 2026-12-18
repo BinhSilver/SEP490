@@ -4,14 +4,24 @@ import com.jlas.dictionary.entity.Textbook;
 import com.jlas.dictionary.repository.LessonRepository;
 import com.jlas.dictionary.repository.TextbookRepository;
 import com.jlas.dictionary.service.impl.DictionaryKanjiPrintService;
+import com.jlas.dictionary.service.DictionaryPageMetadata;
 import com.jlas.dictionary.service.TextbookAccessPolicy;
 import com.jlas.common.exception.ApiException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * Trang Thymeleaf duyệt giáo trình số hoá. Chỉ trả view name;
@@ -33,12 +43,43 @@ public class DictionaryPageController {
     private final TextbookAccessPolicy accessPolicy;
     private final com.jlas.flashcard.repository.FlashcardTextbookLinks flashcardLinks;
     private final DictionaryKanjiPrintService kanjiPrint;
+    private final DictionaryPageMetadata pageMetadata;
 
-    @GetMapping({"/search", "/search/{tab:word|kanji|example|grammar}",
+    public record SearchTab(String key, String label, String heading, String description) {}
+
+    private static final List<SearchTab> SEARCH_TABS = List.of(
+            new SearchTab("word", "Từ vựng", "Từ điển Nhật–Việt",
+                    "Tra từ tiếng Nhật bằng Kanji, Hiragana, Katakana hoặc Romaji. Xem cách đọc, nghĩa tiếng Việt và ví dụ sử dụng."),
+            new SearchTab("kanji", "Hán tự", "Tra cứu Kanji",
+                    "Tìm chữ Kanji bằng nét viết tay hoặc bộ thủ. Xem thứ tự nét, âm On, âm Kun và nghĩa tiếng Việt."),
+            new SearchTab("example", "Mẫu câu", "Tra cứu mẫu câu tiếng Nhật",
+                    "Tìm câu ví dụ tiếng Nhật theo từ khóa và xem bản dịch tiếng Việt để hiểu cách dùng từ trong ngữ cảnh."),
+            new SearchTab("grammar", "Ngữ pháp", "Tra cứu ngữ pháp tiếng Nhật",
+                    "Tra cứu mẫu ngữ pháp tiếng Nhật, xem cấu trúc, cách dùng và ví dụ minh họa để luyện đặt câu."));
+
+    @GetMapping({"/dictionary", "/dictionary/"})
+    public ResponseEntity<Void> dictionaryRedirect(@RequestParam(required = false) String q) {
+        String location = q == null || q.isBlank() ? "/search"
+                : "/search/word/" + URLEncoder.encode(q, StandardCharsets.UTF_8).replace("+", "%20");
+        return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY).location(URI.create(location)).build();
+    }
+
+    @GetMapping({"/dictionary/index.html", "/search", "/search/{tab:word|kanji|example|grammar}",
             "/search/{tab:word|kanji|example|grammar}/{query}",
             "/search/grammar_details/{id}"})
-    public String page() {
-        return "forward:/dictionary/index.html";
+    public String page(@PathVariable(required = false) String tab, @PathVariable(required = false) String id,
+                       @PathVariable(required = false) String query, HttpServletRequest request, Model model) {
+        String key = id != null ? "grammar" : tab;
+        SearchTab current = SEARCH_TABS.stream().filter(t -> t.key().equals(key)).findFirst().orElse(SEARCH_TABS.getFirst());
+        if (tab == null && id == null && request.getRequestURI().endsWith("/dictionary/index.html")) {
+            query = request.getParameter("q");
+            if (query != null && query.isBlank()) query = null;
+        }
+        model.addAttribute("searchTabs", SEARCH_TABS);
+        model.addAttribute("currentTab", current);
+        model.addAttribute("searchPage", pageMetadata.resolve(
+                current.key(), current.heading(), current.description(), query, id));
+        return "dictionary/index";
     }
 
     /** The dictionary writing sheet uses dictionary content and does not require a JLPT path. */
