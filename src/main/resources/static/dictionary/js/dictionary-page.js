@@ -18,6 +18,7 @@
     return first ? (first.glosses || []).map(function (g) { return g.text; }).join('; ') : '';
   }
   function routePath(tab, query) {
+    if (tab === 'word' && !query) return '/search';
     return '/search/' + tab + (query ? '/' + encodeURIComponent(query) : '');
   }
   function parseRoute() {
@@ -54,11 +55,66 @@
     els.layout.classList.toggle('is-grammar-direct', state.tab === 'grammar' && !!state.detailCode);
     els.other.hidden = true;
     els.clear.hidden = !els.input.value;
-    Array.prototype.forEach.call(els.tabs.querySelectorAll('[data-tab]'), function (button) {
-      var active = button.dataset.tab === state.tab;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-selected', String(active));
+    Array.prototype.forEach.call(els.tabs.querySelectorAll('[data-tab]'), function (link) {
+      var active = link.dataset.tab === state.tab;
+      link.classList.toggle('is-active', active);
+      link.href = routePath(link.dataset.tab, state.query);
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+        // Keep the server decision on initial load. Later searches start unverified.
+        if (state.token > 1) updatePageInfo();
+      } else link.removeAttribute('aria-current');
     });
+  }
+  function updatePageInfo(entry) {
+    var tab = els.tabs.querySelector('[aria-current="page"]').dataset;
+    var heading = tab.heading, description = tab.description, title;
+    var path = !state.query && !state.detailCode ? routePath(state.tab, '') : null;
+    if (entry && state.detailCode && entry.code === state.detailCode && entry.pattern) {
+      heading = 'Ngữ pháp ' + entry.pattern + (entry.level ? ' (' + entry.level + ')' : '');
+      var meaning = (entry.meaningVi || '').split(/[\r\n]/, 1)[0].trim();
+      var label = heading + (meaning ? ' – ' + meaning : '');
+      title = label + ' – Cấu trúc và ví dụ | KotsuKotsu';
+      description = label + '. Xem cấu trúc, cách dùng và ví dụ tiếng Nhật có bản dịch tiếng Việt.';
+      path = '/search/grammar_details/' + encodeURIComponent(entry.code);
+    } else if (entry && state.query) {
+      var term = state.tab === 'word' ? entry.expression : entry.character;
+      if (term === state.query && Array.from(term).length <= 64) {
+        heading = term + ' – ' + heading;
+        description = term + ' – ' + description;
+        path = routePath(state.tab, term);
+      }
+    }
+    els.hero.querySelector('h1').textContent = heading;
+    document.title = title || heading + ' - KotsuKotsu';
+    document.querySelector('meta[property="og:title"]').content = document.title;
+    document.querySelector('meta[name="description"]').content = description;
+    document.querySelector('meta[property="og:description"]').content = description;
+    setIndexing(path);
+  }
+  function setIndexing(path) {
+    var robots = document.querySelector('meta[name="robots"]');
+    var canonical = document.querySelector('link[rel="canonical"]');
+    var ogUrl = document.querySelector('meta[property="og:url"]');
+    if (!path) {
+      if (canonical) canonical.remove();
+      if (ogUrl) ogUrl.remove();
+      if (!robots) document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex' }));
+      return;
+    }
+    if (robots) robots.remove();
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrl);
+    }
+    canonical.href = new URL(path, location.origin).href;
+    ogUrl.content = canonical.href;
   }
   function showEmpty() { els.detail.innerHTML = ui.emptyStateHtml(); }
   function showLoading(value) { els.status.hidden = !value; }
@@ -787,6 +843,7 @@
     try {
       var detail = await window.DictApi.vocabularyDetail(chosen.id);
       if (token !== state.token) return;
+      if (token > 1) updatePageInfo(detail);
       renderWord(detail, token);
     } catch (_err) {
       if (token !== state.token) return;
@@ -800,7 +857,10 @@
     var request = ++state.kanjiDetailToken;
     try {
       var kanji = await window.DictApi.kanjiDetail(character);
-      if (token === state.token && request === state.kanjiDetailToken) renderKanjiDetail(kanji);
+      if (token === state.token && request === state.kanjiDetailToken) {
+        if (token > 1 && !pick) updatePageInfo(kanji);
+        renderKanjiDetail(kanji);
+      }
     } catch (_err) {
       if (token !== state.token || request !== state.kanjiDetailToken) return;
       var mock = window.DictMock.kanji[character];
@@ -892,7 +952,10 @@
     try {
       if (code) {
         var direct = await window.DictApi.grammarDetail(code);
-        if (token === state.token) renderGrammarDetail(direct);
+        if (token === state.token) {
+          if (token > 1) updatePageInfo(direct);
+          renderGrammarDetail(direct);
+        }
         return;
       }
       var page = await window.DictApi.grammarSearch(state.query, 0, state.size);
@@ -1148,8 +1211,10 @@
       els.input.value = ''; els.clear.hidden = true; hideSuggestions(); els.input.focus();
     });
     els.tabs.addEventListener('click', function (event) {
-      var button = event.target.closest('[data-tab]');
-      if (button) navigate(button.dataset.tab, state.query);
+      var link = event.target.closest('a[data-tab]');
+      if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate(link.dataset.tab, state.query);
     });
     document.addEventListener('click', function (event) {
       var writing = event.target.closest('[data-dict-writing]');

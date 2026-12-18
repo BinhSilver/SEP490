@@ -2,9 +2,9 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <!-- [JLAS-W0108] F24: guest blocks laid out like the approved Mirai reference (learning space cards with small
      try-it screens, toolbox tabs, JLPT milestone, CTA band, footer card) with KotsuKotsu content and routes.
-     index.html includes them hidden; landing.js shows them only when the browser has no signed-in token. -->
+     The introduction is public. Only sign-up prompts depend on the visitor's session. -->
 <body>
-<div class="lp lp-guest" data-lp-guest hidden th:fragment="sections">
+<div class="lp lp-guest" th:fragment="sections">
 
     <!-- 01 Không gian học tập -->
     <section class="lp-section" aria-labelledby="lp-space-title">
@@ -14,7 +14,7 @@
                     <p class="lp-kicker">01 / Không gian học tập</p>
                     <h2 id="lp-space-title">Học thử một chút.<br>Tìm thấy cách học bạn thích.</h2>
                 </div>
-                <p>Lật thẻ từ, xem nét Kanji, nghe một câu hay thử gọi AI. Chạm vào từng màn hình để khám phá.</p>
+                <p>Thử học tiếng Nhật cùng KotsuKotsu. Lật thẻ từ, khám phá bộ thủ Kanji hoặc tập gọi món bằng tiếng Nhật với AI.</p>
             </header>
 
             <div class="lp-space">
@@ -83,7 +83,7 @@
                         <a class="lp-tile__go" th:href="@{/shadowing}" aria-label="Mở Shadowing"><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>
                     </div>
                     <h3>Một video.<br>Nhiều cách để hiểu.</h3>
-                    <p>Xem phụ đề Nhật–Việt, chọn từng câu để nhại theo và được chấm phát âm ngay.</p>
+                    <p>Luyện nghe bằng phương pháp shadowing. Xem video có phụ đề Nhật–Việt, nhắc lại từng câu và nhận điểm phát âm.</p>
                     <div class="lp-screen">
                         <div class="lp-screen__bar"><i></i><i></i><i></i><b>Shadowing · Phụ đề song ngữ</b><em>Mẫu</em></div>
                         <div class="lp-screen__body lp-sub" data-lp-sub>
@@ -173,35 +173,37 @@
             <header class="lp-head2 lp-reveal">
                 <div>
                     <p class="lp-kicker">02 / Hộp công cụ của bạn</p>
-                    <h2 id="lp-tools-title">Đúng công cụ. Đúng lúc.</h2>
+                    <h2 id="lp-tools-title">Bạn muốn luyện gì hôm nay?</h2>
                 </div>
-                <p>Chọn một nhóm kỹ năng để thấy trọn bộ công cụ học, luyện và kiểm tra trong cùng một chỗ.</p>
+                <p>Chưa biết cách đọc một chữ Kanji? Viết tay để tra nghĩa, lưu vào sổ tay rồi tạo flashcard để ôn lại.</p>
             </header>
             <div class="lp-tools lp-reveal" data-lp-tabs>
                 <div class="lp-tools__tabs" role="tablist" aria-label="Nhóm công cụ">
-                    <button type="button" role="tab" id="lp-tab-1" aria-controls="lp-pane-1" aria-selected="true">Học nền tảng <b>4</b></button>
+                    <button type="button" role="tab" id="lp-tab-1" aria-controls="lp-pane-1" aria-selected="true">Học nền tảng <b>6</b></button>
                     <button type="button" role="tab" id="lp-tab-2" aria-controls="lp-pane-2" aria-selected="false" tabindex="-1">Nghe &amp; nói <b>3</b></button>
                     <button type="button" role="tab" id="lp-tab-3" aria-controls="lp-pane-3" aria-selected="false" tabindex="-1">Lộ trình &amp; JLPT <b>4</b></button>
                     <button type="button" role="tab" id="lp-tab-4" aria-controls="lp-pane-4" aria-selected="false" tabindex="-1">Vui &amp; cộng đồng <b>3</b></button>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-1" aria-labelledby="lp-tab-1">
-                    <a th:href="@{/dictionary}"><span class="material-symbols-outlined" aria-hidden="true">search</span><b>Từ điển</b><small>Tra từ, kanji, cách đọc và ví dụ trong vài giây</small></a>
+                <div class="lp-tools__pane" id="lp-pane-1" aria-labelledby="lp-tab-1">
+                    <a th:href="@{/search}"><span class="material-symbols-outlined" aria-hidden="true">search</span><b>Từ điển Nhật–Việt</b><small>Tra từ, xem ví dụ hoặc tìm Kanji bằng chữ viết tay và bộ thủ</small></a>
                     <a th:href="@{/flashcard/library.html}"><span class="material-symbols-outlined" aria-hidden="true">style</span><b>Flashcard</b><small>Bộ thẻ có sẵn và bộ thẻ của riêng bạn, kèm Speed Recall</small></a>
                     <a th:href="@{/dictionary/kanji-map}"><span class="material-symbols-outlined" aria-hidden="true">account_tree</span><b>Lược đồ Kanji</b><small>Thấy chữ Hán nối với nhau qua bộ thủ</small></a>
                     <a th:href="@{/practice/verbs}"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span><b>Luyện chia động từ</b><small>Thể ます, て, ない… luyện đến khi thành phản xạ</small></a>
+                    <a th:href="@{/search/grammar}"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span><b>Ngữ pháp tiếng Nhật</b><small>Tra mẫu câu, xem cách dùng và ví dụ</small></a>
+                    <a th:href="@{/learning/notebook}"><span class="material-symbols-outlined" aria-hidden="true">bookmarks</span><b>Sổ tay từ vựng</b><small>Lưu từ mới theo chủ đề và tạo flashcard từ những từ đã lưu</small></a>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-2" aria-labelledby="lp-tab-2" hidden>
+                <div class="lp-tools__pane" id="lp-pane-2" aria-labelledby="lp-tab-2">
                     <a th:href="@{/shadowing}"><span class="material-symbols-outlined" aria-hidden="true">headphones</span><b>Shadowing</b><small>Nhại theo video có phụ đề, chấm phát âm từng câu</small></a>
                     <a th:href="@{/ai-call}"><span class="material-symbols-outlined" aria-hidden="true">call</span><b>AI Call</b><small>Gọi điện luyện nói với AI theo tình huống</small></a>
                     <a th:href="@{/textbooks}"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span><b>Sách điện tử</b><small>Đọc bài có furigana, bản dịch và audio</small></a>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-3" aria-labelledby="lp-tab-3" hidden>
+                <div class="lp-tools__pane" id="lp-pane-3" aria-labelledby="lp-tab-3">
                     <a th:href="@{/survey}"><span class="material-symbols-outlined" aria-hidden="true">quiz</span><b>Smart Test</b><small>Bài kiểm tra thích ứng xếp đúng cấp của bạn</small></a>
                     <a th:href="@{/learning}"><span class="material-symbols-outlined" aria-hidden="true">route</span><b>Lộ trình học</b><small>Lộ trình JLPT hoặc Giao tiếp chia theo từng ngày</small></a>
                     <a th:href="@{/jlpt}"><span class="material-symbols-outlined" aria-hidden="true">assignment</span><b>Đề thi JLPT</b><small>Làm đề thử theo cấu trúc thật, có giải thích</small></a>
                     <a th:href="@{/jlpt/practice}"><span class="material-symbols-outlined" aria-hidden="true">target</span><b>Luyện theo dạng</b><small>Luyện riêng từng dạng câu hỏi còn yếu</small></a>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-4" aria-labelledby="lp-tab-4" hidden>
+                <div class="lp-tools__pane" id="lp-pane-4" aria-labelledby="lp-tab-4">
                     <a th:href="@{/games}"><span class="material-symbols-outlined" aria-hidden="true">sports_esports</span><b>Mini-game</b><small>Trò chơi kana, kanji và đấu trường</small></a>
                     <a th:href="@{/community}"><span class="material-symbols-outlined" aria-hidden="true">groups</span><b>Cộng đồng</b><small>Hỏi đáp và chia sẻ cùng người học khác</small></a>
                     <a th:href="@{/premium}"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span><b>Cao cấp &amp; CP</b><small>Học đều nhận CP; Gói Cao cấp mở lộ trình N4–N1 và Giao tiếp</small></a>
@@ -216,8 +218,8 @@
             <div class="lp-goal lp-reveal">
                 <div class="lp-goal__text">
                     <p class="lp-kicker">03 / Cột mốc tiếp theo</p>
-                    <h2 id="lp-jlpt-title">Từ hôm nay,<br>đến ngày thi.</h2>
-                    <p>Làm Smart Test để biết bạn đang ở đâu, nhận lộ trình riêng rồi luyện đề theo cấu trúc JLPT thật, có giải thích sau mỗi câu.</p>
+                    <h2 id="lp-jlpt-title">Luyện thi JLPT<br>từ N5 đến N1</h2>
+                    <p>Kiểm tra trình độ với Smart Test để nhận lộ trình học theo ngày. Sau khi thi thử JLPT, bạn có thể xem giải thích đáp án, lọc câu sai và luyện lại từng dạng bài.</p>
                     <div class="lp-actions">
                         <a class="lp-btn lp-btn--primary" th:href="@{/survey}">Làm Smart Test</a>
                         <a class="lp-btn lp-btn--ghost" th:href="@{/jlpt}">Khám phá đề JLPT</a>

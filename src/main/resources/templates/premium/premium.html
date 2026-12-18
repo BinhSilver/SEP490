@@ -2,8 +2,20 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
     <meta charset="UTF-8" />
+    <meta th:if="${page == 'billing' or page == 'checkout'}" name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title th:text="${page == 'billing'} ? 'Gói & thanh toán · J-LAB' : (${page == 'checkout'} ? 'Thanh toán · J-LAB' : (${page == 'credits'} ? 'Mua CP · J-LAB' : 'Nâng cấp gói Cao cấp · J-LAB'))">Gói Cao cấp · J-LAB</title>
+    <th:block th:if="${page == 'pricing'}" th:with="title='So sánh gói học tiếng Nhật miễn phí và Cao cấp - KotsuKotsu'">
+        <title th:text="${title}"></title>
+        <th:block th:replace="~{fragments/head :: metadata(${title}, '/premium',
+            'So sánh các gói học trên KotsuKotsu, từ lộ trình JLPT N5 miễn phí đến các lộ trình N4–N1 và luyện giao tiếp với AI.')}"></th:block>
+    </th:block>
+    <th:block th:if="${page == 'credits'}" th:with="title='Các gói CP - KotsuKotsu'">
+        <title th:text="${title}"></title>
+        <th:block th:replace="~{fragments/head :: metadata(${title}, '/credits',
+            'Xem số CP và giá từng gói trên KotsuKotsu. Dùng CP để mua lượt tra cứu và vật phẩm trong quá trình học tiếng Nhật.')}"></th:block>
+    </th:block>
+    <title th:if="${page == 'billing'}">Gói &amp; thanh toán · J-LAB</title>
+    <title th:if="${page == 'checkout'}">Thanh toán · J-LAB</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link rel="stylesheet" th:href="@{/css/tokens.css(v=20261128-vi-font2)}" />
     <link rel="stylesheet" th:href="@{/css/theme-bridge.css}" />
@@ -19,7 +31,16 @@
     <div id="jlabBaseShellMount"></div>
     <main id="jlabBaseContent">
         <div id="premiumApp" class="pm" th:attr="data-page=${page},data-order=${orderCode}" aria-live="polite">
-            <div class="pm-loading"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Đang tải…</div>
+            <header th:if="${page == 'pricing'}" class="pm-hero">
+                <h1>So sánh các gói học tiếng Nhật</h1>
+                <p>Bắt đầu với lộ trình JLPT N5 miễn phí. Gói Cao cấp mở thêm lộ trình N4–N1 và lộ trình giao tiếp.</p>
+            </header>
+            <header th:if="${page == 'credits'}" class="pm-hero">
+                <h1>Các gói CP trên KotsuKotsu</h1>
+                <p>Bạn có thể dùng CP để mua lượt tra cứu và vật phẩm. So sánh số CP và giá của từng gói trước khi chọn.</p>
+            </header>
+            <noscript><p>Bật JavaScript để xem thông tin và giá mới nhất.</p></noscript>
+            <div th:if="${page == 'checkout' or page == 'billing'}" class="pm-loading"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Đang tải…</div>
         </div>
     </main>
     <script th:src="@{/js/auth-session.js}"></script>
