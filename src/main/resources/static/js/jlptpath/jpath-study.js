@@ -1493,6 +1493,26 @@
     return st.key === 'VOCAB' && s.tab && s.tab !== 'COMBINED' ? SPLIT_VOCAB_LABEL : STEP_LABEL[st.key];
   }
 
+  /** owner 18/12: back from the check, rebuild the studied list from today's history (other tab / device). */
+  function loadBackRun(page) {
+    page.backRunAsked = true;
+    var s = (page.flow && page.flow.session) || {};
+    var tab = s.tab && s.tab !== 'COMBINED' ? s.tab : null;
+    var steps = list(s.steps).filter(function (x) { return x && (x.key === 'VOCAB' || x.key === 'KANJI'); });
+    var type = tab || (steps[0] && steps[0].key);
+    var n = steps.reduce(function (a, x) { return a + (Number(x.total) || 0); }, 0) || 10;
+    var d = new Date(), iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    Promise.resolve(root.JpathApi.send('GET', BASE + '/history/' + iso)).then(function (h) {
+      var items = list(h && h.items).filter(function (it) { return it && it.itemType === type && it.code; });
+      page.backRun = items.slice(-n).map(function (it) {
+        return { itemType: it.itemType, code: it.code, kind: 'NEW', expression: it.label || it.expression || '',
+          reading: it.reading || '', meaning: it.meaning || it.meaningVi || '', hanViet: it.hanViet || '' };
+      });
+      if (!page.backRun.length) { root.location.assign('/learning/jlpt/day'); return; }
+      draw(page);
+    }, function () { root.location.assign('/learning/jlpt/day'); });
+  }
+
   /** owner 18/12: "Học lại" at the end opens a fresh round of the same cards from the first one. */
   function relearnEnd(page, b) {
     var s = (page.flow && page.flow.session) || {};
@@ -1581,7 +1601,16 @@
     } else if (c && isCheck(c) && page.heldCheck) {
       // owner 18/12: back from the check, the learner lands on the list they were studying, not a bare "Làm bài luyện"
       try { run = JSON.parse(root.sessionStorage.getItem(listKey) || '[]') || []; } catch (e) { run = []; }
+      if (!run.length && page.backRun) run = page.backRun;
+      if (!run.length && !page.backRunAsked) { loadBackRun(page); }
       page.listBack = run.length > 0;
+      if (!run.length) {
+        // never the bare "Bài luyện đang chờ bạn" card: the list is on its way
+        el.innerHTML = banner + '<div class="jp-study-main"><section class="jp-card jp-wlist" aria-busy="true">'
+          + '<div class="jp-skel" style="height:22px;width:40%;margin-bottom:14px"></div>'
+          + '<div class="jp-skel" style="height:160px"></div></section></div>';
+        return;
+      }
     }
     if (run.length) {
       loadListSet(page, run[0].itemType, run[0].code);
