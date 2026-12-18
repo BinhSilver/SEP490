@@ -1590,3 +1590,9 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent nav[aria-l
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent nav[aria-label="Các bước của lượt học"] *:not(#skx):not(#skx2){color:#f3d7ee!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent nav[aria-label="Các bước của lượt học"] .is-now:not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5){color:#f3d7ee!important;background:#2b1a33!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-wlist__actions :is(.jp-btn,.jp-link-btn):not(.jp-btn--primary):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5){border:1px solid #985a90!important;background:#2b1a33!important;color:#f3d7ee!important}
+/* owner 18/12: while the study page loads the fox waits too: a grey round placeholder in its spot */
+body#jlabBasePage #jlabBaseContent .tray:has(#jpathStudyRoot[aria-busy="true"]) .lf-fox > *{visibility:hidden}
+body#jlabBasePage #jlabBaseContent .tray:has(#jpathStudyRoot[aria-busy="true"]) .lf-fox{border-radius:50%;background:linear-gradient(90deg,#f1e1ef 25%,#fbf1fa 50%,#f1e1ef 75%);background-size:200% 100%;animation:jp-skel-shine 1.4s linear infinite}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .tray:has(#jpathStudyRoot[aria-busy="true"]) .lf-fox{background:linear-gradient(90deg,#3b2438 25%,#4a2e46 50%,#3b2438 75%);background-size:200% 100%}
+@keyframes jp-skel-shine{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){body#jlabBasePage #jlabBaseContent .tray .lf-fox{animation:none}}
