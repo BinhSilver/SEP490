@@ -323,8 +323,8 @@
         }), { label: 'Các bước tạo lộ trình' });
       steps.forEach(function (st, i) { st.hidden = i !== at; });
       foot.innerHTML = flowNavHtml({
-        back: at > 0 ? { label: '‹ Quay lại', action: 'jp-wizard-back' } : null,
-        next: at < steps.length - 1 ? { label: 'Tiếp tục ›', action: 'jp-wizard-next' } : null
+        back: at > 0 ? { label: 'Quay lại', action: 'jp-wizard-back' } : null,
+        next: at < steps.length - 1 ? { label: 'Tiếp tục', action: 'jp-wizard-next' } : null
       });
       if (focus) {
         var h = steps[at].querySelector('h2');

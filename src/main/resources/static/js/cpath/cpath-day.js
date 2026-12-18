@@ -144,8 +144,8 @@
     // owner 18/12: the latest finished day before this one, for the redo link of an empty day
     var lastDoneDay = Object.keys(x.weekStatus || {}).filter(function (k) { return k < day && x.weekStatus[k] === 'DONE'; }).sort().pop() || '';
     var nav = '<nav class="jp-dayd__nav" aria-label="Ngày khác">'
-      + '<a class="jp-btn jp-dayd__nav-btn" href="' + esc(pageUrl('day', { d: shift(day, -1) })) + '">‹ Hôm trước</a>'
-      + (day < today ? '<a class="jp-btn jp-dayd__nav-btn" href="' + esc(pageUrl('day', { d: shift(day, 1) })) + '">Hôm sau ›</a>' : '')
+      + '<a class="jp-btn jp-dayd__nav-btn" href="' + esc(pageUrl('day', { d: shift(day, -1) })) + '">Hôm trước</a>'
+      + (day < today ? '<a class="jp-btn jp-dayd__nav-btn" href="' + esc(pageUrl('day', { d: shift(day, 1) })) + '">Hôm sau</a>' : '')
       + '</nav>';
 
     var restEmpty = !situations.length && x.restDay === true; // F116

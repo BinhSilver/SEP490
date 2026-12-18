@@ -194,8 +194,8 @@
     wrongCodes = {};
     wrongAll.forEach(function (w) { if (w) wrongCodes[w.itemType + ':' + w.code] = true; });
     var strip = weekStripHtml(day, today, !!x.done, x.weekStatus);
-    var nav = '<nav class="jp-dayd__nav" aria-label="Ngày khác"><a class="jp-btn jp-dayd__nav-btn" href="?d=' + esc(shift(day, -1)) + '">‹ Hôm trước</a>'
-      + (day < today ? '<a class="jp-btn jp-dayd__nav-btn" href="?d=' + esc(shift(day, 1)) + '">Hôm sau ›</a>' : '') + '</nav>';
+    var nav = '<nav class="jp-dayd__nav" aria-label="Ngày khác"><a class="jp-btn jp-dayd__nav-btn" href="?d=' + esc(shift(day, -1)) + '">Hôm trước</a>'
+      + (day < today ? '<a class="jp-btn jp-dayd__nav-btn" href="?d=' + esc(shift(day, 1)) + '">Hôm sau</a>' : '') + '</nav>';
     var reviewed = items.filter(function (i) { return i.lastAction === 'REVIEW_RATE'; });
     // F171: the badge counts what the sections show — one row per item, only the study tabs (it said 12 where the
     // history and the sections listed 10, because an item studied twice or a non-tab row counted again)
