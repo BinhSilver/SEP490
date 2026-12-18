@@ -707,7 +707,7 @@ public class InteractiveLearningPathServiceImpl implements InteractiveLearningPa
         return result;
     }
 
-    static final String UNREVIEWED_SOURCE_NOTE = "Giáo trình chưa duyệt — nội dung đang được rà soát.";
+    static final String UNREVIEWED_SOURCE_NOTE = "Sách điện tử chưa duyệt — nội dung đang được rà soát.";
 
     /** §2.28 / OD-44: the owner opened the DRAFT J-LAS N3 textbook for study without calling it reviewed. */
     private static String sourceReviewNote(LearningPathPackage pkg) {
