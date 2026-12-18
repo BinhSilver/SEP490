@@ -1502,13 +1502,27 @@
     var type = tab || (steps[0] && steps[0].key);
     var n = steps.reduce(function (a, x) { return a + (Number(x.total) || 0); }, 0) || 10;
     var d = new Date(), iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-    Promise.resolve(root.JpathApi.send('GET', BASE + '/history/' + iso)).then(function (h) {
+    var row = function (it) {
+      return { itemType: type, code: it.code, kind: 'NEW', expression: it.label || it.expression || '',
+        reading: type === 'KANJI' ? '' : (it.reading || ''), hanViet: type === 'KANJI' ? (it.hanViet || it.reading || '') : '',
+        meaning: it.meaning || it.meaningVi || '' };
+    };
+    Promise.resolve(root.JpathApi.send('GET', BASE + '/history/' + iso)).catch(function () { return null; }).then(function (h) {
       var items = list(h && h.items).filter(function (it) { return it && it.itemType === type && it.code; });
-      page.backRun = items.slice(-n).map(function (it) {
-        return { itemType: it.itemType, code: it.code, kind: 'NEW', expression: it.label || it.expression || '',
-          reading: it.reading || '', meaning: it.meaning || it.meaningVi || '', hanViet: it.hanViet || '' };
+      var cur = page.flow && page.flow.cards && page.flow.cards[0];
+      var last = cur && cur.itemType === type && cur.kind === 'NEW' ? cur.code : (items.length ? items[items.length - 1].code : null);
+      if (!last) return null;
+      // the whole part the learner was on, as the list showed it first (not only today's touched items)
+      return Promise.resolve(root.JpathApi.send('GET', BASE + '/parts?tab=' + encodeURIComponent(type))).then(function (p) {
+        var part = list((p && p.parts) || p).filter(function (x) {
+          return x && list(x.items).some(function (it) { return it && it.code === last; });
+        })[0];
+        return part ? list(part.items).map(row) : items.slice(-n).map(row);
       });
+    }).then(function (run) {
+      page.backRun = run || [];
       if (!page.backRun.length) { root.location.assign('/learning/jlpt/day'); return; }
+      try { root.localStorage.setItem('jpListRun:' + (s.sessionId || ''), JSON.stringify(page.backRun)); } catch (e) { /* ignore */ }
       draw(page);
     }, function () { root.location.assign('/learning/jlpt/day'); });
   }
@@ -1597,10 +1611,17 @@
     var run = !f.retype ? newRun(f) : [];
     var listKey = 'jpListRun:' + (s.sessionId || s.id || '');
     if (run.length) {
-      try { root.sessionStorage.setItem(listKey, JSON.stringify(run)); } catch (e) { /* private mode: no return list */ }
+      // owner 18/12: coming back mid-part shows the whole list of the part, as it was first shown, not only the cards left
+      var saved = [];
+      try { saved = JSON.parse(root.sessionStorage.getItem(listKey) || root.localStorage.getItem(listKey) || '[]') || []; } catch (e) { saved = []; }
+      var inSaved = saved.some(function (x) { return x && x.code === run[0].code; });
+      if (inSaved && saved.length >= run.length) run = saved;
+      else if ((Number(f.position) || 0) > 0 && page.backRun && page.backRun.some(function (x) { return x.code === run[0].code; })) run = page.backRun;
+      else if ((Number(f.position) || 0) > 0 && !page.backRunAsked) loadBackRun(page);
+      else { try { root.sessionStorage.setItem(listKey, JSON.stringify(run)); root.localStorage.setItem(listKey, JSON.stringify(run)); } catch (e) { /* private mode */ } }
     } else if (c && isCheck(c) && page.heldCheck) {
       // owner 18/12: back from the check, the learner lands on the list they were studying, not a bare "Làm bài luyện"
-      try { run = JSON.parse(root.sessionStorage.getItem(listKey) || '[]') || []; } catch (e) { run = []; }
+      try { run = JSON.parse(root.sessionStorage.getItem(listKey) || root.localStorage.getItem(listKey) || '[]') || []; } catch (e) { run = []; }
       if (!run.length && page.backRun) run = page.backRun;
       if (!run.length && !page.backRunAsked) { loadBackRun(page); }
       page.listBack = run.length > 0;
