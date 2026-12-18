@@ -716,13 +716,13 @@
   /** next.url → ?return= (only /learning…) → the study round of ?session= → /learning. */
   function nextHref(result, search, tab) {
     var p = searchParams(search);
-    // QA 17/12 #7 (owner): a kana row review returns to its part of the kana page (saved by the study page)
-    if (/^\d+$/.test(p.session || '')) {
+    var n = result && result.next;
+    // A saved part applies only to "Xong lượt học". A back link or intermediate step stays in the session.
+    if (n && n.action === 'DONE' && /^\d+$/.test(p.session || '')) {
       var kanaRet = null;
       try { kanaRet = root && root.sessionStorage ? root.sessionStorage.getItem('jpath-kana-ret-' + p.session) : null; } catch (e) { kanaRet = null; }
-      if (kanaRet && /^\/learning\/jlpt\/kana\?part=\d+$/.test(kanaRet)) return kanaRet;
+      if (kanaRet && /^\/learning\/jlpt\/kana\?(?:part=\d+|item=[\w.%-]+)$/.test(kanaRet)) return kanaRet;
     }
-    var n = result && result.next;
     if (n && typeof n.url === 'string' && safeReturn(n.url) === n.url) return n.url;
     if (has(p['return'])) return safeReturn(p['return']);
     if (/^\d+$/.test(p.session || '')) return '/learning/jlpt/study?session=' + p.session;
