@@ -49,7 +49,9 @@ public class JpathEntryPageController {
             return "redirect:/learning/my";
         }
         JpathEntryRoute route = router.route(user.userId());
-        if ((forceJlpt || deepLink) && route == JpathEntryRoute.COMM && myPaths.getIfAvailable() != null && myPaths.getObject().jlptActive(user.userId())) {
+        // owner 10/12: a survey goal left on Giao tiếp must not hide the learner's only running path (JLPT); with fewer
+        // than two paths here, an active JLPT path is the one to open (plain /learning, ?saved=1, /learning/jlpt/done)
+        if (route == JpathEntryRoute.COMM && myPaths.getIfAvailable() != null && myPaths.getObject().jlptActive(user.userId())) {
             route = JpathEntryRoute.JPATH_PAGE;
         }
         switch (route) {

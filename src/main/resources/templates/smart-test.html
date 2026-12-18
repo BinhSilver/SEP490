@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html class="light" lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: standard('Smart Test - KotsuKotsu', 'smart-test')}"></head>
-<body id="jlabBasePage" class="app-body smart-test-body"><div id="jlabBaseShellMount"></div>
+<body id="jlabBasePage" class="app-body smart-test-body"><div class="sk-petals" aria-hidden="true"><i style="left:30%;animation-duration:16s;animation-delay:-3s"></i><i style="left:92%;animation-duration:18s;animation-delay:-15s"></i><i style="left:19%;animation-duration:13s;animation-delay:-2s"></i><i style="left:2%;animation-duration:18s;animation-delay:-17s"></i><i style="left:37%;animation-duration:12s;animation-delay:-7s"></i><i style="left:66%;animation-duration:20s;animation-delay:-11s"></i><i style="left:35%;animation-duration:14s;animation-delay:-3s"></i><i style="left:33%;animation-duration:15s;animation-delay:-0s"></i><i style="left:82%;animation-duration:16s;animation-delay:-8s"></i><i style="left:24%;animation-duration:14s;animation-delay:-9s"></i><i style="left:37%;animation-duration:22s;animation-delay:-11s"></i><i style="left:11%;animation-duration:21s;animation-delay:-10s"></i><i style="left:85%;animation-duration:18s;animation-delay:-16s"></i><i style="left:31%;animation-duration:14s;animation-delay:-7s"></i></div><link rel="stylesheet" th:href="@{/css/pages/jpath-shinkansen.css?v=20261210-sk}" /><link rel="stylesheet" th:href="@{/css/pages/smart-test-sk.css?v=20261210-sk}" /><div id="jlabBaseShellMount"></div>
 <main id="jlabBaseContent" class="smart-test-page"><div class="smart-test-wrap smart-test-wrap--exam">
     <header class="assessment-header assessment-header--compact">
         <div class="assessment-header__icon"><span class="material-symbols-outlined">psychology</span></div>
@@ -52,7 +52,7 @@
             <section class="result-chart-panel" aria-labelledby="resultChartTitle">
                 <div class="result-section-heading"><span>So với trình độ tổng quát</span><h3 id="resultChartTitle">Bản đồ năng lực</h3></div>
                 <div id="skillRadar" class="skill-radar" role="img" aria-label="Biểu đồ mạng nhện so sánh từng kỹ năng với trình độ tổng quát"></div>
-                <div class="spider-legend"><span><i class="spider-legend__skills"></i>Kỹ năng</span><span><i class="spider-legend__overall"></i>Overall</span></div>
+                <div class="spider-legend"><span><i class="spider-legend__skills"></i>Kỹ năng</span><span><i class="spider-legend__overall"></i>Trình độ tổng quát</span></div>
             </section>
             <section class="result-skill-panel" aria-labelledby="skillResultTitle">
                 <div class="result-section-heading"><span>Kết quả từng kỹ năng</span><h3 id="skillResultTitle">Mức độ theo kỹ năng</h3></div>
@@ -77,7 +77,8 @@
         </section>
         <div class="result-actions"><a id="createPathButton" class="smart-test-primary" href="#"><span>Tạo lộ trình học</span><span class="material-symbols-outlined">route</span></a><a id="updatePathButton" class="smart-test-secondary" href="#" hidden>Cập nhật lộ trình theo kết quả này</a><button id="restartButton" class="smart-test-secondary" type="button"><span>Thực hiện khảo sát mới</span><span class="material-symbols-outlined">refresh</span></button></div>
     </section>
-    <section id="emptyView" class="assessment-card empty-card" hidden><span class="material-symbols-outlined">assignment</span><h2>Chưa có bài kiểm tra</h2><p>Hoàn thành khảo sát đầu vào trước khi bắt đầu Smart Test.</p><a class="smart-test-primary" href="/survey"><span>Đi đến khảo sát</span><span class="material-symbols-outlined">arrow_forward</span></a></section>
+    <!-- owner 15/12: the empty state is the Kitsu fox card used by every empty / error state -->
+    <section id="emptyView" class="st-empty" hidden><h2>Chưa có bài kiểm tra</h2><p>Hoàn thành khảo sát đầu vào trước khi bắt đầu Smart Test.</p><a class="st-empty__go" href="/survey">Đi đến khảo sát</a></section>
 </div></main>
 <div id="smartConfirm" class="smart-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="smartConfirmTitle" aria-describedby="smartConfirmMessage">
     <div class="smart-confirm__card">
@@ -98,4 +99,5 @@
 </div>
 <script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script><script th:src="@{/js/pages/smart-test-result-route.js?v=20261025-entry}"></script><script th:src="@{/js/pages/smart-test-safe-html.js?v=20261022}"></script><script th:src="@{/js/jlptpath/jpath-survey-flow.js?v=20261102-jpath2}"></script><script th:src="@{/js/learning/path-io-core.js?v=20261124-f240}"></script><script th:src="@{/js/jlptpath/jpath-entry-offer.js?v=20261202}"></script><script th:src="@{/js/pages/smart-test.js?v=20261202-offer}"></script><script th:src="@{/js/learning-demo/learning-demo-panel.js?v=20261120-survey}"></script>
 <th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>
+<script th:src="@{/js/jlptpath/jpath-sakura.js(v=20261215)}"></script>
 </body></html>

@@ -1,5 +1,6 @@
 package com.jlas.jlptpath.service.impl;
 
+import com.jlas.jlptpath.enums.JpathStage;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jlas.common.exception.ApiException;
@@ -420,9 +421,7 @@ public class JpathStudyServiceImpl implements JpathStudyService {
                     : List.of(kanaRowPlan(userId, kanaRowCode(r.startItemCode())));
             rows = limitKanaRows(userId, selected);
         } else {
-            if (!isRelearnRequest(userId, t, r)) {
-                count = limitedExtraBrowseCount(userId, count);
-            }
+            boolean relearn = isRelearnRequest(userId, t, r);
             String level = r.level() == null ? open.getLevel() : level(r.level());
             if (level == null) {
                 throw new ApiException(ErrorCode.VALIDATION_FAILED);
@@ -431,7 +430,15 @@ public class JpathStudyServiceImpl implements JpathStudyService {
                 throw new ApiException(ErrorCode.JPATH_LEVEL_LOCKED);
             }
             requireReleased(level);
-            newCodes.put(t, browseCodes(userId, level, t, r, count));
+            List<String> codes = browseCodes(userId, level, t, r, count);
+            // owner 15/12: today's own words (the direct check) are not studying ahead, so they take no allowance
+            // a passed path is in review: no daily allowance there
+            if (!relearn && open.getStage() != JpathStage.PASSED && (codes.isEmpty() || !todayLessonKeys(userId).containsAll(codes.stream()
+                    .map(c -> extraBrowseKey(JpathItemType.valueOf(t.name()), c)).toList()))) {
+                int allowed = limitedExtraBrowseCount(userId, count);
+                codes = codes.subList(0, Math.min(allowed, codes.size()));
+            }
+            newCodes.put(t, codes);
         }
         return save(userId, null, r.tab(), JpathSessionMode.BROWSE, newsQueue(r, newCodes, rows));
     }
@@ -519,7 +526,30 @@ public class JpathStudyServiceImpl implements JpathStudyService {
                 }
             }
         }
+        used.removeAll(todayLessonKeys(userId));
         return used.size();
+    }
+
+    /** New items the learner's own lesson of today asks for. */
+    private Set<String> todayLessonKeys(Long userId) {
+        Set<String> keys = new HashSet<>();
+        java.time.LocalDate studyDay = clock.today(userId);
+        for (String status : List.of(OPEN, COMPLETED)) {
+            for (JpathStudySession session : sessions.findByUserIdAndStatusAndModeOrderByIdDesc(userId, status,
+                    JpathSessionMode.TODAY.name())) {
+                if (session.getStartedAt() == null || !studyDay.equals(session.getStartedAt()
+                        .atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .withZoneSameInstant(clock.zone(userId)).toLocalDate())) {
+                    continue;
+                }
+                for (JpathQueueStep step : parse(session.getQueueJson())) {
+                    if (step.kind() == JpathStepKind.NEW && step.itemType() != null && step.itemCode() != null) {
+                        keys.add(extraBrowseKey(step.itemType(), step.itemCode()));
+                    }
+                }
+            }
+        }
+        return keys;
     }
 
     private static String extraBrowseKey(JpathItemType type, String code) {

@@ -97,8 +97,8 @@
       + '</div>';
 
     var rules = '<details class="jp-goals__rules"><summary>Khi nào được đổi? Đổi rồi tiến độ ra sao?</summary><ul>'
-      + '<li><b>Đổi mục tiêu chính</b> — lúc nào cũng được. Lộ trình đang học <b>tạm dừng</b>, không mất tiến độ; chọn lại là học tiếp. Chọn JLPT thì lộ trình Giao tiếp (cả chính và phụ) tạm dừng.</li>'
-      + '<li><b>Thêm / đổi mục tiêu phụ</b> — chỉ khi mục tiêu chính là Giao tiếp; phải khác mục tiêu chính; mục tiêu phụ mới thay mục tiêu phụ cũ (cũ tạm dừng).</li>'
+      + '<li><b>Đổi mục tiêu chính</b> — lúc nào cũng được. Lộ trình khác không mất tiến độ; chọn lại là học tiếp.</li>'
+      + '<li><b>Thêm / đổi mục tiêu phụ</b> — chỉ khi mục tiêu chính là Giao tiếp; phải khác mục tiêu chính. Mỗi lúc học tối đa 2 lộ trình; đủ rồi thì tạm dừng một lộ trình trước (vẫn giữ tiến độ).</li>'
       + '<li><b>Nâng mục tiêu phụ lên chính</b> — giữ tiến độ của mục tiêu phụ; mục tiêu chính cũ tạm dừng.</li>'
       + '<li><b>Đổi cấp JLPT</b> (xuống cấp, quay lại cấp đã đạt, lên cấp sau bài tổng kết) — ở mục "Đổi cấp hoặc mục tiêu" của Cài đặt lộ trình JLPT; không đổi mục tiêu chính.</li>'
       + '<li><b>Làm lại Smart Test</b> — chỉ xem lại trình độ; muốn áp dụng thì bấm "Cập nhật lộ trình theo kết quả này" trên trang kết quả.</li>'

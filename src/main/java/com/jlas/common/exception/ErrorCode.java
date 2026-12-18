@@ -71,6 +71,9 @@ public enum ErrorCode {
     JPATH_LEVEL_NOT_RELEASED(HttpStatus.CONFLICT, "Cấp này sắp có, hiện chưa mở."),
     JPATH_LEVEL_LOCKED(HttpStatus.FORBIDDEN, "Cấp này chưa mở. Hãy hoàn thành cấp hiện tại và Thi thử JLPT."),
     JPATH_PREMIUM_REQUIRED(HttpStatus.FORBIDDEN, "Cấp N4–N1 dành cho tài khoản Premium. Nâng cấp để học tiếp."),
+    // [JLAS-W0108] 15/12: a level or tab the JLPT path does not have answers 400 in the shared envelope
+    JPATH_LEVEL_INVALID(HttpStatus.BAD_REQUEST, "Cấp chỉ nhận N5, N4, N3, N2 hoặc N1."),
+    JPATH_TAB_INVALID(HttpStatus.BAD_REQUEST, "Phần học chỉ nhận VOCAB, KANJI hoặc GRAMMAR."),
     KANJI_MAP_PREMIUM_REQUIRED(HttpStatus.FORBIDDEN, "Bạn đã dùng hết 10 phút Lược đồ Kanji hôm nay. Nâng cấp Premium để tiếp tục."),
     TUTOR_DAILY_PREMIUM_REQUIRED(HttpStatus.FORBIDDEN, "Bạn đã hỏi đủ 5 câu miễn phí hôm nay. Nâng cấp Premium để hỏi tiếp."),
     CPATH_PREMIUM_REQUIRED(HttpStatus.FORBIDDEN, "Lộ trình Giao tiếp dành cho tài khoản Premium. Nâng cấp để học."),

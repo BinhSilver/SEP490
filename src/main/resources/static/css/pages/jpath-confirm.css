@@ -221,7 +221,7 @@
   flex: 0 0 68px;
   width: 68px;
   height: 68px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--jp-c-purple-100);
   border: 1px solid color-mix(in srgb, var(--jp-c-purple-500) 24%, var(--jp-line));
   display: grid;
@@ -273,7 +273,7 @@
   min-height: 42px;
   padding: 6px 12px;
   border-width: 1px;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .jp-confirm-sliders {
   gap: 12px;
@@ -284,7 +284,7 @@
 }
 .jp-confirm-pace {
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   border-left: 1px solid var(--jp-c-purple-500);
   background: var(--jp-c-purple-100);
 }
@@ -295,7 +295,7 @@
   min-height: 92px;
   padding: 14px 16px;
   border: 1px solid var(--jp-line);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--jp-surface);
   transition: border-color .18s ease, background-color .18s ease;
 }
@@ -326,7 +326,7 @@
 /* [JLAS-W0108] 09/11 confirm-page fixes: no rounded bottom line, padded pace box, tidy "Đổi" row */
 .jp-confirm .jp-confirm-card { border-radius: 0; }
 .jp-confirm .jp-confirm-card.jp-confirm-pace {
-  padding: 16px 18px; border: 1px solid var(--jp-c-purple-500); border-radius: 12px; background: var(--jp-c-purple-100);
+  padding: 16px 18px; border: 1px solid var(--jp-c-purple-500); border-radius: 8px; background: var(--jp-c-purple-100);
 }
 .jp-confirm .jp-confirm-pace[data-tone="ok"] { border-color: var(--jp-ok); }
 .jp-confirm .jp-confirm-pace[data-tone="warn"] { border-color: var(--jp-warn); }
@@ -345,3 +345,64 @@
 .jp-confirm-words { max-width: 240px; }
 .jp-confirm-load { margin: 12px 0 0; font-weight: 600; font-size: 1.05em; }
 .jp-confirm-hint { margin: 6px 0 0; color: var(--color-text-muted, #6b7280); font-size: .92em; }
+
+/* [JLAS-W0108] 09/12 Shinkansen design: ticket on the left, the cards on the right */
+.jp-confirm .jp-confirm__layout:not([hidden]) { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 48px; align-items: start; }
+.jp-confirm .jp-confirm__aside { position: sticky; top: calc(var(--jlab-header-h, 64px) + 16px); }
+.jp-confirm .jp-confirm__main { min-width: 0; display: grid; gap: 14px; }
+.jp-confirm.jp-confirm .jp-confirm-card { background: #fff; border: 0; border-radius: 10px; box-shadow: 0 0 0 1px #f1dbef;
+  padding: 14px 18px; margin: 0; }
+.jp-confirm.jp-confirm [data-role="entry-proposals"].jp-confirm-card { background: linear-gradient(135deg, #fef4fd, #fff);
+  box-shadow: 0 0 0 1px #f0d2ef; }
+.jp-confirm .jp-confirm__group { display: grid; gap: 14px; }
+@media (max-width: 900px) {
+  .jp-confirm .jp-confirm__layout:not([hidden]) { grid-template-columns: 1fr; gap: 20px; }
+  .jp-confirm .jp-confirm__aside { position: static; }
+}
+
+/* owner 09/12: dashed-row table instead of boxed cards */
+.jp-confirm.jp-confirm .jp-confirm-card { background: none; box-shadow: none; border-radius: 0; padding: 12px 0 14px;
+  border-bottom: 1px dashed #e5b4e3; }
+.jp-confirm.jp-confirm [data-role="entry-proposals"].jp-confirm-card { background: none; box-shadow: none;
+  border: 0; border-left: 3px solid var(--jp-sk-line); padding: 6px 0 6px 14px; }
+.jp-confirm .jp-confirm__main, .jp-confirm .jp-confirm__group { gap: 0; }
+.jp-confirm .jp-confirm-scores > li { background: none; border-radius: 0; box-shadow: none; padding: 2px 14px 2px 0;
+  border-right: 1px dashed #e5b4e3; }
+.jp-confirm .jp-confirm-scores > li:last-child { border-right: 0; }
+
+/* owner 09/12: Claude's own compact table — label column on the left, value on the right, long hints hidden */
+.jp-confirm.jp-confirm .jp-confirm-card { display: grid; grid-template-columns: 150px 1fr; column-gap: 14px; row-gap: 4px; align-items: start; }
+.jp-confirm.jp-confirm .jp-confirm-card > * { grid-column: 2; margin: 0; }
+.jp-confirm.jp-confirm .jp-confirm-card > .jp-confirm-card__title { grid-column: 1; grid-row: 1 / span 9; font-size: .875rem;
+  font-weight: 500; color: var(--jp-muted, #7a6b71); padding-top: 2px; }
+.jp-confirm .jp-confirm-hint, .jp-confirm .jp-confirm-smart__notebook, .jp-confirm__lead { display: none; }
+.jp-confirm .jp-confirm-plan__note:not([data-role]) { display: none; }
+.jp-confirm .jp-confirm-load { font-weight: 600; }
+.jp-confirm .jp-confirm-minutes { font-size: .8rem; color: var(--jp-muted, #7a6b71); }
+@media (max-width: 560px) {
+  .jp-confirm.jp-confirm .jp-confirm-card { grid-template-columns: 1fr; }
+  .jp-confirm.jp-confirm .jp-confirm-card > * , .jp-confirm.jp-confirm .jp-confirm-card > .jp-confirm-card__title { grid-column: 1; grid-row: auto; }
+}
+
+/* owner 10/12: "Cách học mỗi ngày" cards were squeezed into one-word columns in the narrow value column — stack them */
+.jp-confirm .jp-confirm-modes { display: grid !important; grid-template-columns: 1fr !important; gap: 10px; }
+.jp-confirm .jp-confirm-mode { min-height: 0; padding: 12px 14px; }
+/* owner 10/12: confirm page like trang-5-xac-nhan.html — ticket across the top, rows below in one column, no header fox */
+html:not(.dark) #jlabBaseContent .jp-confirm__mascot{display:none!important}
+html:not(.dark) #jlabBaseContent .jp-confirm-card:not([hidden]){display:grid!important;grid-template-columns:180px 1fr;gap:6px 24px;align-items:start;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:18px 0!important;border-bottom:1px dashed #e5b4e3!important}
+html:not(.__a) #jlabBaseContent .jp-confirm-card:not([hidden]){grid-template-columns:180px 1fr;gap:6px 24px;padding:18px 0!important}
+html:not(.dark) #jlabBaseContent .jp-confirm-card>*:not(.jp-confirm-card__title){grid-column:2}
+html:not(.dark) #jlabBaseContent .jp-confirm-card__title{grid-column:1;grid-row:1/span 9;font-size:14px;font-weight:500;color:#494551;margin:0}
+html:not(.__a) #jlabBaseContent .jp-confirm-card__title{font-size:14px;font-weight:500;margin:0}
+html:not(.dark) #jlabBaseContent .jp-confirm__group{display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+html:not(.__a) #jlabBaseContent .jp-confirm__group{padding:0!important;margin:0!important}
+@media (max-width:700px){html:not(.dark) #jlabBaseContent .jp-confirm-card:not([hidden]){grid-template-columns:1fr}
+html:not(.__a) #jlabBaseContent .jp-confirm-card:not([hidden]){grid-template-columns:1fr}html:not(.dark) #jlabBaseContent .jp-confirm-card>*,html:not(.dark) #jlabBaseContent .jp-confirm-card__title{grid-column:1;grid-row:auto}}
+/* owner 10/12 "khác với mẫu": back to trang-5 exactly — ticket across the top, label column on the left */
+html:not(.dark) #jlabBaseContent .jp-confirm__layout{display:block!important}
+html:not(.dark) #jlabBaseContent .jp-confirm__aside{position:static!important;width:auto!important;max-width:none!important;margin:0 0 28px}
+html:not(.__a) #jlabBaseContent .jp-confirm__aside{width:auto!important;max-width:none!important;margin:0 0 28px}
+html:not(.dark) #jlabBaseContent .jp-confirm__aside .jp-sk-ticket{width:100%!important;max-width:none!important}
+html:not(.__a) #jlabBaseContent .jp-confirm__aside .jp-sk-ticket{width:100%!important;max-width:none!important}
+html:not(.dark) #jlabBaseContent .jp-confirm__main{width:auto!important;max-width:none!important}
+html:not(.__a) #jlabBaseContent .jp-confirm__main{width:auto!important;max-width:none!important}

@@ -232,7 +232,9 @@ public class JpathTodayViewAssembler {
                     t.getDoneAt() != null, required.contains(t.getTab())));
         }
         boolean study = plan.getDayKind() == JpathDayKind.STUDY;
-        int minutes = study ? minutesLeft(tabs.values()) : 0;
+        // 15/12: a review-only day still asks its due cards (the map showed "0 phút" next to 24 cards)
+        // QA 16/12 J23: a skill day with its sessions done still asks its due cards, so it is not "0 phút" either
+        int minutes = study ? minutesLeft(tabs.values()) : reviewMinutesLeft(tabs.values());
         JpathTodayTab skillLeft = tabs.get(JpathTab.SKILL);
         if (plan.getDayKind() == JpathDayKind.SKILL && skillLeft != null && skillLeft.required() && !skillLeft.done()) {
             // the skill sessions left (required minimum each), then reviews and the quiz
@@ -260,6 +262,22 @@ public class JpathTodayViewAssembler {
     /** One skill session at its required minimum (2 passages with 6 questions, or 10 listening questions). */
     static final int SKILL_SESSION_MINUTES = 12;
 
+    /** The due reviews a review-only day still asks, with the session's weight (0.15 min each). */
+    static int reviewMinutesLeft(java.util.Collection<JpathTodayTab> tabs) {
+        double total = 0;
+        for (JpathTodayTab t : tabs) {
+            if (t.tab() != JpathTab.SKILL) {
+                total += reviewsLeft(t) * JpathStudyServiceImpl.MIN_REVIEW;
+            }
+        }
+        return (int) Math.ceil(total - 1e-9);
+    }
+
+    private static int reviewsLeft(JpathTodayTab t) {
+        int room = t.reviewCap() > 0 ? Math.max(0, t.reviewCap() - t.reviewDone()) : t.reviewDue();
+        return Math.min(t.reviewDue(), room);
+    }
+
     static int minutesLeft(java.util.Collection<JpathTodayTab> tabs) {
         double total = 0;
         for (JpathTodayTab t : tabs) {
@@ -275,8 +293,7 @@ public class JpathTodayViewAssembler {
                 total += 2.0;
             }
             if (t.tab() != JpathTab.SKILL) {
-                int room = t.reviewCap() > 0 ? Math.max(0, t.reviewCap() - t.reviewDone()) : t.reviewDue();
-                total += Math.min(t.reviewDue(), room) * JpathStudyServiceImpl.MIN_REVIEW;
+                total += reviewsLeft(t) * JpathStudyServiceImpl.MIN_REVIEW;
             }
         }
         return (int) Math.ceil(total - 1e-9);

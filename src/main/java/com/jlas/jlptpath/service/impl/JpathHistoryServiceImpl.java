@@ -194,7 +194,8 @@ public class JpathHistoryServiceImpl implements JpathHistoryService {
         KindResolver kinds = kindResolver(userId, today);
         return new JpathDayDetailView(day, kinds.kind(day, plan), plan != null && plan.getAllDoneAt() != null,
                 cpOf(plan), List.copyOf(items.values()), checksByDay(userId, day, day).getOrDefault(day, List.of()),
-                wrongItems, today);
+                wrongItems, today, events.newLearnedByDay(userId, day, day).getOrDefault(day, 0),
+                events.reviewedByDay(userId, day, day).getOrDefault(day, 0));
     }
 
     // ---- stats -------------------------------------------------------------------------------------------------
@@ -225,7 +226,8 @@ public class JpathHistoryServiceImpl implements JpathHistoryService {
         Map<JpathTab, Long> notebook = new EnumMap<>(JpathTab.class);
         for (JpathTab tab : ITEM_TABS) {
             JpathItemType type = JpathItemType.valueOf(tab.name());
-            learned.put(tab, userItems.countByUserIdAndItemTypeAndCountedAtIsNotNull(userId, type));
+            // 15/12: studied, not only checked: the level summary and the today card count the same way
+            learned.put(tab, userItems.countStudied(userId, type));
             known.put(tab, userItems.countByUserIdAndItemTypeAndState(userId, type, JpathItemState.KNOWN));
             notebook.put(tab, userItems.countByUserIdAndItemTypeAndState(userId, type, JpathItemState.NOTEBOOK));
         }

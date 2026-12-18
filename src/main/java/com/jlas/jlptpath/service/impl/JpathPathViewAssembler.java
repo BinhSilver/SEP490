@@ -125,8 +125,14 @@ public class JpathPathViewAssembler {
      */
     @Transactional(readOnly = true)
     public Pacing pacing(JpathUserPath path, JpathUserLevel level, Schedule schedule, boolean enforceTarget) {
+        return pacing(path, path.getOpenLevel(), level, schedule, enforceTarget);
+    }
+
+    /** The same for {@code open} with its row {@code level}: the level a settings save is about to open. */
+    @Transactional(readOnly = true)
+    public Pacing pacing(JpathUserPath path, String open, JpathUserLevel level, Schedule schedule,
+            boolean enforceTarget) {
         Long userId = path.getUserId();
-        String open = path.getOpenLevel();
         LocalDate today = clock.today(userId);
         Map<JpathTab, JpathTabCount> counts = tabCounts.read(userId, open);
         JpathTabCount kana = path.isKanaTab() ? tabCounts.kana(userId) : null;
@@ -140,6 +146,12 @@ public class JpathPathViewAssembler {
                 schedule.examDate(), schedule.minutes(), schedule.skillDays(), schedule.restDays(),
                 schedule.thirdSkillDay(), schedule.sliders(), kanaPhase ? kanaRowsLeft : 0, schedule.mode(),
                 skillPracticeSince, enforceTarget, counts));
+        // owner 15/12: the target is passed: no finish date, no "late", no warnings anywhere that reads the pace
+        if (level.getStage() == JpathStage.PASSED && open.equals(schedule.targetLevel())) {
+            pace = new JpathPaceView(java.util.Map.of(), null, null, false, false, false, pace.estimatedMinutes(),
+                    pace.dailyMinutes(), List.of(), 0, "Bạn đã đậu " + open + " · lộ trình đang ở chế độ ôn tập.",
+                    List.of(), pace.balanced());
+        }
         return new Pacing(today, counts, kana, kanaCompleted, kanaPhase, schedule.mode(), schedule.skillDays(),
                 schedule.restDays(), schedule.sliders(), pace);
     }
@@ -180,8 +192,10 @@ public class JpathPathViewAssembler {
         JpathUserSettings userSettings = settings.findById(userId).orElse(null);
         return new JpathPathView(path.getId(), displayName(userId), open, path.getTargetLevel(),
                 JpathPaceService.usableExamDate(path.getExamDate(), p.today()), !pace.late(), level.getStage(),
-                levelCells(userId, open, p.counts(), level.getStage() != null && "PASSED".equals(level.getStage().name())), List.copyOf(tabs), calendar.week(userId, p.today(), noNewLeft),
-                pace.tabFinish(), pace.levelFinish(), sliderView(path, level, p, appliesFromTomorrow), p.mode(),
+                levelCells(path.getId(), userId, open, p.counts(), level.getStage() == JpathStage.PASSED),
+                List.copyOf(tabs), calendar.week(userId, p.today(), noNewLeft),
+                pace.tabFinish(), pace.levelFinish(), pace.targetFinish(),
+                sliderView(path, level, p, appliesFromTomorrow), p.mode(),
                 path.getSuggestedMode(), path.getSuggestionReason(), path.isKanaTab(),
                 path.isKanaTab() && p.kanaCompleted(), JpathDays.codes(p.skillDays()), JpathDays.codes(p.restDays()),
                 userSettings != null && userSettings.getTourDoneAt() != null,
@@ -216,8 +230,11 @@ public class JpathPathViewAssembler {
         }
         List<JpathTab> fromTomorrow = Arrays.stream(SLIDER_TABS).filter(tabs::contains).toList();
         JpathSliderValues s = p.sliders();
+        // owner 15/12: the minutes of the counts today's plan asks for (as Settings says), not the balanced walk's
+        int minutes = p.kanaPhase() ? p.pace().estimatedMinutes()
+                : JpathPacingEngine.dayMinutes(s, false, path.getStudyMode(), path.getDailyMinutes());
         return new JpathSliderView(s.vocab(), s.kanji(), s.grammar(), JpathPathRules.bounds(path.getOpenLevel()),
-                p.pace().estimatedMinutes(), path.getDailyMinutes(), p.pace().overBudget(),
+                minutes, path.getDailyMinutes(), minutes > path.getDailyMinutes(),
                 Math.max(0, MAX_ADJUSTMENTS - level.getAdjustmentsUsed()), level.isFirstDragUsed(), fromTomorrow);
     }
 
@@ -235,22 +252,27 @@ public class JpathPathViewAssembler {
                 .stream().limit(PREVIEW_ITEMS)
                 .map(v -> new JpathPreviewItem(v.getExpression(), v.getReading(), v.getMeaningVi()))
                 .toList();
+        boolean openPassed = path.isPresent()
+                && userLevels.existsByPathIdAndLevelAndStage(path.get().getId(), open, JpathStage.PASSED);
         String condition = switch (state) {
             case PASSED -> "Bạn đã vượt qua " + level + ".";
             case OPEN -> "Bạn đang học " + level + ".";
-            case LOCKED -> "Đậu Thi thử JLPT " + previous(level) + " để mở " + level;
+            // owner 15/12: a passed level is never asked for again; the next one opens by raising the goal
+            case LOCKED -> openPassed && open.equals(previous(level))
+                    ? "Bạn đã đậu " + open + ". Đặt mục tiêu " + level + " trong Cài đặt là học được ngay."
+                    : "Đậu Thi thử JLPT " + previous(level) + " để mở " + level;
             case COMING_SOON -> "Cấp " + level + " sắp có.";
         };
         int currentPercent = path.isPresent() ? JpathTabCount.levelPercent(tabCounts.read(userId, open)) : 0;
         MockTestDestination destination = mockTests.resolveDestination(open);
-        String mockUrl = destination != null && destination.available() ? destination.url() : null;
+        String mockUrl = !openPassed && destination != null && destination.available() ? destination.url() : null;
         return new JpathLevelPreviewView(level, state, Collections.unmodifiableMap(counts), items, condition,
                 currentPercent, mockUrl);
     }
 
     /** Level bar N5→N1 (policy #16, preflight C36: percent = level %, learned/total = vocabulary). */
-    private List<JpathLevelCell> levelCells(Long userId, String open, Map<JpathTab, JpathTabCount> openCounts,
-                                            boolean openPassed) {
+    private List<JpathLevelCell> levelCells(Long pathId, Long userId, String open,
+                                            Map<JpathTab, JpathTabCount> openCounts, boolean openPassed) {
         List<JpathLevelCell> cells = new ArrayList<>(LEVELS.size());
         for (String level : LEVELS) {
             JpathLevelCellState state = cellState(level, open);
@@ -258,9 +280,14 @@ public class JpathPathViewAssembler {
                 case OPEN -> cells.add(cell(level, state, openCounts,
                         openPassed ? (JpathTabCount.levelPercent(openCounts) < 100
                                 ? "Đã đậu thi thử · đang học tiếp" : "Đã đậu thi thử") : "Đang học"));
-                case PASSED -> cells.add(catalog.isReleased(level)
-                        ? cell(level, state, tabCounts.read(userId, level), "Đã vượt qua")
-                        : new JpathLevelCell(level, state, 0, catalog.info(level).vocabCount(), 0, "Đã vượt qua"));
+                case PASSED -> {
+                    // passed by its exam reads "Đã đậu" as everywhere else; a level skipped at the start does not
+                    String said = userLevels.existsByPathIdAndLevelAndStage(pathId, level, JpathStage.PASSED)
+                            ? "Đã đậu" : "Đã vượt qua";
+                    cells.add(catalog.isReleased(level)
+                            ? cell(level, state, tabCounts.read(userId, level), said)
+                            : new JpathLevelCell(level, state, 0, catalog.info(level).vocabCount(), 0, said));
+                }
                 case LOCKED -> cells.add(new JpathLevelCell(level, state, 0, catalog.info(level).vocabCount(), 0,
                         // QA 27/11 L1: the target level is already passed; its mock opens nothing more
                         openPassed && open.equals(previous(level))

@@ -68,8 +68,11 @@
     if (!M || !img || img.dataset.lfDone) return;
     img.dataset.lfDone = '1';
     var box = img.getBoundingClientRect();
-    var w = box.width || Number(img.getAttribute('width')) || 64;
-    var h = box.height || Number(img.getAttribute('height')) || w;
+    var aw = Number(img.getAttribute('width')), ah = Number(img.getAttribute('height'));
+    var w = box.width || aw || 64;
+    // 15/12 (owner "con cáo bị kéo dài"): a picture squeezed by a long text next to it gave the sprite a tall box;
+    // the live fox keeps the picture's own width:height
+    var h = aw && ah ? w * ah / aw : (box.height || w);
     var el = root.document.createElement('span');
     el.className = (img.className ? img.className + ' ' : '') + 'lf-fox';
     el.setAttribute('aria-hidden', 'true');

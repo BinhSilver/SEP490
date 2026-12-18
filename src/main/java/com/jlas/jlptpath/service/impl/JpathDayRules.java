@@ -54,6 +54,10 @@ final class JpathDayRules {
     static DayPlan dayPlan(JpathContentReader content, JpathCalendarService calendar, JpathDailyPlanRepository plans,
             JpathUserPath path, JpathUserLevel level, LocalDate day) {
         JpathStage stage = level.getStage();
+        // owner 15/12: the target level is passed -> the path is complete, only reviews remain
+        if (stage == JpathStage.PASSED && level.getLevel().equals(path.getTargetLevel())) {
+            return new DayPlan(JpathDayKind.REVIEW_ONLY, false, false, false);
+        }
         boolean kanaPhase = path.isKanaTab() && path.getKanaCompletedAt() == null;
         boolean noNewLeft = noNewItemsLeft(content, path, level);
         JpathDayKind kind = calendar.dayKind(path, stage, day, noNewLeft);

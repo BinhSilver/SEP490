@@ -430,17 +430,21 @@
 
   function doneHtml(s) {
     var qCount = (s && s.questionCount) || 0;
-    var prac = s && s.practiceCorrect != null
-      ? ('đúng ' + esc(s.practiceCorrect) + '/' + esc(qCount) + ' câu')
-      : (esc(qCount) + ' câu');
-    var dict = '';
+    var listen = s && s.skill === 'LISTENING';
+    var stats = [['Bài đã học', esc((s && s.setCount) || 0), 'trong buổi']];
+    stats.push(['Luyện ' + (listen ? 'nghe' : 'đọc'), s && s.practiceCorrect != null ? esc(s.practiceCorrect) + '/' + esc(qCount) : esc(qCount), 'câu đúng']);
     if (s && s.dictationCount) {
-      dict = s.dictationCorrect != null
-        ? (' · chép đúng ' + esc(s.dictationCorrect) + '/' + esc(s.dictationCount) + ' câu')
-        : (' · ' + esc(s.dictationCount) + ' câu chép');
+      stats.push(['Chép chính tả', s.dictationCorrect != null ? esc(s.dictationCorrect) + '/' + esc(s.dictationCount) : esc(s.dictationCount), 'câu đúng']);
     }
-    return '<section class="jp-skill-block"><h2>Xong buổi ' + esc(s && s.skill === 'LISTENING' ? 'Nghe' : 'Đọc') + ' ' + icon('check') + '</h2>'
-      + '<p>' + esc((s && s.setCount) || 0) + ' bài · ' + prac + dict + '</p>'
+    return '<section class="jp-skill-block jp-sdone">'
+      + '<img class="jp-sdone__fox" src="/images/mascots/kitsu/kitsu-celebrate-30-128.webp" alt="" width="112" height="112">'
+      + '<p class="jp-sdone__eyebrow">Hoàn thành</p>'
+      + '<h2 class="jp-sdone__title">Xong buổi ' + esc(listen ? 'Nghe' : 'Đọc') + '</h2>'
+      // QA 16/12 #12: Reading has two steps (no dictation), so name the steps this session really had
+      + '<p class="jp-sdone__lead">' + (listen ? 'Cả ba bước Lý thuyết, Luyện và Chép chính tả đã xong.' : 'Cả hai bước Lý thuyết và Luyện đã xong.') + ' Giỏi lắm!</p>'
+      + '<ul class="jp-sdone__stats">' + stats.map(function (x) {
+        return '<li><span class="jp-sdone__num">' + x[1] + '</span><span class="jp-sdone__lbl">' + esc(x[0]) + '</span><span class="jp-sdone__sub">' + esc(x[2]) + '</span></li>';
+      }).join('') + '</ul>'
       + doneActions(s) + '</section>';
   }
 
@@ -450,7 +454,7 @@
       return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=today">'
         + 'Học tiếp</a></div></div>';
     }
-    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning?view=jlpt&mode=free&tab=skills">'
+    return '<div class="jp-flow"><div class="jp-flow__tail"><a class="jp-btn jp-btn--primary" href="/learning/jlpt/skills">'
       + 'Về Đọc · Nghe</a></div></div>';
   }
 
@@ -498,7 +502,7 @@
         var back = main.querySelector('a.jp-back');
         if (back) {
           back.setAttribute('href', s.kind === 'DAY' ? '/learning?view=jlpt&mode=today'
-            : '/learning?view=jlpt&mode=free&tab=skills');
+            : '/learning/jlpt/skills');
           var backLabel = back.querySelector('span');
           if (backLabel) backLabel.textContent = s.kind === 'DAY' ? 'Quay về Học hôm nay' : 'Quay về Đọc · Nghe';
           if (root.LearningBack) root.LearningBack.apply(doc);

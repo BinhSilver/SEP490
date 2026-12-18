@@ -40,9 +40,9 @@ body.jp-print {
   font: inherit;
   cursor: pointer;
 }
-.jp-print-toolbar__btn--primary { border-color: #5b3fd1; background: #5b3fd1; color: #fff; }
+.jp-print-toolbar__btn--primary { border-color: #b44bb1; background: #b44bb1; color: #fff; }
 .jp-print-toolbar__btn[disabled] { opacity: .5; cursor: not-allowed; }
-.jp-print-toolbar__btn:focus-visible { outline: 3px solid #5b3fd1; outline-offset: 2px; }
+.jp-print-toolbar__btn:focus-visible { outline: 3px solid #b44bb1; outline-offset: 2px; }
 .jp-print-toolbar__hint { color: #555; font-size: .9rem; }
 
 .jp-print-notice {
@@ -145,6 +145,32 @@ body.jp-print {
 /* 05/11 toolbar tab switch and the name line on the first sheet */
 .jp-print-toolbar__tabs { display: inline-flex; border: 1px solid #c9c9d3; border-radius: 10px; overflow: hidden; }
 .jp-print-toolbar__tabs a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 14px; color: #111; text-decoration: none; }
-.jp-print-toolbar__tabs a.is-on { background: #ece8fb; color: #3d2a9c; font-weight: 600; }
+.jp-print-toolbar__tabs a.is-on { background: #fae9f8; color: #794d77; font-weight: 600; }
 .jp-print-who { display: flex; gap: 8mm; margin: 0 0 4mm; font-size: 10pt; color: #444; }
 .jp-print-who span { flex: 1; padding-bottom: 1mm; border-bottom: .25mm dotted #999; }
+/* owner 10/12: mockup trang-20 palette */
+@media screen{body{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px}
+.jp-print-error a,.jp-print-error button{background:#b44bb1!important;border-color:#b44bb1!important}}
+
+/* owner 10/12 (mockup trang-20): toolbar = title + hint left, pill buttons right, tabs below */
+@media screen{
+  .jp-print-toolbar{display:flex!important;flex-wrap:wrap;align-items:center;gap:10px!important;max-width:210mm;margin:24px auto 14px!important;background:none!important;border:0!important;box-shadow:none!important;padding:0 4px!important;position:static!important}
+  .jp-print-toolbar__head{flex:1 1 260px;min-width:0}
+  .jp-print-toolbar__title{margin:0;font-size:26px;font-weight:600;color:#161d1f}
+  .jp-print-toolbar__hint{display:block;margin-top:2px;font-size:13px;color:#494551}
+  .jp-print-toolbar__btn{border-radius:999px!important;padding:8px 18px!important;border:1px solid #eab8e8!important;background:#fff!important;color:#943990!important;font-weight:600}
+  .jp-print-toolbar__btn--primary{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important;box-shadow:0 8px 18px rgb(180 75 177/.28)}
+  .jp-print-toolbar__tabs{flex-basis:100%;display:flex;gap:4px}
+  .jp-print-toolbar__tabs a{border-radius:999px;padding:6px 14px;text-decoration:none;color:#772c75;background:#f8dcf6}
+  .jp-print-toolbar__tabs a.is-on{background:#b44bb1;color:#fff}
+}
+@media screen and (max-width:560px){.jp-print-toolbar__title{font-size:21px}}
+/* QA 17/12 UI05: on a phone the 10 writing cells kept their print size and ran past the sheet; they shrink to fit */
+.jp-print-cells { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.jp-print-cell { min-width: 0; overflow: hidden; }
+@media (max-width: 640px) {
+  .jp-print-page { max-width: 100%; overflow: hidden; }
+  .jp-print-cell--faded .jp-print-kanji { font-size: 5.5vw; }
+}
+/* QA 17/12 UI05: the name / date / self-check line fits a phone width on one line each */
+@media (max-width: 640px) { .jp-print-who { flex-wrap: wrap; gap: 2mm 6mm; } .jp-print-who span { flex: 1 1 40%; white-space: nowrap; } }

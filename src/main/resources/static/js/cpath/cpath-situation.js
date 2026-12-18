@@ -58,7 +58,9 @@
         if (params[k] != null && params[k] !== '') q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
       });
     }
-    return q.length ? (base + '?' + q.join('&')) : base;
+    var href = q.length ? (base + '?' + q.join('&')) : base;
+    // Preserve the selected path even when opening the summary in another tab.
+    return root.JpathApi && root.JpathApi.withLinkGoal ? root.JpathApi.withLinkGoal(href) : href;
   }
 
   /* Hỗ trợ cả định dạng {漢字|かんじ} lẫn 漢字(かんじ) sang thẻ <ruby> */
@@ -238,6 +240,16 @@
     return /[㐀-鿿々]/.test(out) ? '' : out;
   }
 
+  /** 15/12: the "Ẩn chữ để tự nhớ" mask, one empty square per character, punctuation left in place. */
+  function speakMaskHtml(text) {
+    var chars = Array.from(String(text || '').replace(/\s+/g, ''));
+    var count = chars.filter(function (ch) { return !/[。、，．？！?!,.「」『』（）()〜～…・]/.test(ch); }).length;
+    return '<div class="cp-speak-mask" role="img" aria-label="Câu đã ẩn, ' + count + ' chữ">'
+      + chars.map(function (ch) {
+        return /[。、，．？！?!,.「」『』（）()〜～…・]/.test(ch) ? '<i class="is-mark">' + esc(ch) + '</i>' : '<i></i>';
+      }).join('') + '</div>';
+  }
+
   function romajiHtml(text, state) {
     if (!state || !state.display || !state.display.romaji || !text) return '';
     var r = toRomaji(text);
@@ -327,7 +339,8 @@
         + '</div>'
       : '<p class="cp-survey__sub">Bấm nghe rồi chọn nghĩa đúng. Chữ Nhật hiện sau khi bạn chọn.</p>';
     var foot = '<button type="button" class="cp-btn-ghost" data-cp-meaning-prev' + (idx <= 0 ? ' disabled' : '') + '>Câu trước</button>'
-      + (!answered ? '<span class="cp-survey__sub">Chọn một nghĩa để tiếp tục</span>'
+      // 15/12 (owner "râu ria thừa"): no "Chọn một nghĩa để tiếp tục" note, the stage already says to pick a meaning
+      + (!answered ? ''
         : (idx + 1 < items.length ? '<button type="button" class="cp-btn-primary" data-cp-meaning-next>Câu tiếp</button>'
           : '<button type="button" class="cp-btn-primary" data-cp-finish-step="WORDS"' + (saving ? ' disabled' : '') + '>' + nextLabel + '</button>'));
     return '<div class="cp-sit-stage cp-sit-stage--meaning">'
@@ -599,7 +612,8 @@
       + '<span class="cp-survey__sub">Hãy chọn câu bạn sẽ nói để đáp lại.</span>'
       + '</div>'
       + promptHtml
-      + '<div class="cp-roleplay-choice-label"><strong>Câu trả lời của bạn</strong><span>Chọn một phương án bên dưới</span></div>'
+      // 15/12 (owner "râu ria thừa"): the label keeps its title only; "Hãy chọn câu bạn sẽ nói" above already asks
+      + '<div class="cp-roleplay-choice-label"><strong>Câu trả lời của bạn</strong></div>'
       + (isAnswered && !ansCorrect
         ? '<div class="jp-review__rows cp-roleplay-review">'
           + '<div class="jp-review__row jp-review__row--picked jp-bad"><span class="jp-review__tag">Bạn chọn</span><span class="jp-review__val" lang="ja">' + pickedReviewHtml + '</span></div>'
@@ -614,11 +628,11 @@
       + (tIdx + 1 < turns.length
         ? (ansCorrect ? '<button type="button" class="cp-btn-primary" data-cp-roleplay-next>Lượt tiếp theo</button>'
           : isAnswered ? '<button type="button" class="cp-btn-primary" data-cp-roleplay-retry>Chọn lại</button>'
-          : '<span class="cp-survey__sub">Chọn một câu để tiếp tục</span>')
+          : '')
         : (ansCorrect ? '<button type="button" class="cp-btn-primary" data-cp-finish-step="ROLEPLAY"' + (saving ? ' disabled' : '') + '>'
           + (saving ? 'Đang lưu…' : 'Hoàn thành Bước 3 · Sang Luyện nói') + '</button>'
           : isAnswered ? '<button type="button" class="cp-btn-primary" data-cp-roleplay-retry>Chọn lại</button>'
-          : '<span class="cp-survey__sub">Chọn một câu để tiếp tục</span>'))
+          : ''))
       + '</footer>';
   }
 
@@ -795,8 +809,11 @@
       + '<div class="cp-speak-box cp-speak-box--learner">'
       + '<div class="cp-speak-target' + (state.hideSpeakText ? ' is-hidden-text' : '') + '">'
       + '<span class="cp-survey__sub">Câu của <strong>' + esc(learnerName) + '</strong>:</span>'
-      + '<div class="cp-line__ja cp-speak-target__ja" lang="ja">' + toRubyHtml(targetLine.furigana || targetLine.ja, state.display.furigana) + '</div>'
-      + romajiHtml(targetLine.furigana || targetLine.ja, state)
+      // 15/12 (owner "làm hiệu ứng ẩn chữ khác"): a hidden sentence is drawn as empty manuscript squares, one per
+      // character (punctuation kept), instead of blurred text; its romaji is hidden with it
+      + (state.hideSpeakText ? speakMaskHtml(targetLine.ja)
+        : '<div class="cp-line__ja cp-speak-target__ja" lang="ja">' + toRubyHtml(targetLine.furigana || targetLine.ja, state.display.furigana) + '</div>'
+          + romajiHtml(targetLine.furigana || targetLine.ja, state))
       + (state.display.translation ? '<div class="cp-line__vi">' + esc(targetLine.vi) + '</div>' : '')
       + '</div>'
       + '<div class="cp-speak-controls">'
@@ -842,6 +859,11 @@
         : '<a class="cp-btn-primary" href="' + esc(pathHref) + '">Về lộ trình</a>')
       + (aiHref ? '<a class="cp-btn-ghost" href="' + esc(aiHref) + '">' + (isTravel(sit) ? 'Gọi AI (thêm)' : 'Nói tự do với AI') + '</a>' : '')
       + '<a class="cp-btn-ghost" href="/learning/comm/weekly?mode=quick&amp;code=' + encodeURIComponent(sit.id) + '">Luyện nhanh</a>'
+      + '</div>'
+      // owner 18/12 (same as JLPT): learn it again from the first step, or read the day's summary
+      + '<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;">'
+      + '<button type="button" class="cp-btn-ghost" data-cp-goto-step="WORDS">Học lại</button>'
+      + '<a class="cp-btn-ghost" href="' + esc(pageUrl('day')) + '">Xem tóm tắt</a>'
       + '</div>'
       + '</div>';
   }
@@ -975,17 +997,19 @@
     return '<div class="cp-sit-shell">'
       + '<header class="cp-sit-topbar">'
       + '<div class="cp-sit-head-info">'
-      + '<span class="cp-sit-topic-badge">' + esc((s.topic && s.topic.nameVi) || 'Giao tiếp') + '</span>'
+      // owner 10/12 (mockup trang-23): title, then the topic line with "Tôi biết", the display toggles as one pill group
       + '<h1 class="cp-sit-title">' + esc(s.titleVi || 'Tình huống giao tiếp') + '</h1>'
+      + '<p class="cp-sit-meta"><span class="cp-sit-topic-badge">' + esc((s.topic && s.topic.nameVi) || 'Giao tiếp') + '</span>'
+      + (canKnow(s, state) ? ' <button type="button" class="cp-btn-ghost cp-sit-know" data-cp-known-open>Tôi biết tình huống này</button>' : '') + '</p>'
       + '</div>'
-      + '<div style="display:flex;align-items:center;gap:8px;">'
-      + (canKnow(s, state) ? '<button type="button" class="cp-btn-ghost" data-cp-known-open>Tôi biết tình huống này</button>' : '')
+      + '<div class="cp-sit-seg" role="group" aria-label="Hiển thị">'
       + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="furigana" aria-pressed="' + (state.display.furigana ? 'true' : 'false') + '">Furigana</button>'
       + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="translation" aria-pressed="' + (state.display.translation ? 'true' : 'false') + '">Bản dịch</button>'
-      + (isTravel(s) || state.display.fullRomaji || state.display.romaji || state.romajiOffered ? '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="romaji" title="Romaji gần đúng theo cách đọc của câu" aria-pressed="' + (state.display.romaji ? 'true' : 'false') + '">Romaji</button>' : '')
+      // 15/12 (owner): Cài đặt no longer has these switches, so Romaji is offered on every situation
+      + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="romaji" title="Romaji gần đúng theo cách đọc của câu" aria-pressed="' + (state.display.romaji ? 'true' : 'false') + '">Romaji</button>'
       + '</div>'
       + '</header>'
-      + (root && root.CpathAudio ? root.CpathAudio.sliderHtml({ compact: true }) : '')
+      // owner 10/12: the listening speed lives in Cài đặt (the mockup has no slider here)
       + knownPanelHtml(state.known)
       // F64: while the known-check is open the steps (and their sticky footer) step aside
       + (state.known && state.known.open ? '' : '<nav class="cp-sit-steps" aria-label="4 bước học tình huống">' + stepTabsHtml + '</nav>'
@@ -1494,6 +1518,12 @@
       if (stepTab) {
         cancelRecordingSilently();
         var targetStep = stepTab.getAttribute('data-cp-goto-step') || 'WORDS';
+        if (state.showDoneScreen && targetStep === 'WORDS') {
+          state.cardIdx = 0;
+          state.cardFlipped = false;
+          state.meaningIdx = 0;
+          state.meaningAnswers = {};
+        }
         if (state.showDoneScreen && targetStep === 'SPEAK') {
           state.speakIdx = 0;
           state.speakSkipped = {};
@@ -1523,6 +1553,13 @@
         if (dk === 'romaji') state.romajiOffered = true;
         state.display[dk] = !state.display[dk];
         render();
+        // 15/12 (owner): the switches left Cài đặt; a click here is the learner's saved choice for every situation
+        var patch = {};
+        patch[dk] = state.display[dk];
+        try {
+          var saving = root.JpathApi && root.JpathApi.send('PUT', '/api/learning/comm/path/display', patch);
+          if (saving && typeof saving.catch === 'function') saving.catch(function () { /* the page keeps the choice */ });
+        } catch (e) { /* the page keeps the choice */ }
         return;
       }
 
@@ -1694,9 +1731,15 @@
             + ' <a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp gói Cao cấp</a></p>';
           return;
         }
+        // 15/12: a situation that does not exist will not load on a retry either; offer the way back instead,
+        // and only when the page has no "Quay về" link of its own (same as the JLPT study page)
+        var missing = error && error.status === 404;
+        var hasBack = !!(root.document && root.document.querySelector('.jp-ws__crumbs'));
         el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc(error && (error.code || error.status) && error.message || 'Không tải được tình huống.')
-          + ' <button type="button" class="jp-btn" data-cp-retry>Thử lại</button></p>';
-        el.querySelector('[data-cp-retry]').addEventListener('click', load);
+          + (!missing ? ' <button type="button" class="jp-btn" data-cp-retry>Thử lại</button>'
+            : hasBack ? '' : ' <a class="jp-btn" href="/learning/comm">Về lộ trình giao tiếp</a>') + '</p>';
+        var retry = el.querySelector('[data-cp-retry]');
+        if (retry) retry.addEventListener('click', load);
       });
     }
     load();

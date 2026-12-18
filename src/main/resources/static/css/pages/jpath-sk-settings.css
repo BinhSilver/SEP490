@@ -1,0 +1,119 @@
+/* [JLAS-W0108] Shinkansen redesign (owner 10/12): Cài đặt lộ trình = mockup trang-14.
+   One column (680px), flat blocks, label column 170px + control + action, dashed pink row lines,
+   pill rows for short choices, switches for on/off, Save buttons only once something changed. */
+.jp-sk-settings{--sk-line:#b44bb1;--sk-lw:170px;font-size:15px}
+.jp-sk-settings .jp-ws{display:block!important;max-width:680px!important;margin:0 auto 120px!important;padding:28px 0 0!important}
+.jp-sk-settings .jp-ws__main{max-width:none!important;padding:0!important}
+.jp-sk-settings .jp-settings__title{font-size:26px!important;font-weight:600!important;margin:14px 0 22px!important}
+.jp-sk-settings :is(.jp-settings__lead,.jp-settings-muted){color:var(--color-on-surface-variant,#494551);font-size:14px}
+
+/* blocks: no cards */
+.jp-sk-settings .jp-settings__content .jp-card,.jp-sk-settings .jp-settings__content section{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important}
+.jp-sk-settings :is(.jp-settings-card__title,.jp-settings-subtitle,.jp-goals__title){display:block;font-size:15px!important;font-weight:600!important;margin:26px 0 4px!important;color:var(--color-on-surface,#161d1f)}
+.jp-sk-settings .jp-settings-option .jp-settings-subtitle{margin:0!important;font-weight:400!important;color:var(--color-on-surface-variant,#494551);font-size:14px!important}
+.jp-sk-settings details.jp-settings-detail>summary{list-style:none;pointer-events:none}
+.jp-sk-settings details.jp-settings-detail>summary::-webkit-details-marker{display:none}
+.jp-sk-settings details.jp-settings-detail>summary::marker{content:""}
+
+/* rows */
+.jp-sk-settings :is(.jp-settings-field,.jp-settings-group,.jp-sk-row,.jp-goals__row){display:grid!important;grid-template-columns:var(--sk-lw) 1fr auto;align-items:center;gap:14px;padding:12px 0!important;margin:0!important;border:0;border-bottom:1px dashed #e5b4e3!important;min-width:0}
+.jp-sk-settings .jp-settings-fields{display:block!important;margin:0!important}
+.jp-sk-settings :is(.jp-settings-field__label,.jp-goals__label){color:var(--color-on-surface-variant,#494551);font-size:14px;font-weight:400;margin:0;padding:0;float:none}
+.jp-sk-settings .jp-settings-group legend{float:left;padding:0}
+.jp-sk-settings .jp-settings-field__row{display:flex;gap:10px;align-items:center}
+.jp-sk-settings .jp-goals__val{font-size:14px}
+.jp-sk-settings .jp-goals__note{margin:0;font-size:13px;color:#6b6673}
+
+/* inputs */
+.jp-sk-settings select.jp-settings-input{font:inherit;font-size:14px;border:0;border-radius:6px;padding:6px 10px;background:var(--color-surface-container-lowest,#fff);box-shadow:0 0 0 1px #e5b4e3;max-width:240px}
+.jp-sk-settings input:is([type=date],[type=time],[type=text]).jp-settings-input{font:inherit;font-size:14px;border:0;border-radius:999px;padding:5px 12px;background:var(--color-surface-container-lowest,#fff);box-shadow:0 0 0 1px #e5b4e3}
+.jp-sk-settings .jp-sk-seg__src{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+
+/* pill rows (seg, day chips, Gộp/Tách) */
+.jp-sk-settings :is(.jp-sk-seg,.jpath-day-row__chips,.jp-settings-radios){display:inline-flex!important;flex-wrap:wrap;gap:2px;padding:3px;border-radius:999px;background:#f9e3f7;justify-self:start;border:0}
+.jp-sk-settings :is(.jp-sk-seg button,.jpath-day-chip){border:0!important;cursor:pointer;border-radius:999px!important;padding:5px 12px!important;min-width:34px;background:transparent!important;box-shadow:none!important;color:#8d338a!important;font:500 13px var(--font-body,system-ui)!important}
+.jp-sk-settings :is(.jp-sk-seg button.on,.jpath-day-chip[aria-pressed=true]){background:var(--color-surface-container-lowest,#fff)!important;color:var(--color-on-surface,#161d1f)!important;box-shadow:0 1px 3px rgb(180 75 177/.25)!important;font-weight:600!important}
+.jp-sk-settings :is(.jp-sk-seg button,.jpath-day-chip):disabled{opacity:.45;cursor:not-allowed}
+.jp-sk-settings .jp-settings-radios .jp-settings-check{position:relative;margin:0;padding:5px 14px;border-radius:999px;cursor:pointer;color:#8d338a;font-size:13px;font-weight:500}
+.jp-sk-settings .jp-settings-radios .jp-settings-check:has(input:checked){background:var(--color-surface-container-lowest,#fff);color:var(--color-on-surface,#161d1f);font-weight:600;box-shadow:0 1px 3px rgb(180 75 177/.25)}
+.jp-sk-settings .jp-settings-radios input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.jp-sk-settings .jp-settings-radios .jp-settings-check:has(input:focus-visible){outline:2px solid var(--sk-line);outline-offset:2px}
+/* day picker rows */
+.jp-sk-settings .jpath-day-picker__rows{display:block}
+.jp-sk-settings .jpath-day-row{display:grid;grid-template-columns:var(--sk-lw) 1fr;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed #e5b4e3}
+.jp-sk-settings .jpath-day-row__title{margin:0;color:var(--color-on-surface-variant,#494551);font-size:14px;font-weight:400}
+
+/* on/off: sound block = switches, other checks = round boxes */
+.jp-sk-settings [data-block=sound] .jp-settings-checks{display:block}
+.jp-sk-settings [data-block=sound] .jp-settings-check{display:grid;grid-template-columns:var(--sk-lw) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed #e5b4e3;color:var(--color-on-surface-variant,#494551);font-size:14px;margin:0}
+.jp-sk-settings [data-block=sound] .jp-settings-check input{order:2;appearance:none;-webkit-appearance:none;width:40px;height:22px;border-radius:999px;background:#e7d6e6;position:relative;cursor:pointer;transition:background .15s;margin:0}
+.jp-sk-settings [data-block=sound] .jp-settings-check input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--color-surface-container-lowest,#fff);transition:left .15s}
+.jp-sk-settings [data-block=sound] .jp-settings-check input:checked{background:var(--sk-line)}
+.jp-sk-settings [data-block=sound] .jp-settings-check input:checked::after{left:21px}
+.jp-sk-settings [data-block=sound]{display:flex!important;flex-direction:column}
+.jp-sk-settings [data-block=sound] .jp-settings-checks{order:2}
+.jp-sk-settings [data-block=sound]>.jp-settings-field{order:3}
+.jp-sk-settings [data-block=sound]>:is(.jp-settings-error,.jp-settings-save){order:4}
+.jp-sk-settings .jp-sk-row .jp-settings-check{display:flex;gap:8px;align-items:center;margin:0;font-size:14px}
+.jp-sk-settings .jp-sk-row input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #e5b4e3;background:var(--color-surface-container-lowest,#fff);margin:0;cursor:pointer}
+.jp-sk-settings .jp-sk-row input[type=checkbox]:checked{background:radial-gradient(circle,var(--sk-line) 45%,#fff 50%)}
+.jp-sk-settings .jp-sk-row>.jp-settings-muted{grid-column:1/-1}
+
+/* buttons */
+.jp-sk-settings :is(.jp-settings-btn,.jp-goals__actions .jp-btn,.jp-warmup__actions .jp-btn){border:0!important;border-radius:999px!important;background:var(--color-surface-container-lowest,#fff)!important;color:#8d338a!important;font:600 14px var(--font-body,system-ui)!important;padding:8px 18px!important;box-shadow:0 0 0 1.5px #e5b4e3!important;cursor:pointer;text-decoration:none;min-height:0!important}
+.jp-sk-settings :is(.jp-settings-btn,.jp-btn):hover{box-shadow:0 0 0 1.5px var(--sk-line)!important}
+.jp-sk-settings .jp-settings-btn--primary{background:var(--sk-line)!important;color:#fff!important;box-shadow:none!important}
+.jp-sk-settings .jp-settings-btn--primary:disabled{display:none!important}
+.jp-sk-settings .jp-settings-btn--danger{background:#b44bb1!important;color:#fff!important;box-shadow:none!important}
+.jp-sk-settings .jp-settings-btn--danger:disabled{opacity:.5;cursor:not-allowed}
+.jp-sk-settings .jp-settings-save{display:flex;gap:14px;align-items:center;margin-top:12px}
+.jp-sk-settings .jp-settings-save:not(:has(:is(button:not(:disabled):not([hidden]),.jp-settings-saved:not([hidden])))){display:none}
+
+/* goals */
+.jp-sk-settings .jp-goals__actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.jp-sk-settings .jp-goals__rules summary{color:#8d338a;font-size:13px;cursor:pointer;padding:10px 0}
+
+/* history */
+.jp-sk-settings .jp-settings-history{list-style:none;padding:0;margin:0}
+.jp-sk-settings .jp-settings-history li{padding:9px 0;border-bottom:1px dashed #eedaee;font-size:14px}
+
+/* manage options: label | text | action */
+.jp-sk-settings .jp-settings-options{display:block!important;margin:0!important}
+.jp-sk-settings .jp-settings-option{display:grid;grid-template-columns:var(--sk-lw) 1fr auto;gap:8px 14px;align-items:center;padding:12px 0!important;border:0!important;border-bottom:1px dashed #e5b4e3!important;background:none!important;margin:0!important;border-radius:0!important}
+.jp-sk-settings .jp-settings-option>p{margin:0;font-size:14px;color:var(--color-on-surface-variant,#494551)}
+.jp-sk-settings .jp-settings-option>.jp-settings-field{grid-column:1/-1;border:0!important;padding:0!important}
+.jp-sk-settings .jp-settings-option--danger>.jp-settings-field{grid-column:1/3;grid-template-columns:var(--sk-lw) 1fr}
+.jp-sk-settings .jp-settings-option[hidden]{display:none!important}
+
+/* skip block */
+.jp-sk-settings .jp-warmup{background:none!important;border:0!important;box-shadow:none!important;padding:8px 0!important}
+/* fixes after the 8080 check */
+.jp-sk-settings .jp-settings-group>.jp-settings-radios{grid-column:2;flex-wrap:nowrap!important;width:max-content}
+.jp-sk-settings .jp-settings-radios .jp-settings-check{white-space:nowrap}
+.jp-sk-settings .jp-settings-group>.jp-settings-hint{grid-column:1/-1;margin:0;font-size:13px;color:#6b6673}
+.jp-sk-settings .jp-sk-seg{flex-wrap:nowrap!important}
+.jp-sk-settings .jp-sk-seg button{white-space:nowrap}
+.jp-sk-settings details.jp-settings-detail>summary::before,.jp-sk-settings details.jp-settings-detail>summary::after{content:none!important;display:none!important}
+.jp-sk-settings .jpath-day-chip :is(svg,.jpath-day-chip__check,img){display:none!important}
+.jp-sk-settings .jp-warmup__text{display:none!important}
+.jp-sk-settings .jp-goals :is(.jp-goals__row,.jp-goals__val,ul,li){background:none!important;border-radius:0!important;box-shadow:none!important}
+.jp-sk-settings .jp-goals__row{border:0!important;border-bottom:1px dashed #e5b4e3!important}
+.jp-sk-settings .jp-goals__paused{margin:0;padding:0;list-style:none}
+.jp-sk-settings [data-block=sound] .jp-settings-subtitle{margin-bottom:4px!important}
+html body #jlabBaseContent.jp-sk-settings .jp-goals .jp-goals__row{background:none!important;box-shadow:none!important;border-radius:0!important;padding:12px 0!important}
+.jp-sk-settings .jp-warmup{display:block!important}
+.jp-sk-settings .jp-warmup__actions{justify-content:flex-start!important;display:flex;gap:8px;flex-wrap:wrap}
+html body #jlabBaseContent.jp-sk-settings .jp-goals .jp-goals__row{border:0!important;border-bottom:1px dashed #e5b4e3!important;outline:0!important}
+html body #jlabBaseContent.jp-sk-settings .jp-goals__actions .jp-btn{box-shadow:0 0 0 1.5px #e5b4e3!important}
+/* 15/12: small grey notes were 3.8:1 (#857c8c), now 5.3:1 (#6b6673 above); the "Lịch sử chỉnh" toggle took the
+   path pink (4.4:1 on the page), it takes the deep pink of the other toggles */
+html:not(.dark) .jp-sk-settings :is(.jp-settings-advanced,.jp-settings-detail)>summary{color:var(--jp-sk-line-deep,#8d338a)}
+
+/* QA 16/12 P3: on a phone the 170px label column + text + button squeezed the title to 8px and stood the words on end;
+   below 640px every row stacks: label, text, then the action */
+@media (max-width: 640px){
+  .jp-sk-settings :is(.jp-settings-field,.jp-settings-group,.jp-sk-row,.jp-goals__row,.jpath-day-row,.jp-settings-option){grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  .jp-sk-settings [data-block=sound] .jp-settings-check{grid-template-columns:minmax(0,1fr) auto}
+  .jp-sk-settings .jp-settings-option--danger>.jp-settings-field{grid-column:1/-1!important;grid-template-columns:minmax(0,1fr)!important}
+  .jp-sk-settings .jp-settings-option :is(button,.jp-btn){justify-self:start;max-width:100%;white-space:normal}
+}

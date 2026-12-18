@@ -76,6 +76,12 @@ public class MyPathsService {
         int want = commShare(free.intValue(), ((Number) jlpt.get("minutesPerDay")).intValue());
         int now = ((Number) comms.get(0).get("minutesPerDay")).intValue() / CpathService.MINUTES_PER_SITUATION;
         if (want == now) return false;
+        // Free-time sharing is a default. A decision belongs to this path, even after a new week starts.
+        Integer chosen = db.queryForObject("SELECT COUNT(*) FROM learning_pace_week w "
+                + "JOIN cpath_user_path p ON p.id = w.path_id "
+                + "WHERE w.path_kind = 'COMM' AND p.user_id = ? AND p.goal_code = ? AND p.status = 'ACTIVE' "
+                + "AND w.decision IN ('MANUAL', 'APPLIED')", Integer.class, userId, comms.get(0).get("goal"));
+        if (chosen != null && chosen > 0) return false;
         try {
             comm.setDaily(userId, Map.of("dailySituations", want));
             return true;
@@ -312,7 +318,9 @@ public class MyPathsService {
                 }
                 boolean targetPassedComplete = v.stage() == com.jlas.jlptpath.enums.JpathStage.PASSED
                         && java.util.Objects.equals(v.openLevel(), v.targetLevel()) && pct >= 100;
-                m.put("finishDate", targetPassedComplete || v.mockExamUrl() != null || v.levelFinish() == null ? null : v.levelFinish().toString());
+                // the day the goal is ready, as the settings and the ticket say it
+            java.time.LocalDate finish = v.targetFinish() != null ? v.targetFinish() : v.levelFinish();
+            m.put("finishDate", targetPassedComplete || v.mockExamUrl() != null || finish == null ? null : finish.toString());
                 m.put("focusTopic", v.kanaTab() && !v.kanaCompleted() ? "Nhập môn" : v.openLevel());
                 if (v.sliders() != null) m.put("minutesPerDay", v.sliders().estimatedMinutes());
             } catch (RuntimeException e) {
@@ -369,12 +377,19 @@ public class MyPathsService {
 
     /** Approved notice 3: the pace of one path changed; says its new finish date. */
     public void notifyPace(Long userId, String key) {
+        notifyPace(userId, key, false);
+    }
+
+    public void notifyPace(Long userId, String key, boolean undo) {
         try {
-            for (Object o : (List<?>) overview(userId).get("paths")) {
+            // Sending a notification must never replan a path.
+            for (Object o : (List<?>) overviewOnce(userId).get("paths")) {
                 @SuppressWarnings("unchecked") Map<String, Object> p = (Map<String, Object>) o;
                 if (!key.equals(p.get("key")) || p.get("finishDate") == null) continue;
-                notifier.paceChanged(userId, (String) p.get("title"), LocalDate.parse(p.get("finishDate").toString()),
-                        key + "-" + System.currentTimeMillis());
+                String stamp = key + "-" + System.currentTimeMillis();
+                LocalDate finish = LocalDate.parse(p.get("finishDate").toString());
+                if (undo) notifier.paceRestored(userId, (String) p.get("title"), finish, stamp);
+                else notifier.paceChanged(userId, (String) p.get("title"), finish, stamp);
             }
         } catch (RuntimeException e) {
             // best effort

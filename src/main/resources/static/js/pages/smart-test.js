@@ -21,7 +21,7 @@
     GRAMMAR: { mark: '文', color: '#e9ab26' },
     READING: { mark: '読', color: '#e47b27' },
     LISTENING: { mark: '聴', color: '#37aee2' },
-    KANJI: { mark: '漢', color: '#d94a56' }
+    KANJI: { mark: '漢', color: '#c55ec2' }
   };
   var skillOrder = ['KANJI', 'VOCABULARY', 'GRAMMAR', 'READING', 'LISTENING'];
   var levelValue = { N5: 1, N4: 2, N3: 3, N2: 4, N1: 5 };
@@ -175,6 +175,8 @@
     return payload.data;
   }
 
+  function root_long(el) { setTimeout(function () { el.classList.toggle('is-long', (el.textContent || '').trim().length > 40); }, 0); }
+
   function render(data) {
     state.attemptId = data.attemptId;
     state.goal = data.goal || state.goal;
@@ -238,8 +240,13 @@
     // reading/spelling/component instructions (including the component reading hint).
     var passageUsesAuxiliaryPrompt = q.passageHtml && ['VOCABULARY', 'GRAMMAR'].includes(q.skill);
     questionText.hidden = passageUsesAuxiliaryPrompt || !q.questionText;
+    // owner 10/12 mockup: skills before the current one read as done (pink)
+    var passedCurrent = false;
     document.querySelectorAll('#skillRoadmap li').forEach(function (item) {
-      item.classList.toggle('is-active', item.dataset.skill === q.skill);
+      var active = item.dataset.skill === q.skill;
+      if (active) passedCurrent = true;
+      item.classList.toggle('is-active', active);
+      item.classList.toggle('is-done', !active && !passedCurrent && !item.hidden);
     });
     var tips = {
       VOCABULARY: 'Nhìn kỹ sắc thái của từng từ trước khi chọn nhé!',
@@ -251,6 +258,8 @@
     document.getElementById('examTip').textContent = tips[q.skill] || 'Bình tĩnh đọc kỹ trước khi trả lời nhé!';
 
     var passage = document.getElementById('questionPassage');
+    // mockup .qs.sm: a long passage uses the smaller size
+    if (passage) root_long(passage);
     // Keep listening transcripts available to content/audio pipelines without
     // exposing the answer source while the learner is doing the test.
     passage.hidden = !q.passageHtml || q.skill === 'LISTENING';
@@ -258,6 +267,7 @@
     passage.innerHTML = markBlanks(q.passageHtml);
 
     var media = document.getElementById('questionMedia');
+    stopSpeaking();
     media.innerHTML = '';
     if (q.audioUrl && q.audioUrl.indexOf('tts:') === 0) {
       var listenButton = document.createElement('button');
@@ -288,7 +298,7 @@
       var label = document.createElement('label'); label.className = 'option-item';
       var input = document.createElement('input'); input.type = 'radio'; input.name = 'answer'; input.value = String(index + 1);
       input.addEventListener('change', function () { document.getElementById('answerButton').disabled = false; });
-      var marker = document.createElement('span'); marker.className = 'option-index'; marker.textContent = String.fromCharCode(65 + index);
+      var marker = document.createElement('span'); marker.className = 'option-index'; marker.textContent = String(index + 1) /* mockup: answers numbered 1–4 */;
       var text = document.createElement('span'); setSafeHtml(text, option);
       label.append(input, marker, text); list.appendChild(label);
     });
@@ -328,7 +338,10 @@
     }, function () { /* the result page works without it */ });
   }
 
+  function stopSpeaking() { if (window.speechSynthesis) window.speechSynthesis.cancel(); }
+
   function renderResult(result) {
+    stopSpeaking();
     clearTimer();
     var skillsByName = {};
     (result.skills || []).forEach(function (skill) { skillsByName[skill.skill] = skill; });
@@ -343,6 +356,9 @@
       ? positions.reduce(function (sum, value) { return sum + value; }, 0) / positions.length
       : 0;
     document.getElementById('overallLevel').textContent = result.estimatedOverallLevel || '—';
+    // owner 10/12 mockup: the heading mark is a red stamp with the overall level
+    var stampEl = document.querySelector('#resultView .result-heading__mark');
+    if (stampEl) { stampEl.textContent = result.estimatedOverallLevel || '無'; stampEl.setAttribute('lang', 'ja'); }
     renderPathIo();
     var overallBand = document.getElementById('overallBand');
     // QA 27/11 ST3: an early submit is a provisional guess — never call it "Thành thạo"
@@ -689,7 +705,7 @@
       if (optionNumber === item.selectedOption && optionNumber !== item.correctOption) li.classList.add('is-selected-wrong');
       var mark = document.createElement('span');
       mark.className = 'review-option__mark';
-      mark.textContent = String.fromCharCode(65 + index);
+      mark.textContent = String(index + 1);
       var optionText = document.createElement('span');
       setSafeHtml(optionText, option);
       li.append(mark, optionText);

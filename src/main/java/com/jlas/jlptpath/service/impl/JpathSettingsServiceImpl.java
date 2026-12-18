@@ -161,12 +161,28 @@ public class JpathSettingsServiceImpl implements JpathSettingsService {
         boolean thirdAuto = stored == null;
         DayOfWeek third = thirdAuto ? JpathCalendarService.autoThirdDay(p.skillDays(), p.restDays()) : stored;
         return new JpathSettingsView(path.getTargetLevel(), JpathPathRules.targetOptions(catalog, open, path.getTargetLevel()),
-                JpathPaceService.usableExamDate(path.getExamDate(), p.today()), p.pace(), path.getDailyMinutes(),
+                JpathPaceService.usableExamDate(path.getExamDate(), p.today()), dayLoad(p.pace(), path, level),
+                path.getDailyMinutes(),
                 JpathPacingEngine.MINUTE_OPTIONS, JpathDays.codes(p.skillDays()), JpathDays.codes(p.restDays()),
                 third == null ? null : JpathDays.format(List.of(third)), thirdAuto, level.getStage(), p.mode(),
                 JpathSettingsWriter.suggestion(path), JpathDisplaySettings.from(row, open), web, email,
                 emailAvailable, time.format(HH_MM), views.sliderView(path, level, p, appliesFromTomorrow), open,
                 JpathPathRules.lowerLevels(catalog, open), changer.returnLevels(path.getId(), open));
+    }
+
+    /** The saved day load is the level's own counts, the ones today's plan asks for, and their minutes. */
+    private static JpathPaceView dayLoad(JpathPaceView p, JpathUserPath path, JpathUserLevel level) {
+        if (p == null || level.getSliderVocab() <= 0) {
+            return p;
+        }
+        JpathSliderValues own = new JpathSliderValues(level.getSliderVocab(), level.getSliderKanji(),
+                level.getSliderGrammar());
+        boolean kanaStage = path.isKanaTab() && path.getKanaCompletedAt() == null;
+        int minutes = kanaStage ? p.estimatedMinutes()
+                : JpathPacingEngine.dayMinutes(own, false, path.getStudyMode(), path.getDailyMinutes());
+        return new JpathPaceView(p.tabFinish(), p.levelFinish(), p.targetFinish(), p.blocked(), p.late(),
+                minutes > path.getDailyMinutes(), minutes, p.dailyMinutes(), p.suggestions(), p.skippedLowPriority(),
+                p.messageVi(), p.warnings(), own);
     }
 
     private Optional<JpathUserPath> findActive(Long userId) {

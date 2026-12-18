@@ -74,7 +74,7 @@
         + encodeURIComponent(line.audioSlot)) + '">' + icon('play') + ' Nghe</button> ' : '';
     return '<div class="jp-dict-line" data-dict-line="' + esc(line.questionId) + '">' + audio
       + (line.locked ? resultHtml(line)
-        : maskHtml(line.mask, line.questionId) + ' <button type="button" class="jp-btn jp-btn--primary" data-dict-check="'
+        : maskHtml(line.mask, line.questionId) + ' <button type="button" class="jp-btn jp-btn--primary jp-btn--check" data-dict-check="'
           + esc(line.questionId) + '">Kiểm tra</button>') + '</div>';
   }
 

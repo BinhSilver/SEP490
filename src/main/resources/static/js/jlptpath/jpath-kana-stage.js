@@ -45,8 +45,8 @@
         + esc(JSON.stringify({ itemType: 'KANA', code: it.code })) + '">' + inner + '</button>';
     }).join('');
     var codes = list(p.items).filter(function (it) { return it.code; }).map(function (it) { return it.code; });
-    var writeBtn = codes.length ? '<button type="button" class="jp-link-btn" data-jpath-writing="'
-      + esc(JSON.stringify({ itemType: 'KANA', codes: codes })) + '">Luyện viết ' + codes.length + ' chữ</button>' : '';
+    // owner 18/12: write all, or pick the kana to write
+    var writeBtn = codes.length && root && root.JpathWriting && root.JpathWriting.barHtml ? root.JpathWriting.barHtml('KANA', codes, { noTrigger: true }) : '';
     var rows = list(p.rowCodes).map(function (code, i) {
       var title = String(list(p.rows)[i] || code).replace(/^Hàng\s*/, '');
       var ok = passed.indexOf(code) >= 0;
@@ -55,15 +55,16 @@
     }).join('');
     var moreRows = (writeBtn || rows || !noKana)
       ? '<details class="jp-kstage__more"><summary>Luyện từng hàng &amp; in bảng</summary><div class="jp-kstage__more-body">'
-        + writeBtn
         + (noKana ? '' : '<a class="jp-link-btn" target="_blank" rel="noopener" href="/learning/jlpt/print?scope=PART&tab=KANA&part='
           + encodeURIComponent(p.index) + '">In cả phần</a>')
         + rows + '</div></details>'
       : '';
-    return '<div class="jp-kstage__panel" id="jp-kstage-panel-' + esc(p.index) + '">'
+    return '<div class="jp-kstage__panel" data-write-scope id="jp-kstage-panel-' + esc(p.index) + '">'
+      + (noKana || !writeBtn ? '' : writeBtn)
       + (noKana ? '' : '<div class="jp-kstage__kanas">' + kana + '</div>')
       + '<div class="jp-kstage__actions">'
       + '<button type="button" class="jp-btn jp-btn--primary" data-kstage-fc="' + esc(p.index) + '">Học bằng flashcard</button>'
+      + (writeBtn && root.JpathWriting.triggerHtml ? root.JpathWriting.triggerHtml() : '')
       + '</div>'
       + moreRows
       + '<p class="jp-kstage__err" role="status" data-kstage-err></p></div>';
@@ -73,17 +74,15 @@
     var st = String(p.status || 'NEXT');
     var cls = st === 'DONE' ? 'done' : (st.indexOf('TODAY') === 0 ? 'today' : 'next');
     return '<li class="jp-kstage__part jp-kstage__part--' + cls + '">'
-      + '<button type="button" class="jp-kstage__node" data-kstage-part="' + esc(p.index) + '" aria-expanded="' + open
-      + '" aria-controls="jp-kstage-panel-' + esc(p.index) + '"' + (cls === 'today' ? ' data-kstage-today="true"' : '') + '>'
+      + '<button type="button" class="jp-kstage__node" data-kstage-part="' + esc(p.index) + '" aria-expanded="' + open + '"' + (cls === 'today' ? ' data-kstage-today="true"' : '') + '>'
       + '<span class="jp-kstage__num">Phần ' + esc(p.index) + '</span>'
       + '<span class="jp-kstage__what">' + esc(SCRIPT[p.script] || p.script) + ' · <span lang="ja">'
       + esc(list(p.rows).join('・')) + '</span></span>'
       + '<span class="jp-kstage__state">' + esc(STATUS[st] || st) + '</span></button>'
-      + (open ? partPanelHtml(p) : '') + '</li>';
+      + '</li>';
   }
 
   var VOWELS = 'aiueo';
-  var FOLD_KEY = 'jlasKanaStageFold';
   function partClass(st) {
     st = String(st || 'NEXT');
     return st === 'DONE' ? 'done' : (st.indexOf('TODAY') === 0 ? 'today' : 'next');
@@ -137,90 +136,63 @@
     }).join('') + '</div>';
   }
 
-  function readFold() {
-    // owner 22/11: folded by default (today's part stays shown); only an explicit "Thu gọn"=off opens it
-    try { return !(root && root.localStorage && root.localStorage.getItem(FOLD_KEY) === '0'); } catch (e) { return true; }
-  }
-  function saveFold(v) {
-    try { if (root && root.localStorage) root.localStorage.setItem(FOLD_KEY, v ? '1' : '0'); } catch (e) { /* private mode */ }
+  function isToday(p) { return String(p.status).indexOf('TODAY') === 0; }
+
+  /** Header chip of the page: parts passed and the day's pace. */
+  function summaryText(data) {
+    var d = data || {};
+    var parts = list(d.parts);
+    if (d.completed) return 'Đã học xong ' + parts.length + ' phần';
+    var done = parts.filter(function (p) { return p.status === 'DONE'; }).length;
+    return done + '/' + parts.length + ' phần · ' + (d.rowsPerDay || 0) + ' hàng mỗi ngày';
   }
 
-  /** state: {open: part index shown, expanded: shown after the stage is done, collapsed: folded while learning,
-   *  view: 'board' (default, the gojūon table) | 'parts' (the day parts)}. */
+  /** Mockup trang-34: the chosen part (today's by default) beside the board.
+   *  state: {open: part index shown, view: 'board' (default) | 'parts'}. */
   function stageHtml(data, state) {
     var d = data || {};
     var s = state || {};
     if (!d.on) return '';
     var parts = list(d.parts);
-    var done = parts.filter(function (p) { return p.status === 'DONE'; }).length;
-    var folded = d.completed ? !s.expanded : !!s.collapsed;
     var view = s.view === 'parts' ? 'parts' : 'board';
+    var shown = parts.filter(function (p) { return String(s.open) === String(p.index); })[0]
+      || parts.filter(isToday)[0] || parts[0];
     var skips = '';
-    if (!d.hiraganaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="HIRAGANA" title="' + SKIP_TIP + '">Tôi đã biết Hiragana</button>';
-    if (!d.katakanaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="KATAKANA" title="' + SKIP_TIP + '">Tôi đã biết Katakana</button>';
-    var sub = d.completed ? 'Đã học xong ' + parts.length + ' phần'
-      : done + '/' + parts.length + ' phần · ' + esc(d.rowsPerDay) + ' hàng mỗi ngày';
-    var body = '';
-    var openPart = parts.filter(function (p) { return String(s.open) === String(p.index); })[0];
-    if (folded && !d.completed) {
-      // owner 22/11: folded still shows today's part; "Xem cả bảng chữ cái" opens the whole board
-      var todayPart = parts.filter(function (p) { return String(p.status).indexOf('TODAY') === 0; })[0] || openPart;
-      if (todayPart) {
-        body = '<div class="jp-kstage__focus jp-kstage__part--' + partClass(todayPart.status) + '">'
-          + '<h3 class="jp-kstage__focus-title">Hôm nay · Phần ' + esc(todayPart.index) + ' · ' + esc(SCRIPT[todayPart.script] || todayPart.script)
-          + ' · <span lang="ja">' + esc(list(todayPart.rows).join('・')) + '</span></h3>' + partPanelHtml(todayPart) + '</div>';
-      }
-    }
-    if (!folded) {
-      body = '<div class="jp-kstage__views jp-seg" role="group" aria-label="Cách xem">'
-        + '<button type="button" class="jp-seg__btn" data-kstage-view="board" aria-pressed="' + (view === 'board') + '">Bảng chữ cái</button>'
-        + '<button type="button" class="jp-seg__btn" data-kstage-view="parts" aria-pressed="' + (view === 'parts') + '">Theo từng phần</button></div>';
-      if (view === 'board') {
-        body += boardHtml(parts);
-        if (openPart) {
-          body += '<div class="jp-kstage__focus jp-kstage__part--' + partClass(openPart.status) + '">'
-            + '<h3 class="jp-kstage__focus-title">Phần ' + esc(openPart.index) + ' · ' + esc(SCRIPT[openPart.script] || openPart.script)
-            + ' · <span lang="ja">' + esc(list(openPart.rows).join('・')) + '</span></h3>' + partPanelHtml(openPart, true) + '</div>';
-        }
-      } else {
-        body += '<ol class="jp-kstage__list">' + parts.map(function (p) {
-          return partHtml(p, String(s.open) === String(p.index));
-        }).join('') + '</ol>';
-      }
-    }
-    var toggleText = folded ? (d.completed ? 'Ôn chữ cái' : 'Xem cả bảng chữ cái') : 'Thu gọn';
-    return '<section class="jp-kstage' + (d.completed ? ' jp-kstage--done' : '') + '" aria-label="Chặng chữ cái">'
-      + '<div class="jp-kstage__head"><div class="jp-kstage__titles"><h2 class="jp-kstage__title">Chặng chữ cái</h2>'
-      + '<p class="jp-kstage__sub">' + sub + '</p></div>'
-      + '<div class="jp-kstage__tools">' + skips
-      + '<button type="button" class="jp-btn" data-kstage-toggle aria-expanded="' + !folded + '">' + toggleText + '</button>'
-      + '</div></div>'
-      + '<p class="jp-kstage__err" role="status" data-kstage-skip-err></p>'
-      + body
-      + '</section>';
+    if (!d.hiraganaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="HIRAGANA">Tôi đã biết Hiragana</button>';
+    if (!d.katakanaDone) skips += '<button type="button" class="jp-link-btn" data-kstage-skip="KATAKANA">Tôi đã biết Katakana</button>';
+    var focus = shown ? '<section class="paper tape jp-kstage__focus jp-kstage__part--' + partClass(shown.status) + '">'
+      + '<h2 class="jp-kstage__focus-title">' + (isToday(shown) && !d.todayDone ? 'Hôm nay · ' : '') + 'Phần ' + esc(shown.index) + ' · '
+      + esc(SCRIPT[shown.script] || shown.script) + ' · <span lang="ja">' + esc(list(shown.rows).map(function (r) { return String(r).replace(/^Hàng\s*/, ''); }).join('・')) + '</span></h2>'
+      + '<p class="jp-kstage__count">' + list(shown.items).length + ' chữ</p>' + partPanelHtml(shown) + '</section>' : '';
+    var side = '<div class="jp-kstage__views jp-seg" role="group" aria-label="Cách xem">'
+      + '<button type="button" class="jp-seg__btn" data-kstage-view="board" aria-pressed="' + (view === 'board') + '">Bảng chữ cái</button>'
+      + '<button type="button" class="jp-seg__btn" data-kstage-view="parts" aria-pressed="' + (view === 'parts') + '">Theo từng phần</button></div>'
+      + (view === 'board' ? boardHtml(parts.filter(function (p) { return !shown || p.script === shown.script; })) : '<ol class="jp-kstage__list">' + parts.map(function (p) {
+        return partHtml(p, !!shown && String(shown.index) === String(p.index));
+      }).join('') + '</ol>')
+      + (skips ? '<div class="jp-kstage__skips">' + skips + '</div><p class="jp-kstage__tip">' + SKIP_TIP + '.</p>' : '')
+      + '<p class="jp-kstage__err" role="status" data-kstage-skip-err></p>';
+    return '<div class="jp-kstage">' + focus + '<aside class="jp-kstage__side">' + side + '</aside></div>';
   }
 
   function goCheck(token) {
-    root.location.assign('/learning/jlpt/check/' + encodeURIComponent(token) + '?return=' + encodeURIComponent('/learning?mode=free&tab=vocab'));
+    root.location.assign('/learning/jlpt/check/' + encodeURIComponent(token) + '?return=' + encodeURIComponent('/learning/jlpt/kana'));
   }
 
   function mount(el, opts) {
     if (!el) return null;
     var o = opts || {};
     var client = o.api || root.JpathApi;
-    if (String(o.tab || '').toLowerCase() !== 'vocab' || o.ownLevel === false || !client || !(o.path && o.path.kanaTab)) {
-      el.hidden = true;
-      el.innerHTML = '';
-      return null;
-    }
+    if (!client) return null;
     var seq = (el.__seq || 0) + 1;
     el.__seq = seq;
-    el.__state = el.__state || { collapsed: readFold() };
+    el.__state = el.__state || {};
 
     function render() {
       var html = stageHtml(el.__data, el.__state);
       el.innerHTML = html;
       el.hidden = !html;
+      if (root && root.JpathWriting && root.JpathWriting.wireBars) root.JpathWriting.wireBars(el);
     }
 
     if (!el.__bound) {
@@ -236,14 +208,7 @@
         }
         var node = t.closest('[data-kstage-part]');
         if (node) {
-          var idx = node.getAttribute('data-kstage-part');
-          el.__state.open = String(el.__state.open) === idx ? null : idx;
-          render();
-          return;
-        }
-        if (t.closest('[data-kstage-toggle]')) {
-          if (el.__data && el.__data.completed) el.__state.expanded = !el.__state.expanded;
-          else { el.__state.collapsed = !el.__state.collapsed; saveFold(el.__state.collapsed); }
+          el.__state.open = node.getAttribute('data-kstage-part');
           render();
           return;
         }
@@ -274,7 +239,10 @@
             .then(function (res) {
               var id = res && (res.sessionId != null ? res.sessionId : res.id);
               if (id == null) throw new Error('Chưa mở được hàng chữ này. Thử lại sau.');
-              root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id));
+              // QA 17/12 #7 (owner): finishing goes back to this part of the kana page, not Phần 1
+              var panel = row.closest('.jp-kstage__panel');
+              var pn = panel && /(\d+)$/.exec(panel.id || '');
+              root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id) + (pn ? '&part=' + pn[1] : ''));
             });
         } else {
           call = client.send('POST', BASE + '/week-skip/KANA/check?script=' + encodeURIComponent(skip.getAttribute('data-kstage-skip')))
@@ -295,17 +263,53 @@
     return Promise.resolve(client.get(BASE + '/kana-stage')).then(function (data) {
       if (el.__seq !== seq) return;
       el.__data = data;
-      if (el.__state.open == null && data && !data.completed) {
-        var today = list(data.parts).filter(function (p) { return String(p.status).indexOf('TODAY') === 0; })[0];
-        if (today) el.__state.open = String(today.index);
+      // QA 17/12 #7: ?item=<code> (back from a review session) opens the part holding that kana
+      if (el.__state.item && data && data.parts) {
+        var hit = data.parts.filter(function (p) {
+          return (p.items || []).some(function (it) { return it.code === el.__state.item; })
+            || (p.rowCodes || []).indexOf(el.__state.item) >= 0;
+        })[0];
+        if (hit) el.__state.open = String(hit.index);
+        delete el.__state.item;
       }
+      // no kana stage for this learner (goal chosen with kana already known): back to the map
+      if (data && !data.on && root.location && root.location.replace) { root.location.replace('/learning?view=jlpt'); return; }
       render();
-    }, function () {
+      if (o.onData) o.onData(data);
+      // the server calls the first unfinished part TODAY even when today's lesson is done: then it is not "today"
+      Promise.resolve(client.get(BASE + '/today/summary')).then(function (s) {
+        if (el.__seq !== seq || !s || !s.allDone) return;
+        data.todayDone = true;
+        render();
+      }, function () { /* the label stays */ });
+    }, function (e) {
       if (el.__seq !== seq) return;
-      el.hidden = true;
-      el.innerHTML = '';
+      el.hidden = false;
+      el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">'
+        + esc((e && (e.code || e.status) && e.message) || 'Không tải được phần chữ cái.') + '</p>';
     });
   }
 
-  return { stageHtml: stageHtml, mount: mount };
+  function mountPage(doc) {
+    var el = doc && doc.querySelector && doc.querySelector('[data-jpath-kana-page]');
+    if (!el) return;
+    // [JLAS-W0108] C2: a station on the map opens the part it names, not today's part
+    var part = /[?&]part=(\d+)/.exec((root.location && root.location.search) || '');
+    if (part) el.__state = { open: part[1] };
+    else {
+      var item = /[?&]item=([^&]+)/.exec((root.location && root.location.search) || '');
+      if (item) el.__state = { item: decodeURIComponent(item[1]) };
+    }
+    mount(el, { onData: function (data) {
+      var chip = doc.querySelector('[data-role="kana-summary"]');
+      if (chip) { chip.textContent = summaryText(data); chip.hidden = false; }
+      if (root.CustomEvent) doc.dispatchEvent(new root.CustomEvent('jpath:rendered', { detail: { root: el } }));
+    } });
+  }
+  if (root && root.document && typeof root.document.addEventListener === 'function' && typeof module === 'undefined') {
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', function () { mountPage(root.document); });
+    else mountPage(root.document);
+  }
+
+  return { stageHtml: stageHtml, summaryText: summaryText, mount: mount };
 });

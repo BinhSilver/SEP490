@@ -6,7 +6,8 @@
  *
  * window.JpathDisplay:
  *   applyDisplay(root, display)     jp-font-S|M|L (default M), jp-furigana-off, jp-romaji-off on root
- *   controlsHtml(display, {furigana}) furigana (left out when furigana is false) / romaji / font S M L buttons (data-jp-control, aria-pressed)
+ *   controlsHtml(display, {furigana, romaji}) furigana / romaji (each left out when false) / font S M L buttons (data-jp-control, aria-pressed)
+ *   controlPatch(display, control, font) → {display, patch}: one click on those buttons (patch is null for an unknown control)
  *   createSaver({send, setTimeout, clearTimeout, delayMs = 400}) → {save(patch)}
  *                                   merges patches and sends one PUT /api/learning/jlpt/settings per quiet
  *                                   period; romajiOn true/false is written as romajiMode ON/OFF
@@ -75,12 +76,31 @@
     var html = '<div class="jp-display-controls" role="group" aria-label="Tùy chọn hiển thị">';
     // owner 22/11: no Furigana button when the card has no Kanji to read
     if (o.furigana !== false) html += button('data-jp-control="furigana"', !d.furiganaHiddenAll, 'Furigana');
-    html += button('data-jp-control="romaji"', romajiOn(d), 'Romaji');
+    // 15/12: pages without romaji text (the grammar lesson) leave the Romaji button out
+    if (o.romaji !== false) html += button('data-jp-control="romaji"', romajiOn(d), 'Romaji');
     FONTS.forEach(function (f) {
       html += button('data-jp-control="font" data-jp-font="' + f + '" aria-label="' + esc(FONT_LABELS[f]) + '"',
         f === font, f === 'S' ? 'A-' : (f === 'L' ? 'A+' : 'A'));
     });
     return html + '</div>';
+  }
+
+  /** 15/12 (owner): the display choices left Cài đặt; every page with these buttons saves a click the same way. */
+  function controlPatch(display, control, font) {
+    var d = {};
+    Object.keys(display || {}).forEach(function (k) { d[k] = display[k]; });
+    var patch = null;
+    if (control === 'furigana') {
+      d.furiganaHiddenAll = !d.furiganaHiddenAll;
+      patch = { furiganaHiddenAll: d.furiganaHiddenAll };
+    } else if (control === 'romaji') {
+      d.romajiOn = !romajiOn(d);
+      patch = { romajiOn: d.romajiOn };
+    } else if (control === 'font' && FONTS.indexOf(font) >= 0) {
+      d.fontSize = font;
+      patch = { fontSize: font };
+    }
+    return { display: d, patch: patch };
   }
 
   function createSaver(options) {
@@ -180,7 +200,7 @@
   function fmtMonth(iso) { var p = isoParts(iso); return p ? p.m + '/' + p.y : ''; }
   function dayShort(code) { return DAY_SHORT[code] || ''; }
 
-  return { applyDisplay: applyDisplay, controlsHtml: controlsHtml, createSaver: createSaver, tone: tone,
+  return { applyDisplay: applyDisplay, controlsHtml: controlsHtml, controlPatch: controlPatch, createSaver: createSaver, tone: tone,
     playAudio: playAudio, rendered: rendered, esc: esc, dataJson: dataJson, fmtNumber: fmtNumber,
     fmtDate: fmtDate, fmtMonth: fmtMonth, dayShort: dayShort, romajiOn: romajiOn, GAIN: GAIN,
     SETTINGS_URL: SETTINGS_URL };
