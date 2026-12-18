@@ -298,8 +298,47 @@
         ? ' data-jpath-report="' + attrJson({ targetType: 'EXAMPLE', targetCode: e.code, pageContext: PAGE_CONTEXT }) + '"' : '';
       ex += '<div class="jp-ex"' + report + '>' + tintPattern(body, parts) + '</div>';
     });
-    var exHtml = ex ? '<section class="jp-gr-examples"><h3 class="jp-study-label">Ví dụ</h3>' + ex + '</section>' : '';
+    var aiData = attrJson({ code: card.code, pattern: has(g.pattern) ? g.pattern : card.expression, meaning: card.meaning || '',
+      formation: g.formation || '', level: card.level || '',
+      existing: list(card.examples).filter(Boolean).map(function (e) { return e.ja; }).filter(has) });
+    var aiHtml = isCheck(card) ? '' : '<div class="jp-gr-ai" data-jp-gr-ai="' + aiData + '"><div class="jp-gr-ai__list"></div>'
+      + '<button type="button" class="jp-btn jp-gr-ai__btn" data-jp-gr-ai-btn><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'
+      + '<path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8L10 2z" fill="currentColor"/></svg>'
+      + '<span>Thêm ví dụ từ AI</span></button><p class="jp-gr-ai__note" role="status"></p></div>';
+    var exHtml = (ex || aiHtml) ? '<section class="jp-gr-examples"><h3 class="jp-study-label">Ví dụ</h3>' + ex + aiHtml + '</section>' : '';
     return core + extrasWrap(exHtml + mnemonicHtml(card), true);
+  }
+
+  // owner 18/12: "Thêm ví dụ từ AI" on the grammar card; same turns and CP as AI giải thích
+  function grammarAiClick(btn) {
+    var box = btn.closest('[data-jp-gr-ai]');
+    if (!box || btn.disabled || !root.JpathApi) return;
+    var data = {};
+    try { data = JSON.parse(box.getAttribute('data-jp-gr-ai')); } catch (e) { return; }
+    var note = box.querySelector('.jp-gr-ai__note');
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    note.textContent = 'AI đang viết ví dụ…';
+    Promise.resolve(root.JpathApi.send('POST', '/api/learning/ai-explain/grammar-examples', data)).then(function (res) {
+      var exs = (res && res.examples) || [];
+      var parts = grammarParts(data.formation);
+      box.querySelector('.jp-gr-ai__list').insertAdjacentHTML('beforeend', exs.map(function (e) {
+        return '<div class="jp-ex jp-ex--ai"><span class="jp-gr-ai__tag">AI</span>'
+          + tintPattern('<div class="jp-ex-ja jp-ja">' + esc(e.ja) + '</div>', parts)
+          + (has(e.reading) ? '<div class="jp-ex-reading jp-ja">' + esc(e.reading) + '</div>' : '')
+          + '<div class="jp-ex-vi">' + esc(e.vi) + '</div></div>';
+      }).join(''));
+      note.textContent = (res && res.chargeNote) || '';
+      btn.hidden = true;
+    }, function (err) {
+      btn.disabled = false; btn.removeAttribute('aria-busy');
+      note.textContent = (err && err.message) || 'Chưa tạo được ví dụ, thử lại sau nhé.';
+    });
+  }
+  if (root && root.document && typeof module === 'undefined') {
+    root.document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest('[data-jp-gr-ai-btn]');
+      if (b) grammarAiClick(b);
+    });
   }
 
   function kanaBody(card, flipped) {
@@ -416,15 +455,21 @@
     return n;
   }
 
+  // owner 18/12: grammar pager speaks of patterns (Mẫu trước / Mẫu tiếp theo) with a dot per pattern
   function bookNavHtml(seen, ahead, at) {
     var total = seen + ahead;
     var page = at == null ? seen + 1 : at + 1;
     var last = at == null && ahead <= 1;
-    var prev = '<button type="button" class="jp-btn" data-jp-book-prev' + (page <= 1 ? ' disabled' : '') + '>Trang trước</button>';
-    var next = '<button type="button" class="jp-btn jp-btn--primary" data-jp-book-next>'
-      + (last ? 'Làm bài kiểm tra' : 'Trang sau') + '</button>';
-    return '<div class="jp-book-nav" role="group" aria-label="Lật trang">' + prev
-      + '<span class="jp-book-nav__page" aria-live="polite">Trang ' + page + '/' + total + '</span>' + next + '</div>';
+    var dots = '';
+    for (var i = 1; i <= total; i++) {
+      dots += '<span class="jp-book-dot' + (i < page ? ' is-done' : i === page ? ' is-now' : '') + '"></span>';
+    }
+    var prev = '<button type="button" class="jp-btn jp-book-btn" data-jp-book-prev' + (page <= 1 ? ' disabled' : '') + '>Mẫu trước</button>';
+    var next = '<button type="button" class="jp-btn jp-btn--primary jp-book-btn" data-jp-book-next>'
+      + (last ? 'Làm bài kiểm tra' : 'Mẫu tiếp theo') + '</button>';
+    return '<div class="jp-book-nav" role="group" aria-label="Chuyển mẫu ngữ pháp">' + prev
+      + '<span class="jp-book-nav__page" aria-live="polite"><span class="jp-book-dots" aria-hidden="true">' + dots + '</span>'
+      + '<span class="jp-book-nav__txt">Mẫu ' + page + '/' + total + '</span></span>' + next + '</div>';
   }
 
   function nextButton() {
