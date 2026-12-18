@@ -1095,7 +1095,7 @@ html.dark body#jlabBasePage #jlabBaseContent :is(input:not([type=checkbox]):not(
 html.dark body#jlabBasePage #jlabBaseContent :is(.st-card__vi,small):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.st-card__vi,small):not(#skx){color:#fff!important}
 html.dark body#jlabBasePage #jlabBaseContent .jp-skm .st-card--lock .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .st-card--lock .st-card__jp:not(#skx){color:#423240!important}
 /* ONE background = the polka-dot page. Content blocks have no fill of their own (hairline outline only) on every Learning page */
-html.dark body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}
 
 /* settings: no frame, roomier layout */
 html.dark body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx), html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx){display:grid}
@@ -1493,3 +1493,8 @@ body#jlabBasePage #jlabBaseContent :is(.jp-conf-tab,.jp-extra__link,.jp-done__ch
 body#jlabBasePage #jlabBaseContent :is(label.jp-settings-check,details.jp-done__more):not(#skx):not(#skx2):not(#skx3){border-radius:0!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-goals__row:not(#skx):not(#skx2):not(#skx3){border:1px solid #6d3a6a!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-goals a.jp-btn:not(.jp-btn--primary):not(#skx):not(#skx2):not(#skx3):not(#skx4){border-width:0!important;box-shadow:inset 0 0 0 1px #985a90!important}
+
+/* owner 18/12: ô việc hôm nay ở nền tối có khung như nền sáng */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm ul.tasks:not(#skx):not(#skx2){background:#2b1a33!important;box-shadow:0 0 0 1px #6d3a6a,0 8px 20px rgb(0 0 0/.25)!important;border-radius:12px!important;overflow:hidden}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm ul.tasks li.task:not(#skx):not(#skx2){background:transparent!important;border-color:#6d3a6a!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm li.task--done .task__box:not(#skx):not(#skx2){background:none!important;color:transparent!important}
