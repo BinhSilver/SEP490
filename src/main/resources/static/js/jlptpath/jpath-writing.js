@@ -825,6 +825,7 @@
       + '<div class="jp-dayd__writebar jp-writebar" data-write-type="' + esc(type) + '" data-write-codes="' + esc(JSON.stringify(codes)) + '" hidden>'
       + '<span class="jp-writebar__hint">Bấm chữ để bỏ hoặc chọn lại</span>'
       + '<button type="button" class="jp-link-btn" data-write-toggle-all>Bỏ chọn tất cả</button>'
+      + '<button type="button" class="jp-link-btn" data-write-print>In</button>'
       + '<button type="button" class="jp-link-btn" data-write-cancel>Đóng</button>'
       + '<button type="button" class="jp-btn jp-btn--primary" data-write-go>Luyện viết <b data-write-n>0</b> chữ</button>'
       + '</div>';
@@ -857,6 +858,7 @@
         var n = picked().length;
         go.querySelector('[data-write-n]').textContent = n;
         go.disabled = !n;
+        bar.querySelector('[data-write-print]').disabled = !n;
         all.textContent = n === items().length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
       }
       function close() {
@@ -889,6 +891,11 @@
         count();
       }, true);
       go.onclick = function () { openWriting(sec, type, picked().map(codeOf).filter(Boolean)); };
+      bar.querySelector('[data-write-print]').onclick = function () {
+        var codes = picked().map(codeOf).filter(Boolean);
+        if (!codes.length) return;
+        (root || window).open('/learning/jlpt/print?scope=PICK&tab=' + encodeURIComponent(type) + '&q=' + encodeURIComponent(codes.join(',')), '_blank', 'noopener');
+      };
     });
   }
 
