@@ -249,7 +249,7 @@ public class JpathAiExplainService {
     private static final String SYS_GRAMMAR_EX = """
             Bạn là giáo viên tiếng Nhật trên KotsuKotsu, viết câu ví dụ cho học viên Việt Nam.
             Trả về DUY NHẤT JSON hợp lệ dạng:
-            {"examples":[{"ja":"câu tiếng Nhật","reading":"cách đọc cả câu bằng hiragana","vi":"nghĩa tiếng Việt tự nhiên"}]}
+            {"examples":[{"ja":"câu tiếng Nhật","reading":"cách đọc cả câu bằng hiragana","vi":"nghĩa tiếng Việt tự nhiên"}],"tipVi":"1 mẹo nhớ mẫu này, 1-2 câu tiếng Việt"}
             Quy tắc: đúng 3 câu; mỗi câu dùng đúng mẫu ngữ pháp được cho; từ vựng và Kanji không vượt cấp độ được cho;
             câu ngắn (dưới 30 ký tự), đời thường, khác nhau về tình huống; không lặp lại câu ví dụ có sẵn.
             """;
@@ -261,7 +261,7 @@ public class JpathAiExplainService {
     public record GrammarExample(String ja, String reading, String vi) {
     }
 
-    public record GrammarExampleResponse(List<GrammarExample> examples, boolean cached, String chargeKind,
+    public record GrammarExampleResponse(List<GrammarExample> examples, String tipVi, boolean cached, String chargeKind,
                                          String chargeNote, JpathAiExplainAllowance.Status allowance) {
     }
 
@@ -286,7 +286,7 @@ public class JpathAiExplainService {
             if (cached != null) {
                 allowance.commitSeen(userId, cacheKey);
                 JpathAiExplainAllowance.Status st = allowance.status(userId);
-                return new GrammarExampleResponse(cached, true, charge.kind().name(), chargeNote(charge.kind(), st), st);
+                return new GrammarExampleResponse(cached, cachedTip(cacheKey), true, charge.kind().name(), chargeNote(charge.kind(), st), st);
             }
             StringBuilder sb = new StringBuilder();
             sb.append("Mẫu ngữ pháp: ").append(pattern).append("\n");
@@ -299,6 +299,7 @@ public class JpathAiExplainService {
             }
             String raw = callOpenRouter(SYS_GRAMMAR_EX, List.of(), sb.toString(), true);
             List<GrammarExample> parsed = parseExamples(raw);
+            String tip = parseTip(raw);
             if (parsed.isEmpty()) {
                 throw new ApiException(ErrorCode.EXTERNAL_SERVICE_ERROR,
                         "Chưa tạo được ví dụ. Lượt của bạn không bị trừ, hãy thử lại sau nhé.");
@@ -307,13 +308,13 @@ public class JpathAiExplainService {
                 jdbc.update("INSERT INTO jpath_ai_explain_cache (cache_key, source, answer_json, model, created_at) "
                         + "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP(6)) "
                         + "ON DUPLICATE KEY UPDATE answer_json = VALUES(answer_json), model = VALUES(model)",
-                        cacheKey, "JPATH_GRAMMAR_EX", mapper.writeValueAsString(parsed), clip(model, 120));
+                        cacheKey, "JPATH_GRAMMAR_EX", mapper.writeValueAsString(Map.of("examples", parsed, "tipVi", tip)), clip(model, 120));
             } catch (Exception ex) {
                 log.warn("Could not cache grammar examples: {}", ex.getMessage());
             }
             allowance.commitSeen(userId, cacheKey);
             JpathAiExplainAllowance.Status st = allowance.status(userId);
-            return new GrammarExampleResponse(parsed, false, charge.kind().name(), chargeNote(charge.kind(), st), st);
+            return new GrammarExampleResponse(parsed, tip, false, charge.kind().name(), chargeNote(charge.kind(), st), st);
         } catch (RuntimeException ex) {
             allowance.release(charge);
             throw ex;
@@ -325,9 +326,29 @@ public class JpathAiExplainService {
                 "SELECT answer_json FROM jpath_ai_explain_cache WHERE cache_key = ?", String.class, cacheKey);
         if (rows.isEmpty()) return null;
         try {
-            return List.of(mapper.readValue(rows.getFirst(), GrammarExample[].class));
+            List<GrammarExample> got = parseExamples(rows.getFirst());
+            return got.isEmpty() ? null : got;
         } catch (Exception ex) {
             return null;
+        }
+    }
+
+    private String cachedTip(String cacheKey) {
+        List<String> rows = jdbc.queryForList(
+                "SELECT answer_json FROM jpath_ai_explain_cache WHERE cache_key = ?", String.class, cacheKey);
+        return rows.isEmpty() ? "" : parseTip(rows.getFirst());
+    }
+
+    String parseTip(String raw) {
+        if (raw == null) return "";
+        String t = raw.trim();
+        int a = t.indexOf('{');
+        int b = t.lastIndexOf('}');
+        if (a < 0 || b <= a) return "";
+        try {
+            return clip(textOrEmpty(mapper.readTree(t.substring(a, b + 1)), "tipVi"), 300);
+        } catch (Exception ex) {
+            return "";
         }
     }
 
