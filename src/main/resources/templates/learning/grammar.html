@@ -35,7 +35,7 @@
 
         <!-- [JLAS-W0108] P2b — ví dụ content_item gắn đúng mẫu (có nguồn), không kéo toàn bộ bài. -->
         <section class="gp-card__section" th:if="${!#lists.isEmpty(examples)}">
-            <h2>Ví dụ từ giáo trình</h2>
+            <h2>Ví dụ từ sách điện tử</h2>
             <div class="gp-card__example" th:each="ex : ${examples}">
                 <p th:text="${ex.content}">Ví dụ</p>
                 <p class="gp-card__example-vi" th:if="${ex.translatedText != null and !#strings.isEmpty(ex.translatedText)}"

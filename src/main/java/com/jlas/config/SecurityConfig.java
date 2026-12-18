@@ -94,7 +94,7 @@ public class SecurityConfig {
                         .requestMatchers("/robots.txt", "/sitemap.xml").permitAll()
                         .requestMatchers("/dictionary/kanji-map", "/dictionary/kanji-map.html").permitAll()
                         .requestMatchers("/api/kanji-map/heartbeat", "/api/kanji-map/kanji/**").permitAll()
-                        .requestMatchers("/search", "/search/**", "/dictionary/index.html",
+                        .requestMatchers("/search", "/search/**", "/dictionary", "/dictionary/", "/dictionary/index.html",
                                 "/dictionary/css/**", "/dictionary/js/**").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/assets/**", "/fonts/**",
                                 "/arena/js/**", "/arena/images/**", "/arena/app/**", "/arena/audio/memory/**",

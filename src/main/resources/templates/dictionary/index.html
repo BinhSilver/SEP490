@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tra cứu từ điển · KotsuKotsu</title>
+  <title th:text="${searchPage.title}">Từ điển Nhật–Việt - KotsuKotsu</title>
+  <meta th:if="${searchPage.canonicalPath == null}" name="robots" content="noindex" />
+  <th:block th:replace="~{fragments/head :: metadata(${searchPage.title}, ${searchPage.canonicalPath}, ${searchPage.description})}"></th:block>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="/css/tokens.css" />
   <link rel="stylesheet" href="/css/theme-bridge.css" />
@@ -15,7 +17,7 @@
   <link rel="stylesheet" href="/css/jlab-base-shell.css?v=20261125-largescreen" />
   <link rel="icon" href="/images/jlab.png" type="image/png" />
   <link rel="stylesheet" href="/css/controls.css?v=20261125-largescreen" />
-  <link rel="stylesheet" href="/dictionary/css/dictionary-ui.css?v=20261125-largescreen" />
+  <link rel="stylesheet" href="/dictionary/css/dictionary-ui.css?v=20261215-links" />
   <link rel="stylesheet" href="/css/components/ui-chuan.css?v=20261125-largescreen" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;display=swap" />
   <link rel="stylesheet" href="/css/learning-v2-tokens.css" />
@@ -30,7 +32,7 @@
     <div class="container dict-container">
       <section id="dict-search-zone" class="dict-search-zone dict-search-card">
         <div id="dict-hero" class="dict-hero">
-          <h1 class="dict-hero__title">Từ điển Nhật ngữ</h1>
+          <h1 class="dict-hero__title" th:text="${searchPage.heading}">Từ điển Nhật–Việt</h1>
         </div>
 
         <div class="dict-search-toolbar">
@@ -50,11 +52,11 @@
           </div>
         </div>
 
-        <nav id="dict-tabs" class="dict-tabs" role="tablist" aria-label="Loại từ điển">
-          <button type="button" class="dict-tab" data-tab="word" role="tab">Từ vựng</button>
-          <button type="button" class="dict-tab" data-tab="kanji" role="tab">Hán tự</button>
-          <button type="button" class="dict-tab" data-tab="example" role="tab">Mẫu câu</button>
-          <button type="button" class="dict-tab" data-tab="grammar" role="tab">Ngữ pháp</button>
+        <nav id="dict-tabs" class="dict-tabs" aria-label="Loại từ điển">
+          <a th:each="tab : ${searchTabs}" class="dict-tab" th:classappend="${tab == currentTab} ? 'is-active'"
+             th:href="${tab.key == 'word'} ? @{/search} : @{/search/{tab}(tab=${tab.key})}"
+             th:attr="data-tab=${tab.key},data-heading=${tab.heading},data-description=${tab.description},aria-current=${tab == currentTab ? 'page' : null}"
+             th:text="${tab.label}"></a>
         </nav>
       </section>
 
@@ -235,7 +237,7 @@
   <script src="/dictionary/js/conjugation.js?v=20261030-2"></script>
   <script src="/dictionary/js/mock-data.js?v=20261115-daily1"></script>
   <script src="/js/jlptpath/jpath-api.js"></script>
-  <script src="/dictionary/js/dictionary-page.js?v=20261127-no-speak"></script>
+  <script src="/dictionary/js/dictionary-page.js?v=20261215-metadata"></script>
   <!-- Gia sư AI (nút nổi); các nút AI của trang tra cứu gửi câu hỏi qua đây -->
   <link rel="stylesheet" href="/css/components/tutor-widget.css?v=20261125-largescreen" />
   <script defer src="/js/pages/home-mascot.js?v=20261115-f129"></script>

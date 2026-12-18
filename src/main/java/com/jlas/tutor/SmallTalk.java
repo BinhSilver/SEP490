@@ -42,9 +42,9 @@ final class SmallTalk {
                     + "|nan that|that vong|ap luc qua|met moi qua|muon bo cuoc|muon bo hoc|hoc mai khong vao|khong hoc noi)\\b");
 
     static final String OUT_OF_SCOPE_REPLY = com.jlas.kaiwa.rag.RagTutorService.OUT_OF_SCOPE_REPLY;
-    static final String GREETING_REPLY = "Chào bạn! Mình là gia sư AI của J-LAS. Bạn muốn hỏi từ vựng, kanji hay mẫu ngữ pháp nào trong giáo trình?";
+    static final String GREETING_REPLY = "Chào bạn! Mình là gia sư AI của J-LAS. Bạn muốn hỏi từ vựng, kanji hay mẫu ngữ pháp nào trong sách điện tử?";
     static final String THANKS_REPLY = "Không có gì! Bạn cứ hỏi tiếp nhé.";
-    static final String IDENTITY_REPLY = "Mình là gia sư AI của J-LAS. Mình trả lời dựa trên giáo trình và từ điển J-LAS;"
+    static final String IDENTITY_REPLY = "Mình là gia sư AI của J-LAS. Mình trả lời dựa trên sách điện tử và từ điển J-LAS;"
             + " phần nào J-LAS chưa có thì mình ghi rõ là AI tổng hợp. Bạn muốn hỏi từ vựng, kanji hay mẫu ngữ pháp nào?";
     static final String CAPABILITIES_REPLY = "Mình là gia sư tiếng Nhật của J-LAS. Mình có thể giúp bạn:\n"
             + "- Tra từ vựng: nghĩa, cách đọc, cấp JLPT, câu ví dụ, mẹo nhớ, từ trái nghĩa.\n"
@@ -53,9 +53,9 @@ final class SmallTalk {
             + "- Liệt kê từ theo cấp và chủ đề, ví dụ \"5 từ N5 về đồ ăn\".\n"
             + "- Đặt câu với một từ, chuyển câu sang thể lịch sự hay thể thường, dịch câu Nhật–Việt.\n"
             + "- Sửa câu tiếng Nhật bạn viết, gợi ý mẹo học.\n\n"
-            + "Mình trả lời dựa trên giáo trình và từ điển J-LAS; phần nào J-LAS chưa có thì mình ghi rõ là AI tổng hợp."
+            + "Mình trả lời dựa trên sách điện tử và từ điển J-LAS; phần nào J-LAS chưa có thì mình ghi rõ là AI tổng hợp."
             + " Bạn cứ gõ từ hoặc câu hỏi, bằng chữ Nhật hay tiếng Việt đều được.";
-    static final String ABOUT_JLAS_REPLY = "J-LAS là nền tảng học tiếng Nhật cho người Việt: giáo trình theo bài, lộ trình JLPT"
+    static final String ABOUT_JLAS_REPLY = "J-LAS là nền tảng học tiếng Nhật cho người Việt: sách điện tử theo bài, lộ trình JLPT"
             + " từ N5 đến N1, từ điển Nhật–Việt, đề thi thử JLPT, luyện hội thoại với AI, shadowing và các trò chơi luyện kana, kanji."
             + " Mình là gia sư AI trong đó: bạn hỏi mình về từ vựng, kanji, ngữ pháp hay nhờ đặt câu, dịch câu nhé.";
     static final String CRISIS_REPLY = "Mình rất tiếc khi bạn đang thấy nặng nề đến vậy. Cảm giác của bạn là thật và đáng được"

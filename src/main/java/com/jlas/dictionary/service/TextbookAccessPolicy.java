@@ -85,7 +85,7 @@ public class TextbookAccessPolicy {
     /** Người xem hiện tại; khách → 401. */
     public Viewer requireViewer() {
         Viewer viewer = currentViewer();
-        if (!viewer.loggedIn()) throw new ApiException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để học giáo trình.");
+        if (!viewer.loggedIn()) throw new ApiException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để học sách điện tử.");
         return viewer;
     }
 
@@ -153,7 +153,7 @@ public class TextbookAccessPolicy {
 
     /** Chặn API trả nội dung sách/bài: khách → 401; sách bị khóa (trừ ngoại lệ lộ trình) → 403 PREMIUM_REQUIRED. */
     public void requireApiAccess(Viewer viewer, Textbook textbook) {
-        if (!viewer.loggedIn()) throw new ApiException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để học giáo trình.");
+        if (!viewer.loggedIn()) throw new ApiException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để học sách điện tử.");
         if (viewer.unrestricted() || isLearningPathApiExempt(textbook)) return;
         if (!canStudy(viewer, textbook)) throw new ApiException(ErrorCode.FORBIDDEN, PREMIUM_REQUIRED);
     }
