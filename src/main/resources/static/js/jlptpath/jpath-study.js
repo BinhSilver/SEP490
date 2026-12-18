@@ -255,8 +255,28 @@
     out.push(cur);
     return out.map(function (t) { return t.trim(); }).filter(has);
   }
-  function parsePart(part) {
-    var rest = String(part).trim(), units = [];
+  // owner 18/12: every fixed Japanese piece gets a word-type note too (trợ từ, trạng từ, đuôi…), like furigana
+  var KANA_TYPE = [
+    [/^(は|が|を|に|で|と|も|か|の|へ|や|まで|から|より|ほど|さえ|ばかり|など|だけ|しか|こそ|でも|なら|って|ね|よ|わ|ぞ|ぜ|な|かな|かしら|ずつ|くらい|ぐらい|ごろ|ころ|として|について|にとって|によって|において|に対して|によると|をもって)$/, 'Trợ từ'],
+    [/^(まだ|もう|あまり|ぜんぜん|全然|とても|もし|もしも|たぶん|きっと|ちょうど|すこし|少し|ずっと|よく|また|まるで|たとえ|いくら|どんなに|せっかく|どうも|どうか|ぜひ|必ず|かならず|決して|けっして|なかなか|さっぱり|めったに|ほとんど|一度も|いちども|少しも|すこしも|ちっとも|あまりにも|あまりに|もっと|一番|いちばん|まさか|やはり|やっぱり|さすが|とうとう|ついに|やっと|すでに|いよいよ)$/, 'Trạng từ'],
+    [/^(のに|ので|から|けど|けれど|けれども|が|し|ても|でも|ながら|たり|たら|ば|と|なら|のに対して|それに|しかし|だから|それで)$/, 'Liên từ'],
+    [/^(ない|た|ます|です|だ|でした|ました|ません|ませんでした|なかった|らしい|ようだ|みたいだ|そうだ|べきだ|はずだ|つもり|ところ|ことだ|ものだ|わけだ|わけではない|かもしれない|でしょう|だろう|ください|なさい|たい|たがる|いる|ある|おく|しまう|みる|くる|いく|あげる|くれる|もらう|いません|ています|てある|られる|れる|させる|せる)$/, 'Trợ động từ'],
+    [/^(お|ご)$/, 'Tiền tố'],
+    [/^(普通形|ふつうけい)$/, 'Thể thường']
+  ];
+  var LATIN = /[A-Za-zÀ-ỹ]/;
+  function kanaType(ja) {
+    var t = String(ja).replace(/^[〜~\-]/, '').replace(/[)）]$/, '');
+    if (/^(意向形)$/.test(t)) return 'Thể ý chí';
+    if (/^(しまい|い|あり|おき|み|き|いき|あげ|くれ|もらい|しまっ|ちゃい|じゃい)(ます|ました|ません|ませんでした|た)$/.test(t)) return 'Trợ động từ';
+    if (/^(辞書形)$/.test(t)) return 'Thể từ điển';
+    for (var i = 0; i < KANA_TYPE.length; i++) if (KANA_TYPE[i][0].test(t)) return KANA_TYPE[i][1];
+    if (/^[ぁ-ゖ]{1,2}$/.test(t) || /^-/.test(String(ja))) return 'Đuôi chia';
+    if (/(ない|ます|です|だ|た|ければ|すぎる|くなる)$/.test(t) && t.length <= 4) return 'Đuôi chia';
+    return 'Mẫu cố định';
+  }
+  function parseUnitText(text) {
+    var rest = String(text).trim(), units = [];
     for (;;) {
       var m = UNIT.exec(rest);
       if (!m) break;
@@ -267,40 +287,67 @@
       if (sep && UNIT.test(rest.slice(sep[0].length))) { rest = rest.slice(sep[0].length); continue; }
       break;
     }
-    var note = '';
+    return { units: units, rest: rest };
+  }
+  function parsePart(part) {
+    var u = parseUnitText(part), rest = u.rest, note = '';
     var nm = /^\s*[(（]([^)）]*)[)）]/.exec(rest);
     if (nm) { note = nm[1].trim(); rest = rest.slice(nm[0].length); }
-    rest = rest.trim();
-    var ja = /[ぁ-ゖァ-ヺー一-龯〜]/.test(rest) ? rest : '';
-    var plain = !units.length && !ja ? rest : '';
-    if (!ja && rest && units.length) note = (note ? note + ' ' : '') + rest;
-    return { units: units, note: note, ja: ja, plain: plain };
+    rest = rest.replace(/^\s*[\/・]\s*/, '').trim();
+    var tail = /\s*[(（]([^)）]*)[)）]\s*$/.exec(rest);
+    if (tail && /[ぁ-ゖァ-ヺ一-龯]/.test(rest.slice(0, tail.index))) {
+      note = (note ? note + ' ' : '') + tail[1].trim(); rest = rest.slice(0, tail.index).trim();
+    }
+    var ja = '', plain = '';
+    if (rest) {
+      if (/^(普通形|ふつうけい)$/.test(rest)) plain = 'Thể thường';
+      else if (LATIN.test(rest)) { if (u.units.length) note = (note ? note + ' ' : '') + rest; else plain = rest; }
+      else if (/[ぁ-ゖァ-ヺー一-龯〜]/.test(rest)) ja = rest;
+      else if (!u.units.length) plain = rest;
+    }
+    return { units: u.units, note: note, ja: ja, plain: plain };
+  }
+  function partAlternatives(part) {
+    // "V/A-い (thể thường) / A-な・N + な" → each alternative is shown on its own, joined by "/"
+    var alts = String(part).split(/\s+[\/／]\s+/).map(function (x) { return x.trim(); }).filter(has);
+    return alts.length ? alts : [String(part)];
   }
   function grammarParts(text) {
     var out = [];
     splitTop(text).forEach(function (p) {
-      var ja = parsePart(p).ja.match(/[ぁ-ゖァ-ヺー]+/g);
-      if (ja) out.push(ja.join(''));
+      partAlternatives(p).forEach(function (alt) {
+        var ja = parsePart(alt).ja.match(/[ぁ-ゖァ-ヺー]+/g);
+        if (ja) out.push(ja.join(''));
+      });
     });
     return out;
+  }
+  function slotHtml(label, chip) {
+    return '<span class="jp-slot"><span class="jp-slot__lbl">' + esc(label) + '</span>' + chip + '</span>';
   }
   function grammarChipsHtml(text) {
     if (!has(text)) return '';
     var n = 0, chips = [];
     splitTop(text).forEach(function (p) {
-      var r = parsePart(p), html = '';
-      if (r.units.length) {
-        html += '<span class="jp-slot"><span class="jp-slot__lbl">' + esc(r.units.map(function (u) { return u.label; }).join(' / '))
-          + (r.note ? ' · ' + esc(r.note) : '') + '</span><span class="jp-chip jp-chip--slot"><b class="jp-slot__code">'
-          + esc(r.units.map(function (u) { return u.code; }).join(' / ')) + '</b></span></span>';
-      } else if (r.plain) {
-        html += '<span class="jp-chip jp-chip--slot"><span class="jp-slot__lbl">' + esc(r.plain) + (r.note ? ' · ' + esc(r.note) : '') + '</span></span>';
-      }
-      if (r.ja) {
-        n += 1;
-        html += '<span class="jp-chip jp-chip--ja jp-ja jp-gr-c' + (((n - 1) % 3) + 1) + '">' + esc(r.ja) + '</span>';
-      }
-      if (html) chips.push(html);
+      var group = [];
+      partAlternatives(p).forEach(function (alt) {
+        var r = parsePart(alt), html = '';
+        var note = r.note ? ' · ' + r.note : '';
+        if (r.units.length) {
+          html += slotHtml(r.units.map(function (u) { return u.label; }).join(' / ') + note,
+            '<span class="jp-chip jp-chip--slot"><b class="jp-slot__code">' + esc(r.units.map(function (u) { return u.code; }).join(' / ')) + '</b></span>');
+          note = '';
+        } else if (r.plain) {
+          html += slotHtml('Phần thay vào' + note, '<span class="jp-chip jp-chip--slot"><b class="jp-slot__code">' + esc(r.plain) + '</b></span>');
+          note = '';
+        }
+        if (r.ja) {
+          n += 1;
+          html += slotHtml(kanaType(r.ja) + note, '<span class="jp-chip jp-chip--ja jp-ja jp-gr-c' + (((n - 1) % 3) + 1) + '">' + esc(r.ja) + '</span>');
+        }
+        if (html) group.push(html);
+      });
+      if (group.length) chips.push(group.join('<span class="jp-study-or" aria-label="hoặc">/</span>'));
     });
     return '<div class="jp-study-formula jp-gr-formula"><div class="jp-study-chips">'
       + chips.join('<span class="jp-study-plus" aria-hidden="true">+</span>') + '</div></div>';
