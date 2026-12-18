@@ -808,6 +808,58 @@
   }
 
   /** Opens the practice of one view. */
+  /* owner 18/12: write every item of a section, or pick some to write */
+  function barHtml(type, codes) {
+    codes = (codes || []).filter(Boolean).slice(0, 60);
+    if (!codes.length) return '';
+    return '<div class="jp-dayd__writebar jp-writebar" data-write-type="' + esc(type) + '">'
+      + '<button type="button" class="jp-link-btn" data-write-all="' + esc(JSON.stringify(codes)) + '">' + '<span>Luyện viết tất cả (' + codes.length + ')</span></button>'
+      + '<button type="button" class="jp-link-btn" data-write-pick aria-pressed="false"><span>Chọn chữ để luyện</span></button>'
+      + '<button type="button" class="jp-btn jp-btn--primary" data-write-go hidden>Luyện viết <b data-write-n>0</b> chữ</button>'
+      + '</div>';
+  }
+  function openWriting(sec, type, codes) {
+    if (!codes.length) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.hidden = true; b.setAttribute('data-write-temp', '');
+    b.setAttribute('data-jpath-writing', JSON.stringify({ itemType: type, codes: codes }));
+    sec.appendChild(b);
+    bind(sec);
+    b.click();
+    (root || window).setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 0);
+  }
+  function wireBars(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('.jp-dayd__writebar'), function (bar) {
+      if (bar.getAttribute('data-write-wired')) return; bar.setAttribute('data-write-wired', '1');
+      var sec = bar.closest('[data-write-scope], .jp-dayd__sec') || bar.parentNode, type = bar.getAttribute('data-write-type');
+      var pick = bar.querySelector('[data-write-pick]'), go = bar.querySelector('[data-write-go]');
+      function picked() { return Array.prototype.slice.call(sec.querySelectorAll('.is-write-picked:not([data-write-temp])')); }
+      function codeOf(btn) { try { return JSON.parse(btn.getAttribute('data-jpath-writing')).code; } catch (e) { return ''; } }
+      bar.querySelector('[data-write-all]').onclick = function () { openWriting(sec, type, JSON.parse(this.getAttribute('data-write-all'))); };
+      pick.onclick = function () {
+        var on = !sec.classList.contains('is-write-picking');
+        sec.classList.toggle('is-write-picking', on);
+        pick.setAttribute('aria-pressed', String(on));
+        pick.querySelector('span').textContent = on ? 'Bỏ chọn' : 'Chọn chữ để luyện';
+        if (!on) picked().forEach(function (b) { b.classList.remove('is-write-picked'); b.removeAttribute('aria-pressed'); });
+        go.hidden = !on || !picked().length;
+      };
+      sec.addEventListener('click', function (e) {
+        if (!sec.classList.contains('is-write-picking')) return;
+        var item = e.target.closest('[data-jpath-writing]');
+        if (!item || bar.contains(item) || item.hasAttribute('data-write-temp')) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        var on = item.classList.toggle('is-write-picked');
+        item.setAttribute('aria-pressed', String(on));
+        var n = picked().length;
+        go.querySelector('[data-write-n]').textContent = n;
+        go.hidden = !n;
+      }, true);
+      go.onclick = function () { openWriting(sec, type, picked().map(codeOf).filter(Boolean)); };
+    });
+  }
+
+
   function open(view) {
     if (!view) return null;
     return render(view, null);
@@ -905,6 +957,8 @@
   return {
     open: open,
     openList: openList,
+    barHtml: barHtml,
+    wireBars: wireBars,
     bind: bind,
     parseTrigger: parseTrigger,
     createTraceBoard: createTraceBoard,
