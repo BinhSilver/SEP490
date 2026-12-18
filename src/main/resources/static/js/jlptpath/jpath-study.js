@@ -297,11 +297,7 @@
     var body;
     if (type === 'KANJI') body = kanjiBody(card, isFlipped);
     else if (type === 'GRAMMAR') body = grammarBody(card);
-    else if (type === 'KANA') {
-      body = kanaBody(card, isFlipped);
-      // QA 17/12 #7: remember the row just reviewed so finishing returns to its part of the kana page
-      try { if (has(card.code) && root && root.sessionStorage) root.sessionStorage.setItem('jpath-kana-last', String(card.code)); } catch (e) { /* storage off */ }
-    }
+    else if (type === 'KANA') body = kanaBody(card, isFlipped);
     else body = vocabBody(card, isFlipped);
     if (card.kind === 'RETYPE') body += retypeHtml(state);
     var attrs = ' data-jp-code="' + esc(card.code) + '"';
@@ -544,24 +540,27 @@
 
   // L20: back to the tab just studied (the path page otherwise opens Chữ cái while kana is unfinished)
   var DONE_TAB = { KANA: '/learning/jlpt/kana', SKILL: '/learning/jlpt/skills' };
-  // QA 17/12 #7: remember the kana part of this session on load, before the page may forward to its check;
-  // the check page reads it back (jpath-check.js nextHref) so "Xong lượt học" returns to that part
-  (function rememberKanaPart() {
+  // Save the destination before a row check can open, including a review with no new cards.
+  // A row check carries the row code; ordinary cards carry the kana code. Both open the right part.
+  function kanaDestination(flow, card) {
+    var base = DONE_TAB.KANA;
+    var key = 'jpath-kana-ret-' + flow.sessionId;
+    var part = /[?&]part=(\d+)(?:&|$)/.exec(root.location && root.location.search || '');
+    var url = part ? base + '?part=' + part[1] : null;
     try {
-      var s = root && root.location && root.location.search || '';
-      var sid = /[?&]session=(\d+)/.exec(s), pn = /[?&]part=(\d+)/.exec(s);
-      if (sid && pn && root.sessionStorage) root.sessionStorage.setItem('jpath-kana-ret-' + sid[1], '/learning/jlpt/kana?part=' + pn[1]);
-    } catch (e) { /* storage off */ }
-  })();
+      var stored = root.sessionStorage && root.sessionStorage.getItem(key);
+      if (!url && stored && /^\/learning\/jlpt\/kana\?part=\d+$/.test(stored)) url = stored;
+      if (!url && card && has(card.code)) url = base + '?item=' + encodeURIComponent(card.code);
+      if (!url && stored && /^\/learning\/jlpt\/kana\?item=[\w.%-]+$/.test(stored)) url = stored;
+      if (url && stored !== url && root.sessionStorage && flow.sessionId) root.sessionStorage.setItem(key, url);
+    } catch (e) { /* storage unavailable: use the part from the current URL */ }
+    return url || base;
+  }
+
   function doneUrl(flow) {
     var t = flow && DONE_TAB[flow.tab];
     if (!(flow && flow.session && flow.session.mode === 'BROWSE' && t)) return DONE_URL;
-    // QA 17/12 #7 (owner): a kana row opened from its part returns to that part
-    var part = flow.tab === 'KANA' && root && root.location && /[?&]part=(\d+)/.exec(root.location.search || '');
-    if (part) return t + '?part=' + part[1];
-    var last = null;
-    try { last = flow.tab === 'KANA' && root.sessionStorage ? root.sessionStorage.getItem('jpath-kana-last') : null; } catch (e) { last = null; }
-    return last ? t + '?item=' + encodeURIComponent(last) : t;
+    return flow.tab === 'KANA' ? kanaDestination(flow) : t;
   }
 
   // L18b: the session view is fetched once; cards answered since then move the step counts and the minutes left
@@ -1609,6 +1608,7 @@
     if (!f) return;
     var s = f.session || {};
     var c = f.cards[0];
+    if (c && f.tab === 'KANA' && s.mode === 'BROWSE') kanaDestination(f, c);
     el.setAttribute('aria-busy', 'false');
     var key = c ? f.position + '|' + c.kind + '|' + c.code : 'none';
     var fresh = key !== page.shownKey;
