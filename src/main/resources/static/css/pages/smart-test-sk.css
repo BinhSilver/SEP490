@@ -21,7 +21,6 @@ html:not(.dark) .smart-test-body .survey-edit-link { text-decoration: none !impo
 .survey-option__now{display:inline-block;margin-left:8px;background:#f8dcf6;color:#8d338a;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600}
 .survey-option__now{width:max-content;margin:2px 0 0}
 /* owner 10/12 "Sửa Khảo sát": survey exactly like target/mau-thiet-ke/trang-3-khao-sat.html */
-html:not(.dark) body.smart-test-body{background:radial-gradient(circle,#f1ddef 1px,transparent 1.4px) 0 0/22px 22px,#fbf7fa}
 html:not(.dark) .survey-page .survey-wizard{max-width:680px;margin:6px auto 120px}
 html:not(.dark) .survey-page #smartTestSurveyForm{position:relative;background:#fff;border-radius:12px;padding:28px 30px 24px;box-shadow:0 1px 0 #efdeed,0 18px 40px rgb(180 75 177/.12);border:0}
 html:not(.dark) .survey-page .survey-shared-mascot{position:absolute!important;left:30px;top:26px;right:auto!important;width:64px;height:64px;z-index:1}
@@ -47,7 +46,6 @@ html:not(.dark) .survey-page .survey-shared-mascot{background:none!important;box
 html:not(.dark) .survey-page .survey-question{justify-content:flex-start;text-align:left}
 html:not(.dark) .survey-page .survey-goal-change{margin:16px 0 0;padding:10px 14px;background:#fcf1fb!important;border:0!important;color:#714370!important;border-radius:10px;font-size:13px;box-shadow:0 0 0 1px #efdeed}
 html:not(.dark) .survey-page .survey-goal-change strong{color:#8d338a}
-html:not(.dark) body.smart-test-body{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px!important}
 html:not(.dark) body.smart-test-body #jlabBaseContent.survey-page{background:transparent!important;position:relative;z-index:1}
 .sk-petals{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .sk-petals i{position:absolute;top:-20px;width:12px;height:9px;background:#f2bbf0;border-radius:80% 0 80% 0;opacity:.75;animation:sk-fall linear infinite}
@@ -170,7 +168,6 @@ html:not(.dark) .smart-test-body .spider-skill-item__identity{display:flex;align
 html:not(.dark) .smart-test-body .spider-skill-item__mark{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px var(--font-jp,sans-serif)}
 html:not(.dark) .smart-test-body .spider-skill-item strong{font-weight:600;font-size:14.5px;color:#161d1f}
 html:not(.dark) .smart-test-body .spider-skill-item__value{font:600 14px var(--font-jp,sans-serif);color:#8d338a!important}
-html:not(.dark) body#jlabBasePage,html:not(.dark) body.smart-test-body{background:#f7fafb radial-gradient(circle,#e5b4e3 1px,transparent 1.3px) 0 0/20px 20px!important}
 html:not(.dark) body#jlabBasePage #jlabBaseBackground{background:transparent!important}
 /* owner 13/12: dark survey — fox sits beside the question with no box, plum surfaces instead of navy */
 html.dark .survey-page #smartTestSurveyForm{position:relative}
@@ -184,3 +181,7 @@ html.dark body .survey-page :is(.survey-wizard-footer,.survey-back):not(#skx){ba
 @media (max-width:600px){html.dark body .survey-page #smartTestSurveyForm .survey-shared-mascot{width:48px;height:48px;left:16px}html.dark .survey-page .survey-question{padding-left:60px}}
 /* owner 14/12: the result eyebrow was white on pale pink in light */
 html:not(.dark):not([data-theme="dark"]) body .result-eyebrow:not(#skx):not(#skx2):not(#skx3){color:#6d2270!important;background:#f8dcf5!important}
+/* owner 18/12: dark mode matches light: same header hiding, same corner blobs on the fox card */
+html.dark body.smart-test-body:is(:has(#emptyView:not([hidden])),:has(#questionView:not([hidden])),:has(#resultView:not([hidden]))) .assessment-header{display:none}
+html.dark .st-empty{border-radius:28px;background:radial-gradient(110px 110px at 6% 10%,#4a2850 0 60%,transparent 61%),radial-gradient(140px 140px at 97% 96%,#2a3354 0 60%,transparent 61%),linear-gradient(180deg,#2b1a33,#201426)}
+html.dark .st-empty::before{background-color:#4a2850}
