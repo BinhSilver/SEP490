@@ -150,16 +150,19 @@
         },
         station: function (s) { if (s.level === 'CORE') root.location.assign('/learning/comm/core' + goalQ(goal)); },
         rows: function (d, done) {
-          if (d.kind === 'check') return [{ box: '確', check: true, name: d.vi, href: '/learning/comm/weekly' + goalQ(goal), label: 'Xem kiểm tra tuần' }];
-          if (d.kind === 'exam') return [{ box: '試', name: d.vi, locked: d.st === 'LOCKED' || !d.url, href: d.url, label: 'Vào thi', done: done }];
+          if (d.kind === 'check') {
+            var weekly = { box: '確', check: true, name: d.vi, href: '/learning/comm/weekly' + goalQ(goal), label: 'Xem kiểm tra tuần' };
+            return [weekly].concat((d.topics || []).map(function (topic) {
+              return { box: '話', name: topic.name, label: 'Nhập vai',
+                href: '/learning/comm/weekly?mode=topic&code=' + encodeURIComponent(topic.code) + (goal ? '&goal=' + encodeURIComponent(goal) : '') };
+            }));
+          }
+          if (d.kind === 'exam') {
+            var available = d.st !== 'LOCKED' && d.url;
+            return [{ box: '試', name: d.vi, href: available ? d.url : '/learning/comm/final-test' + goalQ(goal),
+              label: available ? 'Vào thi' : 'Xem còn thiếu gì', done: done }];
+          }
           return [{ box: '話', name: situationName(d.vi, d.topic), href: sitUrl(d.id, goal), label: done ? 'Học lại' : 'Học trước', done: done }];
-        },
-        pop: function (d, now, done) {
-          if (d.kind === 'check') return '<h3>' + esc(d.vi) + '</h3>' + (d.st === 'LOCKED' ? 'Mở khi học xong các tình huống của tuần.' : 'Đã học xong các tình huống của tuần · ôn và nhập vai.') + '<div class="skm-pop__a"><a class="b p b--check" href="/learning/comm/weekly' + goalQ(goal) + '">Xem kiểm tra tuần</a>'
-            + (d.topics || []).map(function (x) { return '<a class="b" href="/learning/comm/weekly?mode=topic&code=' + encodeURIComponent(x.code) + (goal ? '&goal=' + encodeURIComponent(goal) : '') + '">Nhập vai: ' + esc(x.name) + '</a>'; }).join('') + '</div>';
-          if (d.kind === 'exam') return '<h3>' + esc(d.vi) + '</h3>' + (d.st !== 'LOCKED' && d.url ? 'Đã mở.' : 'Mở khi học xong mọi chặng và đạt đủ các chủ đề.') + '<div class="skm-pop__a">' + (d.st !== 'LOCKED' && d.url ? '<a class="b p" href="' + esc(d.url) + '">Làm bài</a>' : '<a class="b" href="/learning/comm/final-test' + goalQ(goal) + '">Xem còn thiếu gì</a>') + '</div>';
-          return '<h3>' + esc(d.vi) + '</h3>' + (d.topic && d.topic !== d.vi ? esc(d.topic) + ' · ' : '') + (done ? 'Đã học' : now ? 'Hôm nay' : 'Sắp tới')
-            + '<div class="skm-pop__a"><a class="b p" href="' + esc(sitUrl(d.id, goal)) + '">' + (done ? 'Học lại' : now ? 'Học hôm nay' : 'Học trước') + '</a></div>';
         }
       };
       // owner 10/12: what the mockup does not have is removed (the path-switch tabs: the map has its own switch)

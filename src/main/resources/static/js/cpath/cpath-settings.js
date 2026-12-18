@@ -155,8 +155,7 @@
   function manageSection(path, notices) {
     var name = esc(path.nameVi || 'Giao tiếp');
     return '<section class="jp-card cp-settings" id="cpSetManage" aria-labelledby="cpManageTitle">'
-      + '<details' + (notices.manage ? ' open' : '') + '><summary><h2 id="cpManageTitle" style="display:inline">Mục tiêu và quản lý lộ trình</h2></summary>'
-      + goalSection()
+      + '<h2 id="cpManageTitle">Quản lý lộ trình</h2>'
       // owner 15/12: a finished path has nothing left to pause
       + (path.status === 'DONE' ? '' : '<div class="cp-settings__option">'
       + '<h3>Tạm dừng</h3>'
@@ -171,7 +170,7 @@
       + '<div class="cp-settings__actions"><button type="button" class="cp-btn-danger" data-cp-restart disabled>Đặt lại từ đầu</button></div>'
       + '</div>'
       + note(notices.manage, true)
-      + '</details></section>';
+      + '</section>';
   }
 
   function view(path, draft, notice, canUndo, notices, core) {
@@ -191,11 +190,45 @@
     return '<header class="jp-page-head cp-settings__head">'
       + '<h1 class="jp-page-head__title">Cài đặt lộ trình Giao tiếp</h1>'
       + '</header>' // owner 10/12 (mockup trang-32): no table of contents, no lede
+      + goalSection()
       + paceSection(path, draft, n, canUndo)
       + depthSection(core, n)
       // 15/12 (owner): "Hiển thị chữ" left this page; the situation page has the same switches and saves them
       + listenSection(path, n)
       + manageSection(path, n);
+  }
+
+  /* owner 18/12: one group at a time behind a short tab row, the same as the JLPT settings page. */
+  var TABS = [['goals', 'Lộ trình', 'cpSetGoal'], ['schedule', 'Nhịp học', 'cpSetPace'], ['depth', 'Độ sâu', 'cpSetDepth'],
+    ['sound', 'Âm thanh', 'cpSetListen'], ['change', 'Quản lý', 'cpSetManage']];
+  function tabsHtml(keys, on) {
+    return TABS.filter(function (t) { return keys.indexOf(t[0]) >= 0; }).map(function (t) {
+      return '<button type="button" role="tab" id="cpTab-' + t[0] + '" data-k="' + t[0] + '" aria-controls="' + t[2] + '" aria-selected="' + (t[0] === on) + '"'
+        + (t[0] === on ? ' class="on"' : ' tabindex="-1"') + '>' + t[1] + '</button>';
+    }).join('');
+  }
+  function drawTabs(el, state) {
+    var head = el.querySelector && el.querySelector('.cp-settings__head');
+    if (!head || !head.insertAdjacentElement || !root.document || !el.querySelector('#cpSetPace')) return;
+    var shown = TABS.filter(function (t) { return !!el.querySelector('#' + t[2]); });
+    var keys = shown.map(function (t) { return t[0]; });
+    // a wanted tab that is not drawn yet (Độ sâu loads later) is kept for the next draw
+    var on = keys.indexOf(state.tab) >= 0 ? state.tab : keys[0];
+    var bar = el.querySelector('.jp-sk-tabs');
+    if (!bar) {
+      bar = root.document.createElement('div');
+      bar.className = 'jp-sk-tabs';
+      bar.setAttribute('role', 'tablist');
+      bar.setAttribute('aria-label', 'Nhóm cài đặt');
+      head.insertAdjacentElement('afterend', bar);
+    }
+    bar.innerHTML = tabsHtml(keys, on);
+    shown.forEach(function (t) {
+      var sec = el.querySelector('#' + t[2]);
+      sec.classList.toggle('jp-sk-off', t[0] !== on);
+      sec.setAttribute('role', 'tabpanel');
+      sec.setAttribute('aria-labelledby', 'cpTab-' + t[0]);
+    });
   }
 
   function mount(el, deps) {
@@ -204,6 +237,14 @@
     var ask = d.confirm || root.JlasConfirm || function (msg) { return Promise.resolve(root.confirm(msg)); };
     var go = d.go || function (url) { root.location.assign(url); };
     var path = null, draft = null, undo = null, notices = {}, busy = false, core = null;
+    var tabState = { tab: String(root.location && root.location.hash || '').slice(1) };
+    function openTab(key) {
+      tabState.tab = key;
+      drawTabs(el, tabState);
+      try { root.history.replaceState(null, '', '#' + key); } catch (e) { /* ignore */ }
+      var b = el.querySelector('#cpTab-' + key);
+      if (b) b.focus();
+    }
     function render() {
       var activeEl = root.document && root.document.activeElement;
       var focusSel = null;
@@ -212,9 +253,13 @@
         else if (activeEl.hasAttribute && activeEl.hasAttribute('data-cp-rest')) focusSel = '[data-cp-rest]';
         else if (activeEl.getAttribute('name') === 'cp-daily' && activeEl.value) focusSel = 'input[name="cp-daily"][value="' + activeEl.value + '"]';
       }
+      var oldGoals = el.querySelector && el.querySelector('[data-jpath-goals]');
       el.innerHTML = view(path, draft, '', !!undo, notices, core);
       var goalsEl = el.querySelector && el.querySelector('[data-jpath-goals]');
-      if (goalsEl && typeof window !== 'undefined' && window.JpathGoals) window.JpathGoals.mount(goalsEl);
+      // the goals panel is loaded once; a redraw of the other groups keeps it
+      if (goalsEl && oldGoals && oldGoals !== goalsEl && goalsEl.replaceWith) goalsEl.replaceWith(oldGoals);
+      else if (goalsEl && typeof window !== 'undefined' && window.JpathGoals) window.JpathGoals.mount(goalsEl);
+      drawTabs(el, tabState);
       if (focusSel) {
         var again = el.querySelector(focusSel);
         if (again && again.focus) again.focus();
@@ -300,8 +345,17 @@
       var btn = el.querySelector('[data-cp-restart]');
       if (btn) btn.disabled = !restartTextOk(ev.target.value);
     });
+    el.addEventListener('keydown', function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest('.jp-sk-tabs button');
+      if (!b || (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft')) return;
+      var all = Array.prototype.slice.call(el.querySelectorAll('.jp-sk-tabs button'));
+      ev.preventDefault();
+      openTab(all[(all.indexOf(b) + (ev.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].getAttribute('data-k'));
+    });
     el.addEventListener('click', function (ev) {
       var t = ev.target;
+      var tabBtn = t.closest('.jp-sk-tabs button');
+      if (tabBtn) { openTab(tabBtn.getAttribute('data-k')); return; }
       if (t.closest('[data-cp-save-pace]')) {
         if (busy) return;
         if (draft.restDays.length >= 7) { notices = { pace: 'Cần giữ ít nhất một ngày học trong tuần.', paceError: true }; render(); return; }

@@ -117,3 +117,34 @@ html:not(.dark) .jp-sk-settings :is(.jp-settings-advanced,.jp-settings-detail)>s
   .jp-sk-settings .jp-settings-option--danger>.jp-settings-field{grid-column:1/-1!important;grid-template-columns:minmax(0,1fr)!important}
   .jp-sk-settings .jp-settings-option :is(button,.jp-btn){justify-self:start;max-width:100%;white-space:normal}
 }
+
+/* owner 18/12: tab row, one group at a time */
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:4px;border-radius:12px;background:#f6eaf4;border:1px solid #ead3e7}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button{flex:1 1 auto;font:inherit;font-size:14px;font-weight:500;border:0;border-radius:6px;padding:8px 12px;background:transparent;color:#5b4a5a;cursor:pointer}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button:hover{background:#fbf3fa;color:#8d338a}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button.on{background:#a8409f;color:#fff}
+:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button:focus-visible{outline:2px solid #8d338a;outline-offset:2px}
+.jp-sk-settings .jp-settings__content > .jp-sk-off{display:none!important}
+.jp-sk-settings .jp-settings__content .jp-settings-card__title{margin-top:18px!important}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs{background:#3a2a42;border-color:#564060}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button{color:#e9d6ea}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button:hover{background:#4a3454;color:#fff}
+html:is(.dark,[data-theme="dark"]) :is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button.on{background:#a8409f;color:#fff}
+@media (max-width:640px){:is(.jp-sk-settings,.cp-settings-page) .jp-sk-tabs button{flex:1 1 30%;padding:8px 6px;font-size:13px}}
+.jp-sk-settings .jp-ws{padding-top:12px!important}
+.jp-sk-settings .jp-settings__title{margin:8px 0 4px!important}
+.jp-sk-settings .jp-settings__lead{margin:0 0 14px!important}
+.jp-sk-settings .jp-settings__content{margin-top:0!important}
+.jp-sk-settings .jp-settings-muted:empty{display:none}
+.cp-settings-page > .jp-sk-off{display:none!important}
+
+/* owner 18/12: "Lộ trình của tôi" keeps its text off the frame, on both settings pages */
+html body#jlabBasePage #jlabBaseContent .jp-goals .jp-goals__row:not(#a):not(#b):not(#c):not(#d){padding:14px 18px!important;border:1px solid #ead3e7!important;border-radius:12px!important;background:var(--color-surface-container-lowest,#fff)!important;align-items:start!important;font-size:14px}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-goals .jp-goals__row:not(#a):not(#b):not(#c):not(#d){background:#322430!important;border-color:#564060!important}
+.jp-goals .jp-goals__row ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.jp-goals .jp-goals__row .jp-goals__label{font-size:14px;font-weight:500}
+.jp-goals .jp-goals__row .jp-goals__note{margin:8px 0 0;font-size:13px}
+/* the communication page uses the JLPT page's column and title */
+#jlabBaseContent .jp-ws:has(.cp-settings-page){max-width:680px!important;margin-inline:auto!important}
+#jlabBaseContent .cp-settings-page .cp-settings__head .jp-page-head__title{font-size:26px!important;font-weight:600!important;margin:0!important;justify-self:start!important;text-align:left!important}
+#jlabBaseContent .cp-settings-page .cp-settings__head{justify-items:start!important;justify-self:start;margin:0 0 8px!important}

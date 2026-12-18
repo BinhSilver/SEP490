@@ -79,7 +79,7 @@
     // owner 10/12: no buttons under the summary (the fox pill goes back); the day detail opens below
     // owner 10/12: "Chi tiết & luyện thêm" is open and holds the day detail (same content as /learning/jlpt/day:
     // items, writing, print, notebook, revisit), so those buttons are not repeated here
-    html += '<details class="paper jp-done__more" open><summary>Chi tiết &amp; luyện thêm</summary><div class="jp-done__more-body">'
+    html += '<details class="paper jp-done__more" open><summary>Đã học hôm nay</summary><div class="jp-done__more-body">'
       + '<div class="jp-done__day" data-done-day></div>';
     // A skill day has no new learning, so it offers no extra rounds.
     if (s.kind !== 'SKILL') {
@@ -136,6 +136,32 @@
         el.innerHTML = '<div class="jp-done jp-card" role="alert"><p>' + esc(MSG_FAILED) + '</p>'
           + '<button type="button" class="jp-btn" data-action="reload">Thử lại</button></div>';
       });
+    }
+
+    // owner 18/12: each group of today's items (Chữ cái, Kanji, Ngữ pháp, Ôn thẻ) shows only its title and count;
+    // a click on the title opens the items
+    el.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest || t.closest('button, a, input, label')) return;
+      var head = t.closest('[data-done-day] .jp-dayd__sec-head');
+      if (!head) return;
+      var sec = head.parentNode;
+      var open = !sec.classList.contains('is-open');
+      sec.classList.toggle('is-open', open);
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      var head = ev.target && ev.target.closest && ev.target.closest('[data-done-day] .jp-dayd__sec-head');
+      if (!head || ev.target !== head) return;
+      ev.preventDefault(); head.click();
+    });
+    if (root.MutationObserver) {
+      new root.MutationObserver(function () {
+        Array.prototype.forEach.call(el.querySelectorAll('[data-done-day] .jp-dayd__sec-head:not([tabindex])'), function (h) {
+          h.setAttribute('tabindex', '0'); h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', 'false');
+        });
+      }).observe(el, { childList: true, subtree: true });
     }
 
     el.addEventListener('click', function (ev) {
