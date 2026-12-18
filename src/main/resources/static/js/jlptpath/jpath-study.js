@@ -238,14 +238,68 @@
     return '<div class="jp-study-core">' + html + '</div>' + extrasWrap(extras, true);
   }
 
+  /* owner 18/12: a grammar card of its own: coloured formula parts, usage as short points, a Lưu ý box,
+     examples always open with the pattern's own kana tinted in the colour of its formula part */
+  function grammarParts(text) {
+    var out = [];
+    String(text || '').split(/\s*\+\s*|\s+/).filter(has).forEach(function (p) {
+      if (slotLabel(p)) return;
+      var kana = String(p).match(/[ぁ-ゖァ-ヺー]+/g);
+      if (kana) out.push(kana.join(''));
+    });
+    return out;
+  }
+  function grammarChipsHtml(text) {
+    if (!has(text)) return '';
+    var n = 0;
+    var parts = String(text).split(/\s*\+\s*|\s+/).filter(has);
+    return '<div class="jp-study-formula jp-gr-formula"><div class="jp-study-chips">'
+      + parts.map(function (p) {
+        var slot = slotLabel(p);
+        if (slot) return '<span class="jp-chip jp-chip--slot">' + esc(slot) + '</span>';
+        n += 1;
+        return '<span class="jp-chip jp-chip--ja jp-ja jp-gr-c' + (((n - 1) % 3) + 1) + '">' + esc(p) + '</span>';
+      }).join('<span class="jp-study-plus" aria-hidden="true">+</span>') + '</div></div>';
+  }
+  function tintPattern(html, parts) {
+    if (!parts.length) return html;
+    return String(html).split(/(<[^>]+>)/).map(function (seg) {
+      if (!seg || seg.charAt(0) === '<') return seg;
+      parts.forEach(function (k, i) {
+        if (k.length < 2) return;
+        seg = seg.split(k).join('\u0000' + i + '\u0001' + k + '\u0002');
+      });
+      return seg.replace(/\u0000(\d+)\u0001([^\u0002]*)\u0002/g, function (m, i, k) {
+        return '<mark class="jp-gr-mark jp-gr-c' + ((Number(i) % 3) + 1) + '">' + k + '</mark>';
+      });
+    }).join('');
+  }
+  function usagePoints(text) {
+    if (!has(text)) return '';
+    var pts = String(text).split(/(?<=[.。])\s+/).map(function (t) { return t.trim(); }).filter(has);
+    if (pts.length < 2) return '<p class="jp-gr-usage">' + esc(text) + '</p>';
+    return '<ul class="jp-gr-usage">' + pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+  }
   function grammarBody(card) {
     var g = card.grammar || {};
     var html = line('jp-study-word jp-ja', esc(has(g.pattern) ? g.pattern : card.expression));
     html += line('jp-study-meaning', esc(card.meaning));
-    html += chipsHtml(g.formation);
-    html += line('jp-study-usage', esc(g.usage));
-    html += line('jp-study-muted', esc(g.nuance));
-    return '<div class="jp-study-core">' + html + '</div>' + extrasWrap(examplesHtml(card) + mnemonicHtml(card), true);
+    html += grammarChipsHtml(g.formation);
+    var core = '<div class="jp-study-core jp-gr">' + html + usagePoints(g.usage)
+      + (has(g.nuance) ? '<aside class="jp-gr-note"><span class="jp-gr-note__tag">Lưu ý</span><p>' + esc(g.nuance) + '</p></aside>' : '')
+      + '</div>';
+    var parts = grammarParts(g.formation);
+    var ex = '';
+    list(card.examples).forEach(function (e) {
+      if (!e) return;
+      var body = F().exampleHtml(e);
+      if (!body) return;
+      var report = has(e.code)
+        ? ' data-jpath-report="' + attrJson({ targetType: 'EXAMPLE', targetCode: e.code, pageContext: PAGE_CONTEXT }) + '"' : '';
+      ex += '<div class="jp-ex"' + report + '>' + tintPattern(body, parts) + '</div>';
+    });
+    var exHtml = ex ? '<section class="jp-gr-examples"><h3 class="jp-study-label">Ví dụ</h3>' + ex + '</section>' : '';
+    return core + extrasWrap(exHtml + mnemonicHtml(card), true);
   }
 
   function kanaBody(card, flipped) {
