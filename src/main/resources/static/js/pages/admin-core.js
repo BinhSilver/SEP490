@@ -19,7 +19,7 @@
       { key: 'system-jpath-report', label: 'Báo cáo lộ trình JLPT', icon: 'fa-chart-line', href: '/admin/system/learning-path-report', roles: SYSTEM }
     ] },
     { title: 'Quản lý nội dung', items: [
-      { key: 'content-textbooks', label: 'Giáo trình và bài học', icon: 'fa-book-open', href: '/textbooks/manage', roles: ['CONTENT_CREATOR'] },
+      { key: 'content-textbooks', label: 'Sách điện tử và bài học', icon: 'fa-book-open', href: '/textbooks/manage', roles: ['CONTENT_CREATOR'] },
       { key: 'content-jlpt', label: 'Đề thi JLPT', icon: 'fa-file-pen', href: '/admin/jlpt', roles: ['CONTENT_CREATOR'] },
       { key: 'content-learning-reports', label: 'Báo lỗi học tập', icon: 'fa-flag', href: '/admin/learning-content-reports', roles: ['CONTENT_CREATOR', 'ADMIN'] },
       { key: 'content-community-reports', label: 'Báo cáo cộng đồng', icon: 'fa-people-group', href: '/admin/community-reports', roles: ['CONTENT_CREATOR', 'ADMIN'] },
@@ -63,7 +63,7 @@
   var TYPE_LABELS = {
     USER_AVATAR: 'Ảnh đại diện', FLASHCARD_SET: 'Bộ thẻ', FLASHCARD_COMMENT: 'Bình luận bộ thẻ', VIDEO: 'Video Shadowing',
     VIDEO_COMMENT: 'Bình luận video', WORD_CONTRIBUTION: 'Đóng góp từ vựng', LESSON: 'Bài học',
-    SCENARIO: 'Kịch bản', TEXTBOOK: 'Giáo trình', USER: 'Người dùng', USER_SANCTION: 'Chế tài',
+    SCENARIO: 'Kịch bản', TEXTBOOK: 'Sách điện tử', USER: 'Người dùng', USER_SANCTION: 'Chế tài',
     APPEAL: 'Kháng nghị', DENYLIST_TERM: 'Từ khoá cấm', PREMIUM_PLAN: 'Gói Cao cấp',
     COUPON: 'Mã giảm giá', CREDIT_PACKAGE: 'Gói CP', SYSTEM_CONFIG: 'Cấu hình hệ thống',
     COMMUNITY_CONTENT: 'Nội dung cộng đồng', COMMUNITY_COMMENT: 'Bình luận cộng đồng'

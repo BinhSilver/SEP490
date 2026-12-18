@@ -5,7 +5,6 @@
   // Every sample in these blocks is static; only the public price lists are fetched.
   var auth = window.JlasAuth;
   var signedIn = !!(auth && typeof auth.isLoggedIn === 'function' && auth.isLoggedIn());
-  document.querySelectorAll('[data-lp-guest]').forEach(function (el) { el.hidden = false; });
   document.querySelectorAll('[data-lp-guest-only]').forEach(function (el) { el.hidden = signedIn; });
   // hero button, one label per case: guest = "Đăng ký học miễn phí" (/register, from the page);
   // signed in without either path (404) = "Tạo lộ trình học"; with a path = "Tiếp tục học".
@@ -182,6 +181,11 @@
 
     document.querySelectorAll('[data-lp-tabs]').forEach(function (root) {
       var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      tabs.forEach(function (tab) {
+        document.getElementById(tab.getAttribute('aria-controls')).setAttribute('role', 'tabpanel');
+      });
+      select(tabs[0], false);
+      root.classList.add('is-tabbed');
       function select(tab, focus) {
         tabs.forEach(function (t) {
           var on = t === tab;

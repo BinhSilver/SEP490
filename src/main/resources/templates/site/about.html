@@ -2,7 +2,8 @@
 <html id="jlabBaseDocument" lang="vi" xmlns:th="http://www.thymeleaf.org">
 <!-- [JLAS-W0108] F220 (owner 22-23/11): public About page (/about), linked from the site footer "Giới thiệu".
      Static content only, the same for guests and members (guest pages never show user data). -->
-<head th:replace="~{fragments/head :: standard('Giới thiệu - KotsuKotsu', 'site-about')}"></head>
+<head th:replace="~{fragments/head :: publicPage('Giới thiệu KotsuKotsu - Học tiếng Nhật mỗi ngày', 'site-about', '/about',
+    'Tìm hiểu cách KotsuKotsu đánh giá trình độ tiếng Nhật, chia bài học theo thời gian bạn có và nhắc ôn từ vựng mỗi ngày.')}"></head>
 <link rel="stylesheet" th:href="@{/css/site-footer.css(v=20261125-largescreen)}" />
 <body id="jlabBasePage" class="app-body">
 <div id="jlabBaseShellMount"></div>
@@ -77,7 +78,7 @@
             </div>
             <div class="about-features__group">
                 <h3>Công cụ học</h3>
-                <a class="about-feature" th:href="@{/dictionary}">
+                <a class="about-feature" th:href="@{/search}">
                     <i class="fa-solid fa-book" aria-hidden="true"></i>
                     <span><strong>Từ điển và Kanji</strong><small>Tra từ, xem nét viết, lược đồ Kanji.</small></span>
                 </a>

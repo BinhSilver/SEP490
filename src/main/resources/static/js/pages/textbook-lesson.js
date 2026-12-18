@@ -122,7 +122,7 @@
     if (status === 'PUBLISHED') return '';
     // OD-45 (owner 2026-10-20): learners may open the DRAFT J-LAS N3 textbook; it is never shown as reviewed.
     if (status === 'DRAFT') {
-      return '<span class="tb-badge tb-badge--draft" title="Giáo trình chưa được duyệt — nội dung có thể còn sai sót.">Chưa duyệt</span>';
+      return '<span class="tb-badge tb-badge--draft" title="Sách điện tử chưa được duyệt — nội dung có thể còn sai sót.">Chưa duyệt</span>';
     }
     return '<span class="tb-badge tb-badge--draft">' + escapeHtml(status) + '</span>';
   }
@@ -141,7 +141,7 @@
   function toggleStatus(btn) {
     var kind = btn.getAttribute('data-kind'), id = btn.getAttribute('data-id'), current = btn.getAttribute('data-status');
     var next = current === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
-    var label = kind === 'textbook' ? 'giáo trình' : 'bài học';
+    var label = kind === 'textbook' ? 'sách điện tử' : 'bài học';
     if (next === 'DRAFT' && !window.confirm('Rút ' + label + ' này về nháp? Học viên sẽ không xem được nữa.')) return;
     btn.disabled = true;
     var headers = window.JlasAuth && typeof JlasAuth.authHeaders === 'function' ? JlasAuth.authHeaders() : { 'Content-Type': 'application/json' };
@@ -3770,7 +3770,7 @@
           if (res.status === 404) throw new Error('Không tìm thấy bài học hoặc bài chưa được công bố.');
           if (IS_TEXTBOOK_PAGE && res.status === 403 && json && json.message === PREMIUM_REQUIRED) {
             openPremiumDialog();
-            throw new Error('Bài học này thuộc giáo trình Cao cấp. Nâng cấp để mở toàn bộ giáo trình.');
+            throw new Error('Bài học này thuộc sách điện tử Cao cấp. Nâng cấp để mở toàn bộ sách điện tử.');
           }
           if (!res.ok || !json || json.success === false) {
             throw new Error((json && json.message) || ('Không tải được bài học (HTTP ' + res.status + ')'));

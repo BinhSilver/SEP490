@@ -967,8 +967,8 @@ public class DictionaryServiceImpl implements DictionaryService {
         if (STATUS_PUBLISHED.equals(status) && !STATUS_PUBLISHED.equals(textbook.getStatus())) {
             // Bài PUBLISHED trong giáo trình chưa công bố = bài mồ côi, learner không vào được → chặn.
             throw new ApiException(ErrorCode.CONFLICT,
-                    "Giáo trình \"" + textbook.getTitle() + "\" đang ở trạng thái " + textbook.getStatus()
-                            + ". Hãy công bố giáo trình trước rồi mới công bố bài học.");
+                    "Sách điện tử \"" + textbook.getTitle() + "\" đang ở trạng thái " + textbook.getStatus()
+                            + ". Hãy công bố sách điện tử trước rồi mới công bố bài học.");
         }
         lesson.setStatus(status);
         LessonSummaryResponse response = mapper.toLessonSummaryResponse(lessonRepository.save(lesson));
@@ -1013,9 +1013,9 @@ public class DictionaryServiceImpl implements DictionaryService {
         if ("TEXTBOOK".equals(kind)) {
             Map<Long, Textbook> found = textbookRepository.findAllById(unique).stream()
                     .collect(Collectors.toMap(Textbook::getId, t -> t));
-            requireAllFound(unique, found.keySet(), "giáo trình");
+            requireAllFound(unique, found.keySet(), "sách điện tử");
             requireNoneArchived(unique.stream().map(found::get).filter(t -> STATUS_ARCHIVED.equals(t.getStatus()))
-                    .map(Textbook::getId).toList(), "giáo trình");
+                    .map(Textbook::getId).toList(), "sách điện tử");
             for (Long id : unique) {
                 Textbook textbook = found.get(id);
                 if (target.equals(textbook.getStatus())) continue;
@@ -1036,8 +1036,8 @@ public class DictionaryServiceImpl implements DictionaryService {
                 if (!orphan.isEmpty()) {
                     Set<String> books = orphan.stream().map(id -> found.get(id).getUnit().getTextbook().getTitle())
                             .collect(Collectors.toCollection(LinkedHashSet::new));
-                    throw new ApiException(ErrorCode.CONFLICT, orphan.size() + " bài thuộc giáo trình chưa công bố ("
-                            + String.join(", ", books) + "). Hãy công bố giáo trình trước rồi mới công bố bài học."
+                    throw new ApiException(ErrorCode.CONFLICT, orphan.size() + " bài thuộc sách điện tử chưa công bố ("
+                            + String.join(", ", books) + "). Hãy công bố sách điện tử trước rồi mới công bố bài học."
                             + " Không bài nào bị thay đổi.");
                 }
             }

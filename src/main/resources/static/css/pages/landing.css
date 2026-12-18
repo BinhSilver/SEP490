@@ -7,8 +7,12 @@
 .lp p { line-height: 1.65; }
 .lp-kicker { margin: 0 0 14px; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--color-primary); }
 
-/* F24: the guest blocks inside index.html stay hidden until landing.js confirms a signed-out browser */
-[data-lp-guest][hidden] { display: none !important; }
+.home-hero__topic {
+  display: block;
+  margin-bottom: 12px;
+  font: 600 clamp(.95rem, 1.4vw, 1.25rem)/1.4 "Instrument Sans", sans-serif;
+  letter-spacing: .01em;
+}
 /* inside index the guest blocks sit on the page colour, above the fixed hero scene */
 .lp-guest {
   position: relative; z-index: 2; background: var(--color-background); color: var(--color-on-surface);
@@ -145,6 +149,8 @@ html[data-theme="dark"] .lp-tile__cta { background: color-mix(in srgb, #000 22%,
 .lp-tools { display: grid; grid-template-columns: 280px 1fr; gap: 24px; padding: 24px; border-radius: 32px;
   background: var(--color-surface-lowest); border: 1px solid var(--color-outline-variant); }
 .lp-tools__tabs { display: grid; gap: 8px; align-content: start; }
+.lp-tools:not(.is-tabbed) { grid-template-columns: minmax(0, 1fr); }
+.lp-tools:not(.is-tabbed) .lp-tools__tabs { display: none; }
 .lp-tools__tabs button { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 18px;
   border-radius: 16px; border: 1.5px solid transparent; background: var(--color-surface-low); color: var(--color-on-surface);
   font: inherit; font-weight: 700; text-align: left; cursor: pointer; }

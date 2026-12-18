@@ -63,14 +63,14 @@
     if (w && w < 420) return 'lines';
     if (/^\/textbooks\/\d+\/lessons\//.test(p)) return /nội dung bài|bài học \(/.test(t) ? 'lesson' : 'cards';
     if (/^\/textbooks\/\d+/.test(p)) return 'units';
-    if (/^\/textbooks/.test(p)) return /chủ đề|giáo trình/.test(t) ? 'cards' : 'rows';
+    if (/^\/textbooks/.test(p)) return /chủ đề|giáo trình|sách điện tử/.test(t) ? 'cards' : 'rows';
     if (/shadowing|video|luyện nghe/.test(p + t)) return 'media';
     if (/^\/(flashcard|vocab)|thẻ|bộ từ|flashcard/.test(p + ' ' + t)) return 'cards';
     if (/^\/(games|arena)|trò chơi|game/.test(p + ' ' + t)) return 'cards';
     if (/^\/community|bài đăng|bình luận/.test(p + ' ' + t)) return 'people';
     if (/^\/notifications|thông báo/.test(p + ' ' + t)) return 'people';
     if (/^\/(profile|goals|premium)/.test(p)) return 'dash';
-    if (/^\/dictionary|kết quả|từ điển|kanji/.test(p + ' ' + t)) return 'rows';
+    if (/^\/(dictionary|search)|kết quả|từ điển|kanji/.test(p + ' ' + t)) return 'rows';
     if (/^\/ai-call|kịch bản|tình huống/.test(p + ' ' + t)) return 'cards';
     if (/lịch sử|danh sách/.test(t)) return 'rows';
     return 'lines';

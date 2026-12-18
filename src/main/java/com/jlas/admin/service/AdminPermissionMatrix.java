@@ -34,7 +34,7 @@ public final class AdminPermissionMatrix {
                     ADMIN, List.of("/api/admin/system/dashboard", "/api/admin/system/users",
                     "/api/admin/system/premium-plans", "/api/admin/system/payments", "/api/admin/system/audit-logs",
                     "/api/admin/system/configs", "/api/admin/system/permissions")),
-            new Group("CONTENT", "Nội dung", "Giáo trình và bài học, đề thi JLPT, luyện chia động từ, lược đồ Kanji",
+            new Group("CONTENT", "Nội dung", "Sách điện tử và bài học, đề thi JLPT, luyện chia động từ, lược đồ Kanji",
                     CONTENT, List.of("/api/dictionary/manage/textbooks", "/api/admin/jlpt/practice-types",
                     "/api/admin/verb-practice/catalog", "/api/admin/kanji-map/catalog")),
             new Group("GAME", "Trang phục game / khung avatar", "Danh mục trang phục game và khung avatar",
