@@ -1522,3 +1522,8 @@ html:is(.dark,[data-theme="dark"]) .jp-skm .stations.v-tanzaku .st-card__jp::bef
 .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp::before{height:42px!important;top:-33px!important;background-position:3px 0,3px 6px,5.5px 13px,0 8px!important;background-size:6px 13px,6px 1px,1px 18px,100% 100%!important}
 .jp-skm .stations.v-tanzaku .st-card--done .st-card__jp::after{rotate:-14deg;border-width:2px!important;border-style:solid!important;box-shadow:0 0 0 1px rgb(180 70 170/.12),inset 0 0 2px rgb(180 70 170/.35)!important;text-shadow:0 0 .6px currentColor,.4px .3px 0 rgb(180 70 170/.35)}
 @media (prefers-reduced-motion:reduce){.jp-skm .stations.v-tanzaku .st-card:hover .st-card__jp{animation:none!important}}
+/* owner 18/12: while the page still shows its skeleton, the back link is a skeleton block too */
+body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx):not(#skx2){color:transparent!important;-webkit-text-fill-color:transparent;border-color:transparent!important;box-shadow:none!important;pointer-events:none;background:linear-gradient(90deg,#f1e1ef 0%,#fbf1fa 50%,#f1e1ef 100%) 0 0/220% 100%!important;animation:jp-skel-wave 1.3s ease-in-out infinite}
+body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx) > *{visibility:hidden}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx):not(#skx2){background:linear-gradient(90deg,#3b2438 0%,#4a2e46 50%,#3b2438 100%) 0 0/220% 100%!important}
+body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx)::before,body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx)::after{visibility:hidden!important;opacity:0!important}

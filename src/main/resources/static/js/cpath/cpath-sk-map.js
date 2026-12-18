@@ -68,6 +68,13 @@
       var done = x.status === 'DONE';
       return { tab: 'SIT', id: x.id, name: x.titleVi + (x.topicName ? ' · ' + x.topicName : ''), done: done, active: !done && x === nextSit, min: '' };
     });
+    // owner 18/12 (nhắc nhiều lần): no new situation today still lists old lessons to redo
+    if (!sits.length && !t.restDay) {
+      tasks.push({ tab: 'CORE', extra: true, name: 'Bài nền · Từ và mẫu câu', done: true, min: 'Ôn lại' });
+      days.filter(function (d) { return d.kind === 'day' && d.st === 'DONE'; }).slice(-3).reverse().forEach(function (d) {
+        tasks.push({ tab: 'SIT', extra: true, id: d.id, name: d.vi + (d.topic && d.topic !== d.vi ? ' · ' + d.topic : ''), done: true, min: 'Đã học' });
+      });
+    }
     if (t.reviewDue) tasks.push({ tab: 'REVIEW', name: 'Ôn thẻ · ' + t.reviewDue + ' thẻ', done: false, min: '' });
     var pr = path.progress || {};
     var doneN = Number(pr.doneSituations) || 0, total = Number(pr.totalSituations) || 0;
@@ -135,6 +142,7 @@
           else root.location.assign(model.firstId ? sitUrl(model.firstId, goal) : '/learning/comm/core' + goalQ(goal));
         },
         solo: function (r) {
+          if (r.tab === 'CORE') { root.location.assign('/learning/comm/core' + goalQ(goal)); return; }
           if (r.tab === 'REVIEW') root.location.assign('/learning/comm/weekly?mode=review' + (goal ? '&goal=' + encodeURIComponent(goal) : ''));
           else root.location.assign(sitUrl(r.id, goal));
         },
