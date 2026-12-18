@@ -1313,9 +1313,10 @@
       + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + (!isBrowse && fc && fc.dayTarget > run.length
         ? 'Lượt này ' + run.length + ' ' + what + ' · cả ngày ' + fc.dayTarget
         : run.length + ' ' + what + (isBrowse ? ' của phần này' : ' hôm nay')) + '</h2>' + progress + '</div>'
-      + (kanji && root.JpathWriting && root.JpathWriting.barHtml ? root.JpathWriting.barHtml('KANJI', run.map(function (c) { return c.code; })) : '')
+      + (kanji && root.JpathWriting && root.JpathWriting.barHtml ? root.JpathWriting.barHtml('KANJI', run.map(function (c) { return c.code; }), { noTrigger: true }) : '')
       + '<ul class="jp-wlist__list">' + run.map(listRowHtml).join('') + '</ul>'
       + '<div class="jp-wlist__actions">'
+      + (kanji && root.JpathWriting && root.JpathWriting.triggerHtml ? root.JpathWriting.triggerHtml() : '')
       + '<button type="button" class="' + (canCheck && !isBrowse ? 'jp-link-btn' : (!canCheck ? 'jp-btn jp-btn--primary' : 'jp-btn')) + '" data-jp-list-fc' + (fc && fc.loading ? ' aria-busy="true" disabled' : '') + '>'
       + (fc && fc.loading ? 'Đang mở' : isBrowse ? 'Học bằng flashcard' : recallDone ? 'Ôn lại flashcard' : 'Học flashcard Ghi nhớ') + '</button>'
       + '<button type="button" class="jp-btn' + (canCheck ? ' jp-btn--primary' : '') + '" data-jp-list-done>' + (canCheck ? 'Làm bài kiểm tra' : 'Kiểm tra luôn') + '</button>'

@@ -808,14 +808,25 @@
   }
 
   /** Opens the practice of one view. */
-  /* owner 18/12: write every item of a section, or pick some to write */
-  function barHtml(type, codes) {
+  /* owner 18/12: ONE "Luyện viết" button (animated pen) beside the flashcard buttons; it opens the picker at once,
+   * every character picked, so the next click writes all of them or only the ones left picked */
+  var PEN_SVG = '<svg class="jp-write-pen" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
+    + '<path class="jp-write-pen__line" d="M3 20c3-2 5 1 8-1s4-3 7-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+    + '<g class="jp-write-pen__body"><path d="M14.5 3.5l4 4L9 17l-4.5 1 1-4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<path d="M12.5 5.5l4 4" stroke="currentColor" stroke-width="1.6"/></g></svg>';
+  function triggerHtml(cls) {
+    return '<button type="button" class="' + (cls || 'jp-btn') + ' jp-write-open" data-write-open>' + PEN_SVG + '<span>Luyện viết</span></button>';
+  }
+  function barHtml(type, codes, opts) {
     codes = (codes || []).filter(Boolean).slice(0, 60);
     if (!codes.length) return '';
-    return '<div class="jp-dayd__writebar jp-writebar" data-write-type="' + esc(type) + '">'
-      + '<button type="button" class="jp-link-btn" data-write-all="' + esc(JSON.stringify(codes)) + '">' + '<span>Luyện viết tất cả (' + codes.length + ')</span></button>'
-      + '<button type="button" class="jp-link-btn" data-write-pick aria-pressed="false"><span>Chọn chữ để luyện</span></button>'
-      + '<button type="button" class="jp-btn jp-btn--primary" data-write-go hidden>Luyện viết <b data-write-n>0</b> chữ</button>'
+    var o = opts || {};
+    return (o.noTrigger ? '' : '<div class="jp-write-row">' + triggerHtml() + '</div>')
+      + '<div class="jp-dayd__writebar jp-writebar" data-write-type="' + esc(type) + '" data-write-codes="' + esc(JSON.stringify(codes)) + '" hidden>'
+      + '<span class="jp-writebar__hint">Bấm chữ để bỏ hoặc chọn lại</span>'
+      + '<button type="button" class="jp-link-btn" data-write-toggle-all>Bỏ chọn tất cả</button>'
+      + '<button type="button" class="jp-link-btn" data-write-cancel>Đóng</button>'
+      + '<button type="button" class="jp-btn jp-btn--primary" data-write-go>Luyện viết <b data-write-n>0</b> chữ</button>'
       + '</div>';
   }
   function openWriting(sec, type, codes) {
@@ -832,28 +843,50 @@
     Array.prototype.forEach.call(el.querySelectorAll('.jp-dayd__writebar'), function (bar) {
       if (bar.getAttribute('data-write-wired')) return; bar.setAttribute('data-write-wired', '1');
       var sec = bar.closest('[data-write-scope], .jp-dayd__sec') || bar.parentNode, type = bar.getAttribute('data-write-type');
-      var pick = bar.querySelector('[data-write-pick]'), go = bar.querySelector('[data-write-go]');
-      function picked() { return Array.prototype.slice.call(sec.querySelectorAll('.is-write-picked:not([data-write-temp])')); }
+      var go = bar.querySelector('[data-write-go]'), all = bar.querySelector('[data-write-toggle-all]');
+      var opener = sec.querySelector('[data-write-open]');
+      function items() {
+        return Array.prototype.slice.call(sec.querySelectorAll('[data-jpath-writing]:not([data-write-temp])')).filter(function (b) {
+          return !bar.contains(b) && /"code"/.test(b.getAttribute('data-jpath-writing') || '');
+        });
+      }
+      function picked() { return items().filter(function (b) { return b.classList.contains('is-write-picked'); }); }
       function codeOf(btn) { try { return JSON.parse(btn.getAttribute('data-jpath-writing')).code; } catch (e) { return ''; } }
-      bar.querySelector('[data-write-all]').onclick = function () { openWriting(sec, type, JSON.parse(this.getAttribute('data-write-all'))); };
-      pick.onclick = function () {
-        var on = !sec.classList.contains('is-write-picking');
-        sec.classList.toggle('is-write-picking', on);
-        pick.setAttribute('aria-pressed', String(on));
-        pick.querySelector('span').textContent = on ? 'Bỏ chọn' : 'Chọn chữ để luyện';
-        if (!on) picked().forEach(function (b) { b.classList.remove('is-write-picked'); b.removeAttribute('aria-pressed'); });
-        go.hidden = !on || !picked().length;
+      function setPick(b, on) { b.classList.toggle('is-write-picked', on); b.setAttribute('aria-pressed', String(on)); }
+      function count() {
+        var n = picked().length;
+        go.querySelector('[data-write-n]').textContent = n;
+        go.disabled = !n;
+        all.textContent = n === items().length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+      }
+      function close() {
+        sec.classList.remove('is-write-picking');
+        items().forEach(function (b) { b.classList.remove('is-write-picked'); b.removeAttribute('aria-pressed'); });
+        bar.hidden = true;
+        if (opener) opener.hidden = false;
+      }
+      if (opener) opener.onclick = function () {
+        sec.classList.add('is-write-picking');
+        items().forEach(function (b) { setPick(b, true); });
+        bar.hidden = false;
+        opener.hidden = true;
+        count();
+        if (bar.scrollIntoView) bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       };
+      all.onclick = function () { var on = picked().length !== items().length; items().forEach(function (b) { setPick(b, on); }); count(); };
+      bar.querySelector('[data-write-cancel]').onclick = close;
       sec.addEventListener('click', function (e) {
         if (!sec.classList.contains('is-write-picking')) return;
         var item = e.target.closest('[data-jpath-writing]');
-        if (!item || bar.contains(item) || item.hasAttribute('data-write-temp')) return;
+        if (!item || bar.contains(item) || item.hasAttribute('data-write-temp')) {
+          // the row's own small "Luyện viết" inside a picked row also just toggles the row
+          var row = e.target.closest('.is-write-picked, [aria-pressed]');
+          if (!row) return;
+          item = row;
+        }
         e.preventDefault(); e.stopImmediatePropagation();
-        var on = item.classList.toggle('is-write-picked');
-        item.setAttribute('aria-pressed', String(on));
-        var n = picked().length;
-        go.querySelector('[data-write-n]').textContent = n;
-        go.hidden = !n;
+        setPick(item, !item.classList.contains('is-write-picked'));
+        count();
       }, true);
       go.onclick = function () { openWriting(sec, type, picked().map(codeOf).filter(Boolean)); };
     });
@@ -958,6 +991,7 @@
     open: open,
     openList: openList,
     barHtml: barHtml,
+    triggerHtml: triggerHtml,
     wireBars: wireBars,
     bind: bind,
     parseTrigger: parseTrigger,

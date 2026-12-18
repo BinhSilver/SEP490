@@ -46,7 +46,7 @@
     }).join('');
     var codes = list(p.items).filter(function (it) { return it.code; }).map(function (it) { return it.code; });
     // owner 18/12: write all, or pick the kana to write
-    var writeBtn = codes.length && root && root.JpathWriting && root.JpathWriting.barHtml ? root.JpathWriting.barHtml('KANA', codes) : '';
+    var writeBtn = codes.length && root && root.JpathWriting && root.JpathWriting.barHtml ? root.JpathWriting.barHtml('KANA', codes, { noTrigger: true }) : '';
     var rows = list(p.rowCodes).map(function (code, i) {
       var title = String(list(p.rows)[i] || code).replace(/^Hàng\s*/, '');
       var ok = passed.indexOf(code) >= 0;
@@ -64,6 +64,7 @@
       + (noKana ? '' : '<div class="jp-kstage__kanas">' + kana + '</div>')
       + '<div class="jp-kstage__actions">'
       + '<button type="button" class="jp-btn jp-btn--primary" data-kstage-fc="' + esc(p.index) + '">Học bằng flashcard</button>'
+      + (writeBtn && root.JpathWriting.triggerHtml ? root.JpathWriting.triggerHtml() : '')
       + '</div>'
       + moreRows
       + '<p class="jp-kstage__err" role="status" data-kstage-err></p></div>';
