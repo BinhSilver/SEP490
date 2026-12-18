@@ -1367,16 +1367,6 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .s
 /* owner 18/12: today's station is the brightest tile in dark mode too, as in light */
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card--now .st-card__jp:not(#skx):not(#skx2):not(#skx3){background-color:#5a3a56!important;box-shadow:0 0 0 2px #eec6e9,0 6px 14px -2px rgba(0,0,0,.6)!important;color:#fff!important}
 
-/* owner 18/12: one look for whole-slot states. Loading (.jp-skel) uses the same fox card as errors (.jp-alert--page),
-   with the hidden "Đang tải…" text shown and the grey bars dropped. */
-body#jlabBasePage #jlabBaseContent .jp-skel:not([hidden]):not(#skx):not(#skx2){box-sizing:border-box;width:auto;max-width:560px;margin:28px auto;padding:28px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;border:1px solid #f0c6e4;border-radius:28px;color:#5b4a63;background:radial-gradient(110px 110px at 6% 10%,#ffe3f3 0 60%,transparent 61%),radial-gradient(140px 140px at 97% 96%,#e2efff 0 60%,transparent 61%),linear-gradient(180deg,#fff6fc,#fff);box-shadow:0 14px 34px rgba(180,75,175,.16)}
-body#jlabBasePage #jlabBaseContent .jp-skel:not([hidden]):not(#skx):not(#skx2)::before{content:"";width:112px;height:112px;border-radius:50%;background:#ffe3f3 url(/images/mascots/fox/kitsu-preparing-128.webp) center/94px no-repeat;animation:jp-fox-bob 1.6s ease-in-out infinite}
-body#jlabBasePage #jlabBaseContent .jp-skel:not(#skx) :is(.jp-skel__b,.jp-skel__grid){display:none!important}
-body#jlabBasePage #jlabBaseContent .jp-skel:not(#skx) .jp-skel__sr{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;line-height:1.6}
-@keyframes jp-fox-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@media (prefers-reduced-motion: reduce){body#jlabBasePage #jlabBaseContent .jp-skel::before{animation:none!important}}
-html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skel:not([hidden]):not(#skx):not(#skx2):not(#skx3){color:#e4d3ea;border-color:#6d3a6a;background:linear-gradient(180deg,#2b1a33,#201426);box-shadow:0 14px 34px rgba(0,0,0,.35)}
-html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skel:not(#skx)::before{background-color:#4a2a45}
 
 /* owner 18/12: toasts and the offline notice use the same card look (pink edge, soft gradient, rounded) in both themes */
 html:not(.dark) .toast-host .toast:not(#skx),html:not(.dark) .jp-net-notice:not(#skx){background:linear-gradient(180deg,#fff6fc,#fff)!important;color:#5b4a63!important;border:1px solid #f0c6e4!important;border-radius:16px!important;box-shadow:0 14px 34px rgba(180,75,175,.18)!important}
@@ -1386,7 +1376,7 @@ html:is(.dark,[data-theme="dark"]) .toast-host .toast:not(#skx),html:is(.dark,[d
 html:is(.dark,[data-theme="dark"]) .toast-host .toast--success:not(#skx) .material-symbols-outlined:first-child{color:#7fd4a2}
 html:is(.dark,[data-theme="dark"]) .toast-host .toast--error:not(#skx) .material-symbols-outlined:first-child{color:#ff9a8f}
 /* owner 18/12: dark fox cards keep the same two corner circles as light */
-html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-alert--page,.jp-skel:not([hidden])):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5):not(#skx6){background:radial-gradient(110px 110px at 6% 10%,#4a2a45 0 60%,transparent 61%),radial-gradient(140px 140px at 97% 96%,#26304a 0 60%,transparent 61%),linear-gradient(180deg,#2b1a33,#201426)!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-alert--page):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5):not(#skx6){background:radial-gradient(110px 110px at 6% 10%,#4a2a45 0 60%,transparent 61%),radial-gradient(140px 140px at 97% 96%,#26304a 0 60%,transparent 61%),linear-gradient(180deg,#2b1a33,#201426)!important}
 /* owner 18/12 contrast: upcoming station tiles in light mode had grey 4.3:1 text */
 html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card:not(.st-card--now):not(.st-card--done) .st-card__jp:not(#skx):not(#skx2){color:#5f5a66!important}
 html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card--now .st-card__jp:not(#skx):not(#skx2){color:#8d338a!important}
