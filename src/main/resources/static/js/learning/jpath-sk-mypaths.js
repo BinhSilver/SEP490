@@ -96,9 +96,33 @@
     var pts = R.st.map(function (s) { return [s[2], s[3]]; }), d = 'M' + pts[0][0] + ',' + pts[0][1];
     for (var i = 0; i < pts.length - 1; i++) { var c = ctrl(pts[i], pts[i + 1], i); d += ' Q' + c[0] + ',' + c[1] + ' ' + pts[i + 1][0] + ',' + pts[i + 1][1]; }
     var flip = pts[pts.length - 1][0] < pts[0][0] ? ' transform="scale(1,-1)"' : '';
-    return '<g class="skp-train" aria-hidden="true"><g' + flip + '><path d="M-13,-5 H5 Q13,-4 15,3 Q15,5 12,5 H-13 Z" fill="#fff" stroke="' + R.color + '" stroke-width="2"/>'
-      + '<path d="M-11,1 H12" stroke="' + R.color + '" stroke-width="2" fill="none"/></g>'
-      + '<animateMotion dur="' + (14 + idx * 3) + 's" repeatCount="indefinite" rotate="auto" path="' + d + '"/></g>';
+    // 18/12 owner "tàu hong chạy nữa": SMIL <animateMotion> stopped being painted in Chrome after the page was hidden once,
+    // so the train now follows a hidden copy of its route, moved frame by frame by runTrains() below
+    return '<path class="skp-train-route" d="' + d + '" fill="none" stroke="none" aria-hidden="true"/>'
+      + '<g class="skp-train" aria-hidden="true" data-dur="' + (14 + idx * 3) + '"><g' + flip + '><path d="M-13,-5 H5 Q13,-4 15,3 Q15,5 12,5 H-13 Z" fill="#fff" stroke="' + R.color + '" stroke-width="2"/>'
+      + '<path d="M-11,1 H12" stroke="' + R.color + '" stroke-width="2" fill="none"/></g></g>';
+  }
+
+  /** moves every .skp-train along the hidden route path drawn just before it; stops once the map leaves the page */
+  function runTrains(scope) {
+    var trains = Array.prototype.slice.call((scope || document).querySelectorAll('.skp-train'));
+    var items = trains.map(function (g) {
+      var route = g.previousElementSibling;
+      if (!route || !route.getTotalLength) return null;
+      return { g: g, route: route, len: route.getTotalLength(), dur: (Number(g.getAttribute('data-dur')) || 14) * 1000 };
+    }).filter(Boolean);
+    if (!items.length || !root.requestAnimationFrame) return;
+    function frame(now) {
+      if (!document.contains(items[0].g)) return;
+      items.forEach(function (it) {
+        var at = (now % it.dur) / it.dur * it.len;
+        var p = it.route.getPointAtLength(at), q = it.route.getPointAtLength(Math.min(it.len, at + 1));
+        var deg = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
+        it.g.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ') rotate(' + deg.toFixed(1) + ')');
+      });
+      root.requestAnimationFrame(frame);
+    }
+    root.requestAnimationFrame(frame);
   }
 
   /** owner 14/12: region names and hair-line sakura so the map is not empty */
@@ -206,6 +230,7 @@
 
   /** Hover or tap a card or a line: that line stands out on the map (mockup focus). */
   function bind(el) {
+    if (el) runTrains(el); // every redraw brings new trains; the old loop ends by itself
     if (!el || el.__skpBound) return;
     el.__skpBound = true;
     if (root.JpathShinkansen && root.document) root.JpathShinkansen.petals(root.document.body); // mockup: falling sakura
