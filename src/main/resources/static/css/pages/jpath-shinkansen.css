@@ -1527,3 +1527,14 @@ body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx
 body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx) > *{visibility:hidden}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx):not(#skx2){background:linear-gradient(90deg,#3b2438 0%,#4a2e46 50%,#3b2438 100%) 0 0/220% 100%!important}
 body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx)::before,body#jlabBasePage #jlabBaseContent:has(.jp-skel:not([hidden])) .jp-back:not(#skx)::after{visibility:hidden!important;opacity:0!important}
+/* owner 18/12: luyện viết tất cả / chọn chữ để luyện */
+body#jlabBasePage #jlabBaseContent .jp-dayd__writebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+body#jlabBasePage #jlabBaseContent .jp-dayd__writebar .jp-btn{min-height:36px;padding:6px 14px;border-radius:6px}
+body#jlabBasePage #jlabBaseContent .jp-dayd__writebar [data-write-pick][aria-pressed="true"]{background:#f6dcf3;color:#6f356d;border-radius:6px}
+body#jlabBasePage #jlabBaseContent :is(.jp-dayd__sec,[data-write-scope]).is-write-picking [data-jpath-writing]:not(#skx){cursor:copy;outline:1px dashed #d79ad3;outline-offset:-3px}
+body#jlabBasePage #jlabBaseContent :is(.jp-dayd__sec,[data-write-scope]).is-write-picking [data-jpath-writing].is-write-picked:not(#skx){outline:2px solid #b44bb1;outline-offset:-3px;background:#fbe9f8!important;position:relative}
+body#jlabBasePage #jlabBaseContent :is(.jp-dayd__sec,[data-write-scope]).is-write-picking [data-jpath-writing].is-write-picked:not(#skx)::after{content:"✓";position:absolute;top:6px;right:8px;width:20px;height:20px;border-radius:50%;background:#b44bb1;color:#fff;font:600 12px/20px system-ui;text-align:center}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-dayd__writebar [data-write-pick][aria-pressed="true"]{background:#a8409f;color:#fff}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-dayd__sec,[data-write-scope]).is-write-picking [data-jpath-writing]:not(#skx){outline-color:#985a90}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-dayd__sec,[data-write-scope]).is-write-picking [data-jpath-writing].is-write-picked:not(#skx){outline-color:#e59ade;background:#4a2e46!important}
+body#jlabBasePage #jlabBaseContent .jp-kstage__panel > .jp-writebar{justify-content:flex-end;margin:0 0 12px}

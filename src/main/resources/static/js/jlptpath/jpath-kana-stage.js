@@ -45,8 +45,8 @@
         + esc(JSON.stringify({ itemType: 'KANA', code: it.code })) + '">' + inner + '</button>';
     }).join('');
     var codes = list(p.items).filter(function (it) { return it.code; }).map(function (it) { return it.code; });
-    var writeBtn = codes.length ? '<button type="button" class="jp-link-btn" data-jpath-writing="'
-      + esc(JSON.stringify({ itemType: 'KANA', codes: codes })) + '">Luyện viết ' + codes.length + ' chữ</button>' : '';
+    // owner 18/12: write all, or pick the kana to write
+    var writeBtn = codes.length && root && root.JpathWriting && root.JpathWriting.barHtml ? root.JpathWriting.barHtml('KANA', codes) : '';
     var rows = list(p.rowCodes).map(function (code, i) {
       var title = String(list(p.rows)[i] || code).replace(/^Hàng\s*/, '');
       var ok = passed.indexOf(code) >= 0;
@@ -55,12 +55,12 @@
     }).join('');
     var moreRows = (writeBtn || rows || !noKana)
       ? '<details class="jp-kstage__more"><summary>Luyện từng hàng &amp; in bảng</summary><div class="jp-kstage__more-body">'
-        + writeBtn
         + (noKana ? '' : '<a class="jp-link-btn" target="_blank" rel="noopener" href="/learning/jlpt/print?scope=PART&tab=KANA&part='
           + encodeURIComponent(p.index) + '">In cả phần</a>')
         + rows + '</div></details>'
       : '';
-    return '<div class="jp-kstage__panel" id="jp-kstage-panel-' + esc(p.index) + '">'
+    return '<div class="jp-kstage__panel" data-write-scope id="jp-kstage-panel-' + esc(p.index) + '">'
+      + (noKana || !writeBtn ? '' : writeBtn)
       + (noKana ? '' : '<div class="jp-kstage__kanas">' + kana + '</div>')
       + '<div class="jp-kstage__actions">'
       + '<button type="button" class="jp-btn jp-btn--primary" data-kstage-fc="' + esc(p.index) + '">Học bằng flashcard</button>'
@@ -191,6 +191,7 @@
       var html = stageHtml(el.__data, el.__state);
       el.innerHTML = html;
       el.hidden = !html;
+      if (root && root.JpathWriting && root.JpathWriting.wireBars) root.JpathWriting.wireBars(el);
     }
 
     if (!el.__bound) {

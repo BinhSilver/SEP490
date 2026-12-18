@@ -253,7 +253,7 @@
         + '<header class="jp-dayd__sec-head"><h2 class="jp-dayd__h"><span class="jp-dayd__h-title">' + esc(t[1]) + '</span>'
         + '<span class="jp-dayd__meta">' + mine.length + ' ' + t[2] + ' mới</span>'
         + (wrong ? ' <span class="jp-dayd__bad">sai ' + wrong + '</span>' : '') + '</h2>'
-        + (WRITABLE[t[0]] ? '<span class="jp-dayd__sec-hint">Bấm vào mục để luyện viết</span>' : '')
+        + (WRITABLE[t[0]] && root && root.JpathWriting ? root.JpathWriting.barHtml(t[0], mine.map(function (i) { return i.code; })) : '')
         + '</header><ul class="jp-dayd__list jp-parts__items jp-dayd__list--' + t[0].toLowerCase() + '">'
         + mine.map(itemHtml).join('') + '</ul></section>';
     });
@@ -262,7 +262,9 @@
       html += '<section class="jp-dayd__sec jp-dayd__sec--review">'
         + '<header class="jp-dayd__sec-head"><h2 class="jp-dayd__h"><span class="jp-dayd__h-title">Ôn thẻ</span>'
         + '<span class="jp-dayd__meta">' + reviewed.length + ' thẻ: '
-        + (reviewed.length - forgot) + ' nhớ, ' + forgot + ' quên</span></h2></header>'
+        + (reviewed.length - forgot) + ' nhớ, ' + forgot + ' quên</span></h2>'
+        + (reviewed.length && WRITABLE[reviewed[0].itemType] && reviewed.every(function (r) { return r.itemType === reviewed[0].itemType; }) && root && root.JpathWriting ? root.JpathWriting.barHtml(reviewed[0].itemType, reviewed.map(function (i) { return i.code; })) : '')
+        + '</header>'
         + '<ul class="jp-dayd__list jp-parts__items">'
         + reviewed.map(itemHtml).join('') + '</ul></section>';
     }
@@ -279,6 +281,7 @@
       + tools + '</div></div>'; // owner 01/12: the back link at the top is the only one
     return html + nav + '<div data-jpath-revisit="' + esc(day) + '"></div>';
   }
+
 
   function hydrateMeanings(el, items) {
     if (!el || !root || !root.JpathApi) return;
@@ -354,6 +357,7 @@
         if (root.JpathPrint && root.JpathPrint.bind) root.JpathPrint.bind(el);
         if (root.JpathWriting && root.JpathWriting.bind) root.JpathWriting.bind(el);
         hydrateMeanings(el, d && d.items);
+        if (root && root.JpathWriting) root.JpathWriting.wireBars(el);
       }, function () {
         if (el.setAttribute) el.setAttribute('aria-busy', 'false'); if (el.classList) el.classList.remove('is-swapping');
         el.innerHTML = '<p class="jp-alert" role="alert">Chưa tải được ngày này. <button type="button" class="jp-btn" data-day-retry>Thử lại</button></p>';
