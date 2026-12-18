@@ -172,14 +172,15 @@
   -webkit-mask:radial-gradient(circle 9px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat;
           mask:radial-gradient(circle 9px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat}
 .jp-skm .tk__top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 6px;font-size:11.5px;color:var(--tka);border-bottom:1px solid color-mix(in srgb,var(--tka) 25%,transparent)}
-.jp-skm .tk__top b{font-size:13px;letter-spacing:.3em;color:var(--tki)}
+.jp-skm .tk__top b{font-size:13px;letter-spacing:.3em;color:var(--tki);flex:none;white-space:nowrap;margin-right:8px}
+.jp-skm .tk__top span{min-width:0;text-align:right;overflow-wrap:anywhere}
 .jp-skm .tk__route{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding:14px 16px 8px;text-align:center}
 .jp-skm .tk__st{font:600 26px/1.1 var(--font-jp-display);letter-spacing:.12em}
 .jp-skm .tk__st small{display:block;font:500 12px var(--font-body,system-ui);letter-spacing:0;color:color-mix(in srgb,var(--tki) 75%,#fff);margin-top:4px}
 .jp-skm .tk__arrow{font:600 12px var(--font-jp);color:var(--tka);padding:0 8px 22px;white-space:nowrap}
 .jp-skm .tk__arrow::after{content:"";display:block;height:2px;margin-top:4px;background:linear-gradient(90deg,var(--tka) 85%,transparent 85%);clip-path:polygon(0 0,100% 50%,0 100%)}
 .jp-skm .tk__perf{border-top:2px dashed color-mix(in srgb,var(--tka) 35%,transparent);margin:6px 12px 0}
-.jp-skm .tk__info{display:grid;grid-template-columns:repeat(3,1fr);padding:8px 16px 12px;font-size:11px;color:color-mix(in srgb,var(--tki) 75%,#fff);gap:4px}
+.jp-skm .tk__info{display:grid;grid-template-columns:auto 1fr 1fr;padding:8px 16px 12px;font-size:11px;color:color-mix(in srgb,var(--tki) 75%,#fff);gap:12px}
 .jp-skm .tk__info span b{display:block;font-size:14px;color:var(--tki);font-weight:600}
 .jp-skm .ticket{--tk1:#eef1f4;--tk2:#e2e7ec;--tka:#5b6b7a;--tki:#26313b;transition:background .6s}
 .jp-skm .ticket.lv-N5{--tk1:#e7f4ef;--tk2:#d9ede6;--tka:#2e6b60;--tki:#1d3a35}
@@ -837,6 +838,8 @@ body#jlabBasePage #jlabBaseContent .jp-skm :is(.task__st,.skm-pop__a) .b--check:
   margin: 0 !important;
   border-radius: 0;
   background: url(/img/jpath/fox-search.webp) center bottom / contain no-repeat !important;
+  /* Transparent WebP needs no blending with the button underneath. */
+  mix-blend-mode: normal;
   pointer-events: none;
 }
 .skm-load-error { text-align: center; margin: 3rem auto; padding: 1rem; }
@@ -846,3 +849,25 @@ body#jlabBasePage #jlabBaseContent .jp-skm :is(.task__st,.skm-pop__a) .b--check:
 .jp-skm a.alllines { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid #eab8e8; border-radius: 6px; background: #fff; color: var(--line-deep, #8d338a); white-space: nowrap; }
 .jp-skm a.alllines:hover { background: #f8dcf6; }
 .jp-skm a.alllines:focus-visible { outline: 2px solid var(--line, #b44bb1); outline-offset: 2px; }
+
+/* Keep the day and part readable alongside the ticket action on narrow screens. */
+@media (max-width: 480px) {
+  #jlabBaseContent .jp-skm .toprow .today__foot .go-btn .go__next {
+    min-width: 0;
+    padding-inline: 10px !important;
+    font-size: 14px !important;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  #jlabBaseContent .jp-skm .toprow .today__foot .go-btn .go__cta {
+    padding-inline: 10px !important;
+    min-width: 0 !important;
+    max-width: 48%;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--done .st-card__jp::after {
+  color: #f7caf1 !important;
+  border-color: currentColor !important;
+}
