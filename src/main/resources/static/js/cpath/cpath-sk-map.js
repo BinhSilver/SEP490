@@ -35,7 +35,9 @@
         } else if (it.type === 'TOPIC_TEST') (topicTests[w.index] = topicTests[w.index] || []).push({ code: it.id, name: it.topicNameVi || it.titleVi });
         else if (it.type === 'GOAL_TEST') goalTest = it;
       });
-      days.push({ kind: 'check', jp: '確認', vi: 'Kiểm tra tuần ' + w.index, st: 'LOCKED', week: w.index, topics: topicTests[w.index] || [] });
+      // QA 18/12: like the JLPT map, a week check opens once every situation of that week is learned
+      var weekDone = days.filter(function (x) { return x.kind === 'day' && x.week === w.index; }).every(function (x) { return x.st === 'DONE'; });
+      days.push({ kind: 'check', jp: '確認', vi: 'Kiểm tra tuần ' + w.index, st: n && weekDone ? 'NEXT' : 'LOCKED', week: w.index, topics: topicTests[w.index] || [] });
       weekSize = Math.max(weekSize, n + 1);
     });
     if (goalTest) days.push({ kind: 'exam', jp: '試験', vi: goalTest.titleVi || 'Kiểm tra cuối', st: st(goalTest.status),
@@ -143,7 +145,7 @@
           return [{ box: '話', name: d.vi + (d.topic ? ' · ' + d.topic : ''), href: sitUrl(d.id, goal), label: done ? 'Học lại' : 'Học trước', done: done }];
         },
         pop: function (d, now, done) {
-          if (d.kind === 'check') return '<h3>' + esc(d.vi) + '</h3>Mở khi học xong các tình huống của tuần.<div class="skm-pop__a"><a class="b p b--check" href="/learning/comm/weekly' + goalQ(goal) + '">Xem kiểm tra tuần</a>'
+          if (d.kind === 'check') return '<h3>' + esc(d.vi) + '</h3>' + (d.st === 'LOCKED' ? 'Mở khi học xong các tình huống của tuần.' : 'Đã học xong các tình huống của tuần · ôn và nhập vai.') + '<div class="skm-pop__a"><a class="b p b--check" href="/learning/comm/weekly' + goalQ(goal) + '">Xem kiểm tra tuần</a>'
             + (d.topics || []).map(function (x) { return '<a class="b" href="/learning/comm/weekly?mode=topic&code=' + encodeURIComponent(x.code) + (goal ? '&goal=' + encodeURIComponent(goal) : '') + '">Nhập vai: ' + esc(x.name) + '</a>'; }).join('') + '</div>';
           if (d.kind === 'exam') return '<h3>' + esc(d.vi) + '</h3>' + (d.st !== 'LOCKED' && d.url ? 'Đã mở.' : 'Mở khi học xong mọi chặng và đạt đủ các chủ đề.') + '<div class="skm-pop__a">' + (d.st !== 'LOCKED' && d.url ? '<a class="b p" href="' + esc(d.url) + '">Làm bài</a>' : '<a class="b" href="/learning/comm/final-test' + goalQ(goal) + '">Xem còn thiếu gì</a>') + '</div>';
           return '<h3>' + esc(d.vi) + '</h3>' + esc(d.topic || '') + ' · ' + (done ? 'Đã học' : now ? 'Hôm nay' : 'Sắp tới')
