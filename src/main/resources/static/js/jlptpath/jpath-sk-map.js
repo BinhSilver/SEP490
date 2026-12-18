@@ -577,7 +577,7 @@
       host.classList.add('skm-ready');
       $('tasks').innerHTML = rows.map(function (r, j) {
         var tabKey = r.tab === 'REVIEW' ? '' : r.tab.toLowerCase();
-        var solo = r.done ? '' : r.active ? '<button type="button" class="solo" data-skm-go>Học tiếp</button>' : '<button type="button" class="solo" data-skm-solo="' + (tabKey || 'review') + '">' + (r.tab === 'REVIEW' ? 'Ôn ngay' : r.tab === 'KANA' ? 'Học' : 'Học riêng') + '</button>';
+        var solo = r.done ? '<button type="button" class="solo solo--again" data-skm-solo="' + (tabKey || 'review') + '">' + (r.tab === 'REVIEW' ? 'Xem' : 'Học lại') + '</button>' /* owner 18/12, nhắc nhiều lần: việc xong vẫn có nút học lại / xem */ : r.active ? '<button type="button" class="solo" data-skm-go>Học tiếp</button>' : '<button type="button" class="solo" data-skm-solo="' + (tabKey || 'review') + '">' + (r.tab === 'REVIEW' ? 'Ôn ngay' : r.tab === 'KANA' ? 'Học' : 'Học riêng') + '</button>';
         return '<li class="task' + (r.done ? ' task--done' : ' task--go') + (r.active ? ' task--next' : '') + '"><span class="task__box" lang="ja">' + (TAB_BOX[r.tab] || '学') + '</span><span class="task__name">' + esc(r.name) + '</span><span class="task__min">' + esc(r.min) + '</span><span class="task__st">' + solo + '</span></li>';
       }).join('');
       // owner 15/12: a skill left halfway through its flashcards says how far it got
@@ -596,6 +596,7 @@
           var tab = b.getAttribute('data-skm-solo');
           if (model.hooks && model.hooks.solo) { model.hooks.solo(rows[Array.prototype.indexOf.call($('tasks').children, b.closest('li'))]); return; }
           // [JLAS-W0108] due cards: the same session the day's "Ôn" step starts
+          if (tab === 'review' && b.classList.contains('solo--again')) { root.location.assign('/learning/jlpt/day'); return; }
           if (tab === 'review') { openPart({ tab: 'SKILL', today: true }, b); return; }
           // the skill quiz is a check over learned items, not a study-session tab
           if (tab === 'skill_quiz') { soloQuiz(b); return; }
@@ -603,7 +604,7 @@
         };
       });
       /* 11/12 owner: the whole row opens its work, not only the small button */
-      Array.prototype.forEach.call($('tasks').querySelectorAll('.task--go'), function (li) {
+      Array.prototype.forEach.call($('tasks').querySelectorAll('.task'), function (li) {
         li.onclick = function (e) {
           if (e.target.closest('button')) return;
           var b = li.querySelector('button');
