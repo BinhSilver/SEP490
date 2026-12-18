@@ -1427,3 +1427,12 @@ body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > 
 body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-kstage__row{width:100%;margin:0!important;justify-content:center}
 /* segmented view switch (kana): like light — filled chips, no outlines; unchosen = soft plum fill */
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-seg button:not([aria-pressed=true]):not(#skx):not(#skx2):not(#skx3){background:#4a3047!important;color:#f3d7ee!important}
+/* owner 18/12: one ticket button alone keeps a normal size instead of stretching across the row (both paths) */
+body#jlabBasePage #jlabBaseContent .jp-skm .today__foot .go-btn:not(#skx):not(#skx2){width:min(100%,400px)!important;flex:0 0 auto!important;max-width:400px;align-self:flex-start}
+/* day summary: upcoming weekdays stay readable, hint text darker, no bent top line on the rounded details card */
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-dayd__wd,.jp-done__hint):not(#skx):not(#skx2){color:#625b6b!important;opacity:1!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-dayd__wd,.jp-done__hint):not(#skx):not(#skx2){color:#d9c6d6!important;opacity:1!important}
+body#jlabBasePage #jlabBaseContent details.jp-done__more:not(#skx):not(#skx2){border-top-color:transparent!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-extra__link:not(#skx):not(#skx2){background:#2b1a33!important;border-color:#985a90!important;color:#f3d7ee!important}
+/* owner 18/12: the footer never rises to the middle of a short or still-loading Learning page */
+body#jlabBasePage:has(.jp-page,.jp-ws,.jp-skm,.jp-sk-sub,.certificate-page,.lp-page-shell) #jlabBaseContent{min-height:calc(100vh - 64px)}
