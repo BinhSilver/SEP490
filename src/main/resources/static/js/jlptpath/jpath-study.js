@@ -1301,7 +1301,7 @@
 
   function listHtml(run, fc) {
     var kanji = run[0].itemType === 'KANJI';
-    var what = kanji ? 'chữ Kanji' : 'từ mới';
+    var what = kanji ? 'chữ Kanji' : run[0].itemType === 'GRAMMAR' ? 'mẫu ngữ pháp' : 'từ mới';
     var isBrowse = !!(fc && fc.isBrowse);
     var canCheck = !!(fc && (fc.recallComplete || isBrowse));
     var recallDone = !!(fc && fc.recallComplete);
@@ -1498,8 +1498,10 @@
     page.backRunAsked = true;
     var s = (page.flow && page.flow.session) || {};
     var tab = s.tab && s.tab !== 'COMBINED' ? s.tab : null;
-    var steps = list(s.steps).filter(function (x) { return x && (x.key === 'VOCAB' || x.key === 'KANJI'); });
+    var steps = list(s.steps).filter(function (x) { return x && (x.key === 'VOCAB' || x.key === 'KANJI' || x.key === 'GRAMMAR'); });
     var type = tab || (steps[0] && steps[0].key);
+    // kana rows, skills and the like have no word list to go back to: their day page is the start
+    if (!/^(VOCAB|KANJI|GRAMMAR)$/.test(type || '')) { root.location.assign('/learning/jlpt/day'); return; }
     var n = steps.reduce(function (a, x) { return a + (Number(x.total) || 0); }, 0) || 10;
     var d = new Date(), iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
     var row = function (it) {
