@@ -142,7 +142,8 @@ html:not(.__a) body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!impor
 /* 15/12 contrast sweep: the small notes under the history numbers were 4.1:1 (#8a7a80, now #6b6673 = 5.6:1) and the
    chart's "Hôm nay" label took the bar pink (4.0:1); the label takes the deep pink, the bar keeps its colour */
 html:not(.dark) .jp-daychart__col.is-today .jp-daychart__day{color:#a3409f}
-html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell{border-radius:8px!important;background:#f5eaf4;border:0!important}
+html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell{border-radius:8px!important;background:#fff;border:0!important;box-shadow:inset 0 0 0 1px #eadbe8;color:#2b2230}
+html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell.is-empty{color:#6f6877}
 html:not(.dark) body main.jp-page.jp-side .jp-side-badge{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:10px!important;box-shadow:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-badges__more,html:not(.dark) body main.jp-page.jp-side .jp-stat-badges__ring{display:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-badges{max-height:none!important;overflow:visible!important}
@@ -570,3 +571,40 @@ html.dark #jlabBaseContent.jp-check-page :is(.jp-check__options>[aria-pressed=tr
 /* Keep the choice number beside the first line while centering the whole group in the button. */
 #jlabBaseContent .cp-weekly-option { display: flex; align-items: baseline; min-width: 0; text-align: left; }
 #jlabBaseContent .cp-weekly-option > span:last-child { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+/* 18/12 owner "nhạt nhòa": the calendar shows how much was studied each day (4 levels), today has a ring */
+#jlabBaseContent .jp-side-heat__cell.jp-heat-1{background:#f6d9f2!important;box-shadow:none!important;color:#2b2230!important}
+#jlabBaseContent .jp-side-heat__cell.jp-heat-2{background:#eaafe3!important;box-shadow:none!important;color:#2b2230!important}
+#jlabBaseContent .jp-side-heat__cell.jp-heat-3{background:#aa45a3!important;box-shadow:none!important;color:#fff!important}
+#jlabBaseContent .jp-side-heat__cell.jp-heat-4{background:#7d2a7a!important;box-shadow:none!important;color:#fff!important}
+#jlabBaseContent .jp-side-heat__cell:is(.jp-heat-3,.jp-heat-4) .jp-i{color:#fff!important}
+#jlabBaseContent .jp-side-heat__cell.is-empty:not([aria-hidden]){color:#6f6877}
+#jlabBaseContent .jp-side-heat__cell.is-today{outline:2px solid #8d338a;outline-offset:2px}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#2b1a33!important;box-shadow:inset 0 0 0 1px #4a3047!important;color:#f3d7ee!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.is-empty:not(#skx):not(#skx2):not(#skx3):not(#skx4){color:#a8939f!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.is-empty[aria-hidden]:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:transparent!important;box-shadow:none!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-1:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#4d2a4a!important;box-shadow:none!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-2:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#6e3768!important;box-shadow:none!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-3:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#8e3d87!important;box-shadow:none!important;color:#fff!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-4:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#a8409f!important;box-shadow:none!important;color:#fff!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.is-today:not(#skx){outline-color:#f0b8e8}
+html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell.is-empty[aria-hidden]{background:transparent;box-shadow:none}
+/* 18/12 owner "nhạt nhòa": stat cards share one card look, a coloured band on top per card, bigger numbers, darker secondary text */
+#jlabBaseContent .jp-stat-card{--tone:#8d338a}
+#jlabBaseContent .jp-stat-card.jp-stat--indigo{--tone:#4b3fa0}
+#jlabBaseContent .jp-stat-card.jp-stat--teal{--tone:#0f7a6c}
+#jlabBaseContent .jp-stat-card.jp-stat--sky{--tone:#1f6aa0}
+#jlabBaseContent .jp-stat-card.jp-stat--mauve{--tone:#9a3d6e}
+html:not(.dark) body main.jp-page.jp-side .jp-stat-card:not(#skx){border:1px solid #eab8e8!important;border-radius:10px!important;box-shadow:inset 0 3px 0 var(--tone),0 2px 8px rgb(180 75 177/.08)!important}
+body main.jp-page.jp-side .jp-stat-card__value:not(#skx){font-size:28px!important;line-height:1.15}
+html:not(.dark) body main.jp-page.jp-side .jp-stat-card__value:not(#skx){color:var(--tone)!important}
+html:not(.dark) body main.jp-page.jp-side .jp-stat-card__label:not(#skx){color:#2b2230!important}
+html:not(.dark) body main.jp-page.jp-side :is(.jp-stat-card__sub,.jp-stat-skill__acc,.jp-stat-skill__head span):not(#skx){color:#5f5a66!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-stat-card{--tone:#e59ade}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-stat-card.jp-stat--indigo{--tone:#b0a7f2}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-stat-card.jp-stat--teal{--tone:#6fd6c3}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-stat-card.jp-stat--sky{--tone:#8ccaf2}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-stat-card.jp-stat--mauve{--tone:#eaa0c6}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage main.jp-page.jp-side .jp-stat-card:not(#skx):not(#skx2):not(#skx3){box-shadow:inset 0 3px 0 var(--tone),inset 0 0 0 1px #6d3a6a!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage main.jp-page.jp-side .jp-stat-card__value:not(#skx):not(#skx2):not(#skx3){color:var(--tone)!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage main.jp-page.jp-side :is(.jp-stat-card__sub,.jp-stat-skill__acc,.jp-stat-skill__head span):not(#skx):not(#skx2):not(#skx3){color:#d9c6d6!important}
+html:not(.dark) body main.jp-page.jp-side .jp-side-card:not(#skx){box-shadow:inset 0 0 0 1px #eab8e8,0 2px 8px rgb(180 75 177/.08)!important}
