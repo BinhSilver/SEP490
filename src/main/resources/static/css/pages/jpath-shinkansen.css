@@ -1578,3 +1578,9 @@ body#jlabBasePage #jlabBaseContent .jp-writebar{position:relative;padding-right:
 body#jlabBasePage #jlabBaseContent .jp-writebar__x{position:absolute;top:50%;right:0;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;border:1px solid #ead7e8;border-radius:6px;background:#fff;color:#6b5a68;cursor:pointer}
 body#jlabBasePage #jlabBaseContent .jp-writebar__x:hover{background:#fbe9f8;color:#b44bb1}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-writebar__x{background:#2b1a33;border-color:#985a90;color:#f3d7ee}
+/* owner 18/12: Luyện viết button + picker look the same in light and dark, only colours change */
+html body#jlabBasePage #jlabBaseContent .jp-write-open:not(#skx):not(#skx2):not(#skx3):not(#skx4){border:1px solid #e3c8e0;background:#fff;color:#7a2f76;border-radius:6px;border-style:solid!important;border-width:1px!important}
+html body#jlabBasePage #jlabBaseContent .jp-writebar .jp-link-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4){border:0!important;background:transparent!important;box-shadow:none!important;padding:0 6px!important;color:#9b2f98!important;font-weight:600}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-write-open:not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5){border:1px solid #985a90!important;background:#2b1a33!important;color:#f3d7ee!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-writebar .jp-link-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4){color:#f0b8e8!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-writebar .jp-link-btn:disabled{color:#8f7a8c}
