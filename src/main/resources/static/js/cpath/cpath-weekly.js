@@ -89,7 +89,7 @@
       + '<div class="jp-check__prompt"><p id="cpWeeklyQ" class="jp-check__text--mid" lang="ja">' + esc(q.ja) + '</p>'
       + (q.reading && q.reading !== q.ja ? '<p class="jp-check__furi" lang="ja">' + esc(q.reading) + '</p>' : '')
       + (SHOW_RO ? ro(q.reading || q.ja) : '')
-      + (q.audioUrl ? '<button type="button" class="jp-speak-btn" data-weekly-play aria-label="Nghe phát âm" title="Nghe phát âm">' + SPEAKER + '</button>' : '')
+      + (q.audioUrl ? '<button type="button" class="jp-speak-btn jp-speak-btn--corner" data-weekly-play aria-label="Nghe phát âm" title="Nghe phát âm">' + SPEAKER + '</button>' : '')
       + '</div>'
       + '<div class="jp-check__opts">' + opts + '</div>'
       + (i > 0 ? '<p><button type="button" class="jp-btn" data-weekly-prev>Câu trước</button></p>' : '')
@@ -515,7 +515,7 @@
         + '<p class="jp-check__dir">Người đối diện nói:</p><div class="jp-check__prompt">'
         + '<p id="cpRoleplayQ" class="jp-check__text--mid" lang="ja">' + ruby(q.promptFurigana || q.promptJa, state.furigana) + '</p>'
         + '<p>' + esc(q.promptVi) + '</p>'
-        + (q.promptAudioUrl ? '<button type="button" class="jp-speak-btn" data-rp-play aria-label="Nghe câu này" title="Nghe câu này">' + SPEAKER + '</button>' : '') + '</div>'
+        + (q.promptAudioUrl ? '<button type="button" class="jp-speak-btn jp-speak-btn--corner" data-rp-play aria-label="Nghe câu này" title="Nghe câu này">' + SPEAKER + '</button>' : '') + '</div>'
         + (q.speaking
           ? '<p class="jp-check__dir">Đọc to câu đáp:</p><p lang="ja">' + esc(q.replyJa) + '</p>'
             + '<button type="button" class="jp-btn" data-rp-record>Ghi âm</button> '

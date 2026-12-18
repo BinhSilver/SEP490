@@ -841,3 +841,8 @@ body#jlabBasePage #jlabBaseContent .jp-skm :is(.task__st,.skm-pop__a) .b--check:
 }
 .skm-load-error { text-align: center; margin: 3rem auto; padding: 1rem; }
 .skm-load-error button { background: #862f84; color: white; border: 0; padding: 12px 22px; border-radius: 6px; cursor: pointer; }
+
+/* owner 18/12: "Tất cả tuyến của tôi" is a real secondary button like the others (6px radius), not a cramped underline link */
+.jp-skm a.alllines { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid #eab8e8; border-radius: 6px; background: #fff; color: var(--line-deep, #8d338a); white-space: nowrap; }
+.jp-skm a.alllines:hover { background: #f8dcf6; }
+.jp-skm a.alllines:focus-visible { outline: 2px solid var(--line, #b44bb1); outline-offset: 2px; }

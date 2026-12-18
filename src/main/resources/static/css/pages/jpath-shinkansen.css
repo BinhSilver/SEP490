@@ -87,21 +87,29 @@ details > summary, details > summary.link { text-decoration: none; }
 /* ===== [JLAS-W0108] owner 09–10/12: shared rules from docs/superpowers/apply/00-README.md §8 (light theme only) ===== */
 /* buttons: primary = pink pill, secondary = white pill with pink ring, same height; no underlined buttons */
 html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn) { border: 0; border-radius: 999px; background: #fff; color: #8d338a; font-weight: 600; text-decoration: none; min-height: 40px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 0 0 1.5px #e5b4e3; cursor: pointer; }
+html:not(.__a) :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn){ font-weight: 600; min-height: 40px; padding: 0 20px; gap: 6px}
 html:not(.dark) .jp-link-btn { min-height: 34px; padding: 0 14px; font-size: 13.5px; }
+html:not(.__a) .jp-link-btn{ min-height: 34px; padding: 0 14px; font-size: 13.5px}
 html:not(.dark) :is(.jp-btn--primary, .cp-btn-primary) { background: #b44bb1; color: #fff; box-shadow: 0 6px 14px rgb(180 75 177 / .22); }
 html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .jp-link-btn):hover { box-shadow: 0 0 0 1.5px #b44bb1; }
 html:not(.dark) :is(.jp-btn--primary, .cp-btn-primary):hover { background: #8d338a; box-shadow: 0 6px 14px rgb(180 75 177 / .28); }
 html:not(.dark) .jp-btn--sm { min-height: 32px; padding: 0 14px; font-size: 13px; }
+html:not(.__a) .jp-btn--sm{ min-height: 32px; padding: 0 14px; font-size: 13px}
 html:not(.dark) .jp-btn--lg { min-height: 48px; padding: 0 28px; font-size: 16px; }
+html:not(.__a) .jp-btn--lg{ min-height: 48px; padding: 0 28px; font-size: 16px}
 html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .cp-btn-primary, .jp-link-btn):disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 html:not(.dark) :is(.jp-btn, .cp-btn-ghost, .cp-btn-primary, .jp-link-btn):focus-visible { outline: 2px solid #b44bb1; outline-offset: 2px; }
 
 /* navigation: fox pulling fox + text on a soft pink path, no frame (classes added by JpathShinkansen.decorateNav) */
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) { display: inline-flex !important; align-items: flex-end !important; gap: 4px; position: relative; border: 0 !important; background: none !important; box-shadow: none !important; min-height: 34px; padding: 2px 10px 9px 2px !important; font-weight: 600; font-size: 15px; line-height: 1; color: #8d338a !important; text-decoration: none !important; cursor: pointer; border-radius: 8px; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next){ gap: 4px; min-height: 34px; padding: 2px 10px 9px 2px !important; font-weight: 600; font-size: 15px; line-height: 1}
 html:not(.dark) .jp-sk-next { padding: 2px 2px 9px 10px !important; }
+html:not(.__a) .jp-sk-next{ padding: 2px 2px 9px 10px !important}
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev)::before, html:not(.dark) .jp-sk-next::after { content: ""; flex: none; width: 62px; height: 38px; margin-bottom: -2px; background: url("/images/mascots/kitsu/kitsu-keo.webp") left bottom / contain no-repeat; filter: drop-shadow(0 2px 1px rgb(145 68 142 / .12)); transition: transform .35s ease; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev)::before, html:not(.__a) .jp-sk-next::after{ width: 62px; height: 38px; margin-bottom: -2px}
 html:not(.dark) .jp-sk-next::after { transform: scaleX(-1); }
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev)::after, html:not(.dark) .jp-sk-next::before { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(228 168 226 / 0), #dd8cda 18%, #dd8cda 60%, rgb(228 168 226 / 0)); opacity: .55; transition: opacity .3s; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev)::after, html:not(.__a) .jp-sk-next::before{ height: 2px}
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):hover { color: #b44bb1 !important; }
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):hover::after, html:not(.dark) .jp-sk-next:hover::before { opacity: 1; }
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):hover::before { transform: translateX(-5px); }
@@ -114,10 +122,15 @@ html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):focus-visible { outli
 html:not(.dark) .jlas-confirm__backdrop { background: rgb(49 31 48 / .32); backdrop-filter: blur(2px); }
 html:not(.dark) .jlas-confirm__panel { border: 0; border-radius: 12px; box-shadow: 0 24px 60px rgb(109 51 107 / .25); overflow: hidden; }
 html:not(.dark) .jlas-confirm__message { position: relative; padding-left: 64px; min-height: 52px; color: #282128; line-height: 1.55; }
+html:not(.__a) .jlas-confirm__message{ padding-left: 64px; min-height: 52px; line-height: 1.55}
 html:not(.dark) .jlas-confirm__message::before { content: ""; position: absolute; left: 0; top: -4px; width: 52px; height: 52px; background: url("/images/mascots/kitsu/kitsu-thinking-30.webp") center / contain no-repeat; }
+html:not(.__a) .jlas-confirm__message::before{ width: 52px; height: 52px}
 html:not(.dark) .jlas-confirm__actions { border-top: 1px dashed #ebc4ea; padding-top: 14px; gap: 10px; }
+html:not(.__a) .jlas-confirm__actions{ padding-top: 14px; gap: 10px}
 html:not(.dark) .jlas-confirm__cancel { border: 0; border-radius: 999px; min-height: 40px; padding: 0 20px; background: #fff; color: #8d338a; font-weight: 600; box-shadow: 0 0 0 1.5px #e5b4e3; }
+html:not(.__a) .jlas-confirm__cancel{ min-height: 40px; padding: 0 20px; font-weight: 600}
 html:not(.dark) .jlas-confirm__ok { border: 0; border-radius: 999px; min-height: 40px; padding: 0 20px; background: #b44bb1; color: #fff; font-weight: 600; box-shadow: 0 6px 14px rgb(180 75 177 / .22); }
+html:not(.__a) .jlas-confirm__ok{ min-height: 40px; padding: 0 20px; font-weight: 600}
 
 /* toast (JlasUI.toast, team components.js — restyled only on Learning pages that load this file) */
 html:not(.dark) .toast-host .toast { background: #fff; color: #282128; border-radius: 10px; border-left: 4px solid #b44bb1; box-shadow: 0 0 0 1px #ebc4ea, 0 12px 28px rgb(109 51 107 / .18); }
@@ -143,6 +156,7 @@ html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-
 /* ===== owner 10/12: JLPT path page in the Shinkansen look (jpath-sk-map.js) — light theme ===== */
 html:not(.dark) .jp-sk-map .jp-path__levels { display: none; }
 html:not(.dark) .jp-sk-line-wrap { margin: 0 0 18px; }
+html:not(.__a) .jp-sk-line-wrap{ margin: 0 0 18px}
 .jp-sk-line { background: #fff; border-radius: 12px; padding: 12px 16px 14px; box-shadow: 0 0 0 1px #ebc4ea, 0 10px 26px rgb(180 75 177 / .08); }
 .jp-sk-line__cap { margin: 0 0 8px; font-size: .78rem; color: var(--jp-sk-muted); }
 .jp-sk-line__cap span { font-weight: 600; color: var(--jp-sk-line); margin-right: 6px; }
@@ -168,6 +182,7 @@ html:not(.dark) .jp-sk-line-wrap { margin: 0 0 18px; }
 html:not(.dark) #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today, html:not(.dark) .jp-sk-map .jp-today.jp-sk-today { position: relative; border: 0 !important; border-radius: 10px !important; padding-top: 34px;
   background: repeating-linear-gradient(45deg, rgb(187 112 184 / .06) 0 2px, transparent 2px 7px), linear-gradient(#fef7fe, #fbe9f9) !important;
   box-shadow: 0 0 0 1px #eab8e8, 0 14px 30px rgb(180 75 177 / .12) !important; }
+html:not(.__a) #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today, html:not(.__a) .jp-sk-map .jp-today.jp-sk-today{ padding-top: 34px}
 html:not(.dark) .jp-sk-map .jp-today.jp-sk-today::before, html:not(.dark) .jp-sk-map .jp-today.jp-sk-today::after { display: none !important; }
 .jp-sk-today-tag { position: absolute; top: 0; left: 0; right: 0; margin: 0; padding: 7px 18px; border-bottom: 2px dashed rgb(187 112 184 / .35);
   font-size: .78rem; color: var(--jp-sk-accent); }
@@ -175,32 +190,46 @@ html:not(.dark) .jp-sk-map .jp-today.jp-sk-today::before, html:not(.dark) .jp-sk
 
 /* side menu = tools tray */
 html:not(.dark) .jp-sk-map .jp-sidenav { background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 0 0 1px #ebc4ea, 0 8px 20px rgb(180 75 177 / .07); }
+html:not(.__a) .jp-sk-map .jp-sidenav{ padding: 10px}
 html:not(.dark) .jp-sk-map .jp-sidenav__link { border-radius: 8px; font-weight: 500; }
+html:not(.__a) .jp-sk-map .jp-sidenav__link{ font-weight: 500}
 html:not(.dark) .jp-sk-map .jp-sidenav__link[aria-current="page"] { background: #f8dcf6; color: var(--jp-sk-line-deep); }
 html:not(.dark) .jp-sk-map .jp-sidenav__link:hover { background: #fcf2fb; }
 html:not(.dark) .jp-sk-map .jp-sidenav__link .jp-i { color: var(--jp-sk-line); }
 /* owner 10/12: fox-pull nav = a real pill button; the trail is a few tiny sakura petals behind the fox, never under the text */
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx) { align-items: center !important; min-height: 38px; padding: 6px 16px 6px 62px !important; margin-left: 18px; background: #fff !important; border: 1.5px solid #eab8e8 !important; border-radius: 999px; box-shadow: 0 2px 6px rgb(180 75 177 / .12) !important; font-size: 14px; transition: border-color .2s, box-shadow .2s, transform .2s; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx){ min-height: 38px; padding: 6px 16px 6px 62px !important; margin-left: 18px; font-size: 14px}
 html:not(.dark) .jp-sk-next:not(#skx) { padding: 6px 62px 6px 16px !important; margin-left: 0; margin-right: 18px; }
+html:not(.__a) .jp-sk-next:not(#skx){ padding: 6px 62px 6px 16px !important; margin-left: 0; margin-right: 18px}
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before, html:not(.dark) .jp-sk-next:not(#skx)::after { position: absolute; left: 4px; bottom: 3px; width: 54px; height: 33px; margin: 0; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before, html:not(.__a) .jp-sk-next:not(#skx)::after{ width: 54px; height: 33px; margin: 0}
 html:not(.dark) .jp-sk-next:not(#skx)::after { left: auto; right: 4px; }
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after, html:not(.dark) .jp-sk-next:not(#skx)::before { left: -20px; right: auto; bottom: 8px; width: 20px; height: 10px; border-radius: 0; opacity: .8;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cg fill='%23eeafec'%3E%3Cpath d='M3 5c1-1.6 2.6-1.6 3 0-.4 1.6-2 1.6-3 0z'/%3E%3Cpath d='M10 3.5c.8-1.2 2-1.2 2.3 0-.3 1.2-1.5 1.2-2.3 0z' opacity='.8'/%3E%3Cpath d='M15.5 6.5c.6-.9 1.5-.9 1.7 0-.2.9-1.1.9-1.7 0z' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after, html:not(.__a) .jp-sk-next:not(#skx)::before{ width: 20px; height: 10px}
 html:not(.dark) .jp-sk-next:not(#skx)::before { left: auto; right: -20px; transform: scaleX(-1); }
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover { border-color: #b44bb1 !important; box-shadow: 0 4px 12px rgb(180 75 177 / .22) !important; transform: translateY(-1px); }
 /* owner 10/12: fox stands fully outside the pill and pulls it; text pill stays clean */
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx) { padding: 6px 18px !important; margin-left: 64px; overflow: visible; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev):not(#skx){ padding: 6px 18px !important; margin-left: 64px}
 html:not(.dark) .jp-sk-next:not(#skx) { padding: 6px 18px !important; margin-right: 64px; overflow: visible; }
+html:not(.__a) .jp-sk-next:not(#skx){ padding: 6px 18px !important; margin-right: 64px}
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before { left: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
+html:not(.__a) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before{ width: 58px; height: 36px}
 html:not(.dark) .jp-sk-next:not(#skx)::after { left: auto; right: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
+html:not(.__a) .jp-sk-next:not(#skx)::after{ width: 58px; height: 36px}
 html:not(.dark) :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after { left: -78px; bottom: 6px; opacity: .9; }
 html:not(.dark) .jp-sk-next:not(#skx)::before { right: -78px; bottom: 6px; opacity: .9; }
 /* owner 10/12: Luyện viết popup styled like the mockup .pp popup */
 html:not(.dark) .jp-writing .jp-writing__panel{border-radius:14px;border:0;box-shadow:0 0 0 2px #f2c7f1,0 24px 50px rgb(180 75 177 / .25)}
 html:not(.dark) .jp-writing .jp-writing__title{font:600 44px/1 var(--font-jp-display,var(--font-jp,serif));text-align:center;margin:6px 0 2px}
+html:not(.__a) .jp-writing .jp-writing__title{margin:6px 0 2px}
 html:not(.dark) .jp-writing .jp-writing__meta{text-align:center;color:#b44bb1;margin-bottom:12px}
+html:not(.__a) .jp-writing .jp-writing__meta{margin-bottom:12px}
 html:not(.dark) .jp-writing .jp-writing__tabs{justify-content:center;gap:8px}
+html:not(.__a) .jp-writing .jp-writing__tabs{gap:8px}
 html:not(.dark) .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button){border:1px solid #eab8e8!important;background:#fff!important;border-radius:999px!important;padding:8px 14px;color:#282128!important;font-weight:500;box-shadow:none!important}
+html:not(.__a) .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button){padding:8px 14px;font-weight:500}
 html:not(.dark) .jp-writing .jp-writing__tab[aria-selected="true"],html:not(.dark) .jp-writing .jp-writing__tab.is-active{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
 html:not(.dark) .jp-writing :is(.jp-writing__stroke,.jp-writing__cell,.jp-writing__canvas){border:1px dashed #eab8e8!important;border-radius:10px;background:repeating-linear-gradient(0deg,#fff 0 49%,#f5e8f4 49% 51%,#fff 51%),#fff}
 html:not(.dark) .jp-writing .jp-writing__strokes{justify-content:center}
@@ -208,13 +237,19 @@ html:not(.dark) .jp-writing .jp-writing__foot{border-top:1px dashed #e5b4e3}
 html:not(.dark) .jp-writing .jp-writing__canvas{background:transparent!important;border:0!important} /* keep the faint guide (ghost) visible */
 /* owner 10/12 (again): one real button — fox inside the pill, text clear of it, no trail */
 html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx){margin-left:0;padding:6px 18px 6px 60px!important;position:relative}
+html:not(.__a) :is(.jp-sk-back,.jp-sk-prev):not(#skx){margin-left:0;padding:6px 18px 6px 60px!important}
 html:not(.dark) .jp-sk-next:not(#skx){margin-right:0;padding:6px 60px 6px 18px!important;position:relative}
+html:not(.__a) .jp-sk-next:not(#skx){margin-right:0;padding:6px 60px 6px 18px!important}
 html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px;bottom:3px;width:44px;height:27px}
+html:not(.__a) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{width:44px;height:27px}
 html:not(.dark) .jp-sk-next:not(#skx)::after{right:8px;left:auto;bottom:3px;width:44px;height:27px}
+html:not(.__a) .jp-sk-next:not(#skx)::after{width:44px;height:27px}
 html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html:not(.dark) .jp-sk-next:not(#skx)::before{display:none!important}
 /* owner 10/12: same pill with fox inside + tiny sakura petals behind the fox, inside the pill, clear of the text */
 html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx){padding-left:76px!important}
+html:not(.__a) :is(.jp-sk-back,.jp-sk-prev):not(#skx){padding-left:76px!important}
 html:not(.dark) .jp-sk-next:not(#skx){padding-right:76px!important}
+html:not(.__a) .jp-sk-next:not(#skx){padding-right:76px!important}
 html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:24px}
 html:not(.dark) .jp-sk-next:not(#skx)::after{right:24px}
 html:not(.dark) :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after{display:block!important;left:6px;right:auto;bottom:50%;transform:translateY(50%);opacity:1}
@@ -375,7 +410,7 @@ html.dark body#jlabBasePage #jlabBaseContent,html[data-theme="dark"] body#jlabBa
 html.dark .site-foot__jp,html[data-theme="dark"] .site-foot__jp{color:#f1c1eb!important}
 
 /* owner 12/12: dark polish — wine header (was purple), soft rose map instead of a glaring white island, calmer bars and buttons */
-html.dark .site-header,html[data-theme="dark"] .site-header{background:#31202f!important;border-bottom-color:#6a4a66!important}
+/* owner 18/12: the site header keeps its own team style on Learning pages */
 html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{fill:#4f364b;stroke:#ad6ba4;filter:drop-shadow(0 0 14px rgb(238 137 225 / .22))}
 html.dark .skp-map #wave path,html[data-theme="dark"] .skp-map #wave path{stroke:#5b3e57}
 html.dark .skp-map .sea,html[data-theme="dark"] .skp-map .sea{fill:#ad6ba4}
@@ -405,133 +440,133 @@ html.dark .jp-btn:not(.jp-btn--primary):not(.jp-btn--check),html[data-theme="dar
 
 /* owner 12/12: dark = same sizes/layout as light (generated twin of every light-only layout rule) */
 html.dark #jlabBaseContent .jp-confirm__mascot,html[data-theme="dark"] #jlabBaseContent .jp-confirm__mascot{display:none!important}
-html.dark #jlabBaseContent .jp-confirm-card:not([hidden]),html[data-theme="dark"] #jlabBaseContent .jp-confirm-card:not([hidden]){display:grid!important;grid-template-columns:180px 1fr!important;gap:6px 24px!important;align-items:start!important;border-radius:0!important;padding:18px 0!important}
+html.dark #jlabBaseContent .jp-confirm-card:not([hidden]),html[data-theme="dark"] #jlabBaseContent .jp-confirm-card:not([hidden]){display:grid!important;align-items:start!important;border-radius:0!important}
 html.dark #jlabBaseContent .jp-confirm-card>*:not(.jp-confirm-card__title),html[data-theme="dark"] #jlabBaseContent .jp-confirm-card>*:not(.jp-confirm-card__title){grid-column:2!important}
-html.dark #jlabBaseContent .jp-confirm-card__title,html[data-theme="dark"] #jlabBaseContent .jp-confirm-card__title{grid-column:1!important;grid-row:1/span 9!important;font-size:14px!important;font-weight:500!important;margin:0!important}
-html.dark #jlabBaseContent .jp-confirm__group,html[data-theme="dark"] #jlabBaseContent .jp-confirm__group{display:block!important;padding:0!important;margin:0!important}
+html.dark #jlabBaseContent .jp-confirm-card__title,html[data-theme="dark"] #jlabBaseContent .jp-confirm-card__title{grid-column:1!important;grid-row:1/span 9!important}
+html.dark #jlabBaseContent .jp-confirm__group,html[data-theme="dark"] #jlabBaseContent .jp-confirm__group{display:block!important}
 html.dark #jlabBaseContent .jp-confirm__layout,html[data-theme="dark"] #jlabBaseContent .jp-confirm__layout{display:block!important}
-html.dark #jlabBaseContent .jp-confirm__aside,html[data-theme="dark"] #jlabBaseContent .jp-confirm__aside{position:static!important;width:auto!important;max-width:none!important;margin:0 0 28px!important}
-html.dark #jlabBaseContent .jp-confirm__aside .jp-sk-ticket,html[data-theme="dark"] #jlabBaseContent .jp-confirm__aside .jp-sk-ticket{width:100%!important;max-width:none!important}
-html.dark #jlabBaseContent .jp-confirm__main,html[data-theme="dark"] #jlabBaseContent .jp-confirm__main{width:auto!important;max-width:none!important}
-html.dark :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn),html[data-theme="dark"] :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn){border-radius:999px!important;font-weight:600!important;min-height:40px!important;padding:0 20px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
-html.dark .jp-link-btn,html[data-theme="dark"] .jp-link-btn{min-height:34px!important;padding:0 14px!important;font-size:13.5px!important}
-html.dark .jp-btn--sm,html[data-theme="dark"] .jp-btn--sm{min-height:32px!important;padding:0 14px!important;font-size:13px!important}
-html.dark .jp-btn--lg,html[data-theme="dark"] .jp-btn--lg{min-height:48px!important;padding:0 28px!important;font-size:16px!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next){display:inline-flex!important;align-items:flex-end!important;gap:4px!important;position:relative!important;min-height:34px!important;padding:2px 10px 9px 2px!important;font-weight:600!important;font-size:15px!important;line-height:1!important;border-radius:8px!important}
-html.dark .jp-sk-next,html[data-theme="dark"] .jp-sk-next{padding:2px 2px 9px 10px!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::before,html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{flex:none!important;width:62px!important;height:38px!important;margin-bottom:-2px!important}
+html.dark #jlabBaseContent .jp-confirm__aside,html[data-theme="dark"] #jlabBaseContent .jp-confirm__aside{position:static!important}
+html.dark #jlabBaseContent .jp-confirm__aside .jp-sk-ticket,html[data-theme="dark"] #jlabBaseContent .jp-confirm__aside .jp-sk-ticket{}
+html.dark #jlabBaseContent .jp-confirm__main,html[data-theme="dark"] #jlabBaseContent .jp-confirm__main{}
+html.dark :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn),html[data-theme="dark"] :is(.jp-btn, .cp-btn-ghost, .jp-link-btn, .jp-confirm-btn){border-radius:999px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+html.dark .jp-link-btn,html[data-theme="dark"] .jp-link-btn{}
+html.dark .jp-btn--sm,html[data-theme="dark"] .jp-btn--sm{}
+html.dark .jp-btn--lg,html[data-theme="dark"] .jp-btn--lg{}
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next){display:inline-flex!important;align-items:flex-end!important;position:relative!important;border-radius:8px!important}
+html.dark .jp-sk-next,html[data-theme="dark"] .jp-sk-next{}
+html.dark :is(.jp-sk-back, .jp-sk-prev)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::before,html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{flex:none!important}
 html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{transform:scaleX(-1)!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::after,html.dark .jp-sk-next::before,html[data-theme="dark"] .jp-sk-next::before{position:absolute!important;left:6px!important;right:6px!important;bottom:0!important;height:2px!important;border-radius:2px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::after,html.dark .jp-sk-next::before,html[data-theme="dark"] .jp-sk-next::before{position:absolute!important;left:6px!important;right:6px!important;bottom:0!important;border-radius:2px!important}
 html.dark :is(.jp-sk-back, .jp-sk-prev):hover::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):hover::before{transform:translateX(-5px)!important}
 html.dark .jp-sk-next:hover::after,html[data-theme="dark"] .jp-sk-next:hover::after{transform:scaleX(-1) translateX(-5px)!important}
 html.dark .jlas-confirm__panel,html[data-theme="dark"] .jlas-confirm__panel{border-radius:12px!important;overflow:hidden!important}
-html.dark .jlas-confirm__message,html[data-theme="dark"] .jlas-confirm__message{position:relative!important;padding-left:64px!important;min-height:52px!important;line-height:1.55!important}
-html.dark .jlas-confirm__message::before,html[data-theme="dark"] .jlas-confirm__message::before{position:absolute!important;left:0!important;top:-4px!important;width:52px!important;height:52px!important}
-html.dark .jlas-confirm__actions,html[data-theme="dark"] .jlas-confirm__actions{padding-top:14px!important;gap:10px!important}
-html.dark .jlas-confirm__cancel,html[data-theme="dark"] .jlas-confirm__cancel{border-radius:999px!important;min-height:40px!important;padding:0 20px!important;font-weight:600!important}
-html.dark .jlas-confirm__ok,html[data-theme="dark"] .jlas-confirm__ok{border-radius:999px!important;min-height:40px!important;padding:0 20px!important;font-weight:600!important}
+html.dark .jlas-confirm__message,html[data-theme="dark"] .jlas-confirm__message{position:relative!important}
+html.dark .jlas-confirm__message::before,html[data-theme="dark"] .jlas-confirm__message::before{position:absolute!important;left:0!important;top:-4px!important}
+html.dark .jlas-confirm__actions,html[data-theme="dark"] .jlas-confirm__actions{}
+html.dark .jlas-confirm__cancel,html[data-theme="dark"] .jlas-confirm__cancel{border-radius:999px!important}
+html.dark .jlas-confirm__ok,html[data-theme="dark"] .jlas-confirm__ok{border-radius:999px!important}
 html.dark .toast-host .toast,html[data-theme="dark"] .toast-host .toast{border-radius:10px!important}
 html.dark :is(.jp-card, .cp-card, .jp-panel),html[data-theme="dark"] :is(.jp-card, .cp-card, .jp-panel){border-radius:10px!important}
 html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons){display:none!important}
 html.dark .jp-sk-map .jp-path__levels,html[data-theme="dark"] .jp-sk-map .jp-path__levels{display:none!important}
-html.dark .jp-sk-line-wrap,html[data-theme="dark"] .jp-sk-line-wrap{margin:0 0 18px!important}
-html.dark #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today,html[data-theme="dark"] #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today,html.dark .jp-sk-map .jp-today.jp-sk-today,html[data-theme="dark"] .jp-sk-map .jp-today.jp-sk-today{position:relative!important;border-radius:10px!important;padding-top:34px!important}
+html.dark .jp-sk-line-wrap,html[data-theme="dark"] .jp-sk-line-wrap{}
+html.dark #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today,html[data-theme="dark"] #jlabBaseContent .jp-sk-map .jp-today.jp-sk-today,html.dark .jp-sk-map .jp-today.jp-sk-today,html[data-theme="dark"] .jp-sk-map .jp-today.jp-sk-today{position:relative!important;border-radius:10px!important}
 html.dark .jp-sk-map .jp-today.jp-sk-today::before,html[data-theme="dark"] .jp-sk-map .jp-today.jp-sk-today::before,html.dark .jp-sk-map .jp-today.jp-sk-today::after,html[data-theme="dark"] .jp-sk-map .jp-today.jp-sk-today::after{display:none!important}
-html.dark .jp-sk-map .jp-sidenav,html[data-theme="dark"] .jp-sk-map .jp-sidenav{border-radius:12px!important;padding:10px!important}
-html.dark .jp-sk-map .jp-sidenav__link,html[data-theme="dark"] .jp-sk-map .jp-sidenav__link{border-radius:8px!important;font-weight:500!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx){align-items:center!important;min-height:38px!important;padding:6px 16px 6px 62px!important;margin-left:18px!important;border-radius:999px!important;font-size:14px!important}
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding:6px 62px 6px 16px!important;margin-left:0!important;margin-right:18px!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{position:absolute!important;left:4px!important;bottom:3px!important;width:54px!important;height:33px!important;margin:0!important}
+html.dark .jp-sk-map .jp-sidenav,html[data-theme="dark"] .jp-sk-map .jp-sidenav{border-radius:12px!important}
+html.dark .jp-sk-map .jp-sidenav__link,html[data-theme="dark"] .jp-sk-map .jp-sidenav__link{border-radius:8px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx){align-items:center!important;border-radius:999px!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{position:absolute!important;left:4px!important;bottom:3px!important}
 html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{left:auto!important;right:4px!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{left:-20px!important;right:auto!important;bottom:8px!important;width:20px!important;height:10px!important;border-radius:0!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{left:-20px!important;right:auto!important;bottom:8px!important;border-radius:0!important}
 html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{left:auto!important;right:-20px!important;transform:scaleX(-1)!important}
 html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover{transform:translateY(-1px)!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx){padding:6px 18px!important;margin-left:64px!important;overflow:visible!important}
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding:6px 18px!important;margin-right:64px!important;overflow:visible!important}
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before{left:-60px!important;bottom:-2px!important;width:58px!important;height:36px!important}
-html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{left:auto!important;right:-60px!important;bottom:-2px!important;width:58px!important;height:36px!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx){overflow:visible!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){overflow:visible!important}
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before{left:-60px!important;bottom:-2px!important}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{left:auto!important;right:-60px!important;bottom:-2px!important}
 html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after{left:-78px!important;bottom:6px!important}
 html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{right:-78px!important;bottom:6px!important}
 html.dark .jp-writing .jp-writing__panel,html[data-theme="dark"] .jp-writing .jp-writing__panel{border-radius:14px!important}
-html.dark .jp-writing .jp-writing__title,html[data-theme="dark"] .jp-writing .jp-writing__title{text-align:center!important;margin:6px 0 2px!important}
-html.dark .jp-writing .jp-writing__meta,html[data-theme="dark"] .jp-writing .jp-writing__meta{text-align:center!important;margin-bottom:12px!important}
-html.dark .jp-writing .jp-writing__tabs,html[data-theme="dark"] .jp-writing .jp-writing__tabs{justify-content:center!important;gap:8px!important}
-html.dark .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button),html[data-theme="dark"] .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button){border-radius:999px!important;padding:8px 14px!important;font-weight:500!important}
+html.dark .jp-writing .jp-writing__title,html[data-theme="dark"] .jp-writing .jp-writing__title{text-align:center!important}
+html.dark .jp-writing .jp-writing__meta,html[data-theme="dark"] .jp-writing .jp-writing__meta{text-align:center!important}
+html.dark .jp-writing .jp-writing__tabs,html[data-theme="dark"] .jp-writing .jp-writing__tabs{justify-content:center!important}
+html.dark .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button),html[data-theme="dark"] .jp-writing :is(.jp-writing__tab,.jp-writing__btn,.jp-writing__foot button){border-radius:999px!important}
 html.dark .jp-writing :is(.jp-writing__stroke,.jp-writing__cell,.jp-writing__canvas),html[data-theme="dark"] .jp-writing :is(.jp-writing__stroke,.jp-writing__cell,.jp-writing__canvas){border-radius:10px!important}
 html.dark .jp-writing .jp-writing__strokes,html[data-theme="dark"] .jp-writing .jp-writing__strokes{justify-content:center!important}
-html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){margin-left:0!important;padding:6px 18px 6px 60px!important;position:relative!important}
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){margin-right:0!important;padding:6px 60px 6px 18px!important;position:relative!important}
-html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px!important;bottom:3px!important;width:44px!important;height:27px!important}
-html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:8px!important;left:auto!important;bottom:3px!important;width:44px!important;height:27px!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){position:relative!important}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){position:relative!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px!important;bottom:3px!important}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:8px!important;left:auto!important;bottom:3px!important}
 html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{display:none!important}
-html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){padding-left:76px!important}
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding-right:76px!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){}
 html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:24px!important}
 html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:24px!important}
 html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after{display:block!important;left:6px!important;right:auto!important;bottom:50%!important;transform:translateY(50%)!important}
 html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{display:block!important;right:6px!important;left:auto!important;bottom:50%!important;transform:translateY(50%) scaleX(-1)!important}
-html.dark #jlabBaseContent.mp-page .skp-workspace,html[data-theme="dark"] #jlabBaseContent.mp-page .skp-workspace{display:block!important;max-width:1240px!important;margin:0 auto!important;padding:28px 28px 64px!important}
-html.dark .jp-sks-on,html[data-theme="dark"] .jp-sks-on{max-width:900px!important;margin:0 auto!important}
-html.dark body main.jp-page.jp-side .jp-ws,html[data-theme="dark"] body main.jp-page.jp-side .jp-ws{display:block!important;max-width:960px!important;margin:0 auto!important;padding:0 20px!important}
-html.dark body main.jp-page.jp-side .jp-ws__main,html[data-theme="dark"] body main.jp-page.jp-side .jp-ws__main{max-width:none!important;width:100%!important}
-html.dark body main.jp-page.jp-side h1,html[data-theme="dark"] body main.jp-page.jp-side h1{font-weight:600!important}
-html.dark body main.jp-page.jp-side .jp-side__views,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__views,html.dark body main.jp-page.jp-side .jp-side__range,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__range,html.dark body main.jp-page.jp-side .jp-side__tabs,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__tabs{display:inline-flex!important;gap:6px!important;flex-wrap:wrap!important;padding:0!important;margin:0 0 14px!important}
-html.dark body main.jp-page.jp-side .jp-side__views .jp-side-btn,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__views .jp-side-btn,html.dark body main.jp-page.jp-side .jp-side__range .jp-side-btn,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__range .jp-side-btn,html.dark body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed],html[data-theme="dark"] body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed]{min-width:100px!important;text-align:center!important;border-radius:999px!important;padding:7px 16px!important;font-weight:600!important;font-size:13.5px!important}
+html.dark #jlabBaseContent.mp-page .skp-workspace,html[data-theme="dark"] #jlabBaseContent.mp-page .skp-workspace{display:block!important}
+html.dark .jp-sks-on,html[data-theme="dark"] .jp-sks-on{}
+html.dark body main.jp-page.jp-side .jp-ws,html[data-theme="dark"] body main.jp-page.jp-side .jp-ws{display:block!important}
+html.dark body main.jp-page.jp-side .jp-ws__main,html[data-theme="dark"] body main.jp-page.jp-side .jp-ws__main{}
+html.dark body main.jp-page.jp-side h1,html[data-theme="dark"] body main.jp-page.jp-side h1{}
+html.dark body main.jp-page.jp-side .jp-side__views,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__views,html.dark body main.jp-page.jp-side .jp-side__range,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__range,html.dark body main.jp-page.jp-side .jp-side__tabs,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__tabs{display:inline-flex!important;flex-wrap:wrap!important}
+html.dark body main.jp-page.jp-side .jp-side__views .jp-side-btn,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__views .jp-side-btn,html.dark body main.jp-page.jp-side .jp-side__range .jp-side-btn,html[data-theme="dark"] body main.jp-page.jp-side .jp-side__range .jp-side-btn,html.dark body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed],html[data-theme="dark"] body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed]{text-align:center!important;border-radius:999px!important}
 html.dark body main.jp-page.jp-side .jp-side-btn[aria-pressed]::after,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-btn[aria-pressed]::after{display:none!important}
-html.dark body main.jp-page.jp-side .jp-side-card,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-card{border-radius:6px!important;padding:18px 22px!important}
-html.dark body main.jp-page.jp-side .jp-side-card h2,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-card h2{font-size:16px!important;font-weight:600!important}
-html.dark body main.jp-page.jp-side .jp-stat-card,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card{border-radius:10px!important;padding:12px 14px!important}
+html.dark body main.jp-page.jp-side .jp-side-card,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-card{border-radius:6px!important}
+html.dark body main.jp-page.jp-side .jp-side-card h2,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-card h2{}
+html.dark body main.jp-page.jp-side .jp-stat-card,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card{border-radius:10px!important}
 html.dark body main.jp-page.jp-side .jp-stat-card__icon,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__icon{display:none!important}
-html.dark body main.jp-page.jp-side .jp-stat-card__value,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;font-weight:600!important}
-html.dark body main.jp-page.jp-side .jp-stat-card__label,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__label{font-size:13.5px!important;font-weight:600!important}
-html.dark body main.jp-page.jp-side .jp-stat-card__sub,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!important}
+html.dark body main.jp-page.jp-side .jp-stat-card__value,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__value{}
+html.dark body main.jp-page.jp-side .jp-stat-card__label,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__label{}
+html.dark body main.jp-page.jp-side .jp-stat-card__sub,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-card__sub{}
 html.dark body main.jp-page.jp-side .jp-side-heat__cell,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-heat__cell{border-radius:8px!important}
 html.dark body main.jp-page.jp-side .jp-side-badge,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-badge{border-radius:10px!important}
 html.dark body main.jp-page.jp-side .jp-stat-badges__more,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-badges__more,html.dark body main.jp-page.jp-side .jp-stat-badges__ring,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-badges__ring{display:none!important}
-html.dark body main.jp-page.jp-side .jp-side-badges,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-badges{max-height:none!important;overflow:visible!important}
+html.dark body main.jp-page.jp-side .jp-side-badges,html[data-theme="dark"] body main.jp-page.jp-side .jp-side-badges{overflow:visible!important}
 html.dark body main.jp-page.jp-side .jp-side-badges>li[hidden],html[data-theme="dark"] body main.jp-page.jp-side .jp-side-badges>li[hidden]{display:flex!important}
-html.dark body main.jp-page.jp-side .jp-stat-range,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-range{padding:0!important}
-html.dark body main.jp-page .jp-conf-bar,html[data-theme="dark"] body main.jp-page .jp-conf-bar{display:flex!important;flex-direction:column-reverse!important;gap:14px!important;padding:0!important;margin:0 0 18px!important}
+html.dark body main.jp-page.jp-side .jp-stat-range,html[data-theme="dark"] body main.jp-page.jp-side .jp-stat-range{}
+html.dark body main.jp-page .jp-conf-bar,html[data-theme="dark"] body main.jp-page .jp-conf-bar{display:flex!important;flex-direction:column-reverse!important}
 html.dark body main.jp-page .jp-conf-bar::before,html[data-theme="dark"] body main.jp-page .jp-conf-bar::before,html.dark body main.jp-page .jp-conf-bar::after,html[data-theme="dark"] body main.jp-page .jp-conf-bar::after{display:none!important}
-html.dark body main.jp-page .jp-conf-bar__search,html[data-theme="dark"] body main.jp-page .jp-conf-bar__search{display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important}
-html.dark body main.jp-page .jp-conf-search,html[data-theme="dark"] body main.jp-page .jp-conf-search{width:260px!important;border-radius:999px!important;padding:8px 16px!important;font-size:14px!important}
-html.dark body main.jp-page .jp-conf-bar__search .jp-side__status,html[data-theme="dark"] body main.jp-page .jp-conf-bar__search .jp-side__status{margin:0!important;font-size:13px!important}
-html.dark body main.jp-page .jp-conf-bar__row,html[data-theme="dark"] body main.jp-page .jp-conf-bar__row{display:flex!important;gap:16px!important;flex-wrap:wrap!important;justify-content:flex-start!important}
-html.dark body main.jp-page .jp-conf-tabs,html[data-theme="dark"] body main.jp-page .jp-conf-tabs,html.dark body main.jp-page .jp-conf-mode,html[data-theme="dark"] body main.jp-page .jp-conf-mode{display:inline-flex!important;gap:4px!important;border-radius:999px!important;padding:4px!important}
-html.dark body main.jp-page .jp-conf-tab,html[data-theme="dark"] body main.jp-page .jp-conf-tab,html.dark body main.jp-page .jp-conf-mode .jp-seg__btn,html[data-theme="dark"] body main.jp-page .jp-conf-mode .jp-seg__btn{min-width:90px!important;border-radius:999px!important;padding:6px 16px!important;font-size:13.5px!important;font-weight:500!important}
-html.dark body main.jp-page .jp-conf-tab[aria-pressed=true],html[data-theme="dark"] body main.jp-page .jp-conf-tab[aria-pressed=true],html.dark body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true],html[data-theme="dark"] body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true]{font-weight:600!important}
+html.dark body main.jp-page .jp-conf-bar__search,html[data-theme="dark"] body main.jp-page .jp-conf-bar__search{display:flex!important;align-items:center!important;flex-wrap:wrap!important}
+html.dark body main.jp-page .jp-conf-search,html[data-theme="dark"] body main.jp-page .jp-conf-search{border-radius:999px!important}
+html.dark body main.jp-page .jp-conf-bar__search .jp-side__status,html[data-theme="dark"] body main.jp-page .jp-conf-bar__search .jp-side__status{}
+html.dark body main.jp-page .jp-conf-bar__row,html[data-theme="dark"] body main.jp-page .jp-conf-bar__row{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important}
+html.dark body main.jp-page .jp-conf-tabs,html[data-theme="dark"] body main.jp-page .jp-conf-tabs,html.dark body main.jp-page .jp-conf-mode,html[data-theme="dark"] body main.jp-page .jp-conf-mode{display:inline-flex!important;border-radius:999px!important}
+html.dark body main.jp-page .jp-conf-tab,html[data-theme="dark"] body main.jp-page .jp-conf-tab,html.dark body main.jp-page .jp-conf-mode .jp-seg__btn,html[data-theme="dark"] body main.jp-page .jp-conf-mode .jp-seg__btn{border-radius:999px!important}
+html.dark body main.jp-page .jp-conf-tab[aria-pressed=true],html[data-theme="dark"] body main.jp-page .jp-conf-tab[aria-pressed=true],html.dark body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true],html[data-theme="dark"] body main.jp-page .jp-conf-mode .jp-seg__btn[aria-pressed=true]{}
 /* 15/12 contrast sweep (dark): white on the dark-theme pink #ba50ac was 4.35:1; the pressed tab takes a deeper pink (5.5:1) */
 html.dark [data-jpath-confusables] .jp-conf-tab[aria-pressed="true"],html[data-theme="dark"] [data-jpath-confusables] .jp-conf-tab[aria-pressed="true"]{background:#a3409f}
 /* 15/12 (dark): the broad white-text rule also hit the light pink pattern chip (も on #eec6e9 = 1.5:1); it keeps its dark ink */
 html.dark body#jlabBasePage #jlabBaseContent :is(.jp-struct__chip.is-hl,.jp-struct__chip:last-child):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-struct__chip.is-hl,.jp-struct__chip:last-child):not(#skx):not(#skx2){color:#311e2e!important}
-html.dark body main.jp-page .jp-pairs,html[data-theme="dark"] body main.jp-page .jp-pairs{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:18px!important}
+html.dark body main.jp-page .jp-pairs,html[data-theme="dark"] body main.jp-page .jp-pairs{display:grid!important}
 html.dark body main.jp-page .jp-pair,html[data-theme="dark"] body main.jp-page .jp-pair{border-radius:6px!important}
-html.dark .smart-test-body .survey-wizard,html[data-theme="dark"] .smart-test-body .survey-wizard{max-width:680px!important;margin:6px auto 120px!important}
-html.dark .smart-test-body .survey-progress-header,html[data-theme="dark"] .smart-test-body .survey-progress-header{display:flex!important;align-items:center!important;gap:12px!important;margin-bottom:22px!important}
-html.dark .smart-test-body .survey-progress-track,html[data-theme="dark"] .smart-test-body .survey-progress-track{flex:1!important;height:6px!important;border-radius:3px!important;overflow:hidden!important}
-html.dark .smart-test-body .survey-progress-value,html[data-theme="dark"] .smart-test-body .survey-progress-value{height:100%!important;border-radius:3px!important}
-html.dark .smart-test-body .survey-step-counter,html[data-theme="dark"] .smart-test-body .survey-step-counter{font-size:.84rem!important;font-weight:600!important}
-html.dark .smart-test-body .survey-later,html[data-theme="dark"] .smart-test-body .survey-later{font-size:.84rem!important}
-html.dark .smart-test-body #smartTestSurveyForm,html[data-theme="dark"] .smart-test-body #smartTestSurveyForm,html.dark .smart-test-body .survey-invitation,html[data-theme="dark"] .smart-test-body .survey-invitation{border-radius:12px!important;padding:28px 30px 24px!important}
-html.dark .smart-test-body .survey-question h1,html[data-theme="dark"] .smart-test-body .survey-question h1{margin:2px 0 0!important;font-size:1.45rem!important;line-height:1.35!important;font-weight:600!important}
-html.dark .smart-test-body .survey-question p,html[data-theme="dark"] .smart-test-body .survey-question p{margin:6px 0 0!important;font-size:.875rem!important}
-html.dark .smart-test-body .survey-eyebrow,html[data-theme="dark"] .smart-test-body .survey-eyebrow{font-size:.78rem!important;font-weight:600!important;letter-spacing:0!important}
-html.dark .smart-test-body .survey-options,html[data-theme="dark"] .smart-test-body .survey-options{display:grid!important;gap:10px!important;margin-top:20px!important}
-html.dark .smart-test-body .survey-options--grid,html[data-theme="dark"] .smart-test-body .survey-options--grid{grid-template-columns:1fr 1fr!important}
-html.dark .smart-test-body .survey-option,html[data-theme="dark"] .smart-test-body .survey-option{display:grid!important;grid-template-columns:44px 1fr 22px!important;gap:14px!important;align-items:center!important;border-radius:10px!important;padding:12px 16px!important;transform:none!important}
+html.dark .smart-test-body .survey-wizard,html[data-theme="dark"] .smart-test-body .survey-wizard{}
+html.dark .smart-test-body .survey-progress-header,html[data-theme="dark"] .smart-test-body .survey-progress-header{display:flex!important;align-items:center!important}
+html.dark .smart-test-body .survey-progress-track,html[data-theme="dark"] .smart-test-body .survey-progress-track{flex:1!important;border-radius:3px!important;overflow:hidden!important}
+html.dark .smart-test-body .survey-progress-value,html[data-theme="dark"] .smart-test-body .survey-progress-value{border-radius:3px!important}
+html.dark .smart-test-body .survey-step-counter,html[data-theme="dark"] .smart-test-body .survey-step-counter{}
+html.dark .smart-test-body .survey-later,html[data-theme="dark"] .smart-test-body .survey-later{}
+html.dark .smart-test-body #smartTestSurveyForm,html[data-theme="dark"] .smart-test-body #smartTestSurveyForm,html.dark .smart-test-body .survey-invitation,html[data-theme="dark"] .smart-test-body .survey-invitation{border-radius:12px!important}
+html.dark .smart-test-body .survey-question h1,html[data-theme="dark"] .smart-test-body .survey-question h1{}
+html.dark .smart-test-body .survey-question p,html[data-theme="dark"] .smart-test-body .survey-question p{}
+html.dark .smart-test-body .survey-eyebrow,html[data-theme="dark"] .smart-test-body .survey-eyebrow{}
+html.dark .smart-test-body .survey-options,html[data-theme="dark"] .smart-test-body .survey-options{display:grid!important}
+html.dark .smart-test-body .survey-options--grid,html[data-theme="dark"] .smart-test-body .survey-options--grid{}
+html.dark .smart-test-body .survey-option,html[data-theme="dark"] .smart-test-body .survey-option{display:grid!important;align-items:center!important;border-radius:10px!important;transform:none!important}
 html.dark .smart-test-body .survey-option input,html[data-theme="dark"] .smart-test-body .survey-option input{position:absolute!important}
 html.dark .smart-test-body .survey-option:hover:not(.is-disabled),html[data-theme="dark"] .smart-test-body .survey-option:hover:not(.is-disabled){transform:none!important}
-html.dark .smart-test-body .survey-option strong,html[data-theme="dark"] .smart-test-body .survey-option strong{font-weight:600!important;font-size:.97rem!important}
-html.dark .smart-test-body .survey-option small,html[data-theme="dark"] .smart-test-body .survey-option small{font-size:.8rem!important}
-html.dark .smart-test-body .survey-option__icon,html[data-theme="dark"] .smart-test-body .survey-option__icon,html.dark .smart-test-body .level-bars,html[data-theme="dark"] .smart-test-body .level-bars,html.dark .smart-test-body .level-mark,html[data-theme="dark"] .smart-test-body .level-mark,html.dark .smart-test-body .time-ring,html[data-theme="dark"] .smart-test-body .time-ring{width:44px!important;height:44px!important;border-radius:8px!important;display:grid!important}
-html.dark .smart-test-body .survey-radio,html[data-theme="dark"] .smart-test-body .survey-radio{width:20px!important;height:20px!important;border-radius:50%!important}
-html.dark .smart-test-body .survey-exam-date,html[data-theme="dark"] .smart-test-body .survey-exam-date{margin-top:18px!important;padding:16px 18px!important;border-radius:10px!important}
+html.dark .smart-test-body .survey-option strong,html[data-theme="dark"] .smart-test-body .survey-option strong{}
+html.dark .smart-test-body .survey-option small,html[data-theme="dark"] .smart-test-body .survey-option small{}
+html.dark .smart-test-body .survey-option__icon,html[data-theme="dark"] .smart-test-body .survey-option__icon,html.dark .smart-test-body .level-bars,html[data-theme="dark"] .smart-test-body .level-bars,html.dark .smart-test-body .level-mark,html[data-theme="dark"] .smart-test-body .level-mark,html.dark .smart-test-body .time-ring,html[data-theme="dark"] .smart-test-body .time-ring{border-radius:8px!important;display:grid!important}
+html.dark .smart-test-body .survey-radio,html[data-theme="dark"] .smart-test-body .survey-radio{border-radius:50%!important}
+html.dark .smart-test-body .survey-exam-date,html[data-theme="dark"] .smart-test-body .survey-exam-date{border-radius:10px!important}
 html.dark .smart-test-body .survey-exam-date__hint,html[data-theme="dark"] .smart-test-body .survey-exam-date__hint,html.dark .smart-test-body .jpath-day-note,html[data-theme="dark"] .smart-test-body .jpath-day-note{display:none!important}
-html.dark .smart-test-body .survey-wizard-footer,html[data-theme="dark"] .smart-test-body .survey-wizard-footer{display:flex!important;justify-content:flex-end!important;margin-top:22px!important}
-html.dark .smart-test-body .survey-next,html[data-theme="dark"] .smart-test-body .survey-next,html.dark .smart-test-body .smart-test-primary,html[data-theme="dark"] .smart-test-body .smart-test-primary{border-radius:999px!important;padding:11px 26px!important;font-weight:600!important}
+html.dark .smart-test-body .survey-wizard-footer,html[data-theme="dark"] .smart-test-body .survey-wizard-footer{display:flex!important;justify-content:flex-end!important}
+html.dark .smart-test-body .survey-next,html[data-theme="dark"] .smart-test-body .survey-next,html.dark .smart-test-body .smart-test-primary,html[data-theme="dark"] .smart-test-body .smart-test-primary{border-radius:999px!important}
 html.dark .smart-test-body .survey-invitation,html[data-theme="dark"] .smart-test-body .survey-invitation{text-align:center!important}
-html.dark .smart-test-body .survey-invitation__actions,html[data-theme="dark"] .smart-test-body .survey-invitation__actions{display:flex!important;justify-content:center!important;gap:16px!important;flex-wrap:wrap!important}
-html.dark .smart-test-body .survey-wizard,html[data-theme="dark"] .smart-test-body .survey-wizard{padding:0!important}
+html.dark .smart-test-body .survey-invitation__actions,html[data-theme="dark"] .smart-test-body .survey-invitation__actions{display:flex!important;justify-content:center!important;flex-wrap:wrap!important}
+html.dark .smart-test-body .survey-wizard,html[data-theme="dark"] .smart-test-body .survey-wizard{}
 html.dark .smart-test-body :is(.survey-next, .smart-test-primary),html[data-theme="dark"] .smart-test-body :is(.survey-next, .smart-test-primary){border-radius:999px!important}
 /* keep the 8px action buttons after the dark twins */
 :is(.jp-btn,.jp-link-btn,.jp-side-btn,.jp-report-btn,.jp-writing-btn,.jp-writing__btn,.jp-confirm-btn,.jp-display-btn,.jp-sk-line__btn,.jp-parts__all-btn,.jp-parts__week-btn,.jp-settings-btn,.jp-speak-btn,.jp-save-btn,.jp-pager__btn,.jp-print-toolbar__btn,.jp-side-day__btn,.cp-btn-primary,.cp-btn-ghost,.cp-rec-btn,.cp-ft__btn,.go-btn,.go__cta,.mp-today__cta,.jpa-btn,.tkbtn,.btn,.jp-seg__btn,.jp-sdone .jp-btn,.jp-skm .solo,.jp-skm [data-skm-go],.jp-skm .wsk__go,.skp-side .add,.jlas-confirm__ok,.jlas-confirm__cancel,.jp-nudge__row a,.jp-nudge__row button,.jp-wizard__foot .jp-btn,.jp-flow .jp-btn):not(.jp-sk-back):not(.jp-sk-prev):not(.jp-sk-next):not(#skx){border-radius:6px!important}
@@ -576,7 +611,7 @@ html.dark body#jlabBasePage #jlabBaseBackground,html[data-theme="dark"] body#jla
 html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage,html.dark #jlabBaseContent,html[data-theme="dark"] #jlabBaseContent{--color-surface-container-lowest:#382135!important;--color-surface-container:#462a42!important;--color-surface-container-high:#53344f!important}
 html.dark .skp-side .card,html[data-theme="dark"] .skp-side .card{border-color:#7a5074}
 html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{fill:#6a4264;stroke:#eba3e1}
-html.dark .site-header,html[data-theme="dark"] .site-header{background:#32102292!important;backdrop-filter:blur(10px)}
+
 html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{background-repeat:no-repeat,no-repeat,repeat,no-repeat!important;background-attachment:fixed!important}
 .jp-sk-seg:not(#skx){border-radius:10px!important}
 /* owner 12/12: quick-check page in dark */
@@ -594,10 +629,8 @@ html.dark body#jlabBasePage,html[data-theme="dark"] body#jlabBasePage{background
 html.dark body#jlabBasePage .site-foot,html[data-theme="dark"] body#jlabBasePage .site-foot,html.dark body#jlabBasePage #jlabBaseContent,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent{background:transparent!important}
 html.dark .skp-map [stroke="#b44bb1"],html[data-theme="dark"] .skp-map [stroke="#b44bb1"]{stroke:#da87cf}
 html.dark .skp-map [fill="#b44bb1"],html[data-theme="dark"] .skp-map [fill="#b44bb1"]{fill:#da87cf}
-html.dark .notification-center__badge,html[data-theme="dark"] .notification-center__badge{background:#da87cf!important;color:#241622!important}
 html.dark .skp-side [style*="c9365c"],html[data-theme="dark"] .skp-side [style*="c9365c"]{--c:#eec6e9!important}
-html.dark .skp-side .card__badge[style*="c9365c"],html[data-theme="dark"] .skp-side .card__badge[style*="c9365c"]{background:#eec6e9!important;color:#311e2e!important}
-html.dark .site-header .notification-center__badge,html[data-theme="dark"] .site-header .notification-center__badge{background:#e399da!important;color:#241622!important}
+html.dark .skp-side .card__badge[style*="c9365c"],html[data-theme="dark"] .skp-side .card__badge[style*="c9365c"]{background:#a8409f!important;color:#fff!important}
 
 /* contrast fixes (dark) */
 html.dark #jlabBaseContent .cp-survey__step-num,html[data-theme="dark"] #jlabBaseContent .cp-survey__step-num{color:#f6c1ef!important}
@@ -608,21 +641,21 @@ html.dark #jlabBaseContent summary,html[data-theme="dark"] #jlabBaseContent summ
 .jp-skm .stations.v-tanzaku .st-card--exam .st-card__jp:not(#skx){color:#9d3d9a!important}
 
 /* owner 12/12: no glow on non-neon components in dark (neon is only for the few highlight bits) */
-html.dark body#jlabBasePage :is(#jlabBaseContent,.site-header,.site-foot) *:not(:focus-visible),html[data-theme="dark"] body#jlabBasePage :is(#jlabBaseContent,.site-header,.site-foot) *:not(:focus-visible){text-shadow:none!important}
+html.dark body#jlabBasePage :is(#jlabBaseContent,.site-foot) *:not(:focus-visible),html[data-theme="dark"] body#jlabBasePage :is(#jlabBaseContent,.site-foot) *:not(:focus-visible){text-shadow:none!important}
 html.dark #jlabBaseContent *:not(.jp-skm):not(.jp-skm *):not(:focus-visible),html[data-theme="dark"] #jlabBaseContent *:not(.jp-skm):not(.jp-skm *):not(:focus-visible){box-shadow:none!important;filter:none!important}
 html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta{box-shadow:none!important}
 html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{filter:none!important}
 html.dark .skp-map *,html[data-theme="dark"] .skp-map *{filter:none!important}
 
 /* owner 12/12: dark twins of every light-only warm-red component colour -> cool cherry pink (generated) */
-html.dark .jp-print-toolbar__btn--primary,html[data-theme="dark"] .jp-print-toolbar__btn--primary{border-color:#eec6e9!important;background:#eec6e9!important;color:#311e2e!important}
+html.dark .jp-print-toolbar__btn--primary,html[data-theme="dark"] .jp-print-toolbar__btn--primary{border-color:#a8409f!important;background:#a8409f!important;color:#fff!important}
 html.dark .jp-print-toolbar__btn:focus-visible,html[data-theme="dark"] .jp-print-toolbar__btn:focus-visible{outline:3px solid #c268b6!important}
-html.dark body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p),html[data-theme="dark"] body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p){background:#eec6e9!important;color:#311e2e!important}
+html.dark body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p),html[data-theme="dark"] body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p){background:#a8409f!important;color:#fff!important}
 html.dark body :is(button.link, .btn.ghost, .chip.ghost, .sm2, button.lnk22, button.act),html[data-theme="dark"] body :is(button.link, .btn.ghost, .chip.ghost, .sm2, button.lnk22, button.act){color:#f6c1ef!important}
-html.dark body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p):hover,html[data-theme="dark"] body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p):hover{background:#eec6e9!important;color:#311e2e!important}
+html.dark body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p):hover,html[data-theme="dark"] body :is(.btn:not(.ghost), .chip.pri, .cta, .btn2, .b.p, .fr__b.p):hover{background:#a8409f!important;color:#fff!important}
 html.dark body :is(button, .btn, .chip):focus-visible,html[data-theme="dark"] body :is(button, .btn, .chip):focus-visible{outline:2px solid #c268b6!important}
 html.dark body :is(a.act, a.chip:not(.pri), .paper a.link, .acts a.link, .daynav a.link),html[data-theme="dark"] body :is(a.act, a.chip:not(.pri), .paper a.link, .acts a.link, .daynav a.link){color:#f6c1ef!important}
-html.dark body a.chip.pri,html[data-theme="dark"] body a.chip.pri{background:#eec6e9!important;color:#311e2e!important}
+html.dark body a.chip.pri,html[data-theme="dark"] body a.chip.pri{background:#a8409f!important;color:#fff!important}
 html.dark body .seg button,html[data-theme="dark"] body .seg button{color:#f6c1ef!important}
 html.dark body input[type=checkbox],html[data-theme="dark"] body input[type=checkbox]{accent-color:#c268b6!important}
 html.dark body a.back,html[data-theme="dark"] body a.back{color:#f6c1ef!important}
@@ -634,51 +667,51 @@ html.dark body :is(.nav-prev,.nav-next),html[data-theme="dark"] body :is(.nav-pr
 html.dark body :is(.nav-prev,.nav-next):hover,html[data-theme="dark"] body :is(.nav-prev,.nav-next):hover{color:#f6c1ef!important}
 html.dark body :is(.nav-prev,.nav-next):focus-visible,html[data-theme="dark"] body :is(.nav-prev,.nav-next):focus-visible{outline:2px solid #c268b6!important}
 html.dark .skp-side .today .today__warn,html[data-theme="dark"] .skp-side .today .today__warn{color:#f6c1ef!important}
-html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta{background:#eec6e9!important;color:#311e2e!important}
-html.dark .skp-side .cta:hover,html[data-theme="dark"] .skp-side .cta:hover{background:#eec6e9!important;color:#311e2e!important}
+html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta{background:#a8409f!important;color:#fff!important}
+html.dark .skp-side .cta:hover,html[data-theme="dark"] .skp-side .cta:hover{background:#a8409f!important;color:#fff!important}
 html.dark .skp-side .card__acts :is(a,button),html[data-theme="dark"] .skp-side .card__acts :is(a,button){color:#f6c1ef!important}
 html.dark .skp-side .add:hover,html[data-theme="dark"] .skp-side .add:hover{border-color:#eec6e9!important;color:#f6c1ef!important}
 html.dark .jp-sk-settings :is(.jp-sk-seg button,.jpath-day-chip),html[data-theme="dark"] .jp-sk-settings :is(.jp-sk-seg button,.jpath-day-chip){color:#f6c1ef!important}
 html.dark .jp-sk-settings .jp-settings-radios .jp-settings-check,html[data-theme="dark"] .jp-sk-settings .jp-settings-radios .jp-settings-check{color:#f6c1ef!important}
 html.dark .jp-sk-settings :is(.jp-settings-btn,.jp-goals__actions .jp-btn,.jp-warmup__actions .jp-btn),html[data-theme="dark"] .jp-sk-settings :is(.jp-settings-btn,.jp-goals__actions .jp-btn,.jp-warmup__actions .jp-btn){color:#f6c1ef!important}
-html.dark .jp-sk-settings .jp-settings-btn--danger,html[data-theme="dark"] .jp-sk-settings .jp-settings-btn--danger{background:#eec6e9!important;color:#311e2e!important}
+html.dark .jp-sk-settings .jp-settings-btn--danger,html[data-theme="dark"] .jp-sk-settings .jp-settings-btn--danger{background:#a8409f!important;color:#fff!important}
 html.dark .jp-sk-settings .jp-goals__rules summary,html[data-theme="dark"] .jp-sk-settings .jp-goals__rules summary{color:#f6c1ef!important}
 html.dark .jp-sk-sub .opts button::before,html[data-theme="dark"] .jp-sk-sub .opts button::before{color:#f6c1ef!important}
 html.dark #jlabBaseContent .jp-conf-bar input.jp-conf-search:focus,html[data-theme="dark"] #jlabBaseContent .jp-conf-bar input.jp-conf-search:focus{border-color:#eec6e9!important}
 html.dark #jlabBaseContent .jp-lesson__eyebrow,html[data-theme="dark"] #jlabBaseContent .jp-lesson__eyebrow{color:#f6c1ef!important}
-html.dark #jlabBaseContent .jp-struct__chip.is-hl,html[data-theme="dark"] #jlabBaseContent .jp-struct__chip.is-hl,html.dark #jlabBaseContent .jp-struct__chip:last-child,html[data-theme="dark"] #jlabBaseContent .jp-struct__chip:last-child{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .jp-struct__chip.is-hl,html[data-theme="dark"] #jlabBaseContent .jp-struct__chip.is-hl,html.dark #jlabBaseContent .jp-struct__chip:last-child,html[data-theme="dark"] #jlabBaseContent .jp-struct__chip:last-child{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 html.dark #jlabBaseContent .jp-hl,html[data-theme="dark"] #jlabBaseContent .jp-hl{color:#f6c1ef!important}
 html.dark .jp-sk-sub .lv-kpi b,html[data-theme="dark"] .jp-sk-sub .lv-kpi b{color:#f6c1ef!important}
 html.dark #jlabBaseContent .cp-sit-steps>[aria-current],html[data-theme="dark"] #jlabBaseContent .cp-sit-steps>[aria-current],html.dark #jlabBaseContent .cp-sit-steps>.is-active,html[data-theme="dark"] #jlabBaseContent .cp-sit-steps>.is-active,html.dark #jlabBaseContent .cp-sit-steps>[aria-selected=true],html[data-theme="dark"] #jlabBaseContent .cp-sit-steps>[aria-selected=true]{color:#f6c1ef!important}
 html.dark #jlabBaseContent .cp-core-card__kind,html[data-theme="dark"] #jlabBaseContent .cp-core-card__kind{color:#f6c1ef!important}
-html.dark #jlabBaseContent .cp-settings__options label:has(input:checked),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:checked){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-settings__options label:has(input:checked),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:checked){background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 html.dark #jlabBaseContent .cp-settings__options label:has(input:focus-visible),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:focus-visible){outline:2px solid #c268b6!important}
 html.dark #jlabBaseContent .cp-settings__depth.is-on,html[data-theme="dark"] #jlabBaseContent .cp-settings__depth.is-on{border-color:#eec6e9!important}
-html.dark #jlabBaseContent .cp-settings__switch input[type=checkbox]:checked,html[data-theme="dark"] #jlabBaseContent .cp-settings__switch input[type=checkbox]:checked{background:#eec6e9!important;color:#311e2e!important}
-html.dark #jlabBaseContent .cp-settings .cp-btn-primary,html[data-theme="dark"] #jlabBaseContent .cp-settings .cp-btn-primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-settings__switch input[type=checkbox]:checked,html[data-theme="dark"] #jlabBaseContent .cp-settings__switch input[type=checkbox]:checked{background:#a8409f!important;color:#fff!important}
+html.dark #jlabBaseContent .cp-settings .cp-btn-primary,html[data-theme="dark"] #jlabBaseContent .cp-settings .cp-btn-primary{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 html.dark #jlabBaseContent .cp-game__tiles strong,html[data-theme="dark"] #jlabBaseContent .cp-game__tiles strong{color:#f6c1ef!important}
-html.dark #jlabBaseContent .cp-game__go,html[data-theme="dark"] #jlabBaseContent .cp-game__go{background:#eec6e9!important;color:#311e2e!important}
-html.dark #jlabBaseContent.jp-check-page .jp-check__bar>*,html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-check__bar>*{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .cp-game__go,html[data-theme="dark"] #jlabBaseContent .cp-game__go{background:#a8409f!important;color:#fff!important}
+html.dark #jlabBaseContent.jp-check-page .jp-check__bar>*,html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-check__bar>*{background:#a8409f!important;color:#fff!important}
 html.dark #jlabBaseContent.jp-check-page .jp-check__options>[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-check__options>[aria-pressed=true],html.dark #jlabBaseContent.jp-check-page .jp-check__options>.is-picked,html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-check__options>.is-picked,html.dark #jlabBaseContent.jp-check-page .jp-pair[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-pair[aria-pressed=true],html.dark #jlabBaseContent.jp-check-page .jp-pair.is-picked,html[data-theme="dark"] #jlabBaseContent.jp-check-page .jp-pair.is-picked{border-color:#eec6e9!important}
 html.dark .jp-sdone__eyebrow,html[data-theme="dark"] .jp-sdone__eyebrow{color:#f6c1ef!important}
 html.dark .jp-sdone__num,html[data-theme="dark"] .jp-sdone__num{color:#f6c1ef!important}
-html.dark .jp-sdone .jp-flow__tail .jp-btn--primary,html[data-theme="dark"] .jp-sdone .jp-flow__tail .jp-btn--primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark .jp-sdone .jp-flow__tail .jp-btn--primary,html[data-theme="dark"] .jp-sdone .jp-flow__tail .jp-btn--primary{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 html.dark #jlabBaseContent .cp-survey__step-num,html[data-theme="dark"] #jlabBaseContent .cp-survey__step-num{color:#f6c1ef!important}
-html.dark #jlabBaseContent .cp-survey__bar-fill,html[data-theme="dark"] #jlabBaseContent .cp-survey__bar-fill{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .cp-survey__bar-fill,html[data-theme="dark"] #jlabBaseContent .cp-survey__bar-fill{background:#a8409f!important;color:#fff!important}
 html.dark #jlabBaseContent .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill__icon{color:#f6c1ef!important}
-html.dark #jlabBaseContent .cp-pill[aria-pressed=true] .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill[aria-pressed=true] .cp-pill__icon,html.dark #jlabBaseContent .cp-pill[aria-checked=true] .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill[aria-checked=true] .cp-pill__icon,html.dark #jlabBaseContent .cp-pill.is-on .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill.is-on .cp-pill__icon{background:#eec6e9!important;color:#311e2e!important}
-html.dark #jlabBaseContent .cp-btn-primary,html[data-theme="dark"] #jlabBaseContent .cp-btn-primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
-html.dark #jlabBaseContent .cp-rest-chip[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent .cp-rest-chip[aria-pressed=true]{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}/* comm settings choice chips: 8px, readable when unselected */
+html.dark #jlabBaseContent .cp-pill[aria-pressed=true] .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill[aria-pressed=true] .cp-pill__icon,html.dark #jlabBaseContent .cp-pill[aria-checked=true] .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill[aria-checked=true] .cp-pill__icon,html.dark #jlabBaseContent .cp-pill.is-on .cp-pill__icon,html[data-theme="dark"] #jlabBaseContent .cp-pill.is-on .cp-pill__icon{background:#a8409f!important;color:#fff!important}
+html.dark #jlabBaseContent .cp-btn-primary,html[data-theme="dark"] #jlabBaseContent .cp-btn-primary{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
+html.dark #jlabBaseContent .cp-rest-chip[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent .cp-rest-chip[aria-pressed=true]{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}/* comm settings choice chips: 8px, readable when unselected */
 #jlabBaseContent .cp-settings__options label:not(#skx){border-radius:6px!important}
 html.dark #jlabBaseContent .cp-settings__options label,html[data-theme="dark"] #jlabBaseContent .cp-settings__options label{color:#ecd3e9!important;border-color:#985a90!important}
-html.dark #jlabBaseContent .cp-settings__options label:has(input:checked),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:checked){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-settings__options label:has(input:checked),html[data-theme="dark"] #jlabBaseContent .cp-settings__options label:has(input:checked){background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 html.dark #jlabBaseContent :is(.cp-btn-ghost,.cp-rest-chip,.cp-survey__back),html[data-theme="dark"] #jlabBaseContent :is(.cp-btn-ghost,.cp-rest-chip,.cp-survey__back){color:#ecd3e9!important}
 /* owner 12/12: dark twins of fox nav pills (generated, same fox pill as light) */
-html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next){ display: inline-flex !important; align-items: flex-end !important; gap: 4px; position: relative; border: 0 !important; background: none !important; box-shadow: none !important; min-height: 34px; padding: 2px 10px 9px 2px !important; font-weight: 600; font-size: 15px; line-height: 1; color: #7f4177 !important; text-decoration: none !important; cursor: pointer; border-radius: 8px; }
-html.dark .jp-sk-next,html[data-theme="dark"] .jp-sk-next{ padding: 2px 2px 9px 10px !important; }
-html.dark :is(.jp-sk-back, .jp-sk-prev)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::before,html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{ content: ""; flex: none; width: 62px; height: 38px; margin-bottom: -2px; background: url("/images/mascots/kitsu/kitsu-keo.webp") left bottom / contain no-repeat; filter: drop-shadow(0 2px 1px rgb(133 80 126 / .12)); transition: transform .35s ease; }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next){ display: inline-flex !important; align-items: flex-end !important; position: relative; border:0!important; background: none !important; box-shadow: none !important; color: #7f4177 !important; text-decoration: none !important; cursor: pointer; border-radius: 8px; }
+html.dark .jp-sk-next,html[data-theme="dark"] .jp-sk-next{ }
+html.dark :is(.jp-sk-back, .jp-sk-prev)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::before,html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{ content: ""; flex: none; background: url("/images/mascots/kitsu/kitsu-keo.webp") left bottom / contain no-repeat; filter: drop-shadow(0 2px 1px rgb(133 80 126 / .12)); transition: transform .35s ease; }
 html.dark .jp-sk-next::after,html[data-theme="dark"] .jp-sk-next::after{ transform: scaleX(-1); }
-html.dark :is(.jp-sk-back, .jp-sk-prev)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::after,html.dark .jp-sk-next::before,html[data-theme="dark"] .jp-sk-next::before{ content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(224 172 217 / 0), #d891cf 18%, #d891cf 60%, rgb(224 172 217 / 0)); opacity: .55; transition: opacity .3s; }
+html.dark :is(.jp-sk-back, .jp-sk-prev)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev)::after,html.dark .jp-sk-next::before,html[data-theme="dark"] .jp-sk-next::before{ content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; border-radius: 2px; background: linear-gradient(90deg, rgb(224 172 217 / 0), #d891cf 18%, #d891cf 60%, rgb(224 172 217 / 0)); opacity: .55; transition: opacity .3s; }
 html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):hover,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):hover{ color: #f6c1ef !important; }
 html.dark :is(.jp-sk-back, .jp-sk-prev):hover::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):hover::after,html.dark .jp-sk-next:hover::before,html[data-theme="dark"] .jp-sk-next:hover::before{ opacity: 1; }
 html.dark :is(.jp-sk-back, .jp-sk-prev):hover::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):hover::before{ transform: translateX(-5px); }
@@ -686,27 +719,27 @@ html.dark .jp-sk-next:hover::after,html[data-theme="dark"] .jp-sk-next:hover::af
 html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):disabled,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):disabled{ opacity: .4; cursor: not-allowed; }
 html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):focus-visible,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):focus-visible{ outline: 2px solid #f6c1ef; outline-offset: 3px; }
 html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next) > :is(svg, .material-symbols-outlined, .material-icons){ display: none !important; }
-html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx){ align-items: center !important; min-height: 38px; padding: 6px 16px 6px 62px !important; margin-left: 18px; background: #fff !important; border: 1.5px solid #e7bbe1 !important; border-radius: 999px; box-shadow: 0 2px 6px rgb(183 72 168 / .12) !important; font-size: 14px; transition: border-color .2s, box-shadow .2s, transform .2s; }
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){ padding: 6px 62px 6px 16px !important; margin-left: 0; margin-right: 18px; }
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ position: absolute; left: 4px; bottom: 3px; width: 54px; height: 33px; margin: 0; }
+html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx){ align-items: center !important; background: #fff !important; border: 1.5px solid #e7bbe1 !important; border-radius: 999px; box-shadow: 0 2px 6px rgb(183 72 168 / .12) !important; transition: border-color .2s, box-shadow .2s, transform .2s; }
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){ }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ position: absolute; left: 4px; bottom: 3px; }
 html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ left: auto; right: 4px; }
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{ left: -20px; right: auto; bottom: 8px; width: 20px; height: 10px; border-radius: 0; opacity: .8;
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{ left: -20px; right: auto; bottom: 8px; border-radius: 0; opacity: .8;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cg fill='%23ebb2e3'%3E%3Cpath d='M3 5c1-1.6 2.6-1.6 3 0-.4 1.6-2 1.6-3 0z'/%3E%3Cpath d='M10 3.5c.8-1.2 2-1.2 2.3 0-.3 1.2-1.5 1.2-2.3 0z' opacity='.8'/%3E%3Cpath d='M15.5 6.5c.6-.9 1.5-.9 1.7 0-.2.9-1.1.9-1.7 0z' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{ left: auto; right: -20px; transform: scaleX(-1); }
 html.dark :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev, .jp-sk-next):not(#skx):hover{ border-color: #f6c1ef !important; box-shadow: 0 4px 12px rgb(183 72 168 / .22) !important; transform: translateY(-1px); }
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx){ padding: 6px 18px !important; margin-left: 64px; overflow: visible; }
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){ padding: 6px 18px !important; margin-right: 64px; overflow: visible; }
-html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before{ left: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
-html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ left: auto; right: -60px; bottom: -2px; width: 58px; height: 36px; filter: none; opacity: 1; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx){ overflow: visible; }
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){ overflow: visible; }
+html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::before{ left: -60px; bottom: -2px; filter: none; opacity: 1; }
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{ left: auto; right: -60px; bottom: -2px; filter: none; opacity: 1; }
 html.dark :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back, .jp-sk-prev):not(#skx)::after{ left: -78px; bottom: 6px; opacity: .9; }
 html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{ right: -78px; bottom: 6px; opacity: .9; }
-html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){margin-left:0;padding:6px 18px 6px 60px!important;position:relative}
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){margin-right:0;padding:6px 60px 6px 18px!important;position:relative}
-html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px;bottom:3px;width:44px;height:27px}
-html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:8px;left:auto;bottom:3px;width:44px;height:27px}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){position:relative}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){position:relative}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:8px;bottom:3px}
+html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:8px;left:auto;bottom:3px}
 html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html.dark .jp-sk-next:not(#skx)::before,html[data-theme="dark"] .jp-sk-next:not(#skx)::before{display:none!important}
-html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){padding-left:76px!important}
-html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){padding-right:76px!important}
+html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx),html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx){}
+html.dark .jp-sk-next:not(#skx),html[data-theme="dark"] .jp-sk-next:not(#skx){}
 html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::before{left:24px}
 html.dark .jp-sk-next:not(#skx)::after,html[data-theme="dark"] .jp-sk-next:not(#skx)::after{right:24px}
 html.dark :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after,html[data-theme="dark"] :is(.jp-sk-back,.jp-sk-prev):not(#skx)::after{display:block!important;left:6px;right:auto;bottom:50%;transform:translateY(50%);opacity:1}
@@ -768,7 +801,7 @@ html.dark .jp-skm .go__cta,html[data-theme="dark"] .jp-skm .go__cta{border-left:
 html.dark .jp-skm .more__menu,html[data-theme="dark"] .jp-skm .more__menu{background:color-mix(in srgb,var(--line) 6%,#322430)!important}
 html.dark .jp-skm .more__menu a:hover,html[data-theme="dark"] .jp-skm .more__menu a:hover{background:#322430!important}
 html.dark .jp-skm .more__menu i,html[data-theme="dark"] .jp-skm .more__menu i{background:color-mix(in srgb,var(--line) 14%,#322430)!important}
-html.dark .jp-skm .alllines,html[data-theme="dark"] .jp-skm .alllines{border-bottom:1.5px solid var(--line-soft,#6a4a66)!important}
+
 html.dark .jp-skm .mocknav,html[data-theme="dark"] .jp-skm .mocknav{background:#322430!important}
 html.dark .jp-skm .mocknav a,html[data-theme="dark"] .jp-skm .mocknav a{color:var(--color-on-surface-variant,#fdf3fc)!important}
 html.dark .jp-skm .modes .sug,html[data-theme="dark"] .jp-skm .modes .sug{color:var(--line-deep,#f7caf1)!important}
@@ -837,16 +870,16 @@ html.dark .jp-skm .task--go:hover,html[data-theme="dark"] .jp-skm .task--go:hove
 html.dark html body #jlabBaseContent.jp-skm-on > [data-slot="warmup"] .jp-warmup,html[data-theme="dark"] html body #jlabBaseContent.jp-skm-on > [data-slot="warmup"] .jp-warmup{border:1.5px solid #6a4a66!important;background:var(--color-surface-container-lowest,#322430)!important}
 
 /* owner 12/12: dark buttons bright & easy to see (Quizlet-like): primary = soft white-pink with dark text, secondary = white outline */
-html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta,html.dark .skp-side .card__go,html[data-theme="dark"] .skp-side .card__go{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
-html.dark #jlabBaseContent :is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check),html[data-theme="dark"] #jlabBaseContent :is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important;font-weight:600}
+html.dark .skp-side .cta,html[data-theme="dark"] .skp-side .cta,html.dark .skp-side .card__go,html[data-theme="dark"] .skp-side .card__go{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
+html.dark #jlabBaseContent :is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check),html[data-theme="dark"] #jlabBaseContent :is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary){background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 html.dark #jlabBaseContent :is(.jp-btn:not(.jp-btn--primary):not(.jp-btn--check),.cp-btn-ghost,.jp-link-btn,.jp-side-btn,.jp-report-btn,.jp-settings-btn,.jp-writing-btn,.skp-side .card__acts a,.skp-side .card__acts button,.jp-check-opt,.jp-sk-seg button:not(.on),.cp-settings__options label:not(:has(input:checked)),.cp-rest-chip),html[data-theme="dark"] #jlabBaseContent :is(.jp-btn:not(.jp-btn--primary):not(.jp-btn--check),.cp-btn-ghost,.jp-link-btn,.jp-side-btn,.jp-report-btn,.jp-settings-btn,.jp-writing-btn,.skp-side .card__acts a,.skp-side .card__acts button,.jp-check-opt,.jp-sk-seg button:not(.on),.cp-settings__options label:not(:has(input:checked)),.cp-rest-chip){background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important;font-weight:500}
-html.dark #jlabBaseContent .jp-sk-seg button.on,html[data-theme="dark"] #jlabBaseContent .jp-sk-seg button.on{background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .jp-sk-seg button.on,html[data-theme="dark"] #jlabBaseContent .jp-sk-seg button.on{background:#a8409f!important;color:#fff!important}
 /* map page leftovers */
 html.dark .jp-skm .stations.v-tanzaku,html[data-theme="dark"] .jp-skm .stations.v-tanzaku{background-image:linear-gradient(#3e2a3b,transparent 75%)!important}
 html.dark .jp-skm .wsk,html[data-theme="dark"] .jp-skm .wsk{background:#322430!important}
-html.dark .jp-skm :is(.cta,.go,.task__go,.btn:not(.ghost),.switch button.on,.chip.pri),html[data-theme="dark"] .jp-skm :is(.cta,.go,.task__go,.btn:not(.ghost),.switch button.on,.chip.pri){background:#eec6e9!important;color:#311e2e!important}
+html.dark .jp-skm :is(.cta,.go,.task__go,.btn:not(.ghost),.switch button.on,.chip.pri),html[data-theme="dark"] .jp-skm :is(.cta,.go,.task__go,.btn:not(.ghost),.switch button.on,.chip.pri){background:#a8409f!important;color:#fff!important}
 html.dark .jp-skm :is(.btn.ghost,.chip.ghost,.wsk__no,.switch button:not(.on)),html[data-theme="dark"] .jp-skm :is(.btn.ghost,.chip.ghost,.wsk__no,.switch button:not(.on)){background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important}
-html.dark .jp-skm .wsk :is(button,a):not(.wsk__no),html[data-theme="dark"] .jp-skm .wsk :is(button,a):not(.wsk__no){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark .jp-skm .wsk :is(button,a):not(.wsk__no),html[data-theme="dark"] .jp-skm .wsk :is(button,a):not(.wsk__no){background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 /* map labels contrast (dark) */
 html.dark .jp-skm .st.st--done .st__kanji:not(#skx),html[data-theme="dark"] .jp-skm .st.st--done .st__kanji:not(#skx),html.dark .jp-skm .stations.v-tanzaku .st-card--exam .st-card__jp:not(#skx),html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--exam .st-card__jp:not(#skx){color:#f7caf1!important}
 html.dark .jp-skm :is(a.alllines,.st__kanji,.st__level,.wk__e,.st-card__jp,small),html[data-theme="dark"] .jp-skm :is(a.alllines,.st__kanji,.st__level,.wk__e,.st-card__jp,small){color:#fce7f9}
@@ -858,18 +891,18 @@ html.dark .jp-skm .tools span:first-child,html[data-theme="dark"] .jp-skm .tools
 html.dark body#jlabBasePage .jp-skm .go__next small,html[data-theme="dark"] body#jlabBasePage .jp-skm .go__next small{color:#f7caf1!important}
 /* map popovers & leftovers (dark) */
 html.dark .jp-skm .skm-pop .b,html[data-theme="dark"] .jp-skm .skm-pop .b{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important}
-html.dark .jp-skm .skm-pop .b.p,html[data-theme="dark"] .jp-skm .skm-pop .b.p{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark .jp-skm .skm-pop .b.p,html[data-theme="dark"] .jp-skm .skm-pop .b.p{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 .jp-skm :is(.skm-pop .b,.btn,.go-btn,.wsk button,.wsk a,.task__go,.cta):not(#skx){border-radius:6px!important}
 html.dark .jp-skm .big__done,html[data-theme="dark"] .jp-skm .big__done{background:#e8b0e1!important}
 html.dark .jp-skm b,html[data-theme="dark"] .jp-skm b{color:#f7caf1}
 /* confirm dialog (dark) */
 html.dark .jlas-confirm__box,html[data-theme="dark"] .jlas-confirm__box,html.dark .jlas-confirm__panel,html[data-theme="dark"] .jlas-confirm__panel{background:#322430!important;border:1px solid #985a90!important;color:#fdf3fc!important}
 html.dark .jlas-confirm__cancel,html[data-theme="dark"] .jlas-confirm__cancel{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important;border-radius:6px!important}
-html.dark .jlas-confirm__ok,html[data-theme="dark"] .jlas-confirm__ok{background:#eec6e9!important;color:#311e2e!important;border-radius:6px!important;border:1px solid #eec6e9!important}
+html.dark .jlas-confirm__ok,html[data-theme="dark"] .jlas-confirm__ok{background:#a8409f!important;color:#fff!important;border-radius:6px!important;border:1px solid #eec6e9!important}
 /* comm phrasebook chips container + day start button (dark) */
 html.dark #jlabBaseContent .cp-pb__chips,html[data-theme="dark"] #jlabBaseContent .cp-pb__chips{background:transparent!important}
-html.dark #jlabBaseContent a.cp-btn-primary,html[data-theme="dark"] #jlabBaseContent a.cp-btn-primary,html.dark #jlabBaseContent button.cp-btn-primary,html[data-theme="dark"] #jlabBaseContent button.cp-btn-primary{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
-html.dark body#jlabBasePage #jlabBaseContent .jp-todo__item a.cp-btn-primary:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-todo__item a.cp-btn-primary:not(#skx),html.dark body#jlabBasePage #jlabBaseContent .jp-today__pill a.cp-btn-primary:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-today__pill a.cp-btn-primary:not(#skx){color:#311e2e!important}
+html.dark #jlabBaseContent a.cp-btn-primary,html[data-theme="dark"] #jlabBaseContent a.cp-btn-primary,html.dark #jlabBaseContent button.cp-btn-primary,html[data-theme="dark"] #jlabBaseContent button.cp-btn-primary{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-todo__item a.cp-btn-primary:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-todo__item a.cp-btn-primary:not(#skx),html.dark body#jlabBasePage #jlabBaseContent .jp-today__pill a.cp-btn-primary:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-today__pill a.cp-btn-primary:not(#skx){color:#fff!important}
 /* comm situation + game (dark) */
 html.dark #jlabBaseContent .cp-sit-seg,html[data-theme="dark"] #jlabBaseContent .cp-sit-seg{background:rgba(255,255,255,.08)!important;border:1px solid #6a4a66!important}
 html.dark #jlabBaseContent .cp-step-tab,html[data-theme="dark"] #jlabBaseContent .cp-step-tab,html.dark #jlabBaseContent .cp-step-tab span,html[data-theme="dark"] #jlabBaseContent .cp-step-tab span{color:#ecd3e9!important}
@@ -878,7 +911,7 @@ html.dark #jlabBaseContent .cp-game__tiles span,html[data-theme="dark"] #jlabBas
 /* owner 12/12: map elements must stand out, not melt into the dark */
 html.dark .jp-skm,html[data-theme="dark"] .jp-skm{--line:#ae71a6!important;--color-outline-variant:#985a90!important;--color-outline:#ecd3e9!important}
 html.dark .jp-skm .wk,html[data-theme="dark"] .jp-skm .wk{background:#4e364b!important;border:1px solid #e8bbe2!important;color:#fdf3fc!important}
-html.dark .jp-skm .wk :is(.wk__n,.wk__r,.wk__e),html[data-theme="dark"] .jp-skm .wk :is(.wk__n,.wk__r,.wk__e){color:#fdf3fc!important;font-weight:600}
+html.dark .jp-skm .wk :is(.wk__n,.wk__r,.wk__e),html[data-theme="dark"] .jp-skm .wk :is(.wk__n,.wk__r,.wk__e){color:#fdf3fc!important}
 html.dark .jp-skm .wk__d,html[data-theme="dark"] .jp-skm .wk__d{background:#7a5b76!important;border:1px solid #d2a7cc}
 html.dark .jp-skm .wk__d.on,html[data-theme="dark"] .jp-skm .wk__d.on{background:#eec6e9!important;border-color:#eec6e9}
 html.dark .jp-skm .wk__d.ex,html[data-theme="dark"] .jp-skm .wk__d.ex{background:#f9d6f4!important;border-color:#fff;box-shadow:0 0 0 2px #eec6e9!important}
@@ -891,7 +924,7 @@ html.dark .jp-skm :is(.tools__h,.tools__h span),html[data-theme="dark"] .jp-skm 
 html.dark .jp-skm .tool,html[data-theme="dark"] .jp-skm .tool,html.dark .jp-skm .tools a,html[data-theme="dark"] .jp-skm .tools a{color:#fdf3fc!important}
 html.dark .jp-skm .dayprog__bar,html[data-theme="dark"] .jp-skm .dayprog__bar{background:#7a5b76!important;border:1px solid #d2a7cc}
 html.dark .jp-skm .dayprog__bar>*,html[data-theme="dark"] .jp-skm .dayprog__bar>*{background:#eec6e9!important}
-html.dark #jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed="true"],html[data-theme="dark"] #jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed="true"]{background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark #jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed="true"],html[data-theme="dark"] #jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed="true"]{background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 /* owner 12/12: cards must separate from the page, on-palette (pink-wine), clear border */
 html.dark #jlabBaseContent :is(.jp-dayd__sec,.jp-card,.cp-card,.jp-settings__sec,.jp-hist__card,.jp-stat-card,.cp-settings__sec),html[data-theme="dark"] #jlabBaseContent :is(.jp-dayd__sec,.jp-card,.cp-card,.jp-settings__sec,.jp-hist__card,.jp-stat-card,.cp-settings__sec){background-color:#3b2438!important;border:1px solid #985a90!important}
 html.dark #jlabBaseContent .jp-todo__item,html[data-theme="dark"] #jlabBaseContent .jp-todo__item{background-color:#4e364b!important;border:1px solid #b783b0!important}
@@ -900,7 +933,7 @@ html.dark #jlabBaseContent .jp-todo__item,html[data-theme="dark"] #jlabBaseConte
 html.dark #jlabBaseContent :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)),html[data-theme="dark"] #jlabBaseContent :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)),
 html.dark #jlabBaseContent .jp-skm :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)),html[data-theme="dark"] #jlabBaseContent .jp-skm :is(p,span,small,li,h1,h2,h3,h4,h5,label,td,th,dt,dd,b,strong,em,i,a,button,summary,legend,div,time):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok) *):not(:is(.jp-btn--primary,.cp-btn-primary,.go-btn,.go__cta,.mp-today__cta,.jp-confirm-btn--primary,.cp-ft__btn--primary,.jp-btn--check,.cta,.card__go,.jp-sk-seg button.on,.cp-settings__options label:has(input:checked),.cp-rest-chip[aria-pressed=true],.cp-sit-seg [aria-pressed=true],.jlas-confirm__ok,.chip,.jp-seg__btn.on,.jp-seg__btn[aria-pressed=true],.wsk a,.wsk button,.st-card--now,.big__done,.task__go,.wk__d,.skm-pop .b.p,.btn:not(.ghost),.switch button.on,.go,.stamp,.sk-ok)){color:#fff!important}
 html.dark #jlabBaseContent{--jp-muted:#fff;--cp-muted:#fff;--jp-text:#fff;--cp-text:#fff}
-html.dark #jlabBaseContent .jp-seg__btn:not(#skx),html[data-theme="dark"] #jlabBaseContent .jp-seg__btn:not(#skx){background:#eec6e9!important;color:#311e2e!important}
+html.dark #jlabBaseContent .jp-seg__btn:not(#skx),html[data-theme="dark"] #jlabBaseContent .jp-seg__btn:not(#skx){background:#a8409f!important;color:#fff!important}
 html.dark #jlabBaseContent .jp-seg__btn:not(.on):not([aria-pressed=true]):not(#skx),html[data-theme="dark"] #jlabBaseContent .jp-seg__btn:not(.on):not([aria-pressed=true]):not(#skx){background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid #f1d7ed!important}
 html.dark #jlabBaseContent .card__badge:not(#skx),html[data-theme="dark"] #jlabBaseContent .card__badge:not(#skx){background:#4e364b!important;color:#fff!important;border:1px solid #e8bbe2!important}
 
@@ -908,10 +941,10 @@ html.dark #jlabBaseContent .card__badge:not(#skx),html[data-theme="dark"] #jlabB
 html.dark .jp-skm .stations.v-tanzaku .st-card,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card{box-shadow:none!important;background-image:none!important;background-color:transparent!important;border:1px solid #985a90!important;filter:none!important;transform:none}
 html.dark .jp-skm .stations.v-tanzaku .st-card--now,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card--now{background-color:#eec6e9!important;border-color:#eec6e9!important;box-shadow:none!important}
 html.dark .jp-skm .stations.v-tanzaku .st-card *,html[data-theme="dark"] .jp-skm .stations.v-tanzaku .st-card *{box-shadow:none!important;text-shadow:none!important}
-html.dark .jp-skm .dayprog__bar,html[data-theme="dark"] .jp-skm .dayprog__bar{background:#5e425a!important;border:0;height:8px}
+html.dark .jp-skm .dayprog__bar,html[data-theme="dark"] .jp-skm .dayprog__bar{background:#5e425a!important;border:0}
 html.dark .jp-skm .todo,html[data-theme="dark"] .jp-skm .todo{background:#402c3d!important}
 html.dark .jp-skm .ticket :is(.big,.big *,[class*=big]){white-space:nowrap!important;writing-mode:horizontal-tb!important}
-html.dark .jp-skm .tk__st{white-space:nowrap!important;font-size:22px!important;letter-spacing:0!important}html.dark .jp-skm .tk__st small{font-size:12px}
+html.dark .jp-skm .tk__st{white-space:nowrap!important}html.dark .jp-skm .tk__st small{}
 /* hanging cards: identical size and spacing; "now" is marked by colour only */
 .jp-skm .stations.v-tanzaku .st-card{flex:0 0 88px!important;width:88px!important;min-width:88px!important;max-width:88px!important;height:107px!important;margin:0!important;align-items:center;text-align:center}
 .jp-skm .stations.v-tanzaku .st-card .st-card__jp{width:39px!important;height:73px!important;margin-inline:auto}
@@ -925,16 +958,16 @@ html.dark .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp,html[data-theme
 html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx){
  background:radial-gradient(circle at 50% 10px,#231421 0 3px,#c192bb 3px 4.5px,transparent 5px),linear-gradient(90deg,rgba(255,255,255,.35),transparent 18%,transparent 82%,rgba(150,90,142,.18)),linear-gradient(#fef7fd,#f5e0f2)!important;
  border:1px solid #dcb0d6!important;border-radius:2px!important;color:#311e2e!important;
- box-shadow:0 5px 6px -2px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.35)!important;padding-top:16px;font-weight:600}
+ box-shadow:0 5px 6px -2px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.35)!important}
 html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp:not(#skx){
  background:radial-gradient(circle at 50% 10px,#231421 0 3px,#985a90 3px 4.5px,transparent 5px),linear-gradient(90deg,rgba(255,255,255,.3),transparent 18%,transparent 82%,rgba(135,85,128,.2)),linear-gradient(#f3ccee,#e19ed8)!important;border-color:#fff!important}
 html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp:not(#skx){
  background:radial-gradient(circle at 50% 10px,#231421 0 3px,#957891 3px 4.5px,transparent 5px),linear-gradient(#b5a3b3,#9d8a9a)!important;border-color:#866e83!important;color:#423240!important}
-html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card:not(#skx)::before,html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card:not(#skx)::before{content:"";position:absolute;left:50%;top:-14px;width:2px;height:16px;background:#dca9d5;transform:translateX(-50%);z-index:2}
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card:not(#skx)::before,html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card:not(#skx)::before{content:"";position:absolute;left:50%;top:-14px;background:#dca9d5;transform:translateX(-50%);z-index:2}
 .jp-skm .stations.v-tanzaku .st-card{position:relative}
 /* shorter tanzaku on both train pages */
 .jp-skm .stations.v-tanzaku .st-card .st-card__jp{width:40px!important;height:62px!important;min-height:0!important;padding-top:12px!important;font-size:14px!important;line-height:1.15!important}
-html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx){padding-top:12px!important}
+html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx){}
 .jp-skm .stations.v-tanzaku .st-card::before{height:12px!important;top:-10px!important}
 .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp,.jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp{width:40px!important;height:62px!important;transform:none!important;scale:1!important}
 .jp-skm .stations.v-tanzaku .st-card .st-card__jp{display:flex!important;flex-direction:column;align-items:center;justify-content:center;writing-mode:horizontal-tb!important;text-align:center}
@@ -942,11 +975,11 @@ html.dark body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:no
 body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp:not(#skx),body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--now .st-card__jp:not(#skx),body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card--lock .st-card__jp:not(#skx){width:44px!important;height:64px!important;min-height:0!important;font-size:13px!important;white-space:nowrap!important;line-height:1!important;padding:12px 0 0!important}
 /* owner 12/12: Japan map easy to read in dark */
 html.dark .skp-map .land,html[data-theme="dark"] .skp-map .land{fill:#50334c!important;stroke:#f9d6f4!important;stroke-width:2.2px!important}
-html.dark .skp-map .sea,html[data-theme="dark"] .skp-map .sea{fill:#fff!important;font-weight:600;opacity:.9}
+html.dark .skp-map .sea,html[data-theme="dark"] .skp-map .sea{fill:#fff!important;opacity:.9}
 html.dark .skp-map .arc,html[data-theme="dark"] .skp-map .arc{stroke:#fff!important;stroke-width:1.8px!important;stroke-dasharray:5 4;opacity:.9}
 html.dark .skp-map .arc--done,html[data-theme="dark"] .skp-map .arc--done{stroke:#f7caf1!important;stroke-width:3.2px!important;stroke-dasharray:none;opacity:1}
-html.dark .skp-map .lbl,html[data-theme="dark"] .skp-map .lbl{fill:#fff!important;stroke:#180d16!important;stroke-width:5px!important;paint-order:stroke;font-size:18px!important;font-weight:700}
-html.dark .skp-map .sub,html[data-theme="dark"] .skp-map .sub{fill:#fff!important;stroke:#180d16!important;stroke-width:4px!important;paint-order:stroke;font-size:13px!important;font-weight:600}
+html.dark .skp-map .lbl,html[data-theme="dark"] .skp-map .lbl{fill:#fff!important;stroke:#180d16!important;stroke-width:5px!important;paint-order:stroke}
+html.dark .skp-map .sub,html[data-theme="dark"] .skp-map .sub{fill:#fff!important;stroke:#180d16!important;stroke-width:4px!important;paint-order:stroke}
 html.dark .skp-map .line-g circle,html[data-theme="dark"] .skp-map .line-g circle{fill:#fff!important;stroke:#f7caf1!important;stroke-width:2.5px!important;r:5px}
 
 /* owner 12/12: real skeleton while the map loads (no half-built page) */
@@ -1020,17 +1053,17 @@ html.dark .jp-skm .go-btn .go__cta,html[data-theme="dark"] .jp-skm .go-btn .go__
 html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn:not(#skx){background:repeating-linear-gradient(45deg,rgba(247,198,240,.14) 0 2px,transparent 2px 7px),#4d344a!important;color:#fff!important;border:0!important}
 html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next:not(#skx){color:#fff!important;background:transparent!important}
 html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next small:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__next small:not(#skx){color:#f7caf1!important}
-html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__cta:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__cta:not(#skx){background:#eec6e9!important;color:#311e2e!important}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__cta:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__cta:not(#skx){background:#a8409f!important;color:#fff!important}
 html.dark .jp-skm .side-tools,html[data-theme="dark"] .jp-skm .side-tools,html.dark .jp-skm .side,html[data-theme="dark"] .jp-skm .side{background:transparent!important;background-image:none!important}
 /* right / wrong answers: unmistakable green / red in dark */
 html.dark body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-right:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-right:not(#skx){background:#14532d!important;border:2px solid #4ade80!important;color:#fff!important;box-shadow:0 0 0 3px rgba(74,222,128,.25)!important}
 html.dark body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-wrong:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(button,label,li,div).is-wrong:not(#skx){background:#7f1d1d!important;border:2px solid #f87171!important;color:#fff!important;box-shadow:0 0 0 3px rgba(248,113,113,.25)!important}
-html.dark body#jlabBasePage #jlabBaseContent .is-right::after,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .is-right::after{content:"✓";float:right;color:#86efac;font-weight:700}
-html.dark body#jlabBasePage #jlabBaseContent .is-wrong::after,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .is-wrong::after{content:"✗";float:right;color:#fca5a5;font-weight:700}
-html.dark body#jlabBasePage #jlabBaseContent .jp-skill-explain:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skill-explain:not(#skx){border-left:4px solid #b783b0;padding-left:12px}
+html.dark body#jlabBasePage #jlabBaseContent .is-right::after,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .is-right::after{content:"✓";float:right;color:#86efac}
+html.dark body#jlabBasePage #jlabBaseContent .is-wrong::after,html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .is-wrong::after{content:"✗";float:right;color:#fca5a5}
+html.dark body#jlabBasePage #jlabBaseContent .jp-skill-explain:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skill-explain:not(#skx){border-left:4px solid #b783b0}
 
 /* opaque header in dark so page content never shows through it; calmer, lighter page background */
-html.dark body#jlabBasePage #jlabBaseHeader,html[data-theme="dark"] body#jlabBasePage #jlabBaseHeader{background:#241622!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid #4e364b!important}
+
 /* station labels: identical cells, kanji over level, centred on the line */
 body#jlabBasePage .jp-skm .big .st:not(#skx){width:min(118px,92%)!important;min-height:52px;height:52px;box-sizing:border-box;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:4px 6px!important;white-space:nowrap;justify-self:center}
 body#jlabBasePage .jp-skm .big .st .st__kanji:not(#skx){font-size:17px!important;line-height:1.1;padding:0!important;letter-spacing:0!important;white-space:nowrap}
@@ -1044,7 +1077,7 @@ html.dark body#jlabBasePage .jp-skm .big .st:not(.st--now):not(#skx),html[data-t
 @media (prefers-reduced-motion:reduce){.jp-skm .wsk__go::before,.skm-pop .b.b--check::before{background-image:none;background-color:#fff}}
 /* station labels: plain text on the page, no box / frame / background (current one = pink bold text) */
 html body#jlabBasePage .jp-skm .big .st:not(#skx):not(#skx2),html.dark body#jlabBasePage .jp-skm .big .st:not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st:not(#skx):not(#skx2){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
-html.dark body#jlabBasePage .jp-skm .big .st--now .st__kanji:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st--now .st__kanji:not(#skx){color:#eec6e9!important;font-weight:700!important}
+html.dark body#jlabBasePage .jp-skm .big .st--now .st__kanji:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st--now .st__kanji:not(#skx){color:#eec6e9!important}
 html.dark body#jlabBasePage .jp-skm .big .st--now .st__level:not(#skx),html[data-theme="dark"] body#jlabBasePage .jp-skm .big .st--now .st__level:not(#skx){color:#eec6e9!important}
 /* check-button fox: no white disc; the GIF's white blends away into the button (multiply), button keeps its size */
 .jp-skm .wsk__go::before,.skm-pop .b.b--check::before{width:44px!important;height:44px!important;margin:-8px 0 -8px -6px;border-radius:0!important;box-shadow:none!important;background-color:transparent!important;background-size:cover!important;background-position:center!important;mix-blend-mode:multiply}
@@ -1052,7 +1085,7 @@ html.dark body#jlabBasePage .jp-skm .big .st--now .st__level:not(#skx),html[data
 /* sync pass: every Learning page uses the same dark palette (surfaces #362035 / #533152, pink #f1c3ef, white text) */
 html.dark body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-settings-input,.jp-settings-check,.jp-btn:not(.jp-btn--primary),.jp-kstage__kana,.jp-kstage__more-body,.paper,.jp-side-tiles,.jp-link-btn,.jp-furi-toggle):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-back,.jp-settings-input,.jp-settings-check,.jp-btn:not(.jp-btn--primary),.jp-kstage__kana,.jp-kstage__more-body,.paper,.jp-side-tiles,.jp-link-btn,.jp-furi-toggle):not(#skx){background-color:#322430!important;border-color:#985a90!important;color:#fff!important}
 html.dark body#jlabBasePage #jlabBaseContent :is(.jpath-day-row__chips,.jp-sk-seg):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jpath-day-row__chips,.jp-sk-seg):not(#skx){background:#3b2438!important;border-color:#985a90!important}
-html.dark body#jlabBasePage #jlabBaseContent :is(button.on,label.on,.jp-settings-check:has(input:checked)):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(button.on,label.on,.jp-settings-check:has(input:checked)):not(#skx){background:#eec6e9!important;color:#311e2e!important;border-color:#eec6e9!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(button.on,label.on,.jp-settings-check:has(input:checked)):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(button.on,label.on,.jp-settings-check:has(input:checked)):not(#skx){background:#a8409f!important;color:#fff!important;border-color:#a8409f!important}
 html.dark body#jlabBasePage #jlabBaseContent .chip:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .chip:not(#skx){background:#4e364b!important;color:#fff!important;border:1px solid #b783b0!important}
 html.dark body#jlabBasePage #jlabBaseContent caption:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent caption:not(#skx){color:#fff!important}
 html.dark body#jlabBasePage a.jp-btn:not(.jp-btn--primary):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage a.jp-btn:not(.jp-btn--primary):not(#skx):not(#skx2){background:rgba(255,255,255,.12)!important;border:1px solid #f1d7ed!important;color:#fff!important}
@@ -1062,15 +1095,15 @@ html.dark body#jlabBasePage #jlabBaseContent :is(input:not([type=checkbox]):not(
 html.dark body#jlabBasePage #jlabBaseContent :is(.st-card__vi,small):not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.st-card__vi,small):not(#skx){color:#fff!important}
 html.dark body#jlabBasePage #jlabBaseContent .jp-skm .st-card--lock .st-card__jp:not(#skx),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .jp-skm .st-card--lock .st-card__jp:not(#skx){color:#423240!important}
 /* ONE background = the polka-dot page. Content blocks have no fill of their own (hairline outline only) on every Learning page */
-html.dark body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;padding:20px 24px!important;gap:18px!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent :is(.jp-card,.cp-card,.jp-dayd__sec,.jp-goals__row,.paper,ul.tasks,li.task,.jp-todo__item,.switch,.jp-side-tiles,.side-tools,.jp-kstage__more-body):not(#skx):not(#skx2){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}
 
 /* settings: no frame, roomier layout */
-html.dark body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx), html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx){display:grid;gap:22px!important;padding:24px 8px!important}
-html.dark body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options,.cp-settings__actions):not(#skx){gap:12px 14px;margin:2px 0}
-html.dark body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__actions:not(#skx){margin-top:10px}
-html.dark body#jlabBasePage #jlabBaseContent .cp-settings :is(h2,h3,.cp-settings__desc):not(#skx){margin-bottom:6px}
-html.dark body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__preview:not(#skx){margin:6px 0 4px}
-html.dark body#jlabBasePage #jlabBaseContent .cp-settings .jp-btn:not(#skx){min-height:46px;padding:10px 26px}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx), html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .cp-settings:not(#skx){display:grid}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options,.cp-settings__actions):not(#skx){}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__actions:not(#skx){}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings :is(h2,h3,.cp-settings__desc):not(#skx){}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings .cp-settings__preview:not(#skx){}
+html.dark body#jlabBasePage #jlabBaseContent .cp-settings .jp-btn:not(#skx){}
 
 /* uniform buttons: one shape (square-ish), one height, both themes */
 body#jlabBasePage #jlabBaseContent :is(.jp-btn,.jp-back,.jp-sk-back,.cp-btn-primary,.cp-btn-ghost,.cp-btn-danger,.jp-link-btn,.skm-pop .b,.wsk__go,.go__cta,.jp-settings-check,.jp-sk-seg button,.jpath-day-row__chips button,.cp-settings__options label,.chip):not(#skx):not(#skx2){border-radius:6px!important;min-height:44px;padding:10px 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;font-weight:600;line-height:1.2}
@@ -1081,6 +1114,7 @@ body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options):not(#
 body#jlabBasePage #jlabBaseContent .cp-settings :is(.cp-settings__options label):not(#skx):not(#skx2){flex:0 1 auto;font-size:.88rem}
 /* light: buttons same height, readable text, fox fully opaque */
 html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-ghost,.cp-btn-primary,.jp-btn,.jp-back,.jp-sk-back):not(#skx):not(#skx2){height:44px;min-height:44px;color:#6d2a6b;font-weight:600;opacity:1;align-self:center}
+html:not(.__a) body#jlabBasePage #jlabBaseContent :is(.cp-btn-ghost,.cp-btn-primary,.jp-btn,.jp-back,.jp-sk-back):not(#skx):not(#skx2){height:44px;min-height:44px;font-weight:600}
 html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.jp-btn--primary):not(#skx):not(#skx2){color:#fff}
 html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-ghost,.jp-back,.jp-sk-back,.jp-btn):not(#skx):not(#skx2)::before,html:not(.dark) body#jlabBasePage #jlabBaseContent :is(.cp-btn-ghost,.jp-back):not(#skx):not(#skx2)::after{opacity:1!important;filter:none!important}
 /* back/ghost fox buttons: fox + text centred on the same line, both themes */
@@ -1233,11 +1267,11 @@ html.dark body#jlabBasePage #jlabBaseContent .sk-state__alt:not(#skx):not(#skx2)
 /* owner 15/12: the same airy, coloured look for every other empty / error state */
 body#jlabBasePage #jlabBaseContent .jp-alert--page:not(#skx):not(#skx2):not(#skx3){box-sizing:border-box;max-width:560px;margin:28px auto!important;padding:28px 24px!important;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;line-height:1.6;border:1px solid #f0c6e4!important;border-radius:28px!important;color:#5b4a63!important;background:radial-gradient(110px 110px at 6% 10%,#ffe3f3 0 60%,transparent 61%),radial-gradient(140px 140px at 97% 96%,#e2efff 0 60%,transparent 61%),linear-gradient(180deg,#fff6fc,#fff)!important;box-shadow:0 14px 34px rgba(180,75,175,.16)!important}
 body#jlabBasePage #jlabBaseContent .jp-alert--page:not(#skx):not(#skx2):not(#skx3)::before{content:"";width:112px;height:112px;border-radius:50%;background:#ffe3f3 url(/images/mascots/fox/kitsu-thinking-30-128.webp) center/94px no-repeat}
-body#jlabBasePage #jlabBaseContent :is(.cp-today__empty,.jp-gm-empty,.jp-daychart__empty,.jp-settings-muted,.jp-skill-card.is-empty,.jp-status,.cp-sit-stage>p:only-child,.jp-dayd__empty .jp-side__note):not(#skx):not(#skx2):not(#skx3):not(:empty){box-sizing:border-box;margin:10px 0;padding:14px 18px 14px 68px!important;min-height:64px;display:flex;flex-direction:column;justify-content:center;border:1.5px dashed #e7a9d6;border-radius:18px;color:#5b4a63!important;line-height:1.55;text-align:left;background:url(/images/mascots/fox/kitsu-thinking-30-128.webp) 10px center/48px no-repeat,linear-gradient(135deg,#fff0f9,#f2f7ff)!important}
+body#jlabBasePage #jlabBaseContent :is(.cp-today__empty,.jp-gm-empty,.jp-daychart__empty,.jp-settings-muted:not(.jp-settings-field__label *),.jp-skill-card.is-empty,.jp-status:not(.jp-skel),.cp-sit-stage>p:only-child,.jp-dayd__empty .jp-side__note):not(#skx):not(#skx2):not(#skx3):not(:empty){box-sizing:border-box;margin:10px 0;padding:14px 18px 14px 68px!important;min-height:64px;display:flex;flex-direction:column;justify-content:center;border:1.5px dashed #e7a9d6;border-radius:18px;color:#5b4a63!important;line-height:1.55;text-align:left;background:url(/images/mascots/fox/kitsu-thinking-30-128.webp) 10px center/48px no-repeat,linear-gradient(135deg,#fff0f9,#f2f7ff)!important}
 body#jlabBasePage #jlabBaseContent .jp-dayd__empty:not(#skx):not(#skx2):not(#skx3) .jp-side__note:not(#skx4){padding:0!important;min-height:0;border:0;background:none!important;text-align:center}
-html.dark body#jlabBasePage #jlabBaseContent :is(.jp-alert--page,.cp-today__empty,.jp-gm-empty,.jp-daychart__empty,.jp-settings-muted,.jp-skill-card.is-empty,.jp-status,.cp-sit-stage>p:only-child):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(:empty){color:#e4d3ea!important;border-color:#6d3a6a!important;background-color:#2b1a33!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(.jp-alert--page,.cp-today__empty,.jp-gm-empty,.jp-daychart__empty,.jp-settings-muted:not(.jp-settings-field__label *),.jp-skill-card.is-empty,.jp-status:not(.jp-skel),.cp-sit-stage>p:only-child):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(:empty){color:#e4d3ea!important;border-color:#6d3a6a!important;background-color:#2b1a33!important}
 html.dark body#jlabBasePage #jlabBaseContent .jp-alert--page:not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5){background:linear-gradient(180deg,#2b1a33,#201426)!important}
-html.dark body#jlabBasePage #jlabBaseContent :is(.cp-today__empty,.jp-gm-empty,.jp-daychart__empty,.jp-settings-muted,.jp-skill-card.is-empty,.jp-status,.cp-sit-stage>p:only-child):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5):not(:empty){background:url(/images/mascots/fox/kitsu-thinking-30-128.webp) 10px center/48px no-repeat,#2b1a33!important}
+html.dark body#jlabBasePage #jlabBaseContent :is(.cp-today__empty,.jp-gm-empty,.jp-daychart__empty,.jp-settings-muted:not(.jp-settings-field__label *),.jp-skill-card.is-empty,.jp-status:not(.jp-skel),.cp-sit-stage>p:only-child):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5):not(:empty){background:url(/images/mascots/fox/kitsu-thinking-30-128.webp) 10px center/48px no-repeat,#2b1a33!important}
 
 /* owner 15/12: answers never touch each other */
 body#jlabBasePage #jlabBaseContent :is(.jp-check__opts,.jp-check__options,.cp-core-quiz__opts,.cp-known__opts,.cp-game__opts,.cp-options,.jp-choices,.jp-pair__opts,.jp-review__options,.jp-skill-q__options,.jp-writing__opts):not(#skx):not(#skx2):not(#skx3):not([hidden]){display:flex;flex-direction:column;gap:12px!important}
@@ -1307,7 +1341,7 @@ html.dark body#jlabBasePage #jlabBaseContent .jp-skm .stations .st-card:nth-chil
 /* owner 15/12: dark theme contrast — studied parts, the certificate button and the task names */
 html[data-theme=dark] body#jlabBasePage #jlabBaseContent .jp-skm .stations .st-card .st-card__vi:not(#skx):not(#skx2):not(#skx3),
 html[data-theme=dark] body#jlabBasePage #jlabBaseContent .jp-skm .stations .st-card .st-card__jp:not(#skx):not(#skx2):not(#skx3){color:#e6cfe2!important;opacity:1!important}
-html[data-theme=dark] body#jlabBasePage #jlabBaseContent .jp-skm #skm-goBtn .go__cta:not(#skx):not(#skx2):not(#skx3){color:#3a1537!important;-webkit-text-fill-color:#3a1537}
+html[data-theme=dark] body#jlabBasePage #jlabBaseContent .jp-skm #skm-goBtn .go__cta:not(#skx):not(#skx2):not(#skx3){color:#fff!important;-webkit-text-fill-color:#fff}
 html[data-theme=dark] body#jlabBasePage #jlabBaseContent .jp-skm #skm-tasks .task .task__name:not(#skx):not(#skx2):not(#skx3),
 html[data-theme=dark] body#jlabBasePage #jlabBaseContent .jp-skm #skm-tasks .task .task__min:not(#skx):not(#skx2):not(#skx3){color:#f4e8f1!important;-webkit-text-fill-color:#f4e8f1;opacity:1!important}
 /* 15/12 contrast sweep (dark): the comm day strip's current day was white on #ba50ac (4.35:1); a deeper pink reads 5.5:1 */
@@ -1319,3 +1353,74 @@ html.dark body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3),ht
 html.dark .jp-pair.jp-sel,html[data-theme="dark"] .jp-pair.jp-sel{background:#5a2f56!important;border-color:#eec6e9!important;color:#fff!important}
 /* QA 17/12 G23: four-character tags (第三十六) need ~52px at 13px; the long ones step down to fit the 44px strip */
 body#jlabBasePage .jp-skm .stations.v-tanzaku .st-card .st-card__jp.st-card__jp--long:not(#skx){font-size:10px!important;letter-spacing:-.02em!important}
+
+/* owner 18/12: dark mode keeps the same segmented JLPT / Giao tiếp switch as light (state = aria-pressed, not .on) */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .switch:not(#skx):not(#skx2):not(#skx3){background:#3b2438!important;border:1px solid #6a4a66!important;border-radius:10px!important;box-shadow:none!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .switch button:not(#skx):not(#skx2){background:transparent!important;border:0!important;color:#e9d3e6!important;box-shadow:none!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .switch button[aria-pressed=true]:not(#skx):not(#skx2){background:#a8409f!important;color:#fff!important}
+/* owner 18/12: "Tất cả tuyến của tôi" is the same 6px secondary button in both themes */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm a.alllines:not(#skx):not(#skx2){background:#3b2438!important;border:1px solid #985a90!important;color:#fce7f9!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm a.alllines:hover:not(#skx):not(#skx2){background:#4e364b!important}
+/* owner 18/12: dark station tiles had a transparent fill (only grey line-art on the dark page); give them a lifted tile like light mode */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card:not(.st-card--now):not(.st-card--done) .st-card__jp:not(#skx):not(#skx2){background-color:#4a3047!important;box-shadow:0 0 0 1px #8a5a84,0 5px 7px -2px rgba(0,0,0,.55)!important;color:#fce7f9!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card--done .st-card__jp:not(#skx):not(#skx2){box-shadow:0 0 0 1px #b77aaf,0 5px 7px -2px rgba(0,0,0,.55)!important}
+/* owner 18/12: today's station is the brightest tile in dark mode too, as in light */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card--now .st-card__jp:not(#skx):not(#skx2):not(#skx3){background-color:#5a3a56!important;box-shadow:0 0 0 2px #eec6e9,0 6px 14px -2px rgba(0,0,0,.6)!important;color:#fff!important}
+
+/* owner 18/12: one look for whole-slot states. Loading (.jp-skel) uses the same fox card as errors (.jp-alert--page),
+   with the hidden "Đang tải…" text shown and the grey bars dropped. */
+body#jlabBasePage #jlabBaseContent .jp-skel:not([hidden]):not(#skx):not(#skx2){box-sizing:border-box;width:auto;max-width:560px;margin:28px auto;padding:28px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;border:1px solid #f0c6e4;border-radius:28px;color:#5b4a63;background:radial-gradient(110px 110px at 6% 10%,#ffe3f3 0 60%,transparent 61%),radial-gradient(140px 140px at 97% 96%,#e2efff 0 60%,transparent 61%),linear-gradient(180deg,#fff6fc,#fff);box-shadow:0 14px 34px rgba(180,75,175,.16)}
+body#jlabBasePage #jlabBaseContent .jp-skel:not([hidden]):not(#skx):not(#skx2)::before{content:"";width:112px;height:112px;border-radius:50%;background:#ffe3f3 url(/images/mascots/fox/kitsu-preparing-128.webp) center/94px no-repeat;animation:jp-fox-bob 1.6s ease-in-out infinite}
+body#jlabBasePage #jlabBaseContent .jp-skel:not(#skx) :is(.jp-skel__b,.jp-skel__grid){display:none!important}
+body#jlabBasePage #jlabBaseContent .jp-skel:not(#skx) .jp-skel__sr{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;line-height:1.6}
+@keyframes jp-fox-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion: reduce){body#jlabBasePage #jlabBaseContent .jp-skel::before{animation:none!important}}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skel:not([hidden]):not(#skx):not(#skx2):not(#skx3){color:#e4d3ea;border-color:#6d3a6a;background:linear-gradient(180deg,#2b1a33,#201426);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skel:not(#skx)::before{background-color:#4a2a45}
+
+/* owner 18/12: toasts and the offline notice use the same card look (pink edge, soft gradient, rounded) in both themes */
+html:not(.dark) .toast-host .toast:not(#skx),html:not(.dark) .jp-net-notice:not(#skx){background:linear-gradient(180deg,#fff6fc,#fff)!important;color:#5b4a63!important;border:1px solid #f0c6e4!important;border-radius:16px!important;box-shadow:0 14px 34px rgba(180,75,175,.18)!important}
+html:is(.dark,[data-theme="dark"]) .toast-host .toast:not(#skx),html:is(.dark,[data-theme="dark"]) .jp-net-notice:not(#skx){background:linear-gradient(180deg,#2b1a33,#201426)!important;color:#e4d3ea!important;border:1px solid #6d3a6a!important;border-radius:16px!important;box-shadow:0 14px 34px rgba(0,0,0,.4)!important}
+.toast-host .toast--success:not(#skx) .material-symbols-outlined:first-child{color:#2e8b57}
+.toast-host .toast--error:not(#skx) .material-symbols-outlined:first-child{color:#c0392b}
+html:is(.dark,[data-theme="dark"]) .toast-host .toast--success:not(#skx) .material-symbols-outlined:first-child{color:#7fd4a2}
+html:is(.dark,[data-theme="dark"]) .toast-host .toast--error:not(#skx) .material-symbols-outlined:first-child{color:#ff9a8f}
+/* owner 18/12: dark fox cards keep the same two corner circles as light */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-alert--page,.jp-skel:not([hidden])):not(#skx):not(#skx2):not(#skx3):not(#skx4):not(#skx5):not(#skx6){background:radial-gradient(110px 110px at 6% 10%,#4a2a45 0 60%,transparent 61%),radial-gradient(140px 140px at 97% 96%,#26304a 0 60%,transparent 61%),linear-gradient(180deg,#2b1a33,#201426)!important}
+/* owner 18/12 contrast: upcoming station tiles in light mode had grey 4.3:1 text */
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card:not(.st-card--now):not(.st-card--done) .st-card__jp:not(#skx):not(#skx2){color:#5f5a66!important}
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .stations[class*=v-] .st-card--now .st-card__jp:not(#skx):not(#skx2){color:#8d338a!important}
+/* owner 18/12 contrast: 11px pink labels (#b44bb1) were ~4:1 on the pale cards in light mode */
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm :is(.go__next small,.side-tools h3 > span):not(#skx):not(#skx2){color:#8d338a!important}
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage main.jp-page.jp-page.jp-page.jp-page .cp-speed__tick.is-on{color:#8d338a!important}
+/* owner 18/12 "sáng tối chưa đồng nhất": dark mirrors light — chosen/primary = solid purple + white text,
+   unchosen/ghost = dark card + pink outline + light pink text (light: white card + pink outline + purple text) */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.cp-settings__options label:not(:has(input:checked)),.cp-btn-ghost,.jp-btn--ghost,.jp-settings-btn:not(.jp-settings-btn--primary):not(.jp-settings-btn--danger)):not(#skx):not(#skx2){background:#2b1a33!important;border-color:#985a90!important;color:#f3d7ee!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.jp-btn--primary,.jp-settings-btn--primary):not(#skx):not(#skx2){background:#a8409f!important;border-color:#a8409f!important;color:#fff!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.jp-btn--primary,.jp-settings-btn--primary):not(#skx):not(#skx2):hover{background:#933790!important}
+/* owner 18/12 parity: light draws these without a border, so dark draws its outline as an inset ring — same size in both themes */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm :is(.switch,.switch button,.season):not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:inset 0 0 0 1px #6a4a66!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .switch button[aria-pressed=true]:not(#skx):not(#skx2):not(#skx3){box-shadow:none!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .window:not(#skx):not(#skx2){border-width:0!important;box-shadow:0 0 0 1px #985a90!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-settings-btn:not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:inset 0 0 0 1px #985a90!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-side-tiles:not(#skx):not(#skx2):not(#skx3){border:1px solid transparent!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-side-heat__cell.jp-heat-4:not(#skx):not(#skx2){background:#a8409f!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-seg,.jp-seg__btn):not(#skx):not(#skx2):not(#skx3){border-width:0!important;box-shadow:inset 0 0 0 1px #6a4a66!important}
+/* owner 18/12 "không được méo": option buttons sit on an even grid, edges line up row to row (both themes) */
+body#jlabBasePage #jlabBaseContent .cp-settings__options:not(#skx):not(#skx2){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+body#jlabBasePage #jlabBaseContent .cp-settings__options:has(> label:nth-child(5)):not(#skx):not(#skx2){grid-template-columns:repeat(7,minmax(0,1fr))}
+body#jlabBasePage #jlabBaseContent .cp-settings__options:not(#skx):not(#skx2) > label{justify-content:center;text-align:center;margin:0!important;min-width:0}
+@media (max-width:640px){body#jlabBasePage #jlabBaseContent .cp-settings__options:not(#skx):not(#skx2){grid-template-columns:minmax(0,1fr)}body#jlabBasePage #jlabBaseContent .cp-settings__options:has(> label:nth-child(5)):not(#skx):not(#skx2){grid-template-columns:repeat(4,minmax(0,1fr))}}
+body#jlabBasePage #jlabBaseContent .jp-settings-field__label .jp-settings-muted{display:block;font-size:12.5px;font-weight:400;opacity:.85}
+/* owner 18/12 "không được méo": a one-side border on a rounded box bends; the pace note is a full small card */
+body#jlabBasePage #jlabBaseContent .jp-settings-pace:not(#skx):not(#skx2){border:1px solid #9fd9bd!important;border-radius:6px!important;background:#f0fbf5!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-settings-pace:not(#skx):not(#skx2){border-color:#3f7a5e!important;background:#1c2a24!important}
+body#jlabBasePage #jlabBaseContent label.jp-settings-check:not(#skx):not(#skx2){border-radius:0!important}
+body#jlabBasePage #jlabBaseContent .jp-skm .go-btn .go__cta:not(#skx):not(#skx2):not(#skx3){border-top-left-radius:0!important;border-bottom-left-radius:0!important}
+/* dark: the title marker reads as a highlight under the words, not a pale bar through them */
+html:is(.dark,[data-theme="dark"]) .jp-sk-sub .ph h1::after{background:linear-gradient(90deg,rgba(168,64,159,.55),rgba(168,64,159,.2))!important;z-index:-1}
+html:is(.dark,[data-theme="dark"]) .jp-sk-sub .ph h1{isolation:isolate}
+/* kana stage extras: print links on one line, the row reviews on an even grid */
+body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important}
+body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-link-btn{justify-self:start}
+body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-kstage__row{width:100%;margin:0!important;justify-content:center}
