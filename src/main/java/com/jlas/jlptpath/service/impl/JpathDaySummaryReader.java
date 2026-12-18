@@ -69,7 +69,9 @@ public class JpathDaySummaryReader {
         // counted_at is learner local time, like the study day.
         int before = JpathTabCount.levelPercent(
                 tabCounts.readCountedBefore(userId, level, day.atStartOfDay()));
-        int after = JpathTabCount.levelPercent(tabCounts.read(userId, level));
+        int after = JpathTabCount.levelPercent(
+                // owner 18/12: the level at the END of that day, not everything counted since (demo time travel, old days)
+                tabCounts.readCountedBefore(userId, level, day.plusDays(1).atStartOfDay()));
         return new JpathDaySummaryView(day, plan.getDayKind(), plan.getAllDoneAt() != null, level,
                 newLearned, reviewed, accuracy, plan.getCpAwarded(), streak, before, after, wrongItems(userId, day));
     }

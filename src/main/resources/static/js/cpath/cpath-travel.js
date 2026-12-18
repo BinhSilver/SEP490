@@ -153,7 +153,7 @@
   function gameStartHtml(data, view) {
     var n = (data.questions || []).length;
     return '<header class="jp-page-head cp-game__head"><h1 class="jp-page-head__title">Trò chơi nghe nhanh</h1>'
-      + '<p class="jp-page-head__lede">Nghe từ hoặc câu du lịch rồi chọn nghĩa đúng. Đúng liên tiếp được cộng điểm chuỗi; sai thì chuỗi về 0.</p></header>'
+      + '<p class="jp-page-head__lede">Nghe từ hoặc câu đã học rồi chọn nghĩa đúng. Đúng liên tiếp được cộng điểm chuỗi; sai thì chuỗi về 0.</p></header>'
       + '<section class="jp-card cp-game cp-game__start">'
       + '<ul class="cp-game__tiles">'
       + '<li><strong>' + esc(data.seconds || 60) + ' giây</strong><span>mỗi lượt chơi</span></li>'

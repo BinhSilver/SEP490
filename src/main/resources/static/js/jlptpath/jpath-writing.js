@@ -823,10 +823,12 @@
     var o = opts || {};
     return (o.noTrigger ? '' : '<div class="jp-write-row">' + triggerHtml() + '</div>')
       + '<div class="jp-dayd__writebar jp-writebar" data-write-type="' + esc(type) + '" data-write-codes="' + esc(JSON.stringify(codes)) + '" hidden>'
+      + '<button type="button" class="jp-writebar__x" data-write-cancel aria-label="Đóng" title="Đóng">'
+      + '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>'
       + '<span class="jp-writebar__hint">Bấm chữ để bỏ hoặc chọn lại</span>'
       + '<button type="button" class="jp-link-btn" data-write-toggle-all>Bỏ chọn tất cả</button>'
       + '<button type="button" class="jp-link-btn" data-write-print>In</button>'
-      + '<button type="button" class="jp-link-btn" data-write-cancel>Đóng</button>'
+
       + '<button type="button" class="jp-btn jp-btn--primary" data-write-go>Luyện viết <b data-write-n>0</b> chữ</button>'
       + '</div>';
   }

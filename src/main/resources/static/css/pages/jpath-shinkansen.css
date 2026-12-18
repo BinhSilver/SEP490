@@ -1566,9 +1566,15 @@ body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__list{di
 body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row{padding:10px 44px 10px 14px!important;border-radius:8px;border:1px solid transparent;box-sizing:border-box;position:relative}
 body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row:not(.is-write-picked){border-color:#ead7e8}
 body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row.is-write-picked{outline:none!important;border:1.5px solid #b44bb1;background:#fbe9f8}
-body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row.is-write-picked::after{top:50%!important;right:12px!important;transform:translateY(-50%)}
+body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row.is-write-picked::after{content:"✓"!important;top:50%!important;right:12px!important;transform:translateY(-50%)}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row:not(.is-write-picked){border-color:#5a3a56}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row.is-write-picked{border-color:#d36fcb;background:#3b2438}
 body#jlabBasePage #jlabBaseContent .jp-writebar{flex-wrap:nowrap}
 @media (max-width:640px){body#jlabBasePage #jlabBaseContent .jp-writebar{flex-wrap:wrap}}
 body#jlabBasePage #jlabBaseContent .jp-writebar > *{white-space:nowrap}
+body#jlabBasePage #jlabBaseContent :is(.jp-dayd__sec,[data-write-scope]).is-write-picking [data-write-item].is-write-picked:not(#skx)::after{content:"✓";position:absolute;top:6px;right:8px;width:20px;height:20px;border-radius:50%;background:#b44bb1;color:#fff;font:600 12px/20px system-ui;text-align:center}
+/* owner 18/12: the picker closes with an X in its corner */
+body#jlabBasePage #jlabBaseContent .jp-writebar{position:relative;padding-right:40px}
+body#jlabBasePage #jlabBaseContent .jp-writebar__x{position:absolute;top:50%;right:0;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;border:1px solid #ead7e8;border-radius:6px;background:#fff;color:#6b5a68;cursor:pointer}
+body#jlabBasePage #jlabBaseContent .jp-writebar__x:hover{background:#fbe9f8;color:#b44bb1}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-writebar__x{background:#2b1a33;border-color:#985a90;color:#f3d7ee}
