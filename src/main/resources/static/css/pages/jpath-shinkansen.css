@@ -1687,3 +1687,18 @@ body#jlabBasePage #jlabBaseContent .jp-gr-alt{display:inline-flex;flex-direction
 body#jlabBasePage #jlabBaseContent .jp-gr-alt__row{display:flex;justify-content:center;gap:4px}
 body#jlabBasePage #jlabBaseContent .jp-gr-alt__row > .jp-chip{flex:1;text-align:center;justify-content:center}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-alt{border-color:#6d3a6a}
+/* owner 18/12: formula, polished: soft cards per slot, thin dividers between alternatives, round + badge */
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-study-chips{gap:10px}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-chip--slot:not(#skx){border:0!important;background:#f3ecf4!important;color:#5b3f62!important;padding:6px 14px!important;border-radius:8px;box-shadow:inset 0 0 0 1px #e6d6e8}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-chip--ja:not(#skx){padding:6px 14px!important;border-radius:8px;box-shadow:0 1px 0 rgba(90,40,90,.08)}
+body#jlabBasePage #jlabBaseContent .jp-gr-alt:not(#skx){border:0;padding:4px;gap:0;background:#fbf7fb;border-radius:12px;box-shadow:inset 0 0 0 1px #ead9e9,0 2px 8px rgba(120,60,115,.08)}
+body#jlabBasePage #jlabBaseContent .jp-gr-alt__row{padding:3px 2px;position:relative}
+body#jlabBasePage #jlabBaseContent .jp-gr-alt__row + .jp-gr-alt__row::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:#ead9e9}
+body#jlabBasePage #jlabBaseContent .jp-gr-alt .jp-chip--slot:not(#skx){background:transparent!important;box-shadow:none}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-study-plus{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#a8409f;color:#fff;font-weight:700;font-size:15px;line-height:1;padding:0}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr .jp-chip--slot:not(#skx){background:#352238!important;color:#ead3e6!important;box-shadow:inset 0 0 0 1px #5a3a58}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-alt:not(#skx){background:#2f1f33;box-shadow:inset 0 0 0 1px #5a3a58,0 2px 8px rgba(0,0,0,.3)}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-alt__row + .jp-gr-alt__row::before{background:#5a3a58}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-alt .jp-chip--slot:not(#skx){background:transparent!important;box-shadow:none}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr .jp-study-plus{background:#d36fcb;color:#2b1a33}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-gr-formula .jp-chip:not(#skx){font-size:1.12rem;min-width:4.5em;justify-content:center}
