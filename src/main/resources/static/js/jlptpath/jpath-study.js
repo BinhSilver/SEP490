@@ -1558,11 +1558,21 @@
       return;
     }
     var run = !f.retype ? newRun(f) : [];
+    var listKey = 'jpListRun:' + (s.sessionId || s.id || '');
+    if (run.length) {
+      try { root.sessionStorage.setItem(listKey, JSON.stringify(run)); } catch (e) { /* private mode: no return list */ }
+    } else if (c && isCheck(c) && page.heldCheck) {
+      // owner 18/12: back from the check, the learner lands on the list they were studying, not a bare "Làm bài luyện"
+      try { run = JSON.parse(root.sessionStorage.getItem(listKey) || '[]') || []; } catch (e) { run = []; }
+      page.listBack = run.length > 0;
+    }
     if (run.length) {
       loadListSet(page, run[0].itemType, run[0].code);
       var listSteps = viewSteps(f);
       el.innerHTML = banner + barHtml(banner, page, listSteps)
-        + '<div class="jp-study-main">' + listHtml(run, page.fc) + '</div>'
+        + '<div class="jp-study-main">' + (page.listBack && page.heldCheck
+          ? listHtml(run, page.fc).replace(/data-jp-list-done>[^<]*</, 'data-jp-resume-check>Làm bài kiểm tra<')
+          : listHtml(run, page.fc)) + '</div>'
         + '<p class="jp-study-status" role="status" aria-live="polite" data-jp-status>' + esc(page.notice) + '</p>';
       D().applyDisplay(el, page.display);
       D().rendered(el, page.doc);

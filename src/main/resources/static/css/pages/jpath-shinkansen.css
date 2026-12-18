@@ -1543,3 +1543,8 @@ body#jlabBasePage #jlabBaseContent .jp-wlist > .jp-writebar{justify-content:flex
 body#jlabBasePage #jlabBaseContent .jp-wlist__row--write{cursor:pointer;border-radius:6px}
 body#jlabBasePage #jlabBaseContent .jp-wlist__row--write:hover{background:#fbf1fa}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-wlist__row--write:hover{background:#3b2438}
+/* owner 18/12: done page summary: the level line stays on one line, the day head never touches the card edge */
+body#jlabBasePage #jlabBaseContent .jp-done__level .lvl,body#jlabBasePage #jlabBaseContent .jp-done__level > :first-child{white-space:nowrap}
+body#jlabBasePage #jlabBaseContent .jp-done__level{flex-wrap:nowrap;gap:12px}
+body#jlabBasePage #jlabBaseContent .jp-side .jp-dayd__hero-card{padding:0 clamp(12px,3vw,24px);box-sizing:border-box}
+body#jlabBasePage #jlabBaseContent .jp-side .jp-dayd__head .jp-page-head__title{justify-content:center;flex-wrap:wrap}
