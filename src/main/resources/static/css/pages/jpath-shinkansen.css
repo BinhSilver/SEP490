@@ -1657,3 +1657,18 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-ai_
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-ai__tag{background:#3b2a52;color:#d9c2f7}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-gr-ai__note,.jp-ex-reading){color:#cdb6c9}
 body#jlabBasePage #jlabBaseContent .jp-study-extras:has(.jp-gr-examples):not(#skx):not(#skx2){max-height:none!important;overflow:visible!important}
+/* owner 18/12: slot chips name the word type; Mẹo box; tidy AI button + Bỏ qua line */
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-chip--slot{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:4px 10px;line-height:1.15;border-radius:6px}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-slot__code{font-weight:700;font-size:1em}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-slot__lbl{font-size:.72em;font-weight:500;opacity:.9}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-study-chips{align-items:center;flex-wrap:wrap;justify-content:center;gap:6px}
+body#jlabBasePage #jlabBaseContent .jp-gr-tip{margin-top:10px;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:6px;background:#eef7ee;border:1px solid #bfdcc2;text-align:left}
+body#jlabBasePage #jlabBaseContent .jp-gr-tip p{margin:0;line-height:1.55}
+body#jlabBasePage #jlabBaseContent .jp-gr-tip__tag{flex:none;font-weight:600;font-size:.82em;padding:2px 8px;border-radius:6px;background:#5aa868;color:#fff}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-tip{background:#1d3324;border-color:#3f7a54}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-tip__tag{background:#4e9a5d;color:#fff}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai{text-align:left;margin-top:8px}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__btn:not(#skx):not(#skx2):not(#skx3){margin-top:4px;min-height:34px;padding:0 12px!important;font-size:.88em;border-style:solid!important}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__note:empty{display:none}
+body#jlabBasePage #jlabBaseContent .jp-study-card--type-grammar + .jp-study-skip{margin:10px auto 0;max-width:38em;text-align:right;font-size:.85em}
+body#jlabBasePage #jlabBaseContent .jp-study-card--type-grammar + .jp-study-skip [data-jp-skip]:not(#skx):not(#skx2):not(#skx3){border:0!important;background:none!important;padding:0 2px!important;min-height:0;text-decoration:underline;text-underline-offset:3px}
