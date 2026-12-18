@@ -69,9 +69,10 @@
       if (passed) days.forEach(function (d) { d.st = 'DONE'; });
       if (days.length) days.push({ kind: 'exam', jp: '試験', vi: 'Luyện đề ' + (path.openLevel || ''), st: passed ? 'DONE' : examUrl ? 'NEXT' : 'LOCKED', url: examUrl });
     }
-    var now = 1;
-    for (var i = 0; i < days.length; i++) { if (days[i].kind === 'day' && /^TODAY/.test(days[i].st)) { now = i + 1; break; } }
-    if (now === 1) for (var k = 0; k < days.length; k++) { if (days[k].kind === 'day' && !isDone(days[k].st)) { now = k + 1; break; } }
+    var now = days.findIndex(function (d) { return d.kind === 'day' && /^TODAY/.test(d.st); }) + 1;
+    if (!now) now = days.findIndex(function (d) { return d.kind === 'day' && !isDone(d.st); }) + 1;
+    // No scheduled or unfinished part: stop at the available exam, or the last review if still locked.
+    if (!now) now = Math.max(1, days.length - (!kanaOn && !examUrl ? 1 : 0));
     var cur = big.filter(function (b) { return b.s === 'now'; })[0] || big[0] || { k: '', lv: '' };
     var prev = big[Math.max(0, big.indexOf(cur) - 1)] || cur;
     var legTitle = kanaOn ? 'Chặng <span>' + esc(cur.k) + '</span> · Chữ cái'
@@ -121,8 +122,9 @@
     var RM = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function dayInfo(i) { return model.days[i - 1] || { kind: 'day', jp: '', vi: '' }; }
     function clsFor(i) {
-      var d = dayInfo(i), done = d.kind === 'day' ? isDone(d.st) : i < model.now, now = i === model.now;
-      var lock = !done && !now && d.kind !== 'day';
+      // An open weekly check is not necessarily passed just because the train went past it.
+      var d = dayInfo(i), done = isDone(d.st), now = i === model.now;
+      var lock = d.st === 'LOCKED' && !now && d.kind !== 'day';
       return 'st-card' + (done ? ' st-card--done' : '') + (now ? ' st-card--now' : '') + (lock && d.kind !== 'exam' ? ' st-card--lock' : '') + (d.kind === 'exam' ? ' st-card--exam' : '');
     }
     function wk() {
@@ -472,15 +474,31 @@
       p.style.maxWidth = (right - left) / z + 'px';
       p.style.maxHeight = (bottom - top) / z + 'px';
       var r = card.getBoundingClientRect(), size = p.getBoundingClientRect();
-      var x = Math.max(left, Math.min(r.left + r.width / 2 - size.width / 2, right - size.width));
-      p.style.left = (x - hr.left) / z + 'px';
+      var row = $('stops');
+      function alignX(anchor, y) {
+        var mid = anchor.left + anchor.width / 2;
+        var pos = Math.max(left, Math.min(mid - size.width / 2, right - size.width));
+        var clear = true, back = host.querySelector('[data-skm-back]');
+        var br = back && back.getBoundingClientRect();
+        // Keep the selected card over the popup while leaving room for "Về hôm nay".
+        if (br && y < br.bottom && y + size.height > br.top && pos < br.right && pos + size.width > br.left) {
+          if (mid < br.left - 8 && br.left - 8 - size.width >= left) pos = br.left - 8 - size.width;
+          else if (mid > br.right + 8 && br.right + 8 + size.width <= right) pos = br.right + 8;
+          else clear = false;
+        }
+        p.style.left = (pos - hr.left) / z + 'px';
+        return clear;
+      }
+      // glideRow keeps moving the selected card after the click. The popup lives outside the strip.
+      function onRowScroll() {
+        var anchor = card.getBoundingClientRect(), bounds = row.getBoundingClientRect();
+        if (anchor.right <= bounds.left || anchor.left >= bounds.right) { close(); return; }
+        if (!alignX(anchor, p.getBoundingClientRect().top)) onScroll();
+      }
       var y = r.bottom + 8;
-      var back = host.querySelector('[data-skm-back]');
-      // Prefer the space above the card if opening below would cover the navigation button.
-      if (back) {
-        var br = back.getBoundingClientRect();
-        if (x < br.right && x + size.width > br.left && y < br.bottom && y + size.height > br.top)
-          y = r.top - size.height - 8;
+      if (!alignX(r, y)) {
+        y = r.top - size.height - 8;
+        alignX(r, y);
       }
       p.style.top = (y - hr.top) / z + 'px';
       var dy = y < top ? y - top : Math.max(0, y + size.height - bottom);
@@ -495,9 +513,10 @@
         if (anchor.bottom <= top || anchor.top >= bottom) { close(); return; }
         var box = p.getBoundingClientRect();
         var next = anchor.bottom + 8;
-        if (next + box.height > bottom && anchor.top - 8 - box.height >= top)
+        if ((next + box.height > bottom || !alignX(anchor, next)) && anchor.top - 8 - box.height >= top)
           next = anchor.top - 8 - box.height;
         next = Math.max(top, Math.min(next, bottom - box.height));
+        alignX(anchor, next);
         p.style.top = (next - host.getBoundingClientRect().top) / z + 'px';
       }
       function outside(e) { if (!p.contains(e.target) && !card.contains(e.target)) close(); }
@@ -508,11 +527,13 @@
         document.removeEventListener('keydown', escape);
         root.removeEventListener('resize', close);
         root.removeEventListener('scroll', onScroll);
+        row.removeEventListener('scroll', onRowScroll);
         closePopup = null;
       }
       closePopup = close;
       root.addEventListener('resize', close);
       root.addEventListener('scroll', onScroll, { passive: true });
+      row.addEventListener('scroll', onRowScroll, { passive: true });
       document.addEventListener('click', outside, true);
       document.addEventListener('keydown', escape);
       p.querySelector('.skm-pop__x').onclick = close;
@@ -589,6 +610,7 @@
       var title = model.todayTitle || (model.today && model.today.allDone && workLeft() ? 'Còn ôn thẻ hôm nay'
         : model.today && model.today.allDone && isUpcoming(dayInfo(model.now)) ? 'Đã xong hôm nay'
         : model.today && model.today.kind === 'REVIEW_ONLY' ? 'Hôm nay: chỉ ôn thẻ'
+        : dayInfo(model.now).kind !== 'day' ? dayInfo(model.now).vi
         : 'Ngày ' + model.now + ': ' + (dayInfo(model.now).vi || 'Hôm nay'));
       host.classList.add('skm-ready');
       $('tasks').innerHTML = rows.map(function (r, j) {
