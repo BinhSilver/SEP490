@@ -1540,9 +1540,7 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-da
 body#jlabBasePage #jlabBaseContent .jp-kstage__panel > .jp-writebar{justify-content:flex-end;margin:0 0 12px}
 body#jlabBasePage #jlabBaseContent .cp-pb__place > h2:not(#skx){margin:20px 0 12px!important;padding:0 2px}
 body#jlabBasePage #jlabBaseContent .jp-wlist > .jp-writebar{justify-content:flex-end;margin:0 0 8px}
-body#jlabBasePage #jlabBaseContent .jp-wlist__row--write{cursor:pointer;border-radius:6px}
-body#jlabBasePage #jlabBaseContent .jp-wlist__row--write:hover{background:#fbf1fa}
-html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-wlist__row--write:hover{background:#3b2438}
+body#jlabBasePage #jlabBaseContent .is-write-picking .jp-wlist__row--write{cursor:pointer;border-radius:6px}
 /* owner 18/12: done page summary: the level line stays on one line, the day head never touches the card edge */
 body#jlabBasePage #jlabBaseContent .jp-done__level .lvl,body#jlabBasePage #jlabBaseContent .jp-done__level > :first-child{white-space:nowrap}
 body#jlabBasePage #jlabBaseContent .jp-done__level{flex-wrap:nowrap;gap:12px}
@@ -1563,3 +1561,14 @@ body#jlabBasePage #jlabBaseContent .jp-writebar__hint{margin-right:auto;font-siz
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-writebar__hint{color:#cdb6c9}
 /* owner 18/12: no ribbon flag on the rail (both paths) */
 body#jlabBasePage #jlabBaseContent .jp-skm .st-flag{display:none!important}
+/* owner 18/12: picked rows in the study list: room inside, a gap between frames, bar on one line */
+body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__list{display:flex;flex-direction:column;gap:8px}
+body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row{padding:10px 44px 10px 14px!important;border-radius:8px;border:1px solid transparent;box-sizing:border-box;position:relative}
+body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row:not(.is-write-picked){border-color:#ead7e8}
+body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row.is-write-picked{outline:none!important;border:1.5px solid #b44bb1;background:#fbe9f8}
+body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row.is-write-picked::after{top:50%!important;right:12px!important;transform:translateY(-50%)}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row:not(.is-write-picked){border-color:#5a3a56}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-wlist.is-write-picking .jp-wlist__row.is-write-picked{border-color:#d36fcb;background:#3b2438}
+body#jlabBasePage #jlabBaseContent .jp-writebar{flex-wrap:nowrap}
+@media (max-width:640px){body#jlabBasePage #jlabBaseContent .jp-writebar{flex-wrap:wrap}}
+body#jlabBasePage #jlabBaseContent .jp-writebar > *{white-space:nowrap}
