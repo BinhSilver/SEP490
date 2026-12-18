@@ -1493,6 +1493,20 @@
     return st.key === 'VOCAB' && s.tab && s.tab !== 'COMBINED' ? SPLIT_VOCAB_LABEL : STEP_LABEL[st.key];
   }
 
+  /** owner 18/12: "Học lại" at the end opens a fresh round of the same cards from the first one. */
+  function relearnEnd(page, b) {
+    var s = (page.flow && page.flow.session) || {};
+    var run = [];
+    try { run = JSON.parse(root.sessionStorage.getItem('jpListRun:' + (s.sessionId || s.id || '')) || '[]') || []; } catch (e) { run = []; }
+    if (!run.length || !root.JpathApi) { root.location.assign('/learning/jlpt/day'); return; }
+    b.disabled = true;
+    Promise.resolve(root.JpathApi.send('POST', BASE + '/sessions', { tab: run[0].itemType, mode: 'BROWSE', startItemCode: run[0].code, count: run.length }))
+      .then(function (v) {
+        if (v && v.sessionId != null) root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(v.sessionId));
+        else root.location.assign('/learning/jlpt/day');
+      }, function () { b.disabled = false; root.location.assign('/learning/jlpt/day'); });
+  }
+
   function endHtml(st) {
     var back = function (primary) {
       return '<a class="' + (primary ? 'jp-btn jp-btn--primary' : 'jp-link-btn') + '" href="' + esc(st.backUrl) + '">Về Lộ trình học</a>';
@@ -1517,7 +1531,10 @@
     } else if (st.finished && !st.next) {
       title = 'Đã học xong lượt này';
       text = 'Kết quả đã được lưu.';
-      actions = back(true);
+      // owner 18/12: learn the same cards again from the first one, or read the day's summary; "Về lộ trình" sits below the card
+      actions = '<button type="button" class="jp-btn" data-jp-relearn>Học lại</button>'
+        + (/tab=kana/.test(st.backUrl || '') ? back(true)
+          : '<a class="jp-btn jp-btn--primary" href="/learning/jlpt/done">Xem tóm tắt</a>');
     } else {
       title = st.next ? 'Tiếp theo: ' + st.next : 'Đang tải thẻ tiếp theo';
       text = 'Đang mở phần tiếp theo, chờ một chút.';
@@ -1713,6 +1730,7 @@
     if (t.closest('[data-jp-next]')) { next(page); return; }
     if (t.closest('[data-jp-skip]')) { skip(page); return; }
     if (t.closest('[data-jp-retry-end]')) { retryEnd(page); return; }
+    if (t.closest('[data-jp-relearn]')) { relearnEnd(page, t.closest('[data-jp-relearn]')); return; }
     if (t.closest('[data-jp-book-prev]')) { bookPrev(page); return; }
     if (t.closest('[data-jp-book-next]')) { bookNext(page); return; }
     if (t.closest('[data-jp-resume-check]')) {
