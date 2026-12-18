@@ -1441,7 +1441,7 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skill-
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skill-card:not(#skx):not(#skx2):not(#skx3){background:#3b2438!important;border:1px solid #6d3a6a!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-skill-card__kicker,.jp-skill-group__sub,.jp-skill-type__state,.jp-skill-card .jp-muted,.jp-skill-type__name > [lang=ja],.jp-skill-card__type [lang=ja]):not(#skx):not(#skx2):not(#skx3){color:#cdb6ca!important}
 /* dark: plain buttons are the same plum ghost as elsewhere; text links-as-buttons stay transparent like light */
-html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-btn:not(.jp-btn--primary):not(.jp-btn--check):not(.jp-skill-type > *):not(#skx):not(#skx2){background:#2b1a33!important;border-color:#985a90!important;color:#f3d7ee!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-btn:not(.jp-btn--primary):not(.jp-btn--check):not(.jp-skill-type > *):not(#skx):not(#skx2){background:#2b1a33!important;border-width:0!important;box-shadow:inset 0 0 0 1px #985a90;color:#f3d7ee!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-link-btn:not(#skx):not(#skx2){background:transparent!important;border-color:#985a90!important;color:#f0b8e8!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent a.jp-link-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4){color:#f0b8e8!important;border-color:#985a90!important}
 /* dark paper cards keep the light 1px frame so nothing shifts between themes */
@@ -1468,3 +1468,10 @@ body#jlabBasePage #jlabBaseContent :is(.cp-btn-primary,.cp-btn-ghost,.cp-btn-dan
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .cp-state-card:not(#skx):not(#skx2):not(#skx3){border:1px solid #6d3a6a!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent input.cp-speed__range:not(#skx):not(#skx2){border-width:0!important}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-skm .wk__d:not(#skx):not(#skx2){border-width:0!important;box-shadow:inset 0 0 0 1px #8a5a84}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .cp-ft__card:not(#skx):not(#skx2):not(#skx3){border:1px solid #6d3a6a!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .cp-survey__foot:not(#skx):not(#skx2){border-top:1px solid #6d3a6a!important}
+/* owner 18/12 "JLPT và Giao tiếp cùng giao diện": the communication certificate stays a light sheet in dark mode, like the JLPT one */
+html:is(.dark,[data-theme="dark"]) .certificate-page .cert-frame{--color-surface:#fffdfb;--color-on-surface:#2b2230;--color-on-surface-variant:#5f5a66;--color-primary:#8d338a;--color-outline-variant:#e5d6e3;background:#fffdfb!important;color:#2b2230!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage main#jlabBaseContent.certificate-page .cert-frame .cert-content :is(h1,h2,p,span,div,b,strong,small):not(.cert-stamp):not(.cert-stamp *):not(#skx){color:#2b2230!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage main#jlabBaseContent.certificate-page .cert-frame .cert-content :is(.cert-intro,.cert-lead,.cert-disclaimer):not(#skx):not(#skx2){color:#5f5a66!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage main#jlabBaseContent.certificate-page .cert-frame .cert-content :is(.cert-eyebrow,.cert-level):not(#skx):not(#skx2){color:#8d338a!important}
