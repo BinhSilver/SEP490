@@ -567,6 +567,22 @@
         });
       })(0);
     }
+    /* owner 18/12: a finished task opens again from its first card (a fresh round), "Xem" opens the day summary */
+    function relearn(tab, b) {
+      if (tab === 'review') { root.location.assign('/learning/jlpt/done'); return; }
+      var d = new Date(), iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      var TAB = tab.toUpperCase(), api = deps.api;
+      if (!api || !root.JpathRevisit) { root.location.assign('/learning/jlpt/day'); return; }
+      b.disabled = true;
+      Promise.resolve(api.send('GET', '/api/learning/jlpt/history/' + iso)).then(function (detail) {
+        var g = root.JpathRevisit.groups(detail).filter(function (x) { return x.tab === TAB && x.items.length; })[0];
+        if (!g) { root.location.assign('/learning/jlpt/day'); return null; }
+        return Promise.resolve(api.send('POST', '/api/learning/jlpt/sessions', root.JpathRevisit.sessionBody(g))).then(function (v) {
+          if (v && v.sessionId != null) root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(v.sessionId));
+          else b.disabled = false;
+        });
+      }).catch(function () { b.disabled = false; root.location.assign('/learning/jlpt/day'); });
+    }
     function paintToday() {
       var rows = model.tasks || tasksFor(model), real = rows.filter(function (r) { return !r.extra; }), n = real.length, k = real.filter(function (r) { return r.done; }).length;
       // today done: the train already points at the next station, so the ticket must not take its day number
@@ -596,7 +612,7 @@
           var tab = b.getAttribute('data-skm-solo');
           if (model.hooks && model.hooks.solo) { model.hooks.solo(rows[Array.prototype.indexOf.call($('tasks').children, b.closest('li'))]); return; }
           // [JLAS-W0108] due cards: the same session the day's "Ôn" step starts
-          if (tab === 'review' && b.classList.contains('solo--again')) { root.location.assign('/learning/jlpt/day'); return; }
+          if (b.classList.contains('solo--again')) { relearn(tab, b); return; }
           if (tab === 'review') { openPart({ tab: 'SKILL', today: true }, b); return; }
           // the skill quiz is a check over learned items, not a study-session tab
           if (tab === 'skill_quiz') { soloQuiz(b); return; }
