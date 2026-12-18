@@ -290,9 +290,9 @@
     splitTop(text).forEach(function (p) {
       var r = parsePart(p), html = '';
       if (r.units.length) {
-        html += '<span class="jp-chip jp-chip--slot"><b class="jp-slot__code">' + esc(r.units.map(function (u) { return u.code; }).join(' / '))
-          + '</b><span class="jp-slot__lbl">' + esc(r.units.map(function (u) { return u.label; }).join(' / '))
-          + (r.note ? ' · ' + esc(r.note) : '') + '</span></span>';
+        html += '<span class="jp-slot"><span class="jp-slot__lbl">' + esc(r.units.map(function (u) { return u.label; }).join(' / '))
+          + (r.note ? ' · ' + esc(r.note) : '') + '</span><span class="jp-chip jp-chip--slot"><b class="jp-slot__code">'
+          + esc(r.units.map(function (u) { return u.code; }).join(' / ')) + '</b></span></span>';
       } else if (r.plain) {
         html += '<span class="jp-chip jp-chip--slot"><span class="jp-slot__lbl">' + esc(r.plain) + (r.note ? ' · ' + esc(r.note) : '') + '</span></span>';
       }

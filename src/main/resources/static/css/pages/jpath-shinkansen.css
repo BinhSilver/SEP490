@@ -1672,3 +1672,10 @@ body#jlabBasePage #jlabBaseContent .jp-gr-ai__btn:not(#skx):not(#skx2):not(#skx3
 body#jlabBasePage #jlabBaseContent .jp-gr-ai__note:empty{display:none}
 body#jlabBasePage #jlabBaseContent .jp-study-card--type-grammar + .jp-study-skip{margin:10px auto 0;max-width:38em;text-align:right;font-size:.85em}
 body#jlabBasePage #jlabBaseContent .jp-study-card--type-grammar + .jp-study-skip [data-jp-skip]:not(#skx):not(#skx2):not(#skx3){border:0!important;background:none!important;padding:0 2px!important;min-height:0;text-decoration:underline;text-underline-offset:3px}
+/* owner 18/12: the slot's word type sits above its chip like furigana */
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-study-chips{align-items:flex-end}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-slot{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-slot .jp-slot__lbl{font-size:.8em;font-weight:500;line-height:1.1;color:#8a5a85;white-space:nowrap;opacity:1}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-slot .jp-chip--slot{flex-direction:row;padding:4px 12px}
+body#jlabBasePage #jlabBaseContent .jp-gr .jp-study-plus{align-self:flex-end;padding-bottom:6px}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr .jp-slot .jp-slot__lbl{color:#e0b9da}
