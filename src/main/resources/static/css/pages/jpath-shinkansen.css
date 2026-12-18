@@ -1200,7 +1200,7 @@ html.dark body #jlabBaseContent :is(#surveyNextButton,#surveyStartTest):not(:dis
 /* 14/12 study page in dark: white tab label on a white pill, speaker icons lost on light pink */
 html.dark body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3),html.dark body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3) > :not(.k),html[data-theme="dark"] body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3),html[data-theme="dark"] body #jlabBaseContent .is-now:has(> .k):not(#skx):not(#skx2):not(#skx3) > :not(.k){color:#3a1638!important}
 html.dark body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3),html.dark body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3) *,html[data-theme="dark"] body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3),html[data-theme="dark"] body #jlabBaseContent .jp-speak-btn:not(#skx):not(#skx2):not(#skx3) *{color:#3a1638!important}
-html.dark body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4),html.dark body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4) *,html[data-theme="dark"] body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4),html[data-theme="dark"] body #jlabBaseContent .jp-icon-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4) *{color:#3a1638!important}
+html.dark body #jlabBaseContent .jp-icon-btn:not(.jp-lesson *):not(#skx):not(#skx2):not(#skx3):not(#skx4),html.dark body #jlabBaseContent .jp-icon-btn:not(.jp-lesson *):not(#skx):not(#skx2):not(#skx3):not(#skx4) *,html[data-theme="dark"] body #jlabBaseContent .jp-icon-btn:not(.jp-lesson *):not(#skx):not(#skx2):not(#skx3):not(#skx4),html[data-theme="dark"] body #jlabBaseContent .jp-icon-btn:not(.jp-lesson *):not(#skx):not(#skx2):not(#skx3):not(#skx4) *{color:#3a1638!important}
 /* 14/12 history on a phone: the search label wrapped between the range buttons */
 @media (max-width:640px){#jlabBaseContent .jp-ws__main label.jp-side__note:has(> [data-role="search"]){display:block;width:100%;margin-top:8px}}
 /* 14/12 phone overflow: settings rows squeezed their text into a one-letter column; long kanji and the day tag ran past their boxes */
@@ -1702,3 +1702,19 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-alt
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-alt .jp-chip--slot:not(#skx){background:transparent!important;box-shadow:none}
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr .jp-study-plus{background:#d36fcb;color:#2b1a33}
 body#jlabBasePage #jlabBaseContent .jp-gr .jp-gr-formula .jp-chip:not(#skx){font-size:1.12rem;min-width:4.5em;justify-content:center}
+
+/* The separate lesson does not load jpath-study.css. */
+#jlabBaseContent .jp-lesson__formula.jp-gr{flex-wrap:wrap}
+#jlabBaseContent .jp-lesson .jp-gr-formula{flex:1 1 16rem;min-width:0}
+#jlabBaseContent .jp-lesson .jp-study-chips{display:flex}
+#jlabBaseContent .jp-lesson .jp-gr :is(.jp-gr-alt,.jp-chip){max-width:100%;overflow-wrap:anywhere}
+#jlabBaseContent .jp-lesson .jp-chip--ja{display:inline-flex;font-weight:600}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__btn[hidden]{display:none!important}
+
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-lesson .jp-icon-btn{
+  color:#f3d7ee!important;background:#2b1a33!important;border:1px solid #985a90!important;border-radius:6px
+}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-lesson .jp-icon-btn *{color:inherit!important}
+body#jlabBasePage #jlabBaseContent .jp-lesson__examples.is-vi-hidden .jp-example:not(.is-shown) .jp-ex-vi{filter:blur(6px)!important}
+body#jlabBasePage #jlabBaseContent .jp-gr-note .jp-gr-note__tag{color:#352000!important}
+body#jlabBasePage #jlabBaseContent .jp-gr-tip .jp-gr-tip__tag{background:#32683d;color:#fff!important}
