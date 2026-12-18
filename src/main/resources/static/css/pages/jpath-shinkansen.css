@@ -1629,3 +1629,31 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent mark.jp-gr
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent mark.jp-gr-c3{color:#9fdcb3}
 body#jlabBasePage #jlabBaseContent .jp-study-extras .jp-gr-examples{display:block;width:100%;max-width:38em;margin:0 auto}
 body#jlabBasePage #jlabBaseContent .jp-gr-examples .jp-ex{width:100%;box-sizing:border-box;font-size:1.05em}
+/* owner 18/12: grammar pager: Mẫu trước / dots + Mẫu i/n / Mẫu tiếp theo, same-size buttons, no fox on the button */
+body#jlabBasePage #jlabBaseContent .jp-book-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;max-width:38em;margin:18px auto 0}
+body#jlabBasePage #jlabBaseContent .jp-book-nav .jp-book-btn:not(#skx):not(#skx2):not(#skx3){min-height:44px;padding:0 20px;border-radius:6px;font-weight:600;background-image:none!important}
+body#jlabBasePage #jlabBaseContent .jp-book-nav .jp-book-btn::before,body#jlabBasePage #jlabBaseContent .jp-book-nav .jp-book-btn::after{display:none!important}
+body#jlabBasePage #jlabBaseContent .jp-book-nav [data-jp-book-prev]{justify-self:start}
+body#jlabBasePage #jlabBaseContent .jp-book-nav [data-jp-book-next]{justify-self:end}
+body#jlabBasePage #jlabBaseContent .jp-book-nav [data-jp-book-prev]:disabled{visibility:hidden}
+body#jlabBasePage #jlabBaseContent .jp-book-nav__page{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.88em;color:#6b4a67}
+body#jlabBasePage #jlabBaseContent .jp-book-dots{display:flex;gap:6px}
+body#jlabBasePage #jlabBaseContent .jp-book-dot{width:8px;height:8px;border-radius:50%;background:#ead3e6}
+body#jlabBasePage #jlabBaseContent .jp-book-dot.is-done{background:#d49acd}
+body#jlabBasePage #jlabBaseContent .jp-book-dot.is-now{width:22px;border-radius:4px;background:#a8409f}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-book-nav__page{color:#e5c9e1}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-book-dot{background:#4a2e46}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-book-dot.is-done{background:#8a4a84}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-book-dot.is-now{background:#d36fcb}
+/* owner 18/12: AI examples on the grammar card */
+body#jlabBasePage #jlabBaseContent .jp-gr-ai{margin-top:10px;text-align:center}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__list{text-align:left}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__list .jp-ex{position:relative;margin-top:8px;padding-right:44px}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__tag{position:absolute;top:8px;right:8px;font-size:.72em;font-weight:600;padding:1px 6px;border-radius:6px;background:#efe3fb;color:#5b2f8f}
+body#jlabBasePage #jlabBaseContent .jp-ex-reading{font-size:.82em;color:#7a6577}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__btn:not(#skx):not(#skx2):not(#skx3){display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:1px dashed #c58bc0!important;background:transparent!important;color:#8a2a86!important;border-radius:6px}
+body#jlabBasePage #jlabBaseContent .jp-gr-ai__note{margin:6px 0 0;font-size:.82em;color:#7a6577;min-height:1em}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-ai__btn:not(#skx):not(#skx2):not(#skx3){border-color:#985a90!important;color:#f3d7ee!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-gr-ai__tag{background:#3b2a52;color:#d9c2f7}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-gr-ai__note,.jp-ex-reading){color:#cdb6c9}
+body#jlabBasePage #jlabBaseContent .jp-study-extras:has(.jp-gr-examples):not(#skx):not(#skx2){max-height:none!important;overflow:visible!important}
