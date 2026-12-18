@@ -68,3 +68,13 @@
     burst(el);
   });
 })(typeof window !== 'undefined' ? window : null);
+
+/* 18/12 owner "mỗi luồng trang một kiểu hoa văn chìm": tag the page with its flow so the dotted background picks its motif
+   (JLPT = 青海波 waves, Giao tiếp = 七宝 rings, Lộ trình của tôi / khảo sát / Smart Test = 麻の葉 leaves) */
+(function () {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  var path = location.pathname, q = location.search;
+  var flow = /^\/learning\/comm(\/|$)/.test(path) || /[?&]view=comm\b/.test(q) ? 'comm'
+    : /^\/learning\/my(\/|$)/.test(path) || /survey|smart-test/.test(path) ? 'mine' : 'jlpt';
+  document.documentElement.setAttribute('data-jp-flow', flow);
+})();
