@@ -4,6 +4,8 @@
  */
 (function () {
   'use strict';
+  // owner 18/12: never show the internal "Mã nguồn: …" import code
+  function stripSrc(s){return String(s||'').split(/\r?\n/).filter(function(l){return l.trim()&&!/^\s*Mã nguồn:/i.test(l)}).join(' ').trim();}
 
   var API = '/api/dictionary/textbooks';
   // textbook.jlptLevel = null (bảng chữ cái…) = nhóm "Nhập môn": đặt theo vị trí trong lộ trình, xếp trước N5.
@@ -223,7 +225,7 @@
         textbookThumbnail(t) +
         '<h3 class="textbook-card__title">' + escapeHtml(t.title) + '</h3>' +
         // Mô tả chỉ hiện khi giáo trình chưa có nội dung (unitCount = 0): đó là lời giải thích vì sao trống.
-        (unitCount === 0 && t.description ? '<p class="textbook-card__desc">' + escapeHtml(t.description) + '</p>' : '') +
+        (unitCount === 0 && stripSrc(t.description) ? '<p class="textbook-card__desc">' + escapeHtml(stripSrc(t.description)) + '</p>' : '') +
         '<div class="textbook-card__footer">' +
           (unitCount > 0
             ? '<span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> ' + unitCount + ' unit</span>'
