@@ -1291,7 +1291,7 @@
         + (has(c.reading) && c.reading !== c.expression ? '<span class="jp-wlist__reading" lang="ja">' + esc(c.reading) + '</span>' : '');
     var meaning = c.meaning || c.meaningVi || k.meaningsVi || '';
     // owner 18/12: a Kanji row opens "Luyện viết" for that character, and can be picked for a writing round
-    var w = c.itemType === 'KANJI' && c.code ? ' data-jpath-writing="' + esc(JSON.stringify({ itemType: 'KANJI', code: c.code })) + '" title="Bấm để luyện viết"' : '';
+    var w = c.itemType === 'KANJI' && c.code ? ' data-write-item="' + esc(JSON.stringify({ itemType: 'KANJI', code: c.code })) + '"' : '';
     return '<li class="jp-wlist__row' + (w ? ' jp-wlist__row--write' : '') + '"' + w + '><div class="jp-wlist__head">' + head + '</div>'
       + '<span class="jp-wlist__meaning">' + esc(meaning) + '</span>'
       + (c.audioUrl ? '<button type="button" class="jp-icon-btn" data-jp-list-audio="' + esc(c.audioUrl) + '" aria-label="Nghe">'
@@ -1646,7 +1646,7 @@
         + '<p class="jp-study-status" role="status" aria-live="polite" data-jp-status>' + esc(page.notice) + '</p>';
       D().applyDisplay(el, page.display);
       D().rendered(el, page.doc);
-      if (root.JpathWriting && root.JpathWriting.wireBars) { root.JpathWriting.bind(el); root.JpathWriting.wireBars(el); }
+      if (root.JpathWriting && root.JpathWriting.wireBars) root.JpathWriting.wireBars(el);
       if (fresh) page.notice = '';
       return;
     }

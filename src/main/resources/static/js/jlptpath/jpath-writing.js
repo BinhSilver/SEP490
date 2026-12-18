@@ -836,10 +836,11 @@
     b.type = 'button'; b.hidden = true; b.setAttribute('data-write-temp', '');
     b.setAttribute('data-jpath-writing', JSON.stringify({ itemType: type, codes: codes }));
     sec.appendChild(b);
-    bind(sec);
+    bind(b); // only the hidden trigger: rows of a list must not get their own "Luyện viết" buttons
     b.click();
     (root || window).setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 0);
   }
+  var PICKS = {};
   function wireBars(el) {
     Array.prototype.forEach.call(el.querySelectorAll('.jp-dayd__writebar'), function (bar) {
       if (bar.getAttribute('data-write-wired')) return; bar.setAttribute('data-write-wired', '1');
@@ -847,17 +848,21 @@
       var go = bar.querySelector('[data-write-go]'), all = bar.querySelector('[data-write-toggle-all]');
       var opener = sec.querySelector('[data-write-open]');
       function items() {
-        return Array.prototype.slice.call(sec.querySelectorAll('[data-jpath-writing]:not([data-write-temp])')).filter(function (b) {
-          return !bar.contains(b) && /"code"/.test(b.getAttribute('data-jpath-writing') || '');
+        return Array.prototype.slice.call(sec.querySelectorAll('[data-jpath-writing]:not([data-write-temp]), [data-write-item]')).filter(function (b) {
+          return !bar.contains(b) && /"code"/.test(b.getAttribute('data-jpath-writing') || b.getAttribute('data-write-item') || '');
         });
       }
       function picked() { return items().filter(function (b) { return b.classList.contains('is-write-picked'); }); }
-      function codeOf(btn) { try { return JSON.parse(btn.getAttribute('data-jpath-writing')).code; } catch (e) { return ''; } }
+      function codeOf(btn) { try { return JSON.parse(btn.getAttribute('data-jpath-writing') || btn.getAttribute('data-write-item')).code; } catch (e) { return ''; } }
+      // a redraw of the page (data arriving) keeps the picker open with the same picks
+      var key = type + ':' + bar.getAttribute('data-write-codes');
+      function remember() { PICKS[key] = sec.classList.contains('is-write-picking') ? picked().map(codeOf) : null; }
       function setPick(b, on) { b.classList.toggle('is-write-picked', on); b.setAttribute('aria-pressed', String(on)); }
       function count() {
         var n = picked().length;
         go.querySelector('[data-write-n]').textContent = n;
         go.disabled = !n;
+        remember();
         bar.querySelector('[data-write-print]').disabled = !n;
         all.textContent = n === items().length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
       }
@@ -866,6 +871,15 @@
         items().forEach(function (b) { b.classList.remove('is-write-picked'); b.removeAttribute('aria-pressed'); });
         bar.hidden = true;
         if (opener) opener.hidden = false;
+        PICKS[key] = null;
+      }
+      if (PICKS[key]) {
+        var keep = PICKS[key];
+        sec.classList.add('is-write-picking');
+        items().forEach(function (b) { setPick(b, keep.indexOf(codeOf(b)) >= 0); });
+        bar.hidden = false;
+        if (opener) opener.hidden = true;
+        count();
       }
       if (opener) opener.onclick = function () {
         sec.classList.add('is-write-picking');
@@ -879,7 +893,7 @@
       bar.querySelector('[data-write-cancel]').onclick = close;
       sec.addEventListener('click', function (e) {
         if (!sec.classList.contains('is-write-picking')) return;
-        var item = e.target.closest('[data-jpath-writing]');
+        var item = e.target.closest('[data-jpath-writing], [data-write-item]');
         if (!item || bar.contains(item) || item.hasAttribute('data-write-temp')) {
           // the row's own small "Luyện viết" inside a picked row also just toggles the row
           var row = e.target.closest('.is-write-picked, [aria-pressed]');
