@@ -116,7 +116,7 @@
       var isToday = di === today;
       var isFuture = today && di > today;
       var known = weekStatus && Object.prototype.hasOwnProperty.call(weekStatus, di) ? !!weekStatus[di] : null;
-      var isPastDone = isCurrent ? !!isDone : (known !== null ? known : false);
+      var isPastDone = !isFuture && (isCurrent ? !!isDone : known === true);
       var cls = 'jp-dayd__node'
         + (isCurrent ? ' is-current' : '')
         + (isToday ? ' is-today' : '')

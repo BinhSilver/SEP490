@@ -58,7 +58,9 @@
         if (params[k] != null && params[k] !== '') q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
       });
     }
-    return q.length ? (base + '?' + q.join('&')) : base;
+    var href = q.length ? (base + '?' + q.join('&')) : base;
+    // Preserve the selected path even when opening the summary in another tab.
+    return root.JpathApi && root.JpathApi.withLinkGoal ? root.JpathApi.withLinkGoal(href) : href;
   }
 
   /* Hỗ trợ cả định dạng {漢字|かんじ} lẫn 漢字(かんじ) sang thẻ <ruby> */
@@ -1516,6 +1518,12 @@
       if (stepTab) {
         cancelRecordingSilently();
         var targetStep = stepTab.getAttribute('data-cp-goto-step') || 'WORDS';
+        if (state.showDoneScreen && targetStep === 'WORDS') {
+          state.cardIdx = 0;
+          state.cardFlipped = false;
+          state.meaningIdx = 0;
+          state.meaningAnswers = {};
+        }
         if (state.showDoneScreen && targetStep === 'SPEAK') {
           state.speakIdx = 0;
           state.speakSkipped = {};
