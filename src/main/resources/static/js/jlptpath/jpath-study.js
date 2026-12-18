@@ -255,26 +255,7 @@
     out.push(cur);
     return out.map(function (t) { return t.trim(); }).filter(has);
   }
-  // owner 18/12: every fixed Japanese piece gets a word-type note too (trợ từ, trạng từ, đuôi…), like furigana
-  var KANA_TYPE = [
-    [/^(は|が|を|に|で|と|も|か|の|へ|や|まで|から|より|ほど|さえ|ばかり|など|だけ|しか|こそ|でも|なら|って|ね|よ|わ|ぞ|ぜ|な|かな|かしら|ずつ|くらい|ぐらい|ごろ|ころ|として|について|にとって|によって|において|に対して|によると|をもって)$/, 'Trợ từ'],
-    [/^(まだ|もう|あまり|ぜんぜん|全然|とても|もし|もしも|たぶん|きっと|ちょうど|すこし|少し|ずっと|よく|また|まるで|たとえ|いくら|どんなに|せっかく|どうも|どうか|ぜひ|必ず|かならず|決して|けっして|なかなか|さっぱり|めったに|ほとんど|一度も|いちども|少しも|すこしも|ちっとも|あまりにも|あまりに|もっと|一番|いちばん|まさか|やはり|やっぱり|さすが|とうとう|ついに|やっと|すでに|いよいよ)$/, 'Trạng từ'],
-    [/^(のに|ので|から|けど|けれど|けれども|が|し|ても|でも|ながら|たり|たら|ば|と|なら|のに対して|それに|しかし|だから|それで)$/, 'Liên từ'],
-    [/^(ない|た|ます|です|だ|でした|ました|ません|ませんでした|なかった|らしい|ようだ|みたいだ|そうだ|べきだ|はずだ|つもり|ところ|ことだ|ものだ|わけだ|わけではない|かもしれない|でしょう|だろう|ください|なさい|たい|たがる|いる|ある|おく|しまう|みる|くる|いく|あげる|くれる|もらう|いません|ています|てある|られる|れる|させる|せる)$/, 'Trợ động từ'],
-    [/^(お|ご)$/, 'Tiền tố'],
-    [/^(普通形|ふつうけい)$/, 'Thể thường']
-  ];
   var LATIN = /[A-Za-zÀ-ỹ]/;
-  function kanaType(ja) {
-    var t = String(ja).replace(/^[〜~\-]/, '').replace(/[)）]$/, '');
-    if (/^(意向形)$/.test(t)) return 'Thể ý chí';
-    if (/^(しまい|い|あり|おき|み|き|いき|あげ|くれ|もらい|しまっ|ちゃい|じゃい)(ます|ました|ません|ませんでした|た)$/.test(t)) return 'Trợ động từ';
-    if (/^(辞書形)$/.test(t)) return 'Thể từ điển';
-    for (var i = 0; i < KANA_TYPE.length; i++) if (KANA_TYPE[i][0].test(t)) return KANA_TYPE[i][1];
-    if (/^[ぁ-ゖ]{1,2}$/.test(t) || /^-/.test(String(ja))) return 'Đuôi chia';
-    if (/(ない|ます|です|だ|た|ければ|すぎる|くなる)$/.test(t) && t.length <= 4) return 'Đuôi chia';
-    return 'Mẫu cố định';
-  }
   function parseUnitText(text) {
     var rest = String(text).trim(), units = [];
     for (;;) {
@@ -322,9 +303,8 @@
     });
     return out;
   }
-  function slotHtml(label, chip) {
-    return '<span class="jp-slot"><span class="jp-slot__lbl">' + esc(label) + '</span>' + chip + '</span>';
-  }
+  // owner 18/12: no word-type notes over the chips
+  function slotHtml(label, chip) { return chip; }
   function grammarChipsHtml(text) {
     if (!has(text)) return '';
     var n = 0, chips = [];
@@ -343,7 +323,7 @@
         }
         if (r.ja) {
           n += 1;
-          html += slotHtml(kanaType(r.ja) + note, '<span class="jp-chip jp-chip--ja jp-ja jp-gr-c' + (((n - 1) % 3) + 1) + '">' + esc(r.ja) + '</span>');
+          html += slotHtml('', '<span class="jp-chip jp-chip--ja jp-ja jp-gr-c' + (((n - 1) % 3) + 1) + '">' + esc(r.ja) + '</span>');
         }
         if (html) group.push(html);
       });
