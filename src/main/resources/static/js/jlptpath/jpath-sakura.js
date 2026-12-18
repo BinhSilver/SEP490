@@ -70,7 +70,7 @@
 })(typeof window !== 'undefined' ? window : null);
 
 /* 18/12 owner "mỗi luồng trang một kiểu hoa văn chìm": tag the page with its flow so the dotted background picks its motif
-   (JLPT = 青海波 waves, Giao tiếp = 亀甲 hexagons, Lộ trình của tôi / khảo sát / Smart Test = 麻の葉 leaves) */
+   (JLPT = 青海波 waves, Giao tiếp = 桜 blossoms, Lộ trình của tôi / khảo sát / Smart Test = 扇 fans) */
 (function () {
   if (typeof document === 'undefined' || !document.documentElement) return;
   var path = location.pathname, q = location.search;
