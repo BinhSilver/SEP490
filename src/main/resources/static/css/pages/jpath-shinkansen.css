@@ -1450,3 +1450,12 @@ body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > 
 body#jlabBasePage #jlabBaseContent .jp-kstage__more-body:not(#skx):not(#skx2) > .jp-kstage__row{grid-row:2}
 /* the kana part sheet has top/bottom rules only, so its corners stay square (no bent lines) */
 body#jlabBasePage #jlabBaseContent section.paper.jp-kstage__focus:not(#skx):not(#skx2):not(#skx3){border-radius:0!important}
+/* parity: dark outlines drawn as inset rings where light has no border (no size change between themes) */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-conf-bar,.jp-conf-tabs,.jp-pair):not(#skx):not(#skx2):not(#skx3):not(#skx4){border-width:0!important;box-shadow:inset 0 0 0 1px #6d3a6a!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-side-heat__cell,a.jp-link-btn):not(#skx):not(#skx2):not(#skx3):not(#skx4){border-width:0!important;box-shadow:inset 0 0 0 1px #6d3a6a}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent a.jp-link-btn:not(#skx):not(#skx2):not(#skx3):not(#skx4){box-shadow:inset 0 0 0 1px #985a90}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.jp-side__views,.jp-side__range):not(#skx):not(#skx2):not(#skx3){border-bottom-width:0!important;box-shadow:inset 0 -1px 0 #6d3a6a}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .jp-side-btn:not(#skx):not(#skx2):not(#skx3){font-weight:600!important}
+/* level summary ticket in dark: same plum ticket as the map's go button, readable text */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .tkbtn:not(#skx):not(#skx2):not(#skx3){background-color:#3b2438!important;background-image:repeating-linear-gradient(45deg,rgba(247,198,240,.08) 0 2px,transparent 2px 6px)!important;border-color:#6d3a6a!important}
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent .tkbtn :is(.tkbtn__l,.tkbtn__l *):not(#skx):not(#skx2){color:#f3d7ee!important}
