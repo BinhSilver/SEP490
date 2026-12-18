@@ -857,7 +857,7 @@
       grammarSection('Sắc thái', grammar.nuanceVi) + grammarSection('Lỗi thường gặp', grammar.commonMistakesVi) +
       (exampleHtml ? '<section class="dict-grammar__section"><h2>Ví dụ</h2><ul class="dict-grammar__examples">' + exampleHtml + '</ul></section>' : '') +
       (relatedHtml ? '<section class="dict-grammar__section"><h2>Ngữ pháp liên quan</h2><div class="dict-grammar__related">' + relatedHtml + '</div></section>' : '') +
-      (occurrenceHtml ? '<section class="dict-grammar__section"><h2>Xuất hiện trong giáo trình</h2><ul class="dict-grammar__occurrences">' + occurrenceHtml + '</ul></section>' : '') +
+      (occurrenceHtml ? '<section class="dict-grammar__section"><h2>Xuất hiện trong sách điện tử</h2><ul class="dict-grammar__occurrences">' + occurrenceHtml + '</ul></section>' : '') +
       '</article>';
   }
   function renderGrammarResults(page) {

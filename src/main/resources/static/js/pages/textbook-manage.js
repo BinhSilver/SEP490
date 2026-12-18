@@ -29,7 +29,7 @@ window.AdminShell.ready.then(function (allowed) {
     VOCABULARY: 'Từ vựng', GRAMMAR: 'Ngữ pháp', READING: 'Đọc', LISTENING: 'Nghe',
     SPEAKING: 'Nói', ONYOMI: 'Onyomi', KUNYOMI: 'Kunyomi'
   };
-  var LESSON_TYPE_LABELS = { CURRICULUM: 'Giáo trình', AMON: 'Âm On', REVIEW: 'Ôn tập' };
+  var LESSON_TYPE_LABELS = { CURRICULUM: 'Sách điện tử', AMON: 'Âm On', REVIEW: 'Ôn tập' };
   var STATUS_LABELS = { DRAFT: 'Nháp', PUBLISHED: 'Đang công bố', ARCHIVED: 'Đã lưu trữ' };
 
   /** textbooks: danh sách phẳng; trees[id]: cây đã tải; expanded: id đang mở. */
@@ -249,7 +249,7 @@ window.AdminShell.ready.then(function (allowed) {
   function renderSummary(visibleCount) {
     if (!summaryEl) return;
     var total = state.textbooks.filter(function (t) { return showArchived() || !isArchived(t); }).length;
-    var text = 'Hiển thị ' + visibleCount + ' / ' + total + ' giáo trình';
+    var text = 'Hiển thị ' + visibleCount + ' / ' + total + ' sách điện tử';
     if (filters.q && trees.loading) text += ' · đang tải tên phần / bài để tìm (' + trees.done + '/' + trees.total + ')…';
     summaryEl.textContent = text;
     if (clearFiltersEl) clearFiltersEl.hidden = activeFilterCount() === 0;
@@ -418,7 +418,7 @@ window.AdminShell.ready.then(function (allowed) {
       + '<i class="fa-solid ' + icon + '" aria-hidden="true"></i></button>';
   }
 
-  var ARCHIVED_PARENT_REASON = 'Giáo trình đang lưu trữ — khôi phục giáo trình để sửa nội dung bên trong';
+  var ARCHIVED_PARENT_REASON = 'Sách điện tử đang lưu trữ — khôi phục sách điện tử để sửa nội dung bên trong';
 
   /**
    * [JLAS2-17] Nút "Xem trước" = link sang trang học viên (tab mới). Tài khoản biên soạn xem được cả mục Nháp
@@ -442,7 +442,7 @@ window.AdminShell.ready.then(function (allowed) {
   function lessonHiddenNote(lesson, textbook) {
     if (lesson.status === 'ARCHIVED') return 'Học viên không thấy bài này (Đã lưu trữ)';
     if (lesson.status !== 'PUBLISHED') return 'Học viên chưa thấy bài này (Nháp)';
-    if (textbook && textbook.status !== 'PUBLISHED') return 'Học viên chưa thấy bài này (giáo trình đang Nháp)';
+    if (textbook && textbook.status !== 'PUBLISHED') return 'Học viên chưa thấy bài này (sách điện tử đang Nháp)';
     return '';
   }
 
@@ -581,19 +581,19 @@ window.AdminShell.ready.then(function (allowed) {
       } else {
         var units = tree.units || [];
         body = (units.length
-          ? '<div class="manage-book-bulk"><span class="manage-book-bulk__label">Cả giáo trình:</span>'
+          ? '<div class="manage-book-bulk"><span class="manage-book-bulk__label">Cả sách điện tử:</span>'
             + bulkScopeButtons('textbook', textbook.id, lockReason) + '</div>'
           : '')
           + '<ul class="manage-units" data-sort-group="unit" data-textbook-id="' + textbook.id + '">'
           + (units.length
             ? units.filter(function (u) { return unitInSearch(hit, u); }).map(function (u) { return unitBlock(u, lockReason, hit, textbook); }).join('')
-            : '<li class="manage-empty-hint">Giáo trình này chưa có phần nào.</li>')
+            : '<li class="manage-empty-hint">Sách điện tử này chưa có phần nào.</li>')
           + '</ul>';
       }
     }
     return '<section class="manage-book' + (isArchived(textbook) ? ' is-archived-row' : '') + '" data-id="' + textbook.id + '">'
       + '<div class="manage-row manage-row--book">'
-      + selectBox('textbook', textbook, 'giáo trình ' + textbook.title)
+      + selectBox('textbook', textbook, 'sách điện tử ' + textbook.title)
       + '<button type="button" class="manage-toggle" data-action="toggle" data-kind="textbook" data-id="' + textbook.id + '"'
       + ' aria-expanded="' + (open ? 'true' : 'false') + '">'
       + '<i class="fa-solid ' + (open ? 'fa-chevron-down' : 'fa-chevron-right') + '" aria-hidden="true"></i></button>'
@@ -606,10 +606,10 @@ window.AdminShell.ready.then(function (allowed) {
       + statusBadge(textbook.status)
       + '<span class="manage-row__actions">'
       + iconBtn('add-unit', 'textbook', textbook.id, 'fa-plus', 'Thêm phần', '', lockReason)
-      + iconBtn('edit', 'textbook', textbook.id, 'fa-pen', 'Sửa giáo trình', '', lockReason)
+      + iconBtn('edit', 'textbook', textbook.id, 'fa-pen', 'Sửa sách điện tử', '', lockReason)
       + previewLink('/textbooks/' + textbook.id,
-        textbook.status === 'PUBLISHED' ? '' : 'Học viên chưa thấy giáo trình này (Nháp)',
-        isArchived(textbook) ? 'Giáo trình đã lưu trữ — không hiện ở trang học viên, khôi phục để xem trước' : '')
+        textbook.status === 'PUBLISHED' ? '' : 'Học viên chưa thấy sách điện tử này (Nháp)',
+        isArchived(textbook) ? 'Sách điện tử đã lưu trữ — không hiện ở trang học viên, khôi phục để xem trước' : '')
       // Nút trạng thái của CHÍNH giáo trình không khoá: đó là lối khôi phục duy nhất.
       + statusButtons('textbook', textbook)
       + '</span></div>'
@@ -631,7 +631,7 @@ window.AdminShell.ready.then(function (allowed) {
     if (!visible.length && state.textbooks.length) {   // có dữ liệu nhưng bộ lọc / ô lưu trữ ẩn hết
       emptyEl.hidden = true;
       treeEl.hidden = false;
-      treeEl.innerHTML = '<p class="manage-empty-hint">Không có giáo trình nào khớp bộ lọc.</p>';
+      treeEl.innerHTML = '<p class="manage-empty-hint">Không có sách điện tử nào khớp bộ lọc.</p>';
       renderBulkBar();
       return;
     }
@@ -685,7 +685,7 @@ window.AdminShell.ready.then(function (allowed) {
 
   function changeStatus(action, kind, id) {
     var rule = STATUS_ACTIONS[action];
-    var label = kind === 'textbook' ? 'giáo trình' : 'bài học';
+    var label = kind === 'textbook' ? 'sách điện tử' : 'bài học';
     if (action === 'archive'
       && !window.confirm('Lưu trữ ' + label + ' này? Học viên sẽ không thấy nữa, nhưng dữ liệu và tiến độ đã học vẫn được giữ.')) {
       return;
@@ -705,7 +705,7 @@ window.AdminShell.ready.then(function (allowed) {
 
   // ── Công bố / ẩn hàng loạt ─────────────────────────────────────────────────
 
-  var KIND_LABELS = { textbook: 'giáo trình', lesson: 'bài học' };
+  var KIND_LABELS = { textbook: 'sách điện tử', lesson: 'bài học' };
   var BULK_ACTIONS = {
     PUBLISH: { status: 'PUBLISHED', verb: 'Công bố', effect: 'Học viên sẽ thấy các nội dung này.' },
     UNPUBLISH: { status: 'DRAFT', verb: 'Ẩn (về Nháp)', effect: 'Học viên sẽ không còn thấy các nội dung này.' }
@@ -763,7 +763,7 @@ window.AdminShell.ready.then(function (allowed) {
     if (!bulkBarEl) return;
     bulkBarEl.hidden = total === 0 && !bulk.result && !bulk.busy;
     var parts = [];
-    if (nBooks) parts.push(nBooks + ' giáo trình');
+    if (nBooks) parts.push(nBooks + ' sách điện tử');
     if (nLessons) parts.push(nLessons + ' bài');
     bulkBarEl.querySelector('[data-bulk-count]').textContent = total
       ? 'Đã chọn ' + total + ' (' + parts.join(', ') + ')' : 'Chưa chọn mục nào';
@@ -1126,8 +1126,8 @@ window.AdminShell.ready.then(function (allowed) {
   function textbookForm(existing) {
     var levels = [{ value: '', label: '— không theo cấp độ —' }]
       .concat(['N5', 'N4', 'N3', 'N2', 'N1'].map(function (l) { return { value: l, label: l }; }));
-    openModal(existing ? 'Sửa giáo trình' : 'Thêm giáo trình',
-      field('Tên giáo trình', 'title', existing ? existing.title : '', 'required maxlength="255"')
+    openModal(existing ? 'Sửa sách điện tử' : 'Thêm sách điện tử',
+      field('Tên sách điện tử', 'title', existing ? existing.title : '', 'required maxlength="255"')
       + textareaField('Mô tả', 'description', existing ? existing.description : '')
       + selectField('Cấp độ JLPT', 'jlptLevel', existing ? existing.jlptLevel : '', levels)
       + field('Chữ Hán trên thumbnail tự sinh', 'thumbnailKanji', existing ? existing.thumbnailKanji : '',
@@ -1135,8 +1135,8 @@ window.AdminShell.ready.then(function (allowed) {
       + themeColorField(existing ? existing.themeColor : '')
       + (existing && canManageThumbnail()
         ? thumbnailUploaderHtml(existing)
-        : (existing ? '' : '<p class="manage-form__hint">Lưu giáo trình trước, sau đó bấm Sửa để thêm ảnh thumbnail.</p>'))
-      + '<p class="manage-form__hint">Giáo trình mới luôn ở trạng thái nháp. Công bố bằng nút con mắt ở danh sách.</p>',
+        : (existing ? '' : '<p class="manage-form__hint">Lưu sách điện tử trước, sau đó bấm Sửa để thêm ảnh thumbnail.</p>'))
+      + '<p class="manage-form__hint">Sách điện tử mới luôn ở trạng thái nháp. Công bố bằng nút con mắt ở danh sách.</p>',
       function (values) {
         var body = JSON.stringify({
           title: values.title, description: values.description, jlptLevel: values.jlptLevel,
@@ -1335,7 +1335,7 @@ window.AdminShell.ready.then(function (allowed) {
     });
     removeBtn.addEventListener('click', function () {
       if (busy || state.submitting || !currentUrl) return;
-      if (!window.confirm('Gỡ ảnh thumbnail? Giáo trình sẽ quay về thumbnail tự sinh.')) return;
+      if (!window.confirm('Gỡ ảnh thumbnail? Sách điện tử sẽ quay về thumbnail tự sinh.')) return;
       run(request('/textbooks/' + encodeURIComponent(textbook.id) + '/thumbnail', { method: 'DELETE' }),
         'Đã gỡ ảnh thumbnail.');
     });
@@ -1576,6 +1576,6 @@ window.AdminShell.ready.then(function (allowed) {
   setupFilters();
 
   loadTextbooks().catch(function (err) {
-    showError(err.message || 'Không tải được danh sách giáo trình.');
+    showError(err.message || 'Không tải được danh sách sách điện tử.');
   });
 });

@@ -481,7 +481,7 @@ window.AdminShell.ready.then(function (allowed) {
     if (previewEl && lesson.textbookId) {
       var hiddenNote = lesson.status === 'ARCHIVED' ? 'Học viên không thấy bài này (Đã lưu trữ)'
         : lesson.status !== 'PUBLISHED' ? 'Học viên chưa thấy bài này (Nháp)'
-          : lesson.textbookStatus && lesson.textbookStatus !== 'PUBLISHED' ? 'Học viên chưa thấy bài này (giáo trình đang Nháp)' : '';
+          : lesson.textbookStatus && lesson.textbookStatus !== 'PUBLISHED' ? 'Học viên chưa thấy bài này (sách điện tử đang Nháp)' : '';
       var previewLabel = 'Xem trước bài này như học viên' + (hiddenNote ? ' — ' + hiddenNote : '') + ' (mở tab mới)';
       previewEl.href = '/textbooks/' + encodeURIComponent(lesson.textbookId) + '/lessons/' + encodeURIComponent(lessonId);
       previewEl.title = previewLabel;
@@ -505,7 +505,7 @@ window.AdminShell.ready.then(function (allowed) {
       state.lesson = data;
       // Giáo trình đã lưu trữ: khoá mọi thao tác ghi. Backend cũng trả 409, đây là để báo trước.
       state.locked = data.textbookStatus === 'ARCHIVED'
-        ? 'Giáo trình đang lưu trữ — khôi phục giáo trình để sửa nội dung bên trong'
+        ? 'Sách điện tử đang lưu trữ — khôi phục sách điện tử để sửa nội dung bên trong'
         : '';
       if (state.locked) {
         lockedEl.textContent = state.locked + '.';

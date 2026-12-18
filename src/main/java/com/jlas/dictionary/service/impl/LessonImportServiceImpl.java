@@ -144,7 +144,7 @@ public class LessonImportServiceImpl implements LessonImportService {
         Lesson lesson = lessonRepository.findWithUnitById(lessonId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Lesson not found: " + lessonId));
         if (STATUS_ARCHIVED.equals(lesson.getUnit().getTextbook().getStatus())) {
-            throw new ApiException(ErrorCode.CONFLICT, "Giáo trình đã lưu trữ, không nhập thêm nội dung được.");
+            throw new ApiException(ErrorCode.CONFLICT, "Sách điện tử đã lưu trữ, không nhập thêm nội dung được.");
         }
 
         WorkbookData data = readWorkbook(readBytes(file));
