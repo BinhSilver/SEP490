@@ -240,26 +240,70 @@
 
   /* owner 18/12: a grammar card of its own: coloured formula parts, usage as short points, a Lưu ý box,
      examples always open with the pattern's own kana tinted in the colour of its formula part */
+  // owner 18/12: every formula part shows its slot type (V-て = Động từ thể て, N, Aい/Aな, O…) apart from its fixed kana
+  var SLOT_NAME = { V: 'Động từ', N: 'Danh từ', O: 'Tân ngữ', S: 'Câu', 'Aい': 'Tính từ い', 'Aな': 'Tính từ な', A: 'Tính từ' };
+  var FORM_NAME = { 'て': 'thể て', 'た': 'thể た', 'ない': 'thể ない', 'ます': 'thể ます', 'る': 'thể từ điển', 'ば': 'thể ば',
+    'よう': 'thể ý chí', 'たい': 'thể たい' };
+  var UNIT = /^(V|N|O|S|A-?い|A-?な|A)(\d?)(?:-(ない|ます|よう|たい|て|た|る|ば))?/;
+  function splitTop(text) {
+    var out = [], depth = 0, cur = '';
+    String(text || '').split('').forEach(function (ch) {
+      if (ch === '(' || ch === '（') depth++;
+      if (ch === ')' || ch === '）') depth = Math.max(0, depth - 1);
+      if (ch === '+' && depth === 0) { out.push(cur); cur = ''; } else cur += ch;
+    });
+    out.push(cur);
+    return out.map(function (t) { return t.trim(); }).filter(has);
+  }
+  function parsePart(part) {
+    var rest = String(part).trim(), units = [];
+    for (;;) {
+      var m = UNIT.exec(rest);
+      if (!m) break;
+      var code = m[1].replace('-', '');
+      units.push({ code: m[0], label: SLOT_NAME[code] + (m[2] ? ' ' + m[2] : '') + (m[3] ? ' ' + FORM_NAME[m[3]] : '') });
+      rest = rest.slice(m[0].length);
+      var sep = /^\s*[\/・]\s*/.exec(rest);
+      if (sep && UNIT.test(rest.slice(sep[0].length))) { rest = rest.slice(sep[0].length); continue; }
+      break;
+    }
+    var note = '';
+    var nm = /^\s*[(（]([^)）]*)[)）]/.exec(rest);
+    if (nm) { note = nm[1].trim(); rest = rest.slice(nm[0].length); }
+    rest = rest.trim();
+    var ja = /[ぁ-ゖァ-ヺー一-龯〜]/.test(rest) ? rest : '';
+    var plain = !units.length && !ja ? rest : '';
+    if (!ja && rest && units.length) note = (note ? note + ' ' : '') + rest;
+    return { units: units, note: note, ja: ja, plain: plain };
+  }
   function grammarParts(text) {
     var out = [];
-    String(text || '').split(/\s*\+\s*|\s+/).filter(has).forEach(function (p) {
-      if (slotLabel(p)) return;
-      var kana = String(p).match(/[ぁ-ゖァ-ヺー]+/g);
-      if (kana) out.push(kana.join(''));
+    splitTop(text).forEach(function (p) {
+      var ja = parsePart(p).ja.match(/[ぁ-ゖァ-ヺー]+/g);
+      if (ja) out.push(ja.join(''));
     });
     return out;
   }
   function grammarChipsHtml(text) {
     if (!has(text)) return '';
-    var n = 0;
-    var parts = String(text).split(/\s*\+\s*|\s+/).filter(has);
-    return '<div class="jp-study-formula jp-gr-formula"><div class="jp-study-chips">'
-      + parts.map(function (p) {
-        var slot = slotLabel(p);
-        if (slot) return '<span class="jp-chip jp-chip--slot">' + esc(slot) + '</span>';
+    var n = 0, chips = [];
+    splitTop(text).forEach(function (p) {
+      var r = parsePart(p), html = '';
+      if (r.units.length) {
+        html += '<span class="jp-chip jp-chip--slot"><b class="jp-slot__code">' + esc(r.units.map(function (u) { return u.code; }).join(' / '))
+          + '</b><span class="jp-slot__lbl">' + esc(r.units.map(function (u) { return u.label; }).join(' / '))
+          + (r.note ? ' · ' + esc(r.note) : '') + '</span></span>';
+      } else if (r.plain) {
+        html += '<span class="jp-chip jp-chip--slot"><span class="jp-slot__lbl">' + esc(r.plain) + (r.note ? ' · ' + esc(r.note) : '') + '</span></span>';
+      }
+      if (r.ja) {
         n += 1;
-        return '<span class="jp-chip jp-chip--ja jp-ja jp-gr-c' + (((n - 1) % 3) + 1) + '">' + esc(p) + '</span>';
-      }).join('<span class="jp-study-plus" aria-hidden="true">+</span>') + '</div></div>';
+        html += '<span class="jp-chip jp-chip--ja jp-ja jp-gr-c' + (((n - 1) % 3) + 1) + '">' + esc(r.ja) + '</span>';
+      }
+      if (html) chips.push(html);
+    });
+    return '<div class="jp-study-formula jp-gr-formula"><div class="jp-study-chips">'
+      + chips.join('<span class="jp-study-plus" aria-hidden="true">+</span>') + '</div></div>';
   }
   function tintPattern(html, parts) {
     if (!parts.length) return html;
@@ -304,7 +348,7 @@
     var aiHtml = isCheck(card) ? '' : '<div class="jp-gr-ai" data-jp-gr-ai="' + aiData + '"><div class="jp-gr-ai__list"></div>'
       + '<button type="button" class="jp-btn jp-gr-ai__btn" data-jp-gr-ai-btn><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'
       + '<path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8L10 2z" fill="currentColor"/></svg>'
-      + '<span>Thêm ví dụ từ AI</span></button><p class="jp-gr-ai__note" role="status"></p></div>';
+      + '<span>Thêm ví dụ &amp; mẹo từ AI</span></button><p class="jp-gr-ai__note" role="status"></p></div>';
     var exHtml = (ex || aiHtml) ? '<section class="jp-gr-examples"><h3 class="jp-study-label">Ví dụ</h3>' + ex + aiHtml + '</section>' : '';
     return core + extrasWrap(exHtml + mnemonicHtml(card), true);
   }
@@ -327,6 +371,10 @@
           + (has(e.reading) ? '<div class="jp-ex-reading jp-ja">' + esc(e.reading) + '</div>' : '')
           + '<div class="jp-ex-vi">' + esc(e.vi) + '</div></div>';
       }).join(''));
+      if (res && res.tipVi) {
+        box.querySelector('.jp-gr-ai__list').insertAdjacentHTML('beforeend', '<aside class="jp-gr-tip"><span class="jp-gr-tip__tag">Mẹo</span><p>'
+          + esc(res.tipVi) + '</p></aside>');
+      }
       note.textContent = (res && res.chargeNote) || '';
       btn.hidden = true;
     }, function (err) {
