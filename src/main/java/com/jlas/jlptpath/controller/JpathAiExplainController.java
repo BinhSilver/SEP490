@@ -58,4 +58,12 @@ public class JpathAiExplainController {
         return ResponseEntity.ok(ApiResponse.ok("OK",
                 explainService.ask(user != null ? user.userId() : null, request)));
     }
+
+    @PostMapping("/grammar-examples")
+    public ResponseEntity<ApiResponse<JpathAiExplainService.GrammarExampleResponse>> grammarExamples(
+            @AuthenticationPrincipal UserPrincipal user,
+            @RequestBody JpathAiExplainService.GrammarExampleRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("OK",
+                explainService.grammarExamples(user != null ? user.userId() : null, request)));
+    }
 }
