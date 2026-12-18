@@ -327,7 +327,9 @@
         }
         if (html) group.push(html);
       });
-      if (group.length) chips.push(group.join('<span class="jp-study-or" aria-label="hoặc">/</span>'));
+      // owner 18/12: alternatives of one slot stack vertically
+      if (group.length) chips.push(group.length > 1 ? '<span class="jp-gr-alt" role="group" aria-label="Một trong các dạng">'
+        + group.map(function (g) { return '<span class="jp-gr-alt__row">' + g + '</span>'; }).join('') + '</span>' : group[0]);
     });
     return '<div class="jp-study-formula jp-gr-formula"><div class="jp-study-chips">'
       + chips.join('<span class="jp-study-plus" aria-hidden="true">+</span>') + '</div></div>';
