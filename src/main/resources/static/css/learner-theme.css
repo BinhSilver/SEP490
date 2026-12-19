@@ -627,3 +627,9 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage.page-shadowing-progress mai
 .st-skel__bar { height: 56px; border-radius: 14px; }
 @media (max-width: 760px) { .st-skel__row { grid-template-columns: 1fr; } }
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage.page-textbooks .lesson-tab.is-active .lesson-tab__count:not(#p1):not(#p2) { background: #fff !important; color: #772c75 !important; }
+/* owner 19/12: confirm ticket in dark — dark card, light text, same layout */
+:is(html.dark,[data-theme="dark"]) body#jlabBasePage .jp-sk-ticket:not(#p1):not(#p2){background:repeating-linear-gradient(45deg,rgb(227 166 221/.06) 0 2px,transparent 2px 6px),linear-gradient(#2c2833,#26232c)!important;border:1px solid #3a3541!important;color:#ece8f0!important;--jp-sk-ink:#ece8f0;--jp-sk-muted:#b6aec0;--jp-sk-accent:#f0c4ec}
+:is(html.dark,[data-theme="dark"]) body#jlabBasePage .jp-sk-ticket :is(.jp-sk-ticket__top b,.jp-sk-ticket__st,.jp-sk-ticket__info b):not(#p1){color:#ece8f0!important}
+:is(html.dark,[data-theme="dark"]) body#jlabBasePage .jp-sk-ticket :is(.jp-sk-ticket__top,.jp-sk-ticket__st small,.jp-sk-ticket__info):not(#p1){color:#b6aec0!important}
+:is(html.dark,[data-theme="dark"]) body#jlabBasePage .jp-sk-ticket .jp-sk-ticket__mid:not(#p1){color:#f0c4ec!important}
+:is(html.dark,[data-theme="dark"]) body#jlabBasePage .jp-sk-ticket .jp-sk-ticket__top:not(#p1){border-bottom-color:#3a3541!important}
