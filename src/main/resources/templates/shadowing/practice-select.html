@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="/shadowing/css/responsive-player.css?v=20261126-rem">
     <link rel="stylesheet" href="/css/components/date-wheel.css?v=20261102-wheel2">
     <link rel="stylesheet" href="/shadowing/css/age-gate.css?v=20261116-no-age-picker">
-    <link rel="stylesheet" href="/shadowing/css/study-standard.css?v=20261124-study">
+    <link rel="stylesheet" href="/shadowing/css/study-standard.css?v=20261219-practice">
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold">
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
 </head>
@@ -39,19 +39,19 @@
                     <h2 id="practice-mode-heading">Chọn chế độ</h2>
                     <div id="practice-mode-grid">
                         <button type="button" class="practice-mode-card is-selected" data-mode="SHADOWING" aria-pressed="true">
-                            <i class="fa-solid fa-microphone-lines"></i>
+                            <i aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg></i>
                             <span><strong>Shadowing</strong></span>
                             <em>Hiện có</em>
                         </button>
                         <button type="button" class="practice-mode-card" data-mode="LISTENING" aria-pressed="false">
-                            <i class="fa-solid fa-pen-to-square"></i>
+                            <i aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg></i>
                             <span><strong>Luyện nghe</strong></span>
                             <em>Câu ngẫu nhiên</em>
                         </button>
                     </div>
                 </section>
             </div>
-            <div class="ps-hero__text">
+            <div class="ps-hero__text is-loading">
                 <h1 id="practice-video-title">Đang tải bài học…</h1>
                 <ul id="practice-facts" class="ps-facts" aria-label="Thông tin bài học">
                     <li><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span id="practice-subtitle-count">-- câu</span></li>

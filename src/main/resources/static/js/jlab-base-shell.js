@@ -29,7 +29,7 @@
   // owner 18/12: one skeleton loading look on every learner page
   if (!document.querySelector('script[src*="/js/learner-skeleton.js"]')) {
     var skelScript = document.createElement('script');
-    skelScript.src = '/js/learner-skeleton.js?v=20261218j';
+    skelScript.src = '/js/learner-skeleton.js?v=20261219r';
     document.head.appendChild(skelScript);
   }
 
