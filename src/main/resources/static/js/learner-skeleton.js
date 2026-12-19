@@ -16,7 +16,7 @@
     '.ls-skel{padding:14px 16px!important;background:transparent!important;border:0!important;box-shadow:none!important}.ls-skel__sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
     '.ls-skel__b{display:block;height:12px;margin:0 0 10px;border-radius:6px;background:linear-gradient(90deg,#f3e6f1 0%,#fbf3fa 50%,#f3e6f1 100%);background-size:200% 100%;animation:lsSkel 1.3s ease-in-out infinite}' +
     '.ls-skel__b--t{width:40%;height:18px}.ls-skel__b--m{width:92%}.ls-skel__b--s{width:64%;margin:0}' +
-    'html:is(.dark,[data-theme="dark"]) .ls-skel__b{background:linear-gradient(90deg,#26242c 0%,#2f2c35 50%,#26242c 100%);background-size:200% 100%}' +
+    'html:is(.dark,[data-theme="dark"]) .ls-skel__b{background:linear-gradient(90deg,#2a2630 0%,#342f3b 50%,#2a2630 100%);background-size:200% 100%}' +
     '.ls-skel :is(.spinner,[class*="spinner"],.fa-spin,.loader,[class*="loader"]){display:none!important}' +
     '.ls-sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ls-min,220px),1fr));gap:14px}' +
     '.ls-sk-card{border:1px solid #f0e2ee;border-radius:12px;padding:14px;background:#fff}' +
@@ -25,7 +25,7 @@
     '.ls-skel{width:100%;box-sizing:border-box}.ls-sk-list{padding:4px 16px}.ls-sk-list .ls-sk-row:last-child{border-bottom:0}' +
     '.ls-sk-post{margin-bottom:16px;padding:16px 20px}.ls-sk-post .ls-sk-row{border:0;padding:0}' +
     '.ls-sk-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:14px;padding-top:12px;border-top:1px solid #f3e9f2}.ls-sk-acts .ls-skel__b{width:60%;margin:0 auto;height:10px}' +
-    'html:is(.dark,[data-theme="dark"]) .ls-sk-acts{border-color:#2f2c35}' +
+    'html:is(.dark,[data-theme="dark"]) .ls-sk-acts{border-color:#342f3b}' +
     '.ls-sk-dot{flex:0 0 auto;width:40px;height:40px;border-radius:50%}' +
     '.ls-sk-thumb{height:var(--ls-thumb,120px);border-radius:8px;margin-bottom:12px}' +
     '.ls-sk-hero{height:150px;border-radius:24px;margin-bottom:18px}' +
@@ -33,8 +33,8 @@
     '.ls-sk-tile{height:96px;border-radius:14px;margin:0}' +
     '.ls-sk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}' +
     '.ls-sk-stats .ls-skel__b{height:70px;border-radius:12px;margin:0}' +
-    'html:is(.dark,[data-theme="dark"]) .ls-sk-card{background:#1f1d24;border-color:#2f2c35}' +
-    'html:is(.dark,[data-theme="dark"]) .ls-sk-row{border-color:#2f2c35}' +
+    'html:is(.dark,[data-theme="dark"]) .ls-sk-card{background:#231f28;border-color:#342f3b}' +
+    'html:is(.dark,[data-theme="dark"]) .ls-sk-row{border-color:#342f3b}' +
     '@keyframes lsSkel{0%{background-position:100% 0}100%{background-position:-100% 0}}' +
     '@media (prefers-reduced-motion:reduce){.ls-skel__b{animation:none}}';
   document.head.appendChild(css);
@@ -110,7 +110,7 @@
   // owner 18/12: in dark mode the purple #a8409f is the button colour; where a page uses it as TEXT on a
   // dark surface it is unreadable, so such text gets the light accent instead
   var dkCss = document.createElement('style');
-  dkCss.textContent = 'html:is(.dark,[data-theme="dark"]) .ls-dk-accent{color:#f0c4ec!important}html:is(.dark,[data-theme="dark"]) .ls-dk-raise{background-color:#2f2c35!important;border-color:#48444f!important}html:is(.dark,[data-theme="dark"]) .ls-dk-raise{box-shadow:inset 0 0 0 1px #48444f}html:is(.dark,[data-theme="dark"]) .ls-dk-raise2{background-color:#393640!important;border-color:#524d59!important}';
+  dkCss.textContent = 'html:is(.dark,[data-theme="dark"]) .ls-dk-accent{color:#f0c4ec!important}html:is(.dark,[data-theme="dark"]) .ls-dk-raise{background-color:#342f3b!important;border-color:#4a4352!important}html:is(.dark,[data-theme="dark"]) .ls-dk-raise{box-shadow:inset 0 0 0 1px #4a4352}html:is(.dark,[data-theme="dark"]) .ls-dk-raise2{background-color:#3d3745!important;border-color:#574f60!important}';
   document.head.appendChild(dkCss);
   function isDark() { var h = document.documentElement; return h.classList.contains('dark') || h.getAttribute('data-theme') === 'dark'; }
   function lum(c) { var m = c.match(/[\d.]+/g); if (!m) return 1; var v = m.slice(0, 3).map(function (x) { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
