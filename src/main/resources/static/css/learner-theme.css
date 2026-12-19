@@ -609,3 +609,6 @@ html:not(.dark):not([data-theme="dark"]) body#jlabBasePage .about-word__romaji s
 /* owner 19/12: notifications head — same soft head as community, padded, button inside */
 body#jlabBasePage .ntf-header:not(#p1):not(#p2):not(#p3) { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 16px !important; flex-wrap: wrap; border: 0 !important; border-radius: 16px !important; box-shadow: none !important; padding: 20px 24px !important; background: linear-gradient(90deg, rgb(255 255 255 / 85%) 0%, rgb(255 255 255 / 0%) 75%) !important; }
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage .ntf-header:not(#p1):not(#p2):not(#p3) { background: linear-gradient(90deg, rgb(38 35 44 / 92%) 0%, rgb(38 35 44 / 0%) 75%) !important; }
+/* owner 19/12: path skeleton blocks in dark follow the new grey steps, not bright mauve */
+html:is(.dark,[data-theme="dark"]) body .jp-skel__b:not(#p1) { background: linear-gradient(90deg, #2c2933 0%, #3a3542 50%, #2c2933 100%) !important; background-size: 220% 100% !important; }
+html:is(.dark,[data-theme="dark"]) body .shd-sk:not(#p1) { background: linear-gradient(90deg, #2c2933 0%, #3a3542 50%, #2c2933 100%) !important; background-size: 220% 100% !important; }
