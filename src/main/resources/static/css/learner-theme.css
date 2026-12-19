@@ -587,3 +587,8 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage :is(.dict-recent-card__expr
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage .dict-daily-row__reading:not(#p1):not(#p2) { color: #f0c4ec !important; font-weight: 700 !important; }
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage :is(.dict-recent-card__gloss, .dict-daily-row__meaning):not(#p1):not(#p2) { color: #d9cfdf !important; }
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage .dict-badge:not(#p1):not(#p2) { background: #4a3454 !important; color: #f6d9f2 !important; border: 0 !important; border-radius: 999px !important; font-weight: 700 !important; }
+/* owner 19/12: dictionary rows had no inner room — pad cards, space rows apart (both modes) */
+body#jlabBasePage :is(.dict-recent-card, .dict-daily-row):not(#p1):not(#p2):not(#p3) { padding: 14px 18px !important; }
+body#jlabBasePage .dict-daily-list:not(#p1):not(#p2) { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+body#jlabBasePage .dict-recent-grid:not(#p1):not(#p2) { gap: 10px !important; }
+body#jlabBasePage .dict-home-panel:not(#p1):not(#p2):not(#p3) { padding: 22px !important; }
