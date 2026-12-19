@@ -51,7 +51,7 @@
 
   var KANA_READ = { N5: 'なごや', N4: 'きょうと', N3: 'しんおおさか', N2: 'ひろしま', N1: 'はかた' };
   var TRAIN_SVG = '<svg class="train" viewBox="0 0 150 36" aria-hidden="true"><path d="M4 6h86c28 0 48 10 56 26v2H4z" fill="#fff" stroke="#9aa3b8" stroke-width="1.4"/>'
-    + '<path d="M4 22h138" stroke="#b44bb1" stroke-width="3"/><path d="M14 11h12v7H14zM32 11h12v7H32zM50 11h12v7H50zM68 11h12v7H68z" fill="#d6e4f0"/></svg>';
+    + '<path d="M4 22h138" stroke="#9a4a95" stroke-width="3"/><path d="M14 11h12v7H14zM32 11h12v7H32zM50 11h12v7H50zM68 11h12v7H68z" fill="#d6e4f0"/></svg>';
 
   // owner 10/12 (mockup trang-7): arrival sign + train, KPI chips, the extras, then the next leg; same data and links
   function summaryHtml(s) {

@@ -1,6 +1,6 @@
 /* [JLAS-W0108] Shinkansen redesign (owner 10/12): shared look of the JLPT side pages, copied from the approved
    mockup css (target/mau-thiet-ke/css/trang-phu.css + .tkbtn/.stamp of sakura.css), scoped to .jp-sk-sub. */
-.jp-sk-sub{--line:#b44bb1;--line-deep:#8d338a;--line-soft:#f0abee;--line-tint:#fceffb;--line-wash:#fef7fe;--stamp:#b3261e;--ink-rose:#522750;
+.jp-sk-sub{--line:#9a4a95;--line-deep:#8d338a;--line-soft:#f0abee;--line-tint:#fceffb;--line-wash:#fef7fe;--stamp:#b3261e;--ink-rose:#522750;
   --font-jp:"Noto Sans JP",system-ui,sans-serif;--font-jp-display:"Klee One","Noto Sans JP",sans-serif;--color-on-surface:#161d1f;--color-on-surface-variant:#494551;font-size:15px;line-height:1.55}
 /* Dùng chung cho các trang phụ của lộ trình JLPT (bản mẫu 08/12) */
 .jp-sk-sub .back{display:inline-block;margin-bottom:14px;font-size:14px}
@@ -37,12 +37,12 @@
 .jp-sk-sub .ph h1{position:relative;display:inline-block}
 .jp-sk-sub .ph h1::after{content:"";position:absolute;left:-4px;right:-6px;bottom:2px;height:10px;background:linear-gradient(90deg,#f4caf3,#fbe5f9);border-radius:6px;z-index:-1;transform:skewX(-12deg)}
 .jp-sk-sub .paper>h2:first-child,.jp-sk-sub .paper>h3:first-child,.jp-sk-sub .sec>h2:first-child{display:flex;align-items:center;gap:8px}
-.jp-sk-sub .paper>h2:first-child::before,.jp-sk-sub .paper>h3:first-child::before,.jp-sk-sub .sec>h2:first-child::before{content:"";width:6px;height:1.05em;border-radius:3px;background:linear-gradient(#b44bb1,#eda9eb)}
+.jp-sk-sub .paper>h2:first-child::before,.jp-sk-sub .paper>h3:first-child::before,.jp-sk-sub .sec>h2:first-child::before{content:"";width:6px;height:1.05em;border-radius:3px;background:linear-gradient(#9a4a95,#eda9eb)}
 .jp-sk-sub .paper{transition:box-shadow .2s}
 .jp-sk-sub .paper:hover{box-shadow:0 10px 26px -16px rgba(180,75,177,.45)}
 .jp-sk-sub .opts{counter-reset:o}
 .jp-sk-sub .opts button{position:relative;padding-left:44px!important;text-align:left;cursor:pointer;transition:transform .12s,box-shadow .12s}
-.jp-sk-sub .opts button::before{counter-increment:o;content:counter(o);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#f8dcf6;color:#b44bb1;font:600 12px/22px system-ui;text-align:center}
+.jp-sk-sub .opts button::before{counter-increment:o;content:counter(o);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#f8dcf6;color:#9a4a95;font:600 12px/22px system-ui;text-align:center}
 .jp-sk-sub .opts button:hover:not(:disabled){transform:translateY(-1px)}
 .jp-sk-sub .opts button.right::before{background:#4caf7a;color:#fff;content:"✓"}
 .jp-sk-sub .opts button.wrong::before{background:#e07070;color:#fff;content:"✕"}
@@ -100,10 +100,10 @@ html:not(.dark) .jp-sk-sub .tkbtn__l small{color:var(--jp-sk-line-deep,#8d338a)}
 /* ---- owner 10/12 "sửa hết các trang còn lại": mockup palette for every Learning side page (white paper, pink tape,
    one pink accent instead of the old cream paper + purple) ---- */
 html:not(.dark) body main.jp-page.jp-page.jp-page.jp-page{
-  --color-primary:#b44bb1;--color-primary-fixed:#f8dcf6;--color-primary-container:#f8dcf6;--color-on-primary-container:#772c75;
-  --rf-accent:#b44bb1;--rf-tint:#f8dcf6;--rf-line:#efdeed;--rf-divider:#f2e7f1;
+  --color-primary:#9a4a95;--color-primary-fixed:#f8dcf6;--color-primary-container:#f8dcf6;--color-on-primary-container:#772c75;
+  --rf-accent:#9a4a95;--rf-tint:#f8dcf6;--rf-line:#efdeed;--rf-divider:#f2e7f1;
   --rf-paper:#fff;--rf-paper-edge:#f1d5f0;--rf-tape:rgb(228 184 227/.55);
-  --jp-primary:#b44bb1;--jp-line:#efdeed;
+  --jp-primary:#9a4a95;--jp-line:#efdeed;
 }
 /* 15/12 owner "hiệu ứng trỏ vào nút bị lỗi": base.css paints every a:hover with --color-primary-container, the pale
    tint above, so plain links (Xem chứng nhận, calendar days, Mở Sổ tay chung) turned almost white on hover. Same weight
@@ -124,7 +124,7 @@ html:not(.dark) body main.jp-page.jp-side .jp-side__views,html:not(.dark) body m
 html:not(.__a) body main.jp-page.jp-side .jp-side__views,html:not(.__a) body main.jp-page.jp-side .jp-side__range,html:not(.__a) body main.jp-page.jp-side .jp-side__tabs{gap:6px;padding:0!important;margin:0 0 14px}
 html:not(.dark) body main.jp-page.jp-side .jp-side__views .jp-side-btn,html:not(.dark) body main.jp-page.jp-side .jp-side__range .jp-side-btn,html:not(.dark) body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed]{min-width:100px;text-align:center;border:1px solid #eab8e8!important;background:var(--color-surface-container-lowest,#fff)!important;border-radius:999px!important;padding:7px 16px!important;color:#836182!important;font-weight:600;font-size:13.5px;box-shadow:none!important;text-decoration:none!important}
 html:not(.__a) body main.jp-page.jp-side .jp-side__views .jp-side-btn,html:not(.__a) body main.jp-page.jp-side .jp-side__range .jp-side-btn,html:not(.__a) body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed]{min-width:100px;padding:7px 16px!important;font-weight:600;font-size:13.5px}
-html:not(.dark) body main.jp-page.jp-side .jp-side-btn[aria-pressed=true]{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
+html:not(.dark) body main.jp-page.jp-side .jp-side-btn[aria-pressed=true]{background:#9a4a95!important;border-color:#9a4a95!important;color:#fff!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-btn[aria-pressed]::after{display:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-card{background:var(--color-surface-container-lowest,#fff)!important;border:0!important;border-radius:6px!important;box-shadow:0 1px 0 #f1d5f0,0 10px 24px -14px rgb(180 75 177/.28)!important;padding:18px 22px!important}
 html:not(.__a) body main.jp-page.jp-side .jp-side-card{padding:18px 22px!important}
@@ -133,7 +133,7 @@ html:not(.__a) body main.jp-page.jp-side .jp-side-card h2{font-size:16px!importa
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:10px!important;padding:12px 14px!important;box-shadow:none!important}
 html:not(.__a) body main.jp-page.jp-side .jp-stat-card{padding:12px 14px!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__icon{display:none!important}
-html:not(.dark) body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;color:#b44bb1!important;font-weight:600}
+html:not(.dark) body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;color:#9a4a95!important;font-weight:600}
 html:not(.__a) body main.jp-page.jp-side .jp-stat-card__value{font-size:22px!important;font-weight:600}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-card__label{font-size:13.5px!important;font-weight:600;color:var(--color-on-surface,#161d1f)!important}
 html:not(.__a) body main.jp-page.jp-side .jp-stat-card__label{font-size:13.5px!important;font-weight:600}
@@ -141,7 +141,7 @@ html:not(.dark) body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!impo
 html:not(.__a) body main.jp-page.jp-side .jp-stat-card__sub{font-size:12px!important}
 /* 15/12 contrast sweep: the small notes under the history numbers were 4.1:1 (#8a7a80, now #6b6673 = 5.6:1) and the
    chart's "Hôm nay" label took the bar pink (4.0:1); the label takes the deep pink, the bar keeps its colour */
-html:not(.dark) .jp-daychart__col.is-today .jp-daychart__day{color:#a3409f}
+html:not(.dark) .jp-daychart__col.is-today .jp-daychart__day{color:#8f4c89}
 html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell{border-radius:8px!important;background:#fff;border:0!important;box-shadow:inset 0 0 0 1px #eadbe8;color:#2b2230}
 html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell.is-empty{color:#6f6877}
 html:not(.dark) body main.jp-page.jp-side .jp-side-badge{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:10px!important;box-shadow:none!important}
@@ -149,7 +149,7 @@ html:not(.dark) body main.jp-page.jp-side .jp-stat-badges__more,html:not(.dark) 
 html:not(.dark) body main.jp-page.jp-side .jp-side-badges{max-height:none!important;overflow:visible!important}
 html:not(.__a) body main.jp-page.jp-side .jp-side-badges{max-height:none!important}
 html:not(.dark) body main.jp-page.jp-side .jp-side-badges>li[hidden]{display:flex!important}
-html:not(.dark) body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed=true][aria-pressed=true]{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
+html:not(.dark) body main.jp-page.jp-side [role=group] > .jp-side-btn[aria-pressed=true][aria-pressed=true]{background:#9a4a95!important;border-color:#9a4a95!important;color:#fff!important}
 html:not(.dark) body main.jp-page.jp-side .jp-stat-range{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 html:not(.__a) body main.jp-page.jp-side .jp-stat-range{padding:0!important}
 
@@ -178,7 +178,7 @@ html:not(.dark) body main.jp-page .jp-pair{background:var(--color-surface-contai
 html:not(.__a) body main.jp-page .jp-pairs{grid-template-columns:1fr}}
 #jlabBaseContent .jp-conf-bar .jp-conf-bar__search{flex-direction:row!important;flex-wrap:nowrap!important}
 #jlabBaseContent .jp-conf-bar input.jp-conf-search{width:260px!important;max-width:260px!important;flex:0 0 260px!important;border:1px solid #e5b4e3!important;border-radius:999px!important;padding:8px 16px!important;box-shadow:none!important;outline:0;height:auto!important}
-#jlabBaseContent .jp-conf-bar input.jp-conf-search:focus{border-color:#b44bb1!important}
+#jlabBaseContent .jp-conf-bar input.jp-conf-search:focus{border-color:#9a4a95!important}
 
 /* ---- Bài ngữ pháp (mockup trang-36): title free, each part its own white card with a small grey label ---- */
 #jlabBaseContent .jp-lesson__hero{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 14px!important}
@@ -189,11 +189,11 @@ html:not(.__a) body main.jp-page .jp-pairs{grid-template-columns:1fr}}
 #jlabBaseContent .jp-lesson__part,#jlabBaseContent .jp-lesson__hero .jp-lesson__formula,#jlabBaseContent .jp-lesson__explain,#jlabBaseContent .jp-lesson__compare{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:8px!important;padding:12px 16px!important;margin:0 0 12px!important;box-shadow:none!important}
 #jlabBaseContent .jp-lesson__label{display:block;font-size:12px!important;color:#6b6673!important;font-weight:400!important;margin:0 0 4px!important;text-transform:none!important;letter-spacing:0!important}
 #jlabBaseContent .jp-struct__chip{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #e5b4e3!important;color:var(--color-on-surface,#161d1f)!important}
-#jlabBaseContent .jp-struct__chip.is-hl,#jlabBaseContent .jp-struct__chip:last-child{background:#b44bb1!important;border-color:#b44bb1!important;color:#fff!important}
+#jlabBaseContent .jp-struct__chip.is-hl,#jlabBaseContent .jp-struct__chip:last-child{background:#9a4a95!important;border-color:#9a4a95!important;color:#fff!important}
 #jlabBaseContent .jp-examples{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:8px!important;padding:8px 16px!important}
 #jlabBaseContent .jp-example{border:0!important;border-bottom:1px dashed #efdeed!important;background:none!important;box-shadow:none!important;border-radius:0!important}
 #jlabBaseContent .jp-example:last-child{border-bottom:0!important}
-#jlabBaseContent .jp-hl{color:#b44bb1!important;background:none!important}
+#jlabBaseContent .jp-hl{color:#9a4a95!important;background:none!important}
 #jlabBaseContent .jp-lesson__part .jp-lesson__explain,#jlabBaseContent .jp-lesson__part .jp-examples,#jlabBaseContent .jp-lesson__part .jp-lesson__compare{background:none!important;border:0!important;padding:0!important;margin:0!important}
 #jlabBaseContent .jp-lesson p:not([class]){background:none!important}
 #jlabBaseContent .jp-lesson__formula{display:flex;align-items:center;gap:10px}
@@ -214,7 +214,7 @@ html:not(.__a) body main.jp-page .jp-pairs{grid-template-columns:1fr}}
 .jp-sk-sub .lv-arrive h1{font-size:24px!important;font-weight:600;margin:18px 0 6px!important}
 .jp-sk-sub .lv-kpi{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0}
 .jp-sk-sub .lv-kpi span{border:1px solid #eab8e8;border-radius:999px;padding:6px 14px;font-size:14px;background:var(--color-surface-container-lowest,#fff)}
-.jp-sk-sub .lv-kpi b{color:#b44bb1}
+.jp-sk-sub .lv-kpi b{color:#9a4a95}
 .jp-sk-sub .lv-sum{color:var(--color-on-surface-variant,#494551);margin:0}
 .jp-sk-sub .lv-extra{max-width:620px;margin:40px auto 0;display:grid;gap:14px}
 .jp-sk-sub .lv-extra details{border-bottom:1px dashed #e5b4e3;padding-bottom:10px}
@@ -242,7 +242,7 @@ html:not(.__a) body main.jp-page .jp-pairs{grid-template-columns:1fr}}
 #jlabBaseContent .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:#f8dcf6!important;color:#772c75!important;box-shadow:none!important}
 #jlabBaseContent .cp-sit-steps{display:grid!important;grid-template-columns:repeat(4,1fr);gap:0;background:none!important;border:0!important;border-bottom:1px solid #efdeed!important;box-shadow:none!important;padding:0!important;margin:0 0 18px!important;border-radius:0!important}
 #jlabBaseContent .cp-sit-steps>*{background:none!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;box-shadow:none!important;padding:10px 6px!important;color:#625161!important;font-weight:500;margin-bottom:-1px}
-#jlabBaseContent .cp-sit-steps>[aria-current],#jlabBaseContent .cp-sit-steps>.is-active,#jlabBaseContent .cp-sit-steps>[aria-selected=true]{border-bottom-color:#b44bb1!important;color:#943990!important;font-weight:600}
+#jlabBaseContent .cp-sit-steps>[aria-current],#jlabBaseContent .cp-sit-steps>.is-active,#jlabBaseContent .cp-sit-steps>[aria-selected=true]{border-bottom-color:#9a4a95!important;color:#943990!important;font-weight:600}
 #jlabBaseContent .cp-step-tab__num{background:none!important;color:inherit!important;border:0!important;width:auto!important;height:auto!important;font-weight:600}
 /* 15/12 (owner): no white sheet behind the step content, it sits on the page as in the dark theme */
 #jlabBaseContent .cp-sit-stage{background:transparent!important;border:0!important;border-radius:0!important;padding:4px 0 0!important;box-shadow:none!important}
@@ -260,7 +260,7 @@ html:not(.__a) body main.jp-page .jp-pairs{grid-template-columns:1fr}}
 html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg,html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg{background:#322430!important;box-shadow:0 0 0 1px #6a4a66!important}
 html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost,html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost{color:#cbbfc8!important}
 html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost:hover,html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost:hover{background:#4a3446!important;color:#fff!important}
-html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:#a3409f!important;color:#fff!important;border-color:transparent!important}
+html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true],html[data-theme="dark"] #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed=true]{background:#8f4c89!important;color:#fff!important;border-color:transparent!important}
 
 /* ---- Giao tiếp · Bài nền (mockup trang-26): 3-column cards in one white sheet ---- */
 #jlabBaseContent .cp-core-cards{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:12px!important;background:var(--color-surface-container-lowest,#fff);border-radius:12px;padding:20px!important;box-shadow:0 1px 0 #efdeed,0 18px 40px rgb(180 75 177/.12);list-style:none;margin:0}
@@ -293,20 +293,20 @@ html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed
 #jlabBaseContent .cp-settings__options{display:flex!important;flex-wrap:wrap;gap:6px!important}
 #jlabBaseContent .cp-settings__options label{position:relative;display:inline-flex!important;align-items:center;border:1px solid #eab8e8;background:var(--color-surface-container-lowest,#fff);border-radius:999px;padding:6px 14px;font-size:13.5px;color:#836182;cursor:pointer}
 #jlabBaseContent .cp-settings__options label input{position:absolute;opacity:0;pointer-events:none}
-#jlabBaseContent .cp-settings__options label:has(input:checked){background:#b44bb1;border-color:#b44bb1;color:#fff;font-weight:600}
+#jlabBaseContent .cp-settings__options label:has(input:checked){background:#9a4a95;border-color:#9a4a95;color:#fff;font-weight:600}
 #jlabBaseContent .cp-settings__options label:has(input:focus-visible){outline:2px solid #943990;outline-offset:2px}
 #jlabBaseContent .cp-settings__date input{border:1px solid #e5b4e3;border-radius:8px;padding:6px 10px;font:inherit;justify-self:start}
 #jlabBaseContent .cp-settings__preview{font-weight:600;margin:10px 0 0!important}
 #jlabBaseContent .cp-settings__depth{background:var(--color-surface-container-lowest,#fff)!important;border:1px solid #f1ddef!important;border-radius:10px!important;box-shadow:none!important}
-#jlabBaseContent .cp-settings__depth.is-on{border-color:#b44bb1!important;box-shadow:0 0 0 1px #b44bb1!important}
+#jlabBaseContent .cp-settings__depth.is-on{border-color:#9a4a95!important;box-shadow:0 0 0 1px #9a4a95!important}
 #jlabBaseContent .cp-settings__switch{display:flex!important;justify-content:space-between;align-items:center;border-bottom:1px dashed #e5b4e3;padding:10px 0;margin:0!important}
 #jlabBaseContent .cp-settings__switch input[type=checkbox]{appearance:none;width:38px;height:22px;border-radius:999px;background:#e6d5e6;position:relative;cursor:pointer;transition:background .15s;flex:none;order:2;margin:0}
 #jlabBaseContent .cp-settings__switch input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--color-surface-container-lowest,#fff);transition:left .15s}
-#jlabBaseContent .cp-settings__switch input[type=checkbox]:checked{background:#b44bb1}
+#jlabBaseContent .cp-settings__switch input[type=checkbox]:checked{background:#9a4a95}
 #jlabBaseContent .cp-settings__switch input[type=checkbox]:checked::after{left:19px}
 #jlabBaseContent .cp-settings__option{display:flex!important;justify-content:space-between;align-items:center;gap:12px;border:0!important;border-bottom:1px dashed #e5b4e3!important;background:none!important;padding:12px 0!important;border-radius:0!important;box-shadow:none!important}
 #jlabBaseContent .cp-settings .cp-btn-primary,#jlabBaseContent .cp-settings .cp-btn-ghost,#jlabBaseContent .cp-settings .cp-btn-danger{border-radius:999px!important}
-#jlabBaseContent .cp-settings .cp-btn-primary{background:#b44bb1!important;border-color:#b44bb1!important}
+#jlabBaseContent .cp-settings .cp-btn-primary{background:#9a4a95!important;border-color:#9a4a95!important}
 #jlabBaseContent .cp-settings .cp-btn-ghost{border:1px solid #eab8e8!important;background:var(--color-surface-container-lowest,#fff)!important;color:#836182!important}
 @media (max-width:640px){#jlabBaseContent .cp-settings fieldset,#jlabBaseContent .cp-settings .cp-settings__date{grid-template-columns:1fr}#jlabBaseContent .cp-settings fieldset>legend+*{grid-column:1}}
 #jlabBaseContent .cp-settings__head,#jlabBaseContent .cp-settings__head *{text-align:left!important}
@@ -319,11 +319,11 @@ html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed
 #jlabBaseContent .cp-game__start::before,#jlabBaseContent .cp-game__start::after{display:none!important}
 #jlabBaseContent .cp-game__tiles{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;padding:0;margin:0 0 18px}
 #jlabBaseContent .cp-game__tiles li{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:center}
-#jlabBaseContent .cp-game__tiles strong{display:block;font-size:24px;color:#b44bb1}
+#jlabBaseContent .cp-game__tiles strong{display:block;font-size:24px;color:#9a4a95}
 #jlabBaseContent .cp-game__tiles span{font-size:12.5px;color:#625161}
 #jlabBaseContent .cp-game__setup{background:none!important;border:0!important;padding:0!important;display:grid;gap:10px;justify-items:center}
 #jlabBaseContent .cp-game__setup-row{display:flex!important;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
-#jlabBaseContent .cp-game__go{margin-top:16px;border-radius:999px!important;background:#b44bb1!important;padding:10px 28px!important}
+#jlabBaseContent .cp-game__go{margin-top:16px;border-radius:999px!important;background:#9a4a95!important;padding:10px 28px!important}
 #jlabBaseContent .cp-game__go{display:block!important;margin:18px auto 0!important}
 #jlabBaseContent .cp-game__setup .cp-speed{max-width:420px;margin:0 auto}
 #jlabBaseContent .cp-game__setup-row:first-child>.cp-game__setup-label{display:none}
@@ -363,11 +363,11 @@ html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed
 #jlabBaseContent.jp-check-page .jp-check__head{border:0!important;padding:0 0 10px!important;margin:0 0 14px!important;border-bottom:1px dashed #efdeed!important}
 #jlabBaseContent.jp-check-page .jp-check__title{font-size:20px!important;font-weight:600!important;color:var(--color-on-surface,#161d1f)!important}
 #jlabBaseContent.jp-check-page .jp-check__bar{background:#f2e4f0!important;border-radius:3px;height:6px!important}
-#jlabBaseContent.jp-check-page .jp-check__bar>*{background:#b44bb1!important}
+#jlabBaseContent.jp-check-page .jp-check__bar>*{background:#9a4a95!important}
 #jlabBaseContent.jp-check-page .jp-check__mascot-bubble{background:#fdf7fc!important;border:1px solid #efdeed!important;border-radius:10px!important}
 #jlabBaseContent.jp-check-page .jp-check__options>*,#jlabBaseContent.jp-check-page .jp-pair{background:var(--color-surface-container-lowest,#fff)!important;border:1.5px solid #efdeed!important;border-radius:999px!important;box-shadow:none!important;transition:border-color .15s,background .15s}
 #jlabBaseContent.jp-check-page .jp-check__options>*:hover,#jlabBaseContent.jp-check-page .jp-pair:hover{border-color:#dd8cda!important}
-#jlabBaseContent.jp-check-page .jp-check__options>[aria-pressed=true],#jlabBaseContent.jp-check-page .jp-check__options>.is-picked,#jlabBaseContent.jp-check-page .jp-pair[aria-pressed=true],#jlabBaseContent.jp-check-page .jp-pair.is-picked{border-color:#b44bb1!important;background:#fcecfa!important}
+#jlabBaseContent.jp-check-page .jp-check__options>[aria-pressed=true],#jlabBaseContent.jp-check-page .jp-check__options>.is-picked,#jlabBaseContent.jp-check-page .jp-pair[aria-pressed=true],#jlabBaseContent.jp-check-page .jp-pair.is-picked{border-color:#9a4a95!important;background:#fcecfa!important}
 #jlabBaseContent.jp-check-page .jp-pair.is-done,#jlabBaseContent.jp-check-page .jp-pair[disabled]{opacity:.45}
 @media (max-width:560px){#jlabBaseContent.jp-check-page .jp-check{padding:14px!important}}
 
@@ -435,7 +435,7 @@ html[data-theme="dark"] .jp-kstage .jp-btn--primary{background:#b748a8;border-co
 #jlabBaseContent .jp-lesson__tools .jp-display-btn:focus-visible{outline:2px solid #8d338a;outline-offset:2px}
 html.dark #jlabBaseContent .jp-lesson__tools .jp-display-controls,html[data-theme="dark"] #jlabBaseContent .jp-lesson__tools .jp-display-controls{background:#322430;box-shadow:0 0 0 1px #6a4a66}
 html.dark #jlabBaseContent .jp-lesson__tools .jp-display-btn:hover,html[data-theme="dark"] #jlabBaseContent .jp-lesson__tools .jp-display-btn:hover{background:#4a3446}
-html.dark #jlabBaseContent .jp-lesson__tools .jp-display-btn[aria-pressed="true"],html[data-theme="dark"] #jlabBaseContent .jp-lesson__tools .jp-display-btn[aria-pressed="true"]{background:#a3409f}
+html.dark #jlabBaseContent .jp-lesson__tools .jp-display-btn[aria-pressed="true"],html[data-theme="dark"] #jlabBaseContent .jp-lesson__tools .jp-display-btn[aria-pressed="true"]{background:#8f4c89}
 /* 15/12: the line step tabs dropped the 40px room of the 済 seal, so between 641 and ~900px it sat on the label;
    it now follows the label (phones keep the F209 corner seal) */
 @media (min-width:641px){
@@ -470,7 +470,7 @@ html.dark #jlabBaseContent .cp-speak-mask i.is-mark,html[data-theme="dark"] #jla
 /* 15/12 contrast (situation page, first scan): the pressed "Hiện chữ" toggle in light, the learner's name chip and the
    record button in dark were 3.6–4.35:1 */
 #jlabBaseContent [data-cp-toggle-hide-text][aria-pressed="true"]{color:#772c75!important}
-html.dark #jlabBaseContent :is(.cp-line.is-learner .cp-line__speaker,.cp-rec-btn:not(:disabled)),html[data-theme="dark"] #jlabBaseContent :is(.cp-line.is-learner .cp-line__speaker,.cp-rec-btn:not(:disabled)){background:#a3409f!important;color:#fff!important}
+html.dark #jlabBaseContent :is(.cp-line.is-learner .cp-line__speaker,.cp-rec-btn:not(:disabled)),html[data-theme="dark"] #jlabBaseContent :is(.cp-line.is-learner .cp-line__speaker,.cp-rec-btn:not(:disabled)){background:#8f4c89!important;color:#fff!important}
 /* the 済 seal read 4.27:1 on the page in light; a deeper red keeps the hanko look */
 html:not(.dark) #jlabBaseContent .cp-step-stamp__seal{color:#c23a2b;border-color:#c23a2b}
 
@@ -480,12 +480,12 @@ html:not(.dark) #jlabBaseContent .cp-step-stamp__seal{color:#c23a2b;border-color
 #jlabBaseContent .cp-final-steps{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:4px 0 2px!important}
 #jlabBaseContent .cp-final-steps__item{gap:8px;color:#6b6673;font-size:.85rem;line-height:1.35}
 #jlabBaseContent .cp-final-steps__item+.cp-final-steps__item::before{top:13px;height:2px;background:repeating-linear-gradient(90deg,#e5b4e3 0 6px,transparent 6px 11px)}
-#jlabBaseContent .cp-final-steps__item.is-done+.cp-final-steps__item::before{background:#a3409f}
+#jlabBaseContent .cp-final-steps__item.is-done+.cp-final-steps__item::before{background:#8f4c89}
 #jlabBaseContent .cp-final-steps__dot{width:28px;height:28px;border:2px solid #e5b4e3;background:var(--color-surface-container-lowest,#fff);color:#6b6673;font-size:.8rem;box-shadow:none}
 #jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot{border:1.5px solid #c23a2b;color:#c23a2b;font:700 .8rem/1 'Noto Serif JP','Yu Mincho',serif;transform:rotate(-12deg)}
 #jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot::after{content:none}
 #jlabBaseContent .cp-final-steps__item.is-current{color:#772c75;font-weight:600}
-#jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot{border-color:#a3409f;background:#a3409f;color:#fff;box-shadow:0 0 0 5px #f8dcf6}
+#jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot{border-color:#8f4c89;background:#8f4c89;color:#fff;box-shadow:0 0 0 5px #f8dcf6}
 /* one ticket: the shadow follows the notched outline */
 #jlabBaseContent .cp-ft__ticket{filter:drop-shadow(0 12px 24px rgb(150 60 140/.12)) drop-shadow(0 1px 2px rgb(150 60 140/.10))}
 html.dark #jlabBaseContent .cp-ft__ticket,html[data-theme="dark"] #jlabBaseContent .cp-ft__ticket{filter:drop-shadow(0 12px 26px rgb(0 0 0/.45))}
@@ -512,7 +512,7 @@ html.dark #jlabBaseContent .cp-ft__ticket,html[data-theme="dark"] #jlabBaseConte
 #jlabBaseContent .cp-ft__bars li{grid-column:1/-1;grid-template-columns:subgrid;gap:0 16px;font-size:.9rem}
 #jlabBaseContent .cp-ft__bar-name{color:#494551}
 #jlabBaseContent .cp-ft__bar{height:8px;background:#f5e3f3}
-#jlabBaseContent .cp-ft__bar span{background:#a3409f}
+#jlabBaseContent .cp-ft__bar span{background:#8f4c89}
 #jlabBaseContent .cp-ft__bar-val{color:#772c75;font-variant-numeric:tabular-nums}
 #jlabBaseContent .cp-ft__result .cp-ft__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:28px}
 #jlabBaseContent .cp-ft__result .cp-ft__actions>.cp-ft__btn{min-height:44px;margin:0!important;transform:none}
@@ -520,14 +520,14 @@ html.dark #jlabBaseContent .cp-ft__ticket,html[data-theme="dark"] #jlabBaseConte
 #jlabBaseContent .cp-ft__result .cp-ft__h3{margin:24px 0 8px}
 html.dark #jlabBaseContent .cp-final-steps__dot,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__dot{background:#2a1f29;border-color:#6a4a66}
 html.dark #jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item.is-done .cp-final-steps__dot{border-color:#ee8a7c}
-html.dark #jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot{background:#a3409f;border-color:#a3409f;box-shadow:0 0 0 5px #4a3446}
+html.dark #jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item.is-current .cp-final-steps__dot{background:#8f4c89;border-color:#8f4c89;box-shadow:0 0 0 5px #4a3446}
 html.dark #jlabBaseContent .cp-final-steps__item+.cp-final-steps__item::before,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item+.cp-final-steps__item::before{background:repeating-linear-gradient(90deg,#6a4a66 0 6px,transparent 6px 11px)}
 html.dark #jlabBaseContent .cp-final-steps__item.is-done+.cp-final-steps__item::before,html[data-theme="dark"] #jlabBaseContent .cp-final-steps__item.is-done+.cp-final-steps__item::before{background:#c25bbb}
 html.dark body#jlabBasePage #jlabBaseContent .cp-ft__result:not(#skx):not(#skx2):not(#skx3),html[data-theme="dark"] body#jlabBasePage #jlabBaseContent .cp-ft__result:not(#skx):not(#skx2):not(#skx3){background:#2b1d2a!important;border:1px solid #5e3d5a!important}
 html.dark #jlabBaseContent .cp-ft__score,html[data-theme="dark"] #jlabBaseContent .cp-ft__score{background:repeating-linear-gradient(45deg,rgb(240 160 235/.07) 0 2px,transparent 2px 7px),#3b2438}
 html.dark #jlabBaseContent .cp-ft__result .cp-ft__result-body,html[data-theme="dark"] #jlabBaseContent .cp-ft__result .cp-ft__result-body{border-left-color:#6a4a66}
 html.dark #jlabBaseContent .cp-ft__seal svg,html[data-theme="dark"] #jlabBaseContent .cp-ft__seal svg{color:#e08bd9;opacity:1;mix-blend-mode:normal}
-html.dark #jlabBaseContent .cp-ft__seal-core,html[data-theme="dark"] #jlabBaseContent .cp-ft__seal-core{fill:#a3409f}
+html.dark #jlabBaseContent .cp-ft__seal-core,html[data-theme="dark"] #jlabBaseContent .cp-ft__seal-core{fill:#8f4c89}
 html.dark #jlabBaseContent .cp-ft__seal--empty,html[data-theme="dark"] #jlabBaseContent .cp-ft__seal--empty{border-color:#985a90}
 html.dark #jlabBaseContent .cp-ft__stats li,html[data-theme="dark"] #jlabBaseContent .cp-ft__stats li{background:#3e2a3b;border-color:#985a90}
 html.dark #jlabBaseContent .cp-ft__bar,html[data-theme="dark"] #jlabBaseContent .cp-ft__bar{background:#4a3446}
@@ -554,7 +554,7 @@ html.dark #jlabBaseContent .cp-ft__bar span,html[data-theme="dark"] #jlabBaseCon
 #jlabBaseContent .cp-settings .cp-settings__option--danger>.cp-settings__date{flex:1 1 360px;max-width:none;display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 12px;border-bottom:0!important;padding:0!important}
 #jlabBaseContent .cp-settings__option--danger>.cp-settings__date input{flex:0 1 220px;min-width:0;min-height:44px}
 #jlabBaseContent .cp-settings__option--danger>.cp-settings__actions{flex:0 0 auto;margin:0!important}
-/* 16/12 contrast sweep, Đọc · Nghe page: the title and the "Hôm nay" chip were #b44bb1 (4.37 and 3.61:1) */
+/* 16/12 contrast sweep, Đọc · Nghe page: the title and the "Hôm nay" chip were #9a4a95 (4.37 and 3.61:1) */
 html:not(.dark) #jpathSkillsRoot .jp-section-title,html:not(.dark) #jpathSkillsRoot .jp-skill-type__today{color:#8d338a}
 /* QA 17/12 UI03: the floating Câu trước / Câu sau sat over the instructions (desktop) and answer 2 (phone); it now
    follows the content instead of floating over it */
@@ -585,7 +585,7 @@ html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.is-empty
 html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-1:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#4d2a4a!important;box-shadow:none!important}
 html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-2:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#6e3768!important;box-shadow:none!important}
 html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-3:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#8e3d87!important;box-shadow:none!important;color:#fff!important}
-html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-4:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#a8409f!important;box-shadow:none!important;color:#fff!important}
+html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-4:not(#skx):not(#skx2):not(#skx3):not(#skx4){background:#8f4c89!important;box-shadow:none!important;color:#fff!important}
 html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.is-today:not(#skx){outline-color:#f0b8e8}
 html:not(.dark) body main.jp-page.jp-side .jp-side-heat__cell.is-empty[aria-hidden]{background:transparent;box-shadow:none}
 /* 18/12 owner "nhạt nhòa": stat cards share one card look, a coloured band on top per card, bigger numbers, darker secondary text */

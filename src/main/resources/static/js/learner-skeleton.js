@@ -126,13 +126,20 @@
       done[k].removeAttribute('aria-busy');
       if (done[k].getAttribute('role') === 'status') done[k].removeAttribute('role');
     }
+    // the path pages write their result text into the loading box: it is no longer loading
+    var old = document.querySelectorAll('.jp-skel[role="status"][aria-busy="true"]');
+    for (var n = 0; n < old.length; n++) {
+      if (old[n].querySelector('.jp-skel__b')) continue;
+      old[n].classList.remove('jp-skel', 'jp-skel--list');
+      old[n].removeAttribute('aria-busy');
+    }
     if (!isDark()) return;
     var all = document.querySelectorAll('main *, #jlabBaseContent *');
     for (var i = 0; i < all.length; i++) {
       var e = all[i];
       if (e.classList.contains('ls-dk-accent') || !e.firstChild || e.closest('svg')) continue;
       var c = getComputedStyle(e).color;
-      if (c !== 'rgb(168, 64, 159)' && c !== 'rgb(180, 75, 177)' && c !== 'rgb(141, 51, 138)') continue;
+      if (c !== 'rgb(168, 64, 159)' && c !== 'rgb(180, 75, 177)' && c !== 'rgb(141, 51, 138)' && c !== 'rgb(143, 76, 137)' && c !== 'rgb(154, 74, 149)') continue;
       var bg = bgOf(e); var L = lum(bg);
       if (L < .12) e.classList.add('ls-dk-accent');
     }
