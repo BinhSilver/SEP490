@@ -144,10 +144,11 @@
       const subtitles = await responses[1].json();
       const lines = subtitles.filter(sub => sub.text?.trim());
       document.getElementById('practice-video-title').textContent = video.title || 'Bài luyện nghe';
+      document.querySelector('.ps-hero__text')?.classList.remove('is-loading');
       document.getElementById('practice-subtitle-count').textContent = lines.length + ' câu';
       showDetails(video, lines);
       showSummary();
       start.disabled = false;
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { document.querySelector('.ps-hero__text')?.classList.remove('is-loading'); status.textContent = error.message; }
   }());
 }());
