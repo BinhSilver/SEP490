@@ -602,3 +602,7 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage :is(.dict-recent-card, .dic
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage :is(.dict-badge, .lib-card__count, .ps-tags span, .ps-facts .is-level, .study-card-list__count, .topic-count):not(#p1):not(#p2) { background: #3d2f45 !important; color: #f0c4ec !important; }
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage :is(.practice-mode-card.is-selected):not(#p1):not(#p2) { background: #302c37 !important; border-color: #e3a6dd !important; }
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage #jlabBaseContent :is(.dict-daily-row__reading, .tab-btn.active, a:not([class*="btn"]):not(.jl-btn)):not(#p1) { color: #e3a6dd !important; }
+/* owner 19/12 sweep: light-mode text under 4.5:1 on kanji map, about, profile */
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage :is(.km-node-glyph, .jl-select-tag):not(#p1):not(#p2) { color: #772c75 !important; }
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage :is(.about-word__romaji, .about-word__head small, .about-features__group h3):not(#p1):not(#p2) { color: #5f5a68 !important; }
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage .about-word__romaji span:not(#p1):not(#p2) { color: #5f5a68 !important; }
