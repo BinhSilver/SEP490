@@ -165,3 +165,55 @@ html:not(#_):not(#_):not(#_):not(#_) #jlabBasePage.shadowing-study-standard .con
 @media (prefers-reduced-motion: reduce) {
   #jlabBasePage.shadowing-study-standard.jl-ui-kit #jlabBaseContent #practice-mode-grid::before { transition: none; }
 }
+
+/* Video details and mode picker. Keep the existing responsive grid and sizing. */
+#jlabBasePage.page-shadowing-practice-select:not(.page-shadowing-session-setup) #jlabBaseContent #practice-select-shell {
+  --practice-tint: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface-lowest));
+  --practice-line: color-mix(in srgb, var(--color-primary) 20%, var(--color-surface-lowest));
+  #practice-select-header {
+    border-color: var(--practice-line);
+    border-radius: 1rem;
+    box-shadow: 0 6px 22px rgb(65 24 58 / 7%);
+    background: var(--color-surface-lowest);
+  }
+  #practice-thumb { border-radius: .875rem; }
+  #practice-duration { background: rgb(34 21 35 / 86%); color: white; border-radius: .375rem; }
+  #practice-video-title { color: var(--color-on-surface); }
+  #practice-facts li { border-radius: .45rem; color: var(--color-on-surface-variant); }
+  #practice-facts i, #practice-details dt i { color: var(--color-primary); }
+  #practice-facts #practice-fact-rating i { color: #ed9900; }
+  #practice-facts .is-level { background: var(--practice-tint); color: var(--color-primary); }
+  #practice-details { border-color: var(--practice-line); }
+  #practice-details dt { color: var(--color-on-surface-variant); }
+  #practice-details dd { font-weight: 500; }
+  #practice-tags span { background: var(--practice-tint); color: var(--color-primary); border-radius: .4rem; }
+  #practice-mode-grid {
+    background: var(--practice-tint);
+    border-radius: .625rem;
+    &::before {
+      background: var(--color-surface-lowest);
+      border-radius: .5rem;
+      box-shadow: inset 0 0 0 1.5px var(--color-primary);
+    }
+    .practice-mode-card {
+      border-radius: .5rem;
+      background: transparent;
+      color: var(--color-on-surface-variant);
+      &:is(:hover,[aria-pressed="true"]) { color: var(--color-primary); transform: none; }
+      &[aria-pressed="true"] strong { font-weight: 600; }
+      > i { color: inherit; display: grid; place-items: center; }
+    }
+  }
+  #practice-start-button {
+    background: #a22991;
+    color: white;
+    border-radius: .5rem;
+    box-shadow: 0 4px 12px rgb(133 35 116 / 16%);
+    &:enabled:hover { background: #862378; }
+    &:disabled { box-shadow: none; }
+  }
+  :is(button,a):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+}
+
+/* Dark: accent text on the practice-select page needs the light accent */
+html:is(.dark, [data-theme="dark"]) body.page-shadowing-practice-select #jlabBaseContent :is(.practice-mode-card.is-selected, .practice-mode-card.is-selected *, .ps-facts .is-level, .ps-facts .is-level *, .ps-tags span, nav a, a[href="/shadowing"]) { color: #f0c4ec !important; }
