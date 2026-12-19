@@ -612,3 +612,8 @@ html:is(.dark,[data-theme="dark"]) body#jlabBasePage .ntf-header:not(#p1):not(#p
 /* owner 19/12: path skeleton blocks in dark follow the new grey steps, not bright mauve */
 html:is(.dark,[data-theme="dark"]) body .jp-skel__b:not(#p1) { background: linear-gradient(90deg, #2c2933 0%, #3a3542 50%, #2c2933 100%) !important; background-size: 220% 100% !important; }
 html:is(.dark,[data-theme="dark"]) body .shd-sk:not(#p1) { background: linear-gradient(90deg, #2c2933 0%, #3a3542 50%, #2c2933 100%) !important; background-size: 220% 100% !important; }
+html:not(.dark):not([data-theme="dark"]) body#jlabBasePage.credit-history-page #jlabBaseContent :is(small, span, p, .credit-history-page__row-note):not(#p1):not(#p2) { color: #5f5a68 !important; }
+/* owner 19/12 sweep: dark accent links on shadowing progress, AI call history title spacing */
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage .ls-dk-accent:not(#p1):not(#p2) { color: #f0c4ec !important; }
+body#jlabBasePage.page-aicall-history h1:not(#p1), body#jlabBasePage .container > h1:not(#p1):first-child { margin-bottom: 18px !important; }
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage.page-shadowing-progress main a.ls-dk-accent:not(#p1):not(#p2):not(#p3):not(#p4), html:is(.dark,[data-theme="dark"]) body.page-shadowing-progress main a:not([class*="btn"]):not(#p1):not(#p2):not(#p3) { color: #f0c4ec !important; }

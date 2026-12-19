@@ -76,15 +76,18 @@
     return 'lines';
   }
 
-  var RE = /^\s*Đang tải/i;
+  var RE = /^\s*(Đang (tải|tìm|lấy|chuẩn bị|tổng hợp|mở)|Loading)/i; // owner 19/12: skeleton on every loading line, not only "Đang tải"
   function convert(el) {
     if (!el || el.nodeType !== 1 || el.classList.contains('ls-skel')) return;
     if (el.closest('dialog, [role="dialog"], .modal, [class*="overlay"], [class*="progress"], [class*="upload"], [class*="record"], [class*="call"], button, a, option, select, .jp-skel, [class*="skel"], script, style, .ls-skel')) return;
     var txt = (el.textContent || '').trim();
+    var bare = !txt && el.querySelector('.fa-spin, .spinner, [class*="spinner"], .loader');
+    if (bare) txt = 'Đang tải';
     if (!RE.test(txt) || txt.length > 140 || el.querySelector('img, input, textarea, table, ul, ol')) return;
     if (el.children.length > 4) return;
     // never touch a box that already draws its own skeleton or holds hooks the page renders into
     if (el.querySelector('.jp-skel, [class*="skel"], [id], [data-role], [data-slot]')) return;
+    if (bare) { el.classList.add('ls-skel'); el.setAttribute('aria-busy', 'true'); el.setAttribute('role', 'status'); el.innerHTML = '<span class="ls-skel__sr">Đang tải</span>' + SHAPES.lines(); return; }
     // climb to the box that only holds this message (spinner + text)
     var host = el;
     while (host.parentElement && host.parentElement !== body && host.parentElement.id !== 'jlabBaseContent'
@@ -105,6 +108,12 @@
     for (var i = 0; i < all.length; i++) {
       var e = all[i];
       if (e.firstChild && RE.test(e.textContent || '') && (e.textContent || '').trim().length <= 140) convert(e);
+    }
+    // a lone spinner (no text) inside an otherwise empty box
+    var sp = root.querySelectorAll('.fa-spin, .spinner, .loader');
+    for (var j = 0; j < sp.length; j++) {
+      var h = sp[j].parentElement;
+      if (h && h !== body && !(h.textContent || '').trim() && !h.closest('button, a')) convert(h);
     }
   }
   // owner 18/12: in dark mode the purple #a8409f is the button colour; where a page uses it as TEXT on a
