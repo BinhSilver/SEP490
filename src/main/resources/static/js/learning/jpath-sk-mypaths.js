@@ -15,19 +15,19 @@
   var JLPT_STEPS = ['Nhập môn', 'N5', 'N4', 'N3', 'N2', 'N1'];
   /* station: [kanji, label, x, y, label side] — positions from the mockup projection */
   var ROUTES = {
-    JLPT: { name: 'JLPT · Tōkaidō đến Hakata', badge: '東', color: '#e0115f',
+    JLPT: { name: 'JLPT · Tōkaidō đến Hakata', badge: '東', color: '#b0527a',
       st: [['東京', 'Nhập môn', 437.7, 497.8, 'r'], ['名古屋', 'N5', 330.1, 521.1, 'b'], ['京都', 'N4', 288.3, 528.9, 't'],
         ['新大阪', 'N3', 278.6, 541.1, 'bl'], ['広島', 'N2', 165.4, 556, 'b'], ['博多', 'N1', 89.4, 592.4, 'l']] },
-    'COMM:BA': { name: 'Giao tiếp BrSE · Tōhoku đến Sapporo', badge: '北', color: '#f57c00',
+    'COMM:BA': { name: 'Giao tiếp BrSE · Tōhoku đến Sapporo', badge: '北', color: '#a3673a',
       st: [['東京', '', 437.7, 497.8, ''], ['仙台', 'Họp, báo cáo', 479.1, 377.5, 'r'], ['盛岡', 'Với khách', 489.2, 308.4, 'r'],
         ['新青森', 'Sự cố', 472, 253.3, 'r'], ['函館', 'Thuyết trình', 473.5, 206.6, 'l'], ['札幌', 'Về đích', 496.6, 141.5, 'r']] },
-    'COMM:TRAVEL': { name: 'Du lịch', badge: '北', color: '#f57c00',
+    'COMM:TRAVEL': { name: 'Du lịch', badge: '北', color: '#a3673a',
       st: [['東京', '', 437.7, 497.8, ''], ['長野', '', 378.9, 453.5, 'r'], ['金沢', 'Du lịch', 321.5, 456.3, 't']] },
-    'COMM:DAILY_LIFE': { name: 'Đời sống · Jōetsu', badge: '北', color: '#f57c00',
+    'COMM:DAILY_LIFE': { name: 'Đời sống · Jōetsu', badge: '北', color: '#a3673a',
       st: [['東京', '', 437.7, 497.8, ''], ['高崎', '', 414, 462, 'l'], ['新潟', 'Đời sống', 428, 396, 'l']] }
   };
 
-  ROUTES['COMM:WORK'] = { name: 'Công việc · Tōhoku đến Sapporo', badge: '北', color: '#f57c00', st: ROUTES['COMM:BA'].st };
+  ROUTES['COMM:WORK'] = { name: 'Công việc · Tōhoku đến Sapporo', badge: '北', color: '#a3673a', st: ROUTES['COMM:BA'].st };
 
   function routeOf(p) { return p ? ROUTES[p.kind === 'JLPT' ? 'JLPT' : 'COMM:' + String(p.goal || String(p.key || '').replace(/^COMM:/, ''))] || null : null; }
   function esc(v) { return core().esc(v); }
