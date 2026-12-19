@@ -317,16 +317,73 @@ html.dark #jlabBaseContent .cp-sit-topbar .cp-sit-seg .cp-btn-ghost[aria-pressed
 #jlabBaseContent .cp-game__head .jp-page-head__title{font-size:28px!important}
 #jlabBaseContent .cp-game__start{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 #jlabBaseContent .cp-game__start::before,#jlabBaseContent .cp-game__start::after{display:none!important}
-#jlabBaseContent .cp-game__tiles{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;padding:0;margin:0 0 18px}
-#jlabBaseContent .cp-game__tiles li{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:center}
-#jlabBaseContent .cp-game__tiles strong{display:block;font-size:24px;color:#9a4a95}
-#jlabBaseContent .cp-game__tiles span{font-size:12.5px;color:#625161}
-#jlabBaseContent .cp-game__setup{background:none!important;border:0!important;padding:0!important;display:grid;gap:10px;justify-items:center}
-#jlabBaseContent .cp-game__setup-row{display:flex!important;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
-#jlabBaseContent .cp-game__go{margin-top:16px;border-radius:999px!important;background:#9a4a95!important;padding:10px 28px!important}
-#jlabBaseContent .cp-game__go{display:block!important;margin:18px auto 0!important}
-#jlabBaseContent .cp-game__setup .cp-speed{max-width:420px;margin:0 auto}
-#jlabBaseContent .cp-game__setup-row:first-child>.cp-game__setup-label{display:none}
+#jlabBaseContent #cpathGameRoot .cp-game__start {
+  justify-items: stretch;
+  gap: 20px;
+  text-align: left;
+  .cp-game__tiles {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr;
+    list-style: none;
+    background: color-mix(in srgb,var(--color-primary) 8%,transparent);
+    border-radius: 12px;
+    padding: 14px 0;
+    margin: 0;
+    gap: 0;
+  }
+  .cp-game__tiles li {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none;
+    border-radius: 0;
+    text-align: center;
+    align-content: start;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .cp-game__tiles li + li { border-left: 1px solid var(--color-outline-variant) !important; }
+  .cp-game__tiles strong { font-size: clamp(16px, 3vw, 22px); color: var(--color-primary); line-height: 1.3; }
+  .cp-game__tiles span { font-size: .8rem; color: var(--color-on-surface-variant); }
+  .cp-game__setup { background: none; border: none; padding: 0; gap: 16px; }
+  .cp-game__setup-row { display: grid; grid-template-columns: 35% 1fr; gap: 10px; }
+  .cp-game__setup-row:first-child > .cp-game__setup-label { display: none; }
+  .cp-game__setup .cp-speed {
+    width: 100%;
+    grid-column: 1/-1;
+    grid-template-columns: 35% 1fr;
+    column-gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+  .cp-game__setup .cp-speed { border: none !important; background: transparent !important; }
+  .cp-speed__hint { grid-area: 3 / 2; margin-top: 4px; }
+  .cp-game__setup-label,.cp-speed__title { font-size: .95rem; font-weight: 600; }
+  .cp-game__setup-row + .cp-game__setup-row { border-top: 1px solid var(--color-outline-variant); padding-top: 16px; }
+  .cp-game__setup-hint { grid-column: 1/-1; line-height: 1.5; text-align: center; }
+  .cp-game__toggles { flex-wrap: nowrap; }
+  .cp-rest-chip {
+    flex: 1 0 auto;
+    border-radius: 8px !important;
+    font-size: .875rem;
+    border: 1px solid var(--color-outline-variant) !important;
+    background: var(--color-surface-lowest) !important;
+    color: var(--color-on-surface) !important;
+  }
+  .cp-rest-chip[aria-pressed="true"] {
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary) !important;
+    background: color-mix(in srgb,var(--color-primary) 12%,transparent) !important;
+  }
+  .cp-game__go { width: 100%; min-width: 0; border-radius: 8px !important; padding: 12px 20px; }
+  @media(max-width: 540px) {
+    .cp-game__setup-row { grid-template-columns: 1fr; }
+    .cp-game__setup .cp-speed { grid-template-columns: 1fr; }
+    .cp-speed__head { flex-direction: row; justify-content: space-between; grid-row: auto; }
+    .cp-speed__range,.cp-speed__ticks,.cp-speed__hint { grid-area: auto; }
+    .cp-game__tiles span { font-size: .75rem; }
+    .cp-game__tiles li { padding-inline: 3px; }
+  }
+}
 #jlabBaseContent #cpathNotebookRoot{background:var(--color-surface-container-lowest,#fff);border-radius:12px;padding:20px 24px;box-shadow:0 1px 0 #efdeed,0 18px 40px rgb(180 75 177/.12)}
 
 /* ---- Tạm dừng (mockup trang-17) ---- */

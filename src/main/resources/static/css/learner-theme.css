@@ -443,3 +443,24 @@ body#jlabBasePage.flashcard-page--study #study-complete .complete-col:not(#x1) {
 body#jlabBasePage.flashcard-page--study #study-complete .quote-card__ja:not(#x1) { font-size: 30px !important; }
 body#jlabBasePage.flashcard-page--study #study-complete .complete-col-title:not(#x1) { font-size: 20px !important; }
 @media (max-width: 860px) { body#jlabBasePage.flashcard-page--study #study-complete .complete-grid:not(#x1) { grid-template-columns: 1fr; } body#jlabBasePage.flashcard-page--study #study-complete:not([hidden]) { min-height: 0; } }
+/* owner 19/12: skeletons for the whole shadowing flow (library grid, practice-select hero, player subtitles) */
+.shd-sk-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.shd-sk { display: block; border-radius: 8px; background: linear-gradient(90deg, #f3e6f1 0%, #fbf3fa 45%, #f3e6f1 90%) 0 0 / 220% 100%; animation: shdSk 1.3s linear infinite; }
+html:is(.dark,[data-theme="dark"]) .shd-sk { background-image: linear-gradient(90deg, #3a2a42 0%, #4a3454 45%, #3a2a42 90%); }
+@keyframes shdSk { to { background-position: -220% 0; } }
+@media (prefers-reduced-motion: reduce) { .shd-sk { animation: none; } }
+.shd-sk-card { display: grid; gap: 12px; padding: 0 0 18px; background: #fff; border: 1px solid #ead3e7; border-radius: 16px; overflow: hidden; }
+html:is(.dark,[data-theme="dark"]) .shd-sk-card { background: #322430; border-color: #564060; }
+.shd-sk-card .shd-sk--media { height: 200px; border-radius: 0; }
+.shd-sk-card .shd-sk:not(.shd-sk--media) { margin-inline: 16px; }
+.shd-sk--l1 { height: 18px; width: 72%; }
+.shd-sk--l2 { height: 14px; width: 48%; }
+.shd-sk--l3 { height: 14px; width: 86%; }
+.shd-sk-row { display: grid; gap: 10px; padding: 16px; margin-bottom: 12px; border: 1px solid #ead3e7; border-radius: 12px; }
+html:is(.dark,[data-theme="dark"]) .shd-sk-row { border-color: #564060; }
+.ps-hero__text.is-loading :is(#practice-video-title, .ps-facts) { color: transparent !important; border-radius: 8px; background: linear-gradient(90deg, #f3e6f1 0%, #fbf3fa 45%, #f3e6f1 90%) 0 0 / 220% 100%; animation: shdSk 1.3s linear infinite; }
+.ps-hero__text.is-loading #practice-video-title { width: 60%; }
+.ps-hero__text.is-loading .ps-facts { width: 85%; min-height: 22px; }
+.ps-hero__text.is-loading .ps-facts * { visibility: hidden; }
+html:is(.dark,[data-theme="dark"]) .ps-hero__text.is-loading :is(#practice-video-title, .ps-facts) { background-image: linear-gradient(90deg, #3a2a42 0%, #4a3454 45%, #3a2a42 90%); }
+.shd-sk-card .shd-sk:not(.shd-sk--media) { max-width: calc(100% - 32px); }
