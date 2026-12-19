@@ -319,3 +319,25 @@ html.dark .smart-test-body .spider-skill-item strong{font-weight:600;font-size:1
 html.dark .smart-test-body .spider-skill-item__value{font:600 14px var(--font-jp,sans-serif);color:#f0c4ec!important}
 html.dark body#jlabBasePage #jlabBaseBackground{background:transparent!important}
 html.dark:not([data-theme="dark"]) body .result-eyebrow:not(#skx):not(#skx2):not(#skx3){color:#f0c4ec!important;background:#3d2f45!important}
+/* owner 19/12: answer review — one 1px border everywhere, learner palette, state shown by tint + chip only */
+body.smart-test-body #reviewList .review-item:not(#r1) { border: 1px solid #ead3e7 !important; border-radius: 16px !important; background: #fff !important; box-shadow: 0 2px 10px rgb(111 42 108 / 5%) !important; padding: 22px 24px !important; }
+body.smart-test-body #reviewList .review-item:not(#r1)::before { display: none !important; }
+body.smart-test-body #reviewList .review-item__number:not(#r1) { color: #8d338a !important; }
+body.smart-test-body #reviewList .review-item__passage:not(#r1) { border: 1px solid #ead3e7 !important; border-radius: 12px !important; background: #fdf8fc !important; box-shadow: none !important; }
+body.smart-test-body #reviewList .review-item__passage u { text-decoration-color: #8d338a; text-underline-offset: 4px; }
+body.smart-test-body #reviewList .review-option:not(#r1) { border: 1px solid #ead3e7 !important; border-radius: 12px !important; background: #fff !important; box-shadow: none !important; }
+body.smart-test-body #reviewList .review-option__mark:not(#r1) { background: #fbedfa !important; color: #772c75 !important; border-radius: 8px !important; }
+body.smart-test-body #reviewList .review-option.is-correct:not(#r1) { border-color: #3c9a6a !important; background: #eef8f2 !important; }
+body.smart-test-body #reviewList .review-option.is-correct .review-option__mark:not(#r1) { background: #2f7d55 !important; color: #fff !important; }
+body.smart-test-body #reviewList .review-option.is-selected-wrong:not(#r1) { border-color: #c4473d !important; background: #fdf0ef !important; }
+body.smart-test-body #reviewList .review-option.is-selected-wrong .review-option__mark:not(#r1) { background: #b3261e !important; color: #fff !important; }
+body.smart-test-body #reviewList .review-item__explanation:not(#r1) { border: 1px solid #ead3e7 !important; border-radius: 12px !important; background: #fbf3fa !important; box-shadow: none !important; }
+body.smart-test-body #reviewList .review-item__explanation :is(p, .review-item__note):not(#r1) { color: #3d2c3c !important; margin: 0; }
+html.dark body.smart-test-body #reviewList .review-item:not(#r1) { background: #26232c !important; border-color: #3a3541 !important; box-shadow: none !important; }
+html.dark body.smart-test-body #reviewList .review-item__number:not(#r1) { color: #f0c4ec !important; }
+html.dark body.smart-test-body #reviewList :is(.review-item__passage, .review-option, .review-item__explanation):not(#r1) { background: #302c37 !important; border-color: #3a3541 !important; }
+html.dark body.smart-test-body #reviewList .review-option__mark:not(#r1) { background: #3d2f45 !important; color: #f0c4ec !important; }
+html.dark body.smart-test-body #reviewList .review-option.is-correct:not(#r1) { background: #1f3a2d !important; border-color: #5fbf8c !important; }
+html.dark body.smart-test-body #reviewList .review-option.is-selected-wrong:not(#r1) { background: #3f2328 !important; border-color: #e0786f !important; }
+html.dark body.smart-test-body #reviewList .review-item__explanation :is(p, .review-item__note):not(#r1) { color: #ece8f0 !important; }
+html.dark body.smart-test-body #reviewList .review-item__passage u { text-decoration-color: #f0c4ec; }
