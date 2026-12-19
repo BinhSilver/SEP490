@@ -617,3 +617,12 @@ html:not(.dark):not([data-theme="dark"]) body#jlabBasePage.credit-history-page #
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage .ls-dk-accent:not(#p1):not(#p2) { color: #f0c4ec !important; }
 body#jlabBasePage.page-aicall-history h1:not(#p1), body#jlabBasePage .container > h1:not(#p1):first-child { margin-bottom: 18px !important; }
 html:is(.dark,[data-theme="dark"]) body#jlabBasePage.page-shadowing-progress main a.ls-dk-accent:not(#p1):not(#p2):not(#p3):not(#p4), html:is(.dark,[data-theme="dark"]) body.page-shadowing-progress main a:not([class*="btn"]):not(#p1):not(#p2):not(#p3) { color: #f0c4ec !important; }
+/* owner 19/12: Smart Test page shows a skeleton until the question, result or empty view opens */
+.smart-test-wrap .st-skel { display: grid; gap: 18px; margin-top: 18px; }
+.smart-test-wrap:has(#questionView:not([hidden]), #resultView:not([hidden]), #emptyView:not([hidden]), #smartTestNotice:not([hidden])) .st-skel { display: none; }
+.st-skel .shd-sk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.st-skel__hero { height: 120px; border-radius: 20px; }
+.st-skel__row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.st-skel__chart, .st-skel__list { height: 260px; border-radius: 16px; }
+.st-skel__bar { height: 56px; border-radius: 14px; }
+@media (max-width: 760px) { .st-skel__row { grid-template-columns: 1fr; } }
