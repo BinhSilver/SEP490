@@ -464,3 +464,53 @@ html:is(.dark,[data-theme="dark"]) .shd-sk-row { border-color: #564060; }
 .ps-hero__text.is-loading .ps-facts * { visibility: hidden; }
 html:is(.dark,[data-theme="dark"]) .ps-hero__text.is-loading :is(#practice-video-title, .ps-facts) { background-image: linear-gradient(90deg, #3a2a42 0%, #4a3454 45%, #3a2a42 90%); }
 .shd-sk-card .shd-sk:not(.shd-sk--media) { max-width: calc(100% - 32px); }
+/* owner 19/12: flashcard library cards in the dictionary / shadowing look */
+body.flashcard-page--library .lib-card:not(#x1) { background: #fff !important; border: 1px solid #ead3e7 !important; border-radius: 16px !important; box-shadow: 0 4px 14px rgb(65 24 58 / 6%) !important; transition: transform .16s, box-shadow .16s, border-color .16s; }
+body.flashcard-page--library .lib-card:not(#x1):is(:hover, :focus-within) { transform: translateY(-2px); border-color: #d8a9d3 !important; box-shadow: 0 8px 22px rgb(65 24 58 / 11%) !important; }
+body.flashcard-page--library .lib-card__title:not(#x1), body.flashcard-page--library .lib-card__title a:not(#x1) { font-weight: 600 !important; color: #3d2c3c !important; }
+body.flashcard-page--library .lib-card__count:not(#x1) { display: inline-flex; width: max-content; padding: 2px 10px; border-radius: 999px; background: #f8dcf6; color: #772c75 !important; font-size: 12.5px; font-weight: 600; }
+body.flashcard-page--library .lib-card__foot:not(#x1) { padding-top: 10px; border-top: 1px solid #f1e3ef; color: #6b5a69 !important; font-size: 13px; }
+body.flashcard-page--library .lib-card__foot:not(#x1) * { color: inherit !important; }
+body.flashcard-page--library .lib-card__actions .lib-icon-action:not(#x1) { width: 36px !important; height: 36px !important; min-height: 0 !important; padding: 0 !important; border-radius: 8px !important; border: 0 !important; box-shadow: none !important; background: #fbf3fa !important; color: #6f2a6c !important; }
+body.flashcard-page--library .lib-card__actions .lib-icon-action:not(#x1):hover { background: #f8dcf6 !important; }
+body.flashcard-page--library .lib-card__actions .lib-icon-action.btn--primary:not(#x1) { background: #8d338a !important; color: #fff !important; }
+body.flashcard-page--library .lib-card__actions .lib-icon-action.btn--primary:not(#x1):hover { background: #772c75 !important; }
+body.flashcard-page--library .lib-toolbar :is(#lib-search-form, select, .jl-select__trigger):not(#x1) { background-color: #fdf8fc !important; border: 1px solid #ead3e7 !important; border-radius: 10px !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card:not(#x1) { background: #322430 !important; border-color: #564060 !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library :is(.lib-card__title, .lib-card__title a):not(#x1) { color: #fff !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card__count:not(#x1) { background: #4a3454; color: #f6d9f2 !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card__foot:not(#x1) { border-top-color: #4a3454; color: #d9c4d8 !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card__actions .lib-icon-action:not(.btn--primary):not(#x1) { background: #3a2a42 !important; color: #f0c4ec !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card__actions .lib-icon-action.btn--primary:not(#x1) { background: #8f4c89 !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-toolbar :is(#lib-search-form, select, .jl-select__trigger):not(#x1) { background-color: #3a2a42 !important; border-color: #5e4066 !important; color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { body.flashcard-page--library .lib-card:not(#x1):hover { transform: none; } }
+body.flashcard-page--library #lib-search-form #lib-search:not(#x1) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library #lib-search-form #lib-search:not(#x1) { color: #fff !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library #lib-search-form #lib-search:not(#x1)::placeholder { color: #cdb3cc; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card .lib-card__actions .lib-icon-action:not(.btn--primary):not(#x1):not(#x2):not(#x3) { background: #4a3454 !important; color: #f0c4ec !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card .lib-card__actions .lib-icon-action:not(.btn--primary):not(#x1):not(#x2):not(#x3):hover { background: #5a3e66 !important; }
+/* owner 19/12: flashcard study page — header and list heading sit on the page, count as a chip */
+html body#jlabBasePage.flashcard-page--study :is(.study-set-summary, .study-card-list__heading):not(#x1):not(#x2):not(#x3):not(#x4) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html body#jlabBasePage.flashcard-page--study .study-card-list__count:not(#x1):not(#x2):not(#x3):not(#x4) { padding: 2px 10px; border-radius: 999px; background: #f8dcf6 !important; color: #772c75 !important; font-size: 12.5px; font-weight: 600; }
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage.flashcard-page--study .study-card-list__count:not(#x1):not(#x2):not(#x3):not(#x4) { background: #4a3454 !important; color: #f6d9f2 !important; }
+/* owner 19/12: dark flashcard + shadowing — lift surfaces so cards stand off the page, brighter secondary text */
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) :is(.lib-card, .video-card, .store-utility-card, .study-card, .flashcard, .flip-card__face, .card, .ps-hero, .comments-panel, .transcript-column, .study-card-list__table, .lib-sidebar, .library-toolbar):not(#x1):not(#x2):not(#x3) { background-color: #3d2c46 !important; border: 1px solid #6a4a72 !important; box-shadow: 0 6px 18px rgb(0 0 0 / 35%) !important; }
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) #jlabBaseContent :is(small, .muted, [class*="meta"], [class*="owner"], [class*="usage"], [class*="caption"], [class*="sub"], .pm-muted, time):not(#x1):not(#x2) { color: #eadbe9 !important; }
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) #jlabBaseContent :is(h1, h2, h3, strong, .lib-card__title a):not(#x1):not(#x2) { color: #fff !important; }
+/* owner 19/12: dark flashcard + shadowing were hazy — deeper, saturated surfaces and crisp accents */
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) :is(.lib-card, .video-card, .store-utility-card, .study-card, .flashcard, .flip-card__face, .card, .ps-hero, .comments-panel, .transcript-column, .study-card-list__table, .lib-sidebar, .library-toolbar):not(#x1):not(#x2):not(#x3):not(#x4) { background-color: #33213b !important; border-color: #7a4f84 !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library #lib-search-form:not(#x1):not(#x2), html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-toolbar :is(select, .jl-select__trigger):not(#x1):not(#x2) { background-color: #33213b !important; border-color: #7a4f84 !important; color: #fff !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library #lib-search-form #lib-search:not(#x1):not(#x2)::placeholder { color: #e6cfe4; }
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) :is(.btn--primary, .btn-primary, .lib-icon-action.btn--primary, #practice-start-button):not(#x1):not(#x2):not(#x3):not(#x4) { background-color: #a8409f !important; border-color: #a8409f !important; color: #fff !important; }
+html:is(.dark,[data-theme="dark"]) body.flashcard-page--library .lib-card .lib-card__actions .lib-icon-action:not(.btn--primary):not(#x1):not(#x2):not(#x3):not(#x4) { background: #4d2f57 !important; color: #ffd6fa !important; }
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing) :is(.lib-card__count, .study-card-list__count):not(#x1):not(#x2):not(#x3):not(#x4):not(#x5) { background: #4a3454 !important; color: #f6d9f2 !important; }
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) #jlabBaseContent :is(small, .muted, [class*="meta"], [class*="owner"], [class*="usage"], [class*="caption"], time):not(#x1):not(#x2):not(#x3) { color: #f3e7f2 !important; }
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) #jlabBaseContent :is(.btn, button, a, .tab-btn) :is(span, i, svg):not(#x1):not(#x2):not(#x3) { color: inherit !important; }
+html:is(.dark,[data-theme="dark"]) body:is(.flashcard-page, .page-shadowing, .shadowing-study-standard) #jlabBaseContent :is(.fa-star, [class*="star"] svg, [class*="rating"] svg, [class*="rating"] i):not(.fa-regular):not(#x1):not(#x2):not(#x3):not(#x4) { color: #f5b301 !important; }
+html:is(.dark,[data-theme="dark"]) body.page-shadowing .card-compact-rating i:not(#x1):not(#x2):not(#x3):not(#x4) { color: #f5b301 !important; font-weight: 900 !important; }
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage.page-shadowing #jlabBaseContent .card-compact-rating > i.fa-star:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5) { color: #f5b301 !important; font-weight: 900 !important; }
+/* dark mirrors light: tinted active states, not filled */
+html:is(.dark,[data-theme="dark"]) body.page-shadowing .tab-btn.active:not(#x1):not(#x2):not(#x3):not(#x4) { background: transparent !important; color: #f0c4ec !important; border-color: #f0c4ec !important; }
+html:is(.dark,[data-theme="dark"]) body.page-shadowing-practice-select .practice-mode-card.is-selected:not(#x1):not(#x2):not(#x3):not(#x4) { background: #4a3454 !important; border-color: #f0c4ec !important; }
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage.page-shadowing-practice-select #jlabBaseContent .practice-mode-card.is-selected:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5) { background: #4a3454 !important; border: 1px solid #f0c4ec !important; }
+html:is(.dark,[data-theme="dark"]) body#jlabBasePage.page-shadowing-practice-select #jlabBaseContent :is(.ps-tags span, .ps-facts .is-level):not(#x1):not(#x2):not(#x3):not(#x4):not(#x5) { background: #4a3454 !important; color: #f6d9f2 !important; }
