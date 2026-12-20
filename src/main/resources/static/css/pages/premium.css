@@ -86,26 +86,34 @@
 #jlabBaseContent .pm-stack > *, #jlabBaseContent .pm-current > div { min-width: 0; }
 #jlabBaseContent .pm-error { color: var(--color-error); }
 
-/* CP packages follow the game shop's art, price and action rhythm. */
+/* CP packages shop layout using KotsuKotsu tokens and Kitsu illustrations. */
 #jlabBaseContent .pm-credits-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
-#jlabBaseContent .pm-credits-head h1 { margin: 0; font: 600 var(--text-3xl)/1.15 var(--font-body); }
+#jlabBaseContent .pm-credits-head__title h1 { margin: 0; font: 600 var(--text-3xl)/1.15 var(--font-body); }
+#jlabBaseContent .pm-credits-tagline { margin: 0.375rem 0 0; color: var(--color-on-surface-variant); font-size: var(--text-sm); }
 #jlabBaseContent .pm-credits-balance { display: inline-flex; align-items: center; gap: 0.4375rem; padding: 0.5625rem 0.875rem; border: 1px solid var(--color-outline-variant); border-radius: var(--radius-full); background: var(--color-surface-lowest); font-weight: 600; }
 /* Coin artwork is an illustration (like the game shop), so it keeps its own gold colours (SKILL.md §2.8). */
 #jlabBaseContent .pm-credits-coin { display: inline-block; flex: none; width: 1.125rem; height: 1.125rem; border: 2px solid #b8861c; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #f3c85a 50%, #c89422); box-shadow: 0 2px 0 #8a6210; }
-#jlabBaseContent .pm-credits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.75rem, 1fr)); gap: 1.125rem; }
-#jlabBaseContent .pm-credits-card { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--color-outline-variant); border-radius: var(--radius-lg); background: var(--color-surface-lowest); box-shadow: var(--shadow-1); transition: transform .2s, border-color .2s; }
-#jlabBaseContent .pm-credits-card:hover {  border-color: var(--color-primary); }
-#jlabBaseContent .pm-credits-card__art { display: flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 9.375rem; border-bottom: 2px solid var(--color-outline-variant); background: var(--color-primary-fixed); color: var(--color-on-surface); font: 600 var(--text-2xl)/1 var(--font-body); }
-#jlabBaseContent .pm-credits-coin--large { width: 3.625rem; height: 3.625rem; border-width: 4px; box-shadow: 0 5px 0 #8a6210; }
+#jlabBaseContent .pm-credits-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.125rem; }
+#jlabBaseContent .pm-credits-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-outline-variant); border-radius: var(--radius-lg); background: var(--color-surface-lowest); box-shadow: var(--shadow-1); transition: transform 200ms ease, border-color 200ms ease; }
+#jlabBaseContent .pm-credits-card:hover { transform: translateY(-3px); border-color: var(--color-primary); }
+#jlabBaseContent .pm-credits-card__art { position: relative; aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; overflow: hidden; border-bottom: 1px solid var(--color-outline-variant); background: linear-gradient(155deg, var(--color-primary-fixed) 0%, var(--color-secondary-fixed) 60%, var(--color-surface-container) 100%); }
+#jlabBaseContent .pm-credits-card__img { display: block; width: auto; height: 86%; max-width: 82%; object-fit: contain; transition: transform 200ms ease; pointer-events: none; }
+#jlabBaseContent .pm-credits-card:hover .pm-credits-card__img { transform: scale(1.03); }
+#jlabBaseContent .pm-credits-popular { position: absolute; top: 0.625rem; right: 0.625rem; z-index: 2; padding: 0.25rem 0.625rem; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font-size: var(--text-xs); font-weight: 600; line-height: 1.2; }
+#jlabBaseContent .pm-credits-bonus { position: absolute; left: 0.625rem; bottom: 0.625rem; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; padding: 0.25rem 0.5625rem; border: 1px solid var(--color-warning); border-radius: var(--radius-md); background: var(--color-warning-bg); color: var(--color-warning); line-height: 1.15; }
+#jlabBaseContent .pm-credits-bonus__label { font-size: 0.6875rem; font-weight: 600; }
+#jlabBaseContent .pm-credits-bonus__value { font-size: var(--text-md, 1rem); font-weight: 700; }
 #jlabBaseContent .pm-credits-card__body { display: flex; flex: 1; flex-direction: column; padding: var(--space-4); }
-#jlabBaseContent .pm-credits-card h2 { margin: 0 0 0.375rem; font: 600 var(--text-xl)/1.2 var(--font-body); }
-#jlabBaseContent .pm-credits-card__desc { margin: 0 0 0.875rem; color: var(--color-on-surface-variant); font-size: var(--text-sm); }
-#jlabBaseContent .pm-credits-card__foot { display: grid; gap: 0.625rem; margin-top: auto; }
-#jlabBaseContent .pm-credits-price { justify-self: start; padding: 0.3125rem 0.625rem; border-radius: var(--radius-full); background: var(--color-secondary-container); color: var(--color-on-surface); font-weight: 600; }
-#jlabBaseContent .pm-credits-card .btn { width: 100%; justify-content: center; }
-#jlabBaseContent .pm-credits-card .pm-error { margin: 0; }
-#jlabBaseContent .pm-credits-card .pm-error:empty { display: none; }
+#jlabBaseContent .pm-credits-card h2 { margin: 0; font: 700 var(--text-2xl)/1.15 var(--font-body); color: var(--color-on-surface); }
+#jlabBaseContent .pm-credits-sub { margin: 0.3125rem 0 0; color: var(--color-on-surface-variant); font-size: var(--text-sm); }
+#jlabBaseContent .pm-credits-card__foot { display: grid; gap: 0.375rem; margin-top: auto; padding-top: var(--space-3); }
+#jlabBaseContent .pm-credits-card .btn { width: 100%; justify-content: center; font-weight: 600; }
+#jlabBaseContent .pm-credits-card .pm-error { margin: 0; min-height: 1.25em; font-size: var(--text-xs); line-height: 1.25; }
 #jlabBaseContent .pm-credits-history { margin: var(--space-5) 0 0; }
+
+@media (max-width: 1099px) {
+  #jlabBaseContent .pm-credits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 960px) {
   #jlabBaseContent .pm-plans { grid-template-columns: 1fr; }
@@ -119,11 +127,17 @@
   #jlabBaseContent .pm-table td { white-space: nowrap; }
   #jlabBaseContent .pm-table-code { overflow-wrap: normal; }
 }
-@media (max-width: 520px) {
+@media (max-width: 559px) {
   #jlabBaseContent .pm-credits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+  #jlabBaseContent .pm-credits-card__img { height: 78%; max-width: 74%; margin-bottom: 0.375rem; }
   #jlabBaseContent .pm-credits-card__body { padding: var(--space-3); }
-  #jlabBaseContent .pm-credits-card__art { flex-direction: column; gap: var(--space-2); min-height: 8.125rem; font-size: var(--text-xl); }
-  #jlabBaseContent .pm-credits-card .btn { min-width: 0; padding-inline: var(--space-2); white-space: normal; }
+  #jlabBaseContent .pm-credits-card h2 { font-size: var(--text-lg); }
+  #jlabBaseContent .pm-credits-sub { font-size: var(--text-xs); }
+  #jlabBaseContent .pm-credits-bonus { left: 0.375rem; bottom: 0.375rem; padding: 0.1875rem 0.4375rem; }
+  #jlabBaseContent .pm-credits-bonus__label { font-size: 0.625rem; }
+  #jlabBaseContent .pm-credits-bonus__value { font-size: var(--text-sm); }
+  #jlabBaseContent .pm-credits-popular { top: 0.375rem; right: 0.375rem; padding: 0.1875rem 0.5rem; }
+  #jlabBaseContent .pm-credits-card .btn { min-width: 0; min-height: 2.375rem; padding: 0.45rem 0.5rem; white-space: normal; }
 }
 #jlabBaseContent .pm-coupon { margin: 1.25rem 0 var(--space-1); text-align: left; }
 #jlabBaseContent .pm-coupon label { display: block; margin-bottom: var(--space-2); font-weight: 600; }
