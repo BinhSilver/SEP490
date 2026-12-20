@@ -2,7 +2,8 @@
 <html id="jlabBaseDocument" lang="vi" xmlns:th="http://www.thymeleaf.org">
 <!-- [JLAS-W0108] F220 (owner 22/11): public user policy page (/policy); static content. Wording to be reviewed by the
      team before release. -->
-<head th:replace="~{fragments/head :: standard('Chính sách người dùng - KotsuKotsu', null)}"></head>
+<head th:replace="~{fragments/head :: publicPage('Chính sách người dùng - KotsuKotsu', null, '/policy',
+    'Xem quy định sử dụng KotsuKotsu, cách quản lý tài khoản, dữ liệu học tập và các quyền của người học.')}"></head>
 <link rel="stylesheet" th:href="@{/css/site-footer.css(v=20261125-largescreen)}" />
 <body id="jlabBasePage" class="app-body">
 <div id="jlabBaseShellMount"></div>
@@ -41,7 +42,7 @@
         <li>Đăng nhập bằng Google.</li>
         <li>Nhận dạng giọng nói và chấm phát âm (Microsoft Azure, Deepgram) khi bạn ghi âm.</li>
         <li>Trí tuệ nhân tạo để giải thích câu trả lời và trò chuyện luyện nói.</li>
-        <li>Thanh toán gói Cao cấp qua cổng thanh toán PayOS; chúng tôi không lưu số thẻ của bạn.</li>
+        <li>Thanh toán gói Plus, Pro và gói CP qua cổng thanh toán PayOS; chúng tôi không lưu số thẻ của bạn.</li>
     </ul>
 
     <h2>5. Nội dung trong Cộng đồng</h2>

@@ -69,12 +69,20 @@ public class CpathService {
         return states.isEmpty() ? "NONE" : "PAUSED";
     }
 
-    /** The newest paused path's goal name, for the paused card. */
+    /** True when the learner has a path (active, paused or finished) for this goal. */
+    public boolean hasGoalPath(Long userId, String goal) {
+        Integer n = db.queryForObject("SELECT COUNT(*) FROM cpath_user_path WHERE user_id = ? AND goal_code = ? "
+                + "AND status IN ('ACTIVE','PAUSED','DONE')", Integer.class, userId, goal);
+        return n != null && n > 0;
+    }
+
+    /** The paused path's goal name for the paused card, null when more than one is paused. */
     @Transactional(readOnly = true)
     public String pausedGoalName(Long userId) {
-        return db.queryForList("SELECT g.name_vi FROM cpath_user_path p JOIN cpath_goal g ON g.code = p.goal_code "
-                + "WHERE p.user_id = ? AND p.status = 'PAUSED' ORDER BY p.id DESC LIMIT 1", String.class, userId)
-                .stream().findFirst().orElse(null);
+        List<String> names = db.queryForList("SELECT g.name_vi FROM cpath_user_path p JOIN cpath_goal g ON g.code = p.goal_code "
+                + "WHERE p.user_id = ? AND p.status = 'PAUSED' ORDER BY p.id DESC", String.class, userId);
+        // no pause time is stored, so with several paused paths name none instead of guessing the wrong one
+        return names.size() == 1 ? names.get(0) : null;
     }
 
     /** Owner 19/10: 2 CP once per situation, on the first time all 4 steps are done. */
@@ -968,7 +976,8 @@ public class CpathService {
         for (int w = finished ? weeks.size() : current + 1; w < weeks.size(); w++) {
             for (Object o : (List<?>) weeks.get(w).get("items")) {
                 @SuppressWarnings("unchecked") Map<String, Object> it = (Map<String, Object>) o;
-                if ("NEXT".equals(it.get("status"))) it.put("status", "LOCKED");
+                // the final test is gated by its own rule (topics ready, set above), not by the week it sits in
+                if ("NEXT".equals(it.get("status")) && !"GOAL_TEST".equals(it.get("type"))) it.put("status", "LOCKED");
             }
         }
         LocalDate start = monday.minusWeeks(current);
@@ -1346,7 +1355,8 @@ public class CpathService {
     public Map<String, Object> day(Long userId, LocalDate requested) {
         // the app's learner day, never the server's calendar
         LocalDate day = requested == null ? clock.today(userId) : requested;
-        Map<String, Object> p = requirePath(userId);
+        // QA 17/12 C20: the day page of a paused path (?goal=TRAVEL) shows that path, not the active main one
+        Map<String, Object> p = pathForView(userId, com.jlas.mypaths.MyPathsGoalFilter.currentGoal());
         Long pathId = ((Number) p.get("id")).longValue();
         List<Map<String, Object>> rows = db.queryForList("SELECT u.*, s.title_vi, s.title_ja, s.topic_code FROM cpath_user_situation u "
                 + "JOIN cpath_situation s ON s.code = u.situation_code JOIN cpath_topic t ON t.code = s.topic_code WHERE u.path_id = ? AND u.study_day = ? ORDER BY t.sort_order, s.sort_order, u.situation_code", pathId, day);
@@ -2467,8 +2477,11 @@ public class CpathService {
         m.put("startUrl", m.get("scenarioUrl") == null ? null : m.get("scenarioUrl") + "/start");
         m.put("brief", goalTestBrief(slug));
         m.put("lastDetails", goalTestDetails(last, p.get("goal_code") == null ? null : String.valueOf(p.get("goal_code"))));
-        m.put("topics", db.queryForList("SELECT name_vi FROM cpath_topic WHERE goal_code = ? ORDER BY sort_order",
-                String.class, p.get("goal_code")));
+        // QA 14/12: WORK only tests the chosen fields, so the page must not list every topic of the goal
+        Set<String> wanted = allowedTopics(p);
+        m.put("topics", db.queryForList("SELECT code, name_vi FROM cpath_topic WHERE goal_code = ? ORDER BY sort_order", p.get("goal_code"))
+                .stream().filter(t -> wanted == null || wanted.contains(String.valueOf(t.get("code"))))
+                .map(t -> String.valueOf(t.get("name_vi"))).toList());
         m.put("fallbackUrl", "/learning/comm/weekly?mode=fallback");
         m.put("passScore", GOAL_TEST_PASS);
         List<String> left = topicsLeft(p);
@@ -2714,6 +2727,8 @@ public class CpathService {
             // The final goal test is part of completing the path, so learned situations alone cannot show 100%.
             m.put("percent", finished ? 100 : order.isEmpty() ? 0 : (int) Math.round(90.0 * doneCount / order.size()));
             m.put("awaitingFinalTest", awaitingFinalTest);
+            // A7: the final test stays shut while a topic is not passed, so the card must say how many are left
+            m.put("topicsLeft", awaitingFinalTest ? topicsLeft(p).size() : 0);
             m.put("role", p.get("role"));
             m.put("minutesPerDay", daily * MINUTES_PER_SITUATION);
             Object fd = p.get("finish_date");
@@ -2728,7 +2743,11 @@ public class CpathService {
                 left = (int) (plan.isEmpty() ? daily : open) * MINUTES_PER_SITUATION;
             }
             m.put("todayMinutesLeft", left);
-            m.put("todayDone", active && !rest && left == 0); // owner 28/11: a rest day is not "done"
+            // QA 17/12 #5: the day page lists due review cards as today's first task, so the path is not done
+            // until they are reviewed (same rule as path().today.reviewDue)
+            boolean reviewOpen = active && !rest && !reviewDoneOn(pathId, today)
+                    && !reviewQuestions(userId, p).isEmpty();
+            m.put("todayDone", active && !rest && left == 0 && !reviewOpen); // owner 28/11: a rest day is not "done"
             m.put("restDay", active && rest);
             // focus and last study day matter only for a path being studied (paused / finished rows skip the reads)
             Map<String, Object> next = active ? order.stream().filter(x -> !done(prog.get(x.get("code")))).findFirst().orElse(null) : null;

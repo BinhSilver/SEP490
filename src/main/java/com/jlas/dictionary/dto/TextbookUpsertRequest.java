@@ -12,8 +12,8 @@ import lombok.Data;
 @Data
 public class TextbookUpsertRequest {
 
-    @NotBlank(message = "Tên giáo trình không được để trống")
-    @Size(max = 255, message = "Tên giáo trình tối đa 255 ký tự")
+    @NotBlank(message = "Tên sách điện tử không được để trống")
+    @Size(max = 255, message = "Tên sách điện tử tối đa 255 ký tự")
     private String title;
 
     private String description;

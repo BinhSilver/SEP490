@@ -1,11 +1,11 @@
 package com.jlas.admin.service;
 
 import com.jlas.admin.dto.AdminAuditLogView;
-import com.jlas.admin.dto.AdminUserView;
 import com.jlas.admin.enums.SystemConfigKey;
 import com.jlas.admin.repository.AdminAuditLogRepository;
 import com.jlas.admin.repository.AdminPaymentRepository;
 import com.jlas.admin.repository.AdminUserRepository;
+import com.jlas.auth.enums.PlanTier;
 import com.jlas.auth.repository.PremiumPlanRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -100,7 +100,7 @@ public class AdminDashboardService {
                         (BigDecimal) row[3], (BigDecimal) row[4])).toList();
         BigDecimal discounts = byProduct.stream().map(ProductRevenue::discountAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         var sellable = plans.findAll().stream()
-                .filter(p -> !AdminUserView.FREE_PLAN.equalsIgnoreCase(p.getName())).toList();
+                .filter(p -> p.getTier() != PlanTier.FREE).toList();
         long onSale = sellable.stream().filter(p -> Boolean.TRUE.equals(p.getIsActive())).count();
         int recentLimit = config.intValue(SystemConfigKey.DASHBOARD_RECENT_ACTIONS_LIMIT);
         List<AdminAuditLogView> recent = logs.findAll(PageRequest.of(0, recentLimit,

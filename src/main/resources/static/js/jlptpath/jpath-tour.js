@@ -22,11 +22,11 @@
   'use strict';
 
   var STEPS = Object.freeze([
-    Object.freeze({ target: '[data-tour="level"]',
+    Object.freeze({ target: '[data-tour="level"]', map: '.jp-skm .route',
       text: 'Đây là cấp của bạn: học cấp đang mở, cấp dưới để ôn, cấp trên mở bằng Thi thử JLPT.' }),
-    Object.freeze({ target: '[data-tour="settings"]',
+    Object.freeze({ target: '[data-tour="settings"]', map: '.jp-skm .side-tools',
       text: 'Số từ mới mỗi ngày, ngày nghỉ và bài kiểm tra bỏ qua tuần đã biết nằm trong Cài đặt lộ trình.' }),
-    Object.freeze({ target: '[data-tour="today"]',
+    Object.freeze({ target: '[data-tour="today"]', map: '.jp-skm .today',
       text: 'Bấm Học hôm nay để học liền một lượt, hoặc học riêng từng tab nếu muốn chia nhỏ.' }),
     Object.freeze({ target: '[data-tour="skills"]',
       text: 'Hai ngày mỗi tuần là ngày kỹ năng Đọc · Nghe: không học mới, chỉ ôn và luyện.' })
@@ -82,7 +82,7 @@
     var hole = null;
     var win = o.win || (doc && doc.defaultView) || root;
 
-    function targetOf(step) { return doc && step ? doc.querySelector(step.target) : null; }
+    function targetOf(step) { return doc && step ? (step.map && doc.querySelector(step.map)) || doc.querySelector(step.target) : null; }
 
     function unlight() {
       if (lit && lit.classList) lit.classList.remove(TARGET_CLASS);

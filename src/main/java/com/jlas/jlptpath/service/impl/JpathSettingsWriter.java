@@ -8,6 +8,7 @@ import com.jlas.jlptpath.dto.JpathPaceView;
 import com.jlas.jlptpath.dto.JpathSettingsUpdateRequest;
 import com.jlas.jlptpath.dto.JpathSliderValues;
 import com.jlas.jlptpath.entity.JpathUserLevel;
+import com.jlas.jlptpath.entity.JpathUserLevelId;
 import com.jlas.jlptpath.entity.JpathUserPath;
 import com.jlas.jlptpath.entity.JpathUserSettings;
 import com.jlas.jlptpath.enums.JpathEntrySource;
@@ -105,7 +106,7 @@ public class JpathSettingsWriter {
         // ---- schedule: lock, check, then write ----
         ScheduleChange change = r.changesSchedule() ? checkSchedule(userId, r) : null;
         Set<JpathTab> fromTomorrow = change == null ? null : writeSchedule(change);
-        JpathUserLevel openRow = change == null ? null : openNextAfterPassed(change.path(), change.level());
+        JpathUserLevel openRow = change == null ? null : openNextAfterPassed(change);
 
         JpathUserSettings row = null;
         if (changesDisplay(r)) {
@@ -160,12 +161,36 @@ public class JpathSettingsWriter {
     /** Checked new values of the schedule with the pace they give (the target enforced when it changed). */
     private record ScheduleChange(JpathUserPath path, JpathUserLevel level, JpathPathViewAssembler.Schedule schedule,
             JpathPathViewAssembler.Pacing pacing, boolean targetChanged, boolean modeChanged,
-            boolean minutesChanged) {
+            boolean minutesChanged, String opens) {
     }
 
     /** [JLAS-W0108] F151: Validated schedule inputs shared by {@link #checkSchedule} and {@link #preview}. */
     private record ValidatedSchedule(JpathPathViewAssembler.Schedule schedule, boolean targetChanged,
-            boolean modeChanged, boolean minutesChanged) {
+            boolean modeChanged, boolean minutesChanged, String opens) {
+    }
+
+    /** The level a save with {@code target} opens at once, or null: the open level is passed and the goal is above. */
+    private String opensNext(JpathUserPath path, JpathUserLevel level, String target) {
+        if (level == null || level.getStage() != com.jlas.jlptpath.enums.JpathStage.PASSED) {
+            return null;
+        }
+        int open = LEVELS.indexOf(path.getOpenLevel());
+        if (open < 0 || LEVELS.indexOf(target) <= open || open + 1 >= LEVELS.size()) {
+            return null;
+        }
+        String next = LEVELS.get(open + 1);
+        return catalog.isReleased(next) ? next : null;
+    }
+
+    /** The pace of a checked schedule: of the open level, or of the level the save opens. */
+    private JpathPathViewAssembler.Pacing paceOf(JpathUserPath path, JpathUserLevel level, ValidatedSchedule v) {
+        if (v.opens() == null) {
+            return views.pacing(path, level, v.schedule(), v.targetChanged());
+        }
+        JpathUserLevel next = userLevels.findById(new JpathUserLevelId(path.getId(), v.opens()))
+                .orElseGet(() -> JpathUserLevel.builder().pathId(path.getId()).level(v.opens())
+                        .stage(com.jlas.jlptpath.enums.JpathStage.STUDY).build());
+        return views.pacing(path, v.opens(), next, v.schedule(), v.targetChanged());
     }
 
     /**
@@ -174,8 +199,7 @@ public class JpathSettingsWriter {
      */
     @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     JpathPaceView preview(Long userId, JpathUserPath path, JpathUserLevel level, JpathSettingsUpdateRequest r) {
-        ValidatedSchedule validated = validateSchedule(userId, path, level, r);
-        return views.pacing(path, level, validated.schedule(), validated.targetChanged()).pace();
+        return paceOf(path, level, validateSchedule(userId, path, level, r)).pace();
     }
 
     private ScheduleChange checkSchedule(Long userId, JpathSettingsUpdateRequest r) {
@@ -185,13 +209,12 @@ public class JpathSettingsWriter {
                 .orElseThrow(() -> new ApiException(ErrorCode.JPATH_NO_ACTIVE_PATH));
         ValidatedSchedule validated = validateSchedule(userId, path, level, r);
         // Enforcing only decides `blocked`; when not blocked the pace equals the learner view of the new schedule.
-        JpathPathViewAssembler.Pacing pacing = views.pacing(path, level, validated.schedule(),
-                validated.targetChanged());
+        JpathPathViewAssembler.Pacing pacing = paceOf(path, level, validated);
         if (pacing.pace().blocked()) {
             throw new ApiException(ErrorCode.JPATH_TARGET_TOO_SOON, pacing.pace().messageVi());
         }
         return new ScheduleChange(path, level, validated.schedule(), pacing, validated.targetChanged(),
-                validated.modeChanged(), validated.minutesChanged());
+                validated.modeChanged(), validated.minutesChanged(), validated.opens());
     }
 
     private ValidatedSchedule validateSchedule(Long userId, JpathUserPath path, JpathUserLevel level,
@@ -207,6 +230,10 @@ public class JpathSettingsWriter {
             }
             JpathPathRules.requireTargetOption(catalog, open, path.getTargetLevel(), target);
         }
+        // the goal raised past a passed level opens the next one (#79): the words, the pace and the day are that
+        // level's, not the finished one's
+        String opens = opensNext(path, level, target);
+        String learning = opens == null ? open : opens;
 
         LocalDate exam = path.getExamDate();
         if (r != null && Boolean.TRUE.equals(r.clearExamDate())) {
@@ -230,8 +257,8 @@ public class JpathSettingsWriter {
         // F230: words per day picked by the learner; the minutes follow them
         Integer words = null;
         if (r != null && r.vocabPerDay() != null) {
-            words = JpathSliderBounds.clamp(open, JpathTab.VOCAB, r.vocabPerDay());
-            minutes = JpathPacingEngine.minutesForWords(open, words);
+            words = JpathSliderBounds.clamp(learning, JpathTab.VOCAB, r.vocabPerDay());
+            minutes = JpathPacingEngine.minutesForWords(learning, words);
         }
 
         EnumSet<DayOfWeek> skillDays = r != null && r.skillDays() != null ? JpathDays.parseCodes(r.skillDays())
@@ -265,14 +292,14 @@ public class JpathSettingsWriter {
         // minutes reset them too, so the day load follows the time the learner has.
         JpathSliderValues sliders = words != null ? new JpathSliderValues(words, level.getSliderKanji(),
                 level.getSliderGrammar())
-                : targetChanged || minutesChanged ? JpathPacingEngine.recommend(open, minutes)
+                : targetChanged || minutesChanged ? JpathPacingEngine.recommend(learning, minutes)
                 : new JpathSliderValues(level.getSliderVocab(), level.getSliderKanji(), level.getSliderGrammar());
         // F230: Kanji and grammar always follow the words so the three tabs finish together
-        JpathSliderValues balanced = views.balanced(path.getUserId(), open, sliders.vocab());
+        JpathSliderValues balanced = views.balanced(path.getUserId(), learning, sliders.vocab());
         sliders = balanced == null ? sliders : balanced;
         JpathPathViewAssembler.Schedule schedule = new JpathPathViewAssembler.Schedule(target, exam, minutes,
                 skillDays, restDays, third, mode, sliders);
-        return new ValidatedSchedule(schedule, targetChanged, mode != storedMode, minutesChanged);
+        return new ValidatedSchedule(schedule, targetChanged, mode != storedMode, minutesChanged, opens);
     }
 
     /** Writes a checked schedule; returns the tabs of today's plan that keep their targets (null = not refreshed). */
@@ -302,7 +329,11 @@ public class JpathSettingsWriter {
             path.setSuggestionReason(suggestion.reason());
         }
         boolean slidersChanged = false;
-        if (c.targetChanged || c.minutesChanged) {
+        if (c.opens != null) {
+            // the passed level keeps its counts; the new ones belong to the level opened below
+            adjustments.save(JpathPathRules.adjustment(path.getId(), path.getOpenLevel(),
+                    JpathSliderKind.TARGET_CHANGE, false, before, before, s.minutes()));
+        } else if (c.targetChanged || c.minutesChanged) {
             JpathSliderValues after = s.sliders();
             slidersChanged = !after.equals(before);
             level.setSliderVocab(after.vocab());
@@ -320,7 +351,9 @@ public class JpathSettingsWriter {
             path.setPaceMilestoneLevel(null);
         }
         // Priority mode (#30) from the pace of the new schedule, as JpathPathUpdater does.
-        level.setPriorityMode(c.pacing.pace().skippedLowPriority() > 0);
+        if (c.opens == null) {
+            level.setPriorityMode(c.pacing.pace().skippedLowPriority() > 0);
+        }
         paths.flush();
         if (daysChanged) {
             // the week changed: today's plan, if not started, becomes the day the new schedule says (study, skill, rest)
@@ -398,44 +431,42 @@ public class JpathSettingsWriter {
     /**
      * [JLAS-W0108] QA 19/11 #79: the open level is already PASSED and the target was raised above it: open the next
      * released level now (as a passed mock does in JpathLevelUpServiceImpl#openNextLevel), else the learner stays on a
-     * finished level for good. Returns the open level row after the call.
+     * finished level for good. Today's plan moves to the new level unless the day is finished. Returns the open level
+     * row after the call.
      */
-    private JpathUserLevel openNextAfterPassed(JpathUserPath path, JpathUserLevel level) {
-        if (level == null || level.getStage() != com.jlas.jlptpath.enums.JpathStage.PASSED) {
-            return level;
+    private JpathUserLevel openNextAfterPassed(ScheduleChange c) {
+        String next = c.opens();
+        if (next == null) {
+            return c.level();
         }
-        List<String> order = JpathPathRules.LEVELS;
-        int open = order.indexOf(path.getOpenLevel());
-        int target = order.indexOf(path.getTargetLevel());
-        if (open < 0 || target <= open || open + 1 >= order.size()) {
-            return level;
-        }
-        String next = order.get(open + 1);
-        if (!catalog.isReleased(next)) {
-            return level;
-        }
+        JpathUserPath path = c.path();
+        JpathSliderValues sliders = c.schedule().sliders();
         JpathUserLevel row = userLevels.findForUpdate(path.getId(), next).orElse(null);
         if (row == null) {
-            JpathSliderValues recommended = JpathPacingEngine.recommend(next, path.getDailyMinutes());
             row = userLevels.save(JpathUserLevel.builder()
                     .pathId(path.getId())
                     .level(next)
                     .stage(com.jlas.jlptpath.enums.JpathStage.STUDY)
-                    .sliderVocab(recommended.vocab())
-                    .sliderKanji(recommended.kanji())
-                    .sliderGrammar(recommended.grammar())
+                    .sliderVocab(sliders.vocab())
+                    .sliderKanji(sliders.kanji())
+                    .sliderGrammar(sliders.grammar())
                     .adjustmentsUsed(0)
                     .firstDragUsed(false)
                     .openedAt(clock.now())
                     .build());
             adjustments.save(JpathPathRules.adjustment(path.getId(), next, JpathSliderKind.LEVEL_START, false, null,
-                    recommended, path.getDailyMinutes()));
+                    sliders, path.getDailyMinutes()));
+        } else {
+            row.setSliderVocab(sliders.vocab());
+            row.setSliderKanji(sliders.kanji());
+            row.setSliderGrammar(sliders.grammar());
         }
+        row.setPriorityMode(c.pacing().pace().skippedLowPriority() > 0);
         path.setOpenLevel(next);
         paths.flush();
         JpathTodayTargetsPort port = todayTargets.getIfAvailable();
         if (port != null) {
-            port.replanUntouchedToday(path.getUserId());
+            port.openLevelToday(path.getUserId());
         }
         JpathPathRules.refreshToday(todayTargets, path.getUserId());
         return row;

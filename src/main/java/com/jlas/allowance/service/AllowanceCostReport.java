@@ -24,8 +24,8 @@ public class AllowanceCostReport {
     private final AiCostReportService aiCosts;
     private final JdbcTemplate jdbc;
 
-    public record Item(String feature, String label, int points, double proPercent, double freePercent,
-                       Double costVnd, int budgetVnd, boolean overBudget) {
+    public record Item(String feature, String label, int points, double proPercent, double plusPercent,
+                       double freePercent, Double costVnd, int budgetVnd, boolean overBudget) {
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +54,8 @@ public class AllowanceCostReport {
             };
             int budget = points * MAX_VND_PER_POINT;
             return new Item(feature.name(), feature.label(), points, points * 100.0 / settings.proPoints(),
-                    points * 100.0 / settings.freePoints(), measured, budget, measured != null && measured > budget);
+                    points * 100.0 / settings.plusPoints(), points * 100.0 / settings.freePoints(),
+                    measured, budget, measured != null && measured > budget);
         }).toList();
     }
 

@@ -164,3 +164,175 @@ html:not(#_):not(#_):not(#_):not(#_) #jlabBasePage.shadowing-playback-standard.j
   #jlabBasePage.shadowing-playback-standard.jl-ui-kit #jlabBaseContent :is(#lesson-title,#exercise-video-title) { font-size: var(--text-2xl); }
   #jlabBasePage.shadowing-playback-standard.jl-ui-kit.audio-mode #jlabBaseContent #large-subtitle-viewer { min-height: 160px; padding: var(--space-5) var(--space-4); }
 }
+
+/* Shadowing player only. Keep media, transcript and focus-mode geometry intact. */
+#jlabBasePage.page-shadowing-player #jlabBaseContent #player-container {
+  --lesson-accent: var(--color-primary);
+  --lesson-paper: var(--color-surface-lowest);
+  --lesson-soft: color-mix(in srgb, var(--lesson-accent) 9%, var(--lesson-paper));
+  --lesson-edge: color-mix(in srgb, var(--lesson-accent) 21%, var(--lesson-paper));
+  --lesson-shadow: 0 5px 18px rgb(65 24 58 / 7%);
+
+  .player-page-header {
+    --wash: color-mix(in srgb, var(--lesson-paper) 85%, transparent);
+    background: radial-gradient(ellipse 72% 70% at 24% 56%, var(--wash) 25%, transparent 100%);
+    border: none;
+    box-shadow: none;
+  }
+  @media (min-width: 901px) {
+    .player-page-header { padding-inline: 1.1875rem; }
+    .player-header-top { position: relative; bottom: .375rem; }
+    .player-rating-row { column-gap: 1.125rem; }
+    .player-rating-meta { column-gap: .875rem; }
+    #rating-summary .avg-star-display { gap: .5rem; }
+  }
+  #lesson-title { color: var(--color-on-surface); }
+  #rating-summary .avg-star-icons i:not(:first-child) { display: none; }
+  #rating-summary .avg-star-icons { color: var(--color-star, #ed9900); }
+  .player-rating-meta .badge-lesson:not(.badge-age) {
+    background: transparent !important;
+    border-color: transparent;
+    color: var(--color-on-surface-variant);
+    padding-inline: .375rem;
+    box-shadow: none;
+  }
+  .player-rating-meta .badge-lesson:not(.badge-age) i { color: var(--lesson-accent); }
+  .transcript-count {
+    color: var(--lesson-accent);
+    background: var(--lesson-soft);
+    border-radius: .4rem;
+  }
+  :is(#player-shell, .transcript-column, .comments-panel) {
+    border-color: var(--lesson-edge);
+    background-color: var(--lesson-paper);
+    border-radius: 1rem;
+    box-shadow: var(--lesson-shadow);
+  }
+  .transcript-header { box-shadow: inset 0 -1px var(--lesson-edge); }
+  #large-subtitle-viewer {
+    background: color-mix(in srgb, var(--lesson-accent) 4%, var(--lesson-paper)) !important;
+    border-color: var(--lesson-edge);
+    border-radius: .75rem;
+  }
+  /* The mobile player reuses the active transcript item for its recorder. */
+  @media (min-width: 901px) {
+    .transcript-column {
+      --cue-accent: color-mix(in srgb, var(--lesson-accent) 75%, var(--color-on-surface));
+      scrollbar-color: var(--lesson-edge) transparent;
+      background: var(--lesson-paper) !important;
+      html:is(.dark,[data-theme="dark"]) & {
+        --cue-accent: #f5b6e8;
+        --lesson-soft: #492f46;
+        --lesson-edge: #61405c;
+        --lesson-accent: #df8ccc;
+      }
+    }
+    .transcript-header {
+      background: var(--lesson-paper);
+      h2 i { color: var(--cue-accent); }
+      #transcript-count { color: var(--cue-accent); border-radius: .5rem; }
+      #transcript-collapse-btn { color: var(--color-on-surface-variant); }
+    }
+    #subtitle-list { background: var(--lesson-paper) !important; }
+    #subtitle-list .subtitle-item {
+      border-radius: .75rem;
+      background: var(--lesson-paper) !important;
+      border-color: transparent !important;
+      box-shadow: none;
+      &:not(.active):not(:hover) {
+        border-radius: 0;
+        box-shadow: inset 0 -1px var(--lesson-edge);
+      }
+      &:not(.active):hover {
+        background: color-mix(in srgb, var(--lesson-soft) 55%, var(--lesson-paper)) !important;
+      }
+      .sub-num, .sub-time { font-variant-numeric: tabular-nums; }
+      .sub-num { font-weight: 650; color: var(--cue-accent); }
+      .sub-time {
+        color: var(--color-on-surface-variant);
+        background: transparent;
+        padding-inline: 0;
+      }
+      .sub-time::before {
+        content: "";
+        display: inline-block;
+        vertical-align: -.08em;
+        width: .92em;
+        height: .92em;
+        margin-right: .4em;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        background: linear-gradient(currentColor,currentColor) 50% 22% / 1px 38% no-repeat,
+                    linear-gradient(currentColor,currentColor) 70% 54% / 30% 1px no-repeat;
+      }
+      .sub-jp { color: var(--color-on-surface); }
+      .sub-tr { color: var(--color-on-surface-variant); }
+      .sub-action-btn:is([data-action="replay"],[data-action="record"]):not(.recording):not(:disabled) {
+        color: var(--cue-accent);
+      }
+      .sub-action-btn:enabled:hover { background: var(--lesson-soft); }
+      .sub-action-btn.favorited { color: var(--color-star); }
+      .sub-pron-score-badge:disabled:not([data-grade]) { color: var(--color-on-surface-variant); }
+      &.active {
+        background: var(--lesson-soft) !important;
+        border-color: var(--lesson-edge) !important;
+        box-shadow: inset 3px 0 var(--lesson-accent);
+        .sub-num, .sub-time { color: var(--cue-accent); }
+        .sub-num::before {
+          content: "";
+          display: inline-block;
+          width: 1rem;
+          height: .95rem;
+          margin-right: .45rem;
+          vertical-align: -.15rem;
+          --bar: linear-gradient(currentColor,currentColor);
+          background: var(--bar) left center / 2px 32%,
+                      var(--bar) 25% center / 2px 74%,
+                      var(--bar) center / 2px 100%,
+                      var(--bar) 75% center / 2px 60%,
+                      var(--bar) right center / 2px 32%;
+          background-repeat: no-repeat;
+        }
+        .sub-action-btn[data-action="replay"] { background: var(--lesson-paper); }
+      }
+    }
+  }
+  :is(.player-header-actions .pill-btn,.sub-card-actions .sub-action-btn,#transcript-collapse-btn,#speed-menu .speed-btn) {
+    border-radius: .5rem;
+    &:enabled:hover { background: var(--lesson-soft); color: var(--lesson-accent); }
+  }
+  #player-quick-controls :is(.control-btn,.pill-btn):not(.recording):not(#play-btn) {
+    border-radius: .5rem;
+    &:enabled:is(:hover,.active,[aria-pressed="true"]) {
+      background: var(--lesson-soft);
+      color: var(--lesson-accent);
+    }
+  }
+  #player-quick-controls #play-btn {
+    color: var(--lesson-accent);
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  #play-icon.fa-play::before, #share-btn .fa-share-nodes::before {
+    content: "";
+    display: block;
+    width: 1.625rem;
+    height: 1.625rem;
+    background: center / contain no-repeat url("../../images/shadowing-onigiri.svg");
+  }
+  #share-btn .fa-share-nodes::before { background-image: url("../../images/shadowing-dango.svg"); }
+  #share-btn:hover { background: transparent; }
+  #play-icon.fa-pause::before {
+    content: "";
+    display: block;
+    width: 1rem;
+    height: 1.125rem;
+    box-sizing: border-box;
+    border-inline: .32rem solid currentColor;
+    border-radius: .15rem;
+  }
+  #comment-input { border-radius: .5rem; border-color: var(--lesson-edge); }
+  #comment-submit-btn { border-radius: .5rem; }
+  :is(button,textarea):focus-visible { outline: 2px solid var(--lesson-accent); outline-offset: 2px; }
+}

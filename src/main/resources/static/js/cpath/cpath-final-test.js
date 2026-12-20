@@ -26,7 +26,7 @@
     return '<ol class="cp-final-steps" aria-label="Các bước bài kiểm tra cuối">' + STEPS.map(function (label, i) {
       var state = i < current ? 'done' : (i === current ? 'current' : 'todo');
       return '<li class="cp-final-steps__item is-' + state + '"' + (i === current ? ' aria-current="step"' : '') + '>'
-        + '<span class="cp-final-steps__dot" aria-hidden="true">' + (i < current ? '' : (i + 1)) + '</span>'
+        + '<span class="cp-final-steps__dot" aria-hidden="true"' + (i < current ? ' lang="ja">済' : '>' + (i + 1)) + '</span>'
         + '<span class="cp-final-steps__label">' + esc(label) + '</span></li>';
     }).join('') + '</ol>';
   }
@@ -80,10 +80,27 @@
     return '<p class="cp-ft__prev">Lần trước: <strong>' + esc(Math.round(Number(test.lastScore))) + '/100</strong>.' + esc(weak) + '</p>';
   }
 
-  function ring(score, pass) {
-    var n = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
-    return '<div class="cp-ft__ring ' + (pass ? 'is-pass' : 'is-fail') + '" style="--p:' + n + '" role="img" aria-label="' + n + ' trên 100 điểm">'
-      + '<span class="cp-ft__ring-num">' + n + '</span><span class="cp-ft__ring-max">/100</span></div>';
+  /**
+   * owner 15/12 ("xanh rồi dấu tích vậy thì hơi thô"): the score with the certificate's 合格 seal pressed beside it;
+   * a learner below the pass mark sees an empty seal spot holding that mark instead (no green ring, no check marks).
+   */
+  function score(value, pass, passScore, now) {
+    var n = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    var need = Math.max(0, Math.min(100, Math.round(Number(passScore) || 70)));
+    var year = new Date(typeof now === 'number' ? now : Date.now()).getFullYear();
+    var seal = pass
+      ? '<span class="cp-ft__seal" aria-hidden="true"><svg viewBox="0 0 120 120" width="96" height="96" lang="ja" focusable="false">'
+        + '<defs><path id="cpFtSealRing" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>'
+        + '<g fill="currentColor" stroke="currentColor">'
+        + '<circle cx="60" cy="60" r="56" fill="none" stroke-width="4"/><circle cx="60" cy="60" r="50" fill="none" stroke-width="1.2"/>'
+        + '<text font-size="9.5" letter-spacing="2.2" stroke="none" font-weight="600"><textPath href="#cpFtSealRing" startOffset="2%">KOTSUKOTSU ・ 会話試験 ・ ' + year + ' ・ </textPath></text>'
+        + '<circle class="cp-ft__seal-core" cx="60" cy="60" r="34" stroke="none"/>'
+        + '<text x="60" y="68" text-anchor="middle" font-size="24" font-weight="600" fill="#fff8f8" stroke="none">合格</text>'
+        + '</g></svg></span>'
+      : '<span class="cp-ft__seal cp-ft__seal--empty" aria-hidden="true"><b>' + need + '</b><small>điểm đạt</small></span>';
+    return '<div class="cp-ft__score ' + (pass ? 'is-pass' : 'is-fail') + '" role="img" aria-label="' + n + ' trên 100 điểm, '
+      + (pass ? 'đã đạt' : 'cần ' + need + ' điểm để đạt') + '">'
+      + '<span class="cp-ft__ring-num">' + n + '</span><span class="cp-ft__ring-max">/100</span>' + seal + '</div>';
   }
 
   function pathHref(opts) {
@@ -102,6 +119,7 @@
     var meta = [];
     if (d.seconds) meta.push('Thời gian ' + Math.max(1, Math.round(Number(d.seconds) / 60)) + ' phút');
     if (d.mistakes != null) meta.push(d.mistakes + ' lỗi đã sửa');
+    // 15/12: two small chips instead of one "A · B" line
     var weak = !pass && Array.isArray(test.weakTopics) && test.weakTopics.length
       ? '<h3 class="cp-ft__h3">Nên ôn trước khi làm lại</h3><ul class="cp-ft__chips">'
         + test.weakTopics.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '';
@@ -113,16 +131,17 @@
       ? button(test.certificateUrl || '/learning/comm/certificate', 'Xem chứng nhận', 'primary') + button(backPath, 'Về lộ trình')
       : (retry ? button(backPath, 'Ôn lại lộ trình', 'primary')
         : button(test.startUrl || test.scenarioUrl || backPath, 'Làm lại bài kiểm tra', 'primary') + button(backPath, 'Ôn lại lộ trình'));
-    return '<article class="cp-ft__card cp-ft__result ' + (pass ? 'is-pass' : 'is-fail') + '">'
-      + ring(test.lastScore, pass)
+    // 15/12: a Shinkansen ticket — the wrapper carries the shadow so it follows the notched outline
+    return '<div class="cp-ft__ticket"><article class="cp-ft__card cp-ft__result ' + (pass ? 'is-pass' : 'is-fail') + '">'
+      + score(test.lastScore, pass, test.passScore || 70, now)
       + '<div class="cp-ft__result-body">'
       + '<p class="cp-ft__label">' + (pass ? 'Đã đạt' : 'Chưa đạt') + '</p>'
       + '<h2 class="cp-ft__title">' + (pass ? 'Chúc mừng, bạn đã hoàn thành lộ trình!' : 'Cần từ ' + esc(test.passScore || 70) + ' điểm để hoàn thành') + '</h2>'
-      + (meta.length ? '<p class="cp-ft__meta">' + esc(meta.join(' · ')) + '</p>' : '')
+      + (meta.length ? '<ul class="cp-ft__stats">' + meta.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '')
       + bars + weak + retry
       + '<div class="cp-ft__actions">' + actions + '</div>'
       + (d.reviewUrl ? '<a class="cp-ft__link" href="' + esc(d.reviewUrl) + '">Xem nhận xét chi tiết từng câu</a>' : '')
-      + '</div></article>';
+      + '</div></article></div>';
   }
 
   /** Returns the page HTML for the test state; pure so the Node tests can check every case. */
@@ -205,8 +224,16 @@
     var pic = root.document.getElementById('cpFtMascot');
     if (pic && MASCOT[path.goal]) pic.src = MASCOT[path.goal];
     el.innerHTML = view(data[0], path, { goal: goal, justChecked: justChecked });
-  }).catch(function () {
+  }).catch(function (e) {
     root.clearTimeout(loadTimer);
+    // 403 is the Premium gate, not a connection problem (same box as the weekly test)
+    if (e && (e.status === 403 || e.code === 'CPATH_PREMIUM_REQUIRED')) {
+      el.innerHTML = '<section class="jp-premium-box" role="note"><img src="/images/mascots/kitsu/kitsu-announcing.webp" alt="" width="56" height="56">'
+        + '<div><p class="jp-premium-box__title">Phần này dành cho tài khoản Premium</p>'
+        + '<p class="jp-premium-box__text">Nâng cấp Premium để luyện phần này, hoặc quay về lộ trình để học tiếp.</p></div>'
+        + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a> <a class="jp-btn" href="/learning?view=comm">Về lộ trình</a></section>';
+      return;
+    }
     loadError();
   });
 }(typeof window !== 'undefined' ? window : null));

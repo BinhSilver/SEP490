@@ -2,9 +2,9 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <!-- [JLAS-W0108] F24: guest blocks laid out like the approved Mirai reference (learning space cards with small
      try-it screens, toolbox tabs, JLPT milestone, CTA band, footer card) with KotsuKotsu content and routes.
-     index.html includes them hidden; landing.js shows them only when the browser has no signed-in token. -->
+     The introduction is public. Only sign-up prompts depend on the visitor's session. -->
 <body>
-<div class="lp lp-guest" data-lp-guest hidden th:fragment="sections">
+<div class="lp lp-guest" th:fragment="sections">
 
     <!-- 01 Không gian học tập -->
     <section class="lp-section" aria-labelledby="lp-space-title">
@@ -14,7 +14,7 @@
                     <p class="lp-kicker">01 / Không gian học tập</p>
                     <h2 id="lp-space-title">Học thử một chút.<br>Tìm thấy cách học bạn thích.</h2>
                 </div>
-                <p>Lật thẻ từ, xem nét Kanji, nghe một câu hay thử gọi AI. Chạm vào từng màn hình để khám phá.</p>
+                <p>Thử học tiếng Nhật cùng KotsuKotsu. Lật thẻ từ, khám phá bộ thủ Kanji hoặc tập gọi món bằng tiếng Nhật với AI.</p>
             </header>
 
             <div class="lp-space">
@@ -83,7 +83,7 @@
                         <a class="lp-tile__go" th:href="@{/shadowing}" aria-label="Mở Shadowing"><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>
                     </div>
                     <h3>Một video.<br>Nhiều cách để hiểu.</h3>
-                    <p>Xem phụ đề Nhật–Việt, chọn từng câu để nhại theo và được chấm phát âm ngay.</p>
+                    <p>Luyện nghe bằng phương pháp shadowing. Xem video có phụ đề Nhật–Việt, nhắc lại từng câu và nhận điểm phát âm.</p>
                     <div class="lp-screen">
                         <div class="lp-screen__bar"><i></i><i></i><i></i><b>Shadowing · Phụ đề song ngữ</b><em>Mẫu</em></div>
                         <div class="lp-screen__body lp-sub" data-lp-sub>
@@ -99,13 +99,13 @@
                 <!-- Giáo trình -->
                 <article class="lp-tile lp-tile--lemon lp-reveal">
                     <div class="lp-tile__top">
-                        <span class="lp-tile__tag"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span>Giáo trình</span>
-                        <a class="lp-tile__go" th:href="@{/textbooks}" aria-label="Mở Giáo trình"><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>
+                        <span class="lp-tile__tag"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span>Sách điện tử</span>
+                        <a class="lp-tile__go" th:href="@{/textbooks}" aria-label="Mở Sách điện tử"><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>
                     </div>
                     <h3>Lật một trang.<br>Mở thêm một thế giới.</h3>
-                    <p>Đọc giáo trình ngay trên web, có furigana, bản dịch và từ mới đi kèm từng bài.</p>
+                    <p>Đọc sách điện tử ngay trên web, có furigana, bản dịch và từ mới đi kèm từng bài.</p>
                     <div class="lp-screen">
-                        <div class="lp-screen__bar"><i></i><i></i><i></i><b>Giáo trình · Bài 1</b><em>Xem thử</em></div>
+                        <div class="lp-screen__bar"><i></i><i></i><i></i><b>Sách điện tử · Bài 1</b><em>Xem thử</em></div>
                         <div class="lp-screen__body lp-book" data-lp-book>
                             <div class="lp-book__open">
                                 <div class="lp-book__page lp-book__page--left"><small>NIHONGO / はじめの一歩</small><strong>こんにちは。</strong><p>Bắt đầu bằng một lời chào. Một từ mới, một kết nối mới.</p><span class="lp-book__no">01</span></div>
@@ -121,7 +121,7 @@
                             </div>
                         </div>
                     </div>
-                    <a class="lp-tile__cta" th:href="@{/textbooks}">Vào thư viện giáo trình <span aria-hidden="true">→</span></a>
+                    <a class="lp-tile__cta" th:href="@{/textbooks}">Vào thư viện sách điện tử <span aria-hidden="true">→</span></a>
                 </article>
 
                 <!-- AI Call -->
@@ -173,38 +173,40 @@
             <header class="lp-head2 lp-reveal">
                 <div>
                     <p class="lp-kicker">02 / Hộp công cụ của bạn</p>
-                    <h2 id="lp-tools-title">Đúng công cụ. Đúng lúc.</h2>
+                    <h2 id="lp-tools-title">Bạn muốn luyện gì hôm nay?</h2>
                 </div>
-                <p>Chọn một nhóm kỹ năng để thấy trọn bộ công cụ học, luyện và kiểm tra trong cùng một chỗ.</p>
+                <p>Chưa biết cách đọc một chữ Kanji? Viết tay để tra nghĩa, lưu vào sổ tay rồi tạo flashcard để ôn lại.</p>
             </header>
             <div class="lp-tools lp-reveal" data-lp-tabs>
                 <div class="lp-tools__tabs" role="tablist" aria-label="Nhóm công cụ">
-                    <button type="button" role="tab" id="lp-tab-1" aria-controls="lp-pane-1" aria-selected="true">Học nền tảng <b>4</b></button>
+                    <button type="button" role="tab" id="lp-tab-1" aria-controls="lp-pane-1" aria-selected="true">Học nền tảng <b>6</b></button>
                     <button type="button" role="tab" id="lp-tab-2" aria-controls="lp-pane-2" aria-selected="false" tabindex="-1">Nghe &amp; nói <b>3</b></button>
                     <button type="button" role="tab" id="lp-tab-3" aria-controls="lp-pane-3" aria-selected="false" tabindex="-1">Lộ trình &amp; JLPT <b>4</b></button>
                     <button type="button" role="tab" id="lp-tab-4" aria-controls="lp-pane-4" aria-selected="false" tabindex="-1">Vui &amp; cộng đồng <b>3</b></button>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-1" aria-labelledby="lp-tab-1">
-                    <a th:href="@{/dictionary}"><span class="material-symbols-outlined" aria-hidden="true">search</span><b>Từ điển</b><small>Tra từ, kanji, cách đọc và ví dụ trong vài giây</small></a>
+                <div class="lp-tools__pane" id="lp-pane-1" aria-labelledby="lp-tab-1">
+                    <a th:href="@{/search}"><span class="material-symbols-outlined" aria-hidden="true">search</span><b>Từ điển Nhật–Việt</b><small>Tra từ, xem ví dụ hoặc tìm Kanji bằng chữ viết tay và bộ thủ</small></a>
                     <a th:href="@{/flashcard/library.html}"><span class="material-symbols-outlined" aria-hidden="true">style</span><b>Flashcard</b><small>Bộ thẻ có sẵn và bộ thẻ của riêng bạn, kèm Speed Recall</small></a>
                     <a th:href="@{/dictionary/kanji-map}"><span class="material-symbols-outlined" aria-hidden="true">account_tree</span><b>Lược đồ Kanji</b><small>Thấy chữ Hán nối với nhau qua bộ thủ</small></a>
                     <a th:href="@{/practice/verbs}"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span><b>Luyện chia động từ</b><small>Thể ます, て, ない… luyện đến khi thành phản xạ</small></a>
+                    <a th:href="@{/search/grammar}"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span><b>Ngữ pháp tiếng Nhật</b><small>Tra mẫu câu, xem cách dùng và ví dụ</small></a>
+                    <a th:href="@{/learning/notebook}"><span class="material-symbols-outlined" aria-hidden="true">bookmarks</span><b>Sổ tay từ vựng</b><small>Lưu từ mới theo chủ đề và tạo flashcard từ những từ đã lưu</small></a>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-2" aria-labelledby="lp-tab-2" hidden>
+                <div class="lp-tools__pane" id="lp-pane-2" aria-labelledby="lp-tab-2">
                     <a th:href="@{/shadowing}"><span class="material-symbols-outlined" aria-hidden="true">headphones</span><b>Shadowing</b><small>Nhại theo video có phụ đề, chấm phát âm từng câu</small></a>
                     <a th:href="@{/ai-call}"><span class="material-symbols-outlined" aria-hidden="true">call</span><b>AI Call</b><small>Gọi điện luyện nói với AI theo tình huống</small></a>
-                    <a th:href="@{/textbooks}"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span><b>Giáo trình</b><small>Đọc bài có furigana, bản dịch và audio</small></a>
+                    <a th:href="@{/textbooks}"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span><b>Sách điện tử</b><small>Đọc bài có furigana, bản dịch và audio</small></a>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-3" aria-labelledby="lp-tab-3" hidden>
+                <div class="lp-tools__pane" id="lp-pane-3" aria-labelledby="lp-tab-3">
                     <a th:href="@{/survey}"><span class="material-symbols-outlined" aria-hidden="true">quiz</span><b>Smart Test</b><small>Bài kiểm tra thích ứng xếp đúng cấp của bạn</small></a>
                     <a th:href="@{/learning}"><span class="material-symbols-outlined" aria-hidden="true">route</span><b>Lộ trình học</b><small>Lộ trình JLPT hoặc Giao tiếp chia theo từng ngày</small></a>
                     <a th:href="@{/jlpt}"><span class="material-symbols-outlined" aria-hidden="true">assignment</span><b>Đề thi JLPT</b><small>Làm đề thử theo cấu trúc thật, có giải thích</small></a>
                     <a th:href="@{/jlpt/practice}"><span class="material-symbols-outlined" aria-hidden="true">target</span><b>Luyện theo dạng</b><small>Luyện riêng từng dạng câu hỏi còn yếu</small></a>
                 </div>
-                <div class="lp-tools__pane" role="tabpanel" id="lp-pane-4" aria-labelledby="lp-tab-4" hidden>
+                <div class="lp-tools__pane" id="lp-pane-4" aria-labelledby="lp-tab-4">
                     <a th:href="@{/games}"><span class="material-symbols-outlined" aria-hidden="true">sports_esports</span><b>Mini-game</b><small>Trò chơi kana, kanji và đấu trường</small></a>
                     <a th:href="@{/community}"><span class="material-symbols-outlined" aria-hidden="true">groups</span><b>Cộng đồng</b><small>Hỏi đáp và chia sẻ cùng người học khác</small></a>
-                    <a th:href="@{/premium}"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span><b>Cao cấp &amp; CP</b><small>Học đều nhận CP; Gói Cao cấp mở lộ trình N4–N1 và Giao tiếp</small></a>
+                    <a th:href="@{/premium}"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span><b>Plus &amp; Pro · CP</b><small>Học đều nhận CP; gói Plus và Pro mở lộ trình N4–N1 và Giao tiếp</small></a>
                 </div>
             </div>
         </div>
@@ -216,16 +218,16 @@
             <div class="lp-goal lp-reveal">
                 <div class="lp-goal__text">
                     <p class="lp-kicker">03 / Cột mốc tiếp theo</p>
-                    <h2 id="lp-jlpt-title">Từ hôm nay,<br>đến ngày thi.</h2>
-                    <p>Làm Smart Test để biết bạn đang ở đâu, nhận lộ trình riêng rồi luyện đề theo cấu trúc JLPT thật, có giải thích sau mỗi câu.</p>
+                    <h2 id="lp-jlpt-title">Luyện thi JLPT<br>từ N5 đến N1</h2>
+                    <p>Kiểm tra trình độ với Smart Test để nhận lộ trình học theo ngày. Sau khi thi thử JLPT, bạn có thể xem giải thích đáp án, lọc câu sai và luyện lại từng dạng bài.</p>
                     <div class="lp-actions">
                         <a class="lp-btn lp-btn--primary" th:href="@{/survey}">Làm Smart Test</a>
                         <a class="lp-btn lp-btn--ghost" th:href="@{/jlpt}">Khám phá đề JLPT</a>
                     </div>
                     <ul class="lp-levels2" aria-label="Cấp độ">
-                        <li>N5</li><li class="is-pro" title="Cần gói Cao cấp">N4</li><li class="is-pro" title="Cần gói Cao cấp">N3</li><li class="is-pro" title="Cần gói Cao cấp">N2</li><li class="is-pro" title="Cần gói Cao cấp">N1</li>
+                        <li>N5</li><li class="is-pro" title="Cần gói Plus hoặc Pro">N4</li><li class="is-pro" title="Cần gói Plus hoặc Pro">N3</li><li class="is-pro" title="Cần gói Plus hoặc Pro">N2</li><li class="is-pro" title="Cần gói Plus hoặc Pro">N1</li>
                     </ul>
-                    <p class="lp-note">N5 miễn phí · N4–N1 và lộ trình Giao tiếp cần gói Cao cấp</p>
+                    <p class="lp-note">N5 miễn phí · N4–N1 và lộ trình Giao tiếp cần gói Plus hoặc Pro</p>
                 </div>
                 <div class="lp-screen lp-quiz" data-lp-quiz>
                     <div class="lp-screen__bar"><i></i><i></i><i></i><b>JLPT · Luyện tập</b><em>N5 · Từ vựng</em></div>
@@ -253,52 +255,46 @@
                     <p class="lp-kicker">04 / Gói học</p>
                     <h2 id="lp-plans-title">Bắt đầu miễn phí.<br>Nâng cấp khi bạn sẵn sàng.</h2>
                 </div>
-                <p th:if="${@aiAllowanceService.enabled()}">N5 dùng miễn phí. Gói Cao cấp mở lộ trình N4–N1, lộ trình Giao tiếp và có dung lượng AI lớn hơn.</p>
-                <p th:unless="${@aiAllowanceService.enabled()}">N5 dùng miễn phí. Gói Cao cấp mở lộ trình N4–N1, lộ trình Giao tiếp và thêm phút gọi AI; CP dùng để mua lượt tra cứu và vật phẩm.</p>
+                <p th:if="${@aiAllowanceService.enabled()}">N5 dùng miễn phí. Plus và Pro có cùng tính năng (lộ trình N4–N1, Giao tiếp), khác hạn mức CP AI hằng tháng.</p>
+                <p th:unless="${@aiAllowanceService.enabled()}">N5 dùng miễn phí. Gói Plus và Pro mở lộ trình N4–N1, lộ trình Giao tiếp và thêm phút gọi AI; CP dùng để mua lượt tra cứu và vật phẩm.</p>
             </header>
             <div class="lp-plans">
                 <article class="lp-plan-card lp-reveal">
-                    <p class="lp-plan-card__name">Miễn phí</p>
+                    <p class="lp-plan-card__name">Free</p>
                     <p class="lp-plan-card__price">0đ</p>
                     <ul>
                         <li>Smart Test xếp cấp độ</li>
                         <li>Lộ trình JLPT N5</li>
                         <li>Từ điển, flashcard, mini-game</li>
                         <li data-lp-ai-free th:unless="${@aiAllowanceService.enabled()}">Gọi AI vài phút mỗi ngày</li>
-                        <li data-lp-ai-free th:if="${@aiAllowanceService.enabled()}">Dung lượng AI dùng chung cho mọi tính năng AI</li>
+                        <li data-lp-ai-free th:if="${@aiAllowanceService.enabled()}" th:text="|${@aiAllowanceService.points('FREE')} CP/tháng dùng chung cho mọi tính năng AI|">40 CP/tháng dùng chung cho mọi tính năng AI</li>
                     </ul>
                     <a class="lp-btn lp-btn--ghost" data-lp-guest-only th:href="@{/register}">Tạo tài khoản</a>
                 </article>
-                <article class="lp-plan-card lp-plan-card--pro lp-reveal" data-lp-plan="MONTHLY">
-                    <p class="lp-plan-card__name">Gói Cao cấp tháng</p>
-                    <p class="lp-plan-card__price"><span data-lp-price>—</span><small data-lp-per>/ 30 ngày</small></p>
+                <article class="lp-plan-card lp-plan-card--pro lp-reveal" data-lp-plan="PLUS_1M">
+                    <span class="lp-plan-card__badge" data-lp-save="PLUS" hidden></span>
+                    <p class="lp-plan-card__name">Plus</p>
+                    <p class="lp-plan-card__price"><span data-lp-price>60.000đ</span><small data-lp-per>/ 30 ngày</small></p>
                     <ul>
-                        <li>Mọi thứ của gói miễn phí</li>
+                        <li>Mọi thứ của gói Free</li>
                         <li>Mở lộ trình N4–N1 và lộ trình Giao tiếp</li>
-                        <li data-lp-ai-pro th:if="${@aiAllowanceService.enabled()}" th:text="|Dung lượng AI lớn hơn ${#numbers.formatDecimal(@aiAllowanceService.proMultiple(), 1, 0)} lần so với Free, dùng chung cho mọi tính năng AI|">Dung lượng AI dùng chung</li>
-                        <li data-lp-ai-pro th:unless="${@aiAllowanceService.enabled()}">Thêm phút gọi AI mỗi ngày</li>
+                        <li data-lp-ai-plus th:if="${@aiAllowanceService.enabled()}" th:text="|${@aiAllowanceService.points('PLUS')} CP/tháng dùng chung cho mọi tính năng AI|">800 CP/tháng dùng chung cho mọi tính năng AI</li>
+                        <li data-lp-ai-plus th:unless="${@aiAllowanceService.enabled()}">Thêm phút gọi AI mỗi ngày</li>
                     </ul>
-                    <a class="lp-btn lp-btn--primary" th:href="@{/premium}">Xem gói Cao cấp</a>
+                    <a class="lp-btn lp-btn--primary" th:href="@{/premium}">Chọn gói Plus</a>
                 </article>
-                <article class="lp-plan-card lp-plan-card--best lp-reveal" data-lp-plan="YEARLY">
-                    <span class="lp-plan-card__badge" data-lp-save hidden></span>
-                    <p class="lp-plan-card__name">Gói Cao cấp năm</p>
-                    <p class="lp-plan-card__price"><span data-lp-price>—</span><small data-lp-per>/ 365 ngày</small></p>
+                <article class="lp-plan-card lp-plan-card--best lp-reveal" data-lp-plan="PRO_1M">
+                    <span class="lp-plan-card__badge" data-lp-save="PRO" hidden></span>
+                    <p class="lp-plan-card__name">Pro</p>
+                    <p class="lp-plan-card__price"><span data-lp-price>100.000đ</span><small data-lp-per>/ 30 ngày</small></p>
                     <ul>
-                        <li>Mọi thứ của gói Cao cấp tháng</li>
-                        <li>Học trọn một năm, trả một lần</li>
-                        <li>Phù hợp ôn thi N4–N1</li>
+                        <li>Cùng toàn bộ tính năng với Plus</li>
+                        <li data-lp-ai-pro th:if="${@aiAllowanceService.enabled()}" th:text="|${#numbers.formatInteger(@aiAllowanceService.points('PRO'), 1, 'POINT')} CP/tháng dùng chung cho mọi tính năng AI|">1.640 CP/tháng dùng chung cho mọi tính năng AI</li>
+                        <li data-lp-ai-pro th:unless="${@aiAllowanceService.enabled()}">Dung lượng AI tối đa mỗi ngày</li>
+                        <li>Có gói 3 tháng tiết kiệm hơn</li>
                     </ul>
-                    <a class="lp-btn lp-btn--primary" th:href="@{/premium}">Chọn gói năm</a>
+                    <a class="lp-btn lp-btn--primary" th:href="@{/premium}">Chọn gói Pro</a>
                 </article>
-            </div>
-            <div class="lp-cp lp-reveal" data-lp-cp hidden>
-                <div>
-                    <p class="lp-plan-card__name">Gói CP</p>
-                    <p>Học đều cũng nhận CP miễn phí; cần thêm thì mua theo gói.</p>
-                </div>
-                <ul class="lp-cp__list" data-lp-cp-list></ul>
-                <a class="lp-btn lp-btn--ghost" th:href="@{/credits}">Mua CP</a>
             </div>
         </div>
     </section>

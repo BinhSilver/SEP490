@@ -530,7 +530,7 @@
     note.setAttribute('data-notice-keep', '');
     note.innerHTML = '<strong>Đổi mục tiêu học</strong> '
       + '<span data-goal-change-detail>Lộ trình đang học giữ nguyên. Khi đủ 2 lộ trình, bạn cần chọn một lộ trình để tạm dừng trước khi thêm.</span>';
-    slide.insertBefore(note, slide.firstChild);
+    slide.appendChild(note); // owner 10/12: under the choices, so the question keeps the mockup header (fox + title)
     api('/api/learning/comm/goals/overview').then(function (v) {
       var parts = [];
       if (v && v.main) parts.push('Đang học: ' + (v.main.kind === 'JLPT' ? 'JLPT ' : 'Giao tiếp · ') + v.main.nameVi + '.');
@@ -554,6 +554,24 @@
     }
     applyEntryStatus();
     if (editParam === 'goal') showGoalChangeNote();
+    // owner 10/12: the goal being studied cannot be picked again — block it on the first step,
+    // not after every step with "Lộ trình đang học không đổi qua khảo sát".
+    if (editParam === 'goal' && activePathCount > 0 && savedSurvey && !addingPath) {
+      var same = form.querySelector('input[name="goal"][value="' + savedSurvey.goal + '"]');
+      if (same) {
+        same.checked = false;
+        same.disabled = true;
+        var opt = same.closest('.survey-option');
+        if (opt && !opt.querySelector('.survey-option__now')) {
+          opt.classList.add('survey-option--off');
+          opt.setAttribute('title', 'Đang học · chỉnh trong Cài đặt lộ trình');
+          var tag = document.createElement('small');
+          tag.className = 'survey-option__now';
+          tag.textContent = 'Đang học';
+          (opt.querySelector('strong') || opt).insertAdjacentElement('afterend', tag);
+        }
+      }
+    }
     invitation.hidden = true;
     form.hidden = false;
     progressHeader.hidden = false;
@@ -776,6 +794,8 @@
       activeJlptPaths = results[4] && Array.isArray(results[4].paths)
         ? results[4].paths.filter(function (p) { return p.kind === 'JLPT' && (p.status === 'ACTIVE' || p.status === 'PAUSED'); }) : [];
       if (entryStatus && entryStatus.pathStatus === 'ACTIVE') activePathCount = Math.max(1, activePathCount);
+      // answers are locked while a path runs (openWizard only redirects), so do not offer to edit them
+      if (activePathCount > 0 && editParam !== 'goal' && !addingPath) document.getElementById('surveyEdit').hidden = true;
 
       if (addingPath && activePathCount >= 2) {
         finishLoading();

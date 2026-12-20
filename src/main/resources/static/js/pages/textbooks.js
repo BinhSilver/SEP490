@@ -4,6 +4,8 @@
  */
 (function () {
   'use strict';
+  // owner 18/12: never show the internal "Mã nguồn: …" import code
+  function stripSrc(s){return String(s||'').split(/\r?\n/).filter(function(l){return l.trim()&&!/^\s*Mã nguồn:/i.test(l)}).join(' ').trim();}
 
   var API = '/api/dictionary/textbooks';
   // textbook.jlptLevel = null (bảng chữ cái…) = nhóm "Nhập môn": đặt theo vị trí trong lộ trình, xếp trước N5.
@@ -90,7 +92,7 @@
     if (status === 'PUBLISHED') return '';
     // OD-45 (owner 2026-10-20): learners may open the DRAFT J-LAS N3 textbook; it is never shown as reviewed.
     if (status === 'DRAFT') {
-      return '<span class="tb-badge tb-badge--draft" title="Giáo trình chưa được duyệt — nội dung có thể còn sai sót.">Chưa duyệt</span>';
+      return '<span class="tb-badge tb-badge--draft" title="Sách điện tử chưa được duyệt — nội dung có thể còn sai sót.">Chưa duyệt</span>';
     }
     return '<span class="tb-badge tb-badge--draft">' + escapeHtml(status) + '</span>';
   }
@@ -223,7 +225,7 @@
         textbookThumbnail(t) +
         '<h3 class="textbook-card__title">' + escapeHtml(t.title) + '</h3>' +
         // Mô tả chỉ hiện khi giáo trình chưa có nội dung (unitCount = 0): đó là lời giải thích vì sao trống.
-        (unitCount === 0 && t.description ? '<p class="textbook-card__desc">' + escapeHtml(t.description) + '</p>' : '') +
+        (unitCount === 0 && stripSrc(t.description) ? '<p class="textbook-card__desc">' + escapeHtml(stripSrc(t.description)) + '</p>' : '') +
         '<div class="textbook-card__footer">' +
           (unitCount > 0
             ? '<span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> ' + unitCount + ' unit</span>'
@@ -231,7 +233,7 @@
           // Nút CTA là <span> vì cả thẻ đã là <a>; thẻ khóa hiện nút xám có ổ khóa (bấm mở hộp thoại Premium).
           (locked
             ? '<span class="textbook-card__cta textbook-card__cta--locked"><i class="fa-solid fa-lock" aria-hidden="true"></i> Cao cấp</span>'
-            : '<span class="textbook-card__cta">Xem giáo trình</span>') +
+            : '<span class="textbook-card__cta">Xem</span>') +
         '</div>' +
       '</a>';
   }
@@ -241,7 +243,7 @@
       '<section class="level-section" aria-label="' + escapeHtml(group.label) + '">' +
         '<div class="level-section__header">' +
           '<h2 class="level-section__title">' + escapeHtml(group.label) + '</h2>' +
-          '<span class="level-section__count">' + group.textbooks.length + ' giáo trình</span>' +
+          '<span class="level-section__count">' + group.textbooks.length + ' sách điện tử</span>' +
           (group.note ? '<span class="level-section__note">' + escapeHtml(group.note) + '</span>' : '') +
         '</div>' +
         '<div class="textbook-grid">' + group.textbooks.map(textbookCard).join('') + '</div>' +
@@ -264,13 +266,13 @@
       .then(function (res) {
         return res.json().catch(function () { return null; }).then(function (json) {
           if (!res.ok || !json || json.success === false) {
-            throw new Error((json && json.message) || ('Không tải được danh sách giáo trình (HTTP ' + res.status + ')'));
+            throw new Error((json && json.message) || ('Không tải được danh sách sách điện tử (HTTP ' + res.status + ')'));
           }
           return json.data || [];
         });
       })
       .then(render)
-      .catch(function (err) { showError(err.message || 'Không tải được danh sách giáo trình.'); });
+      .catch(function (err) { showError(err.message || 'Không tải được danh sách sách điện tử.'); });
   }
 
   /* ---------- Tab "Theo chủ đề": chủ đề từ bảng tag (SITUATION), tải lazy đúng 1 lần ---------- */

@@ -94,8 +94,16 @@
     element._quotaMeter = meter;
     return meter;
   }
+  function tierPrefix(data) {
+    if (!data || !data.tier) return '';
+    if (data.tier === 'PLUS') return 'Plus · ';
+    if (data.tier === 'PRO') return 'Pro · ';
+    if (data.tier === 'FREE') return 'Free · ';
+    return '';
+  }
+
   function allowanceText(data) {
-    return data.lowerThanOne ? 'Còn dưới 1%' : 'Còn ' + data.percentLeft + '%';
+    return tierPrefix(data) + (data.lowerThanOne ? 'Còn dưới 1%' : 'Còn ' + data.percentLeft + '%');
   }
 
   function refillText(data) {

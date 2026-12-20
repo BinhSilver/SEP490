@@ -33,7 +33,7 @@ public enum AiFeature {
     FLASHCARD_HAN_VIET("Flashcard: âm Hán Việt"),
     FLASHCARD_AI_LOOKUP("Flashcard: tra từ bằng AI"),
     MODERATION_IMAGE("Kiểm duyệt ảnh"),
-    TUTOR_SEARCH("Gia sư AI: tìm nội dung giáo trình");
+    TUTOR_SEARCH("Gia sư AI: tìm nội dung sách điện tử");
 
     private final String label;
 

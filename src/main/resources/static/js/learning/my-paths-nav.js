@@ -40,6 +40,12 @@
     if (OVERVIEW.indexOf(loc.pathname) < 0) return;
     var html = core.switcherHtml(view, core.currentKey(view, loc.pathname, loc.search));
     var old = doc.querySelector('.mp-switch');
+    // 11/12: the Shinkansen map has its own path switch, so no second row on it
+    var map = doc.getElementById('jlabBaseContent');
+    if (map && map.classList && map.classList.contains('jp-skm-on')) {
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      return;
+    }
     if (old) { if (!html && old.parentNode) old.parentNode.removeChild(old); return; } // a cached bar goes once a path pauses
     var main = doc.getElementById('jlabBaseContent');
     if (!html || !main) return;

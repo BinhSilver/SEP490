@@ -396,6 +396,43 @@ public class CpathCoreService {
         return m;
     }
 
+    /** Owner 15/12: learned base items can be opened again (newest first), one lesson per page; reads only. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> learned(Long userId, int page) {
+        Map<String, Object> path = mainPath(userId);
+        String goal = (String) path.get("goal_code");
+        if (!hasCore(goal)) throw new ApiException(ErrorCode.NOT_FOUND, "Lộ trình này không có bài nền.");
+        List<Item> all;
+        Map<String, Map<String, Object>> prog;
+        try {
+            all = items(goal, 3); // a lower depth keeps what was already learned
+            prog = progress(((Number) path.get("id")).longValue());
+        } catch (DataAccessException e) {
+            throw new ApiException(ErrorCode.CPATH_CORE_UNAVAILABLE);
+        }
+        List<Item> done = new ArrayList<>(all.stream().filter(i -> isDone(prog.get(i.code()))).toList());
+        done.sort((a, b) -> String.valueOf(prog.get(b.code()).get("done_at"))
+                .compareTo(String.valueOf(prog.get(a.code()).get("done_at"))));
+        int pages = Math.max(1, (done.size() + LESSON_SIZE - 1) / LESSON_SIZE);
+        int p = Math.max(0, Math.min(page, pages - 1));
+        Random rnd = new Random(userId * 13L + clock.today(userId).toEpochDay() + p);
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Item it : done.subList(p * LESSON_SIZE, Math.min(done.size(), (p + 1) * LESSON_SIZE))) {
+            Map<String, Object> x = itemView(it);
+            x.put("done", true);
+            x.put("example", example(it));
+            x.put("options", options(it, all, rnd));
+            items.add(x);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("page", p);
+        m.put("pages", pages);
+        m.put("total", done.size());
+        m.put("display", CpathService.displayOf(path));
+        m.put("items", items);
+        return m;
+    }
+
     private static Map<String, Object> itemView(Item it) {
         Map<String, Object> x = new LinkedHashMap<>();
         x.put("code", it.code());

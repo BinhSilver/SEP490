@@ -53,20 +53,12 @@
   function has(v) { return v !== null && v !== undefined && v !== ''; }
   function num(v) { return Number(v) || 0; }
 
-  function structureChips(formation) {
-    if (!has(formation)) return '';
-    var parts = String(formation).split(/\s*[+＋]\s*/).filter(function (p) { return p !== ''; });
-    return '<span class="jp-struct" lang="ja">' + parts.map(function (p) {
-      // a slot (N, V-て, Aい…) stays plain; the fixed words of the pattern are what to remember
-      return '<span class="jp-struct__chip' + (/[A-Za-z]/.test(p) ? '' : ' jp-struct__chip--fixed') + '">' + esc(p) + '</span>';
-    }).join('<span class="jp-struct__plus" aria-hidden="true">+</span>') + '</span>';
-  }
+  var grammarUi = root.JpathGrammarUI || (typeof require === 'function' ? require('./jpath-grammar-ui.js') : null);
+  var structureChips = grammarUi.grammarChipsHtml;
 
   function lessonPart(label, body) {
     return body ? '<div class="jp-lesson__part"><span class="jp-lesson__label">' + esc(label) + '</span>' + body + '</div>' : '';
   }
-
-  function textPart(label, value) { return has(value) ? lessonPart(label, '<p>' + esc(value) + '</p>') : ''; }
 
   /** A tip (Sắc thái) or warning (Lỗi thường gặp) set apart with an icon instead of a plain paragraph. */
   function calloutPart(label, value, kind, iconName) {
@@ -150,17 +142,15 @@
       + '</p></div>' : '';
     html += '</div>';
     var chips = structureChips(g.formation);
-    html += chips ? '<div class="jp-lesson__formula"><span class="jp-lesson__label">Cấu trúc</span>' + chips + '</div>' : '';
+    html += chips ? '<div class="jp-lesson__formula jp-gr"><span class="jp-lesson__label">Cấu trúc</span>' + chips + '</div>' : '';
     html += '</header><div class="jp-lesson__body"><div class="jp-lesson__explain">';
-    html += textPart('Cách dùng', g.usage);
-    // owner 01/12 (1-1-1): nuance, common mistakes and comparisons are extra reading, folded under "Xem thêm"
-    var more = calloutPart('Sắc thái', g.nuance, 'tip', 'lightbulb')
-      + calloutPart('Lỗi thường gặp', g.commonMistakes, 'warn', 'circle-alert')
+    html += lessonPart('Cách dùng', grammarUi.usagePoints(g.usage)) + grammarUi.noteHtml(g.nuance);
+    var more = calloutPart('Lỗi thường gặp', g.commonMistakes, 'warn', 'circle-alert')
       + list(g.related).filter(function (r) { return r && has(r.pattern); }).map(function (r) {
         return '<p class="jp-lesson__compare">' + esc('So sánh: ' + r.pattern + (has(r.meaning) ? ' (' + r.meaning + ')' : ''))
           + '</p>';
       }).join('');
-    if (more) html += '<details class="jp-lesson__more"><summary>Xem thêm: sắc thái, lỗi hay gặp</summary>' + more + '</details>';
+    if (more) html += '<details class="jp-lesson__more"><summary>Xem thêm</summary>' + more + '</details>';
     // secondary patterns attached to this one: learned together with it, never on their own
     var attached = list(g.attached).filter(function (a) { return a && has(a.pattern); }).map(function (a) {
       var ex = has(a.exampleJa) ? F().exampleHtml({ ja: a.exampleJa, jaFurigana: a.exampleFurigana, vi: a.exampleVi }) : '';
@@ -168,16 +158,20 @@
         + (has(a.meaning) ? '<p class="jp-attached__meaning">' + esc(a.meaning) + '</p>' : '')
         + (ex ? '<div class="jp-attached__example">' + ex + '</div>' : '') + '</li>';
     }).join('');
+    var parts = grammarUi.grammarParts(g.formation);
     var cores = patternCores(g.pattern);
     var examples = list(g.examples).map(function (e) {
-      var ex = highlightedExample(e, cores);
+      if (!e) return '';
+      var ex = grammarUi.tintPattern(F().exampleHtml(e), parts);
+      if (!ex.includes('jp-gr-mark')) ex = highlightedExample(e, cores);
       if (!ex) return '';
       return '<li class="jp-example">' + (e && has(e.audioUrl) ? '<button type="button" class="jp-icon-btn" data-action="play" data-audio="'
         + esc(e.audioUrl) + '" aria-label="Nghe câu ví dụ">' + icon('volume-2') + '</button>' : '') + '<div>' + ex + '</div></li>';
     }).filter(Boolean).join('');
-    var exampleCol = examples ? '<div class="jp-lesson__part jp-lesson__examples"><div class="jp-lesson__examples-head">'
-      + '<span class="jp-lesson__label">Ví dụ</span><button type="button" class="jp-link-btn" data-action="toggle-vi"'
-      + ' aria-pressed="false">Che nghĩa để tự dịch</button></div><ul class="jp-examples">' + examples + '</ul></div>' : '';
+    var exampleCol = '<div class="jp-lesson__part jp-lesson__examples"><div class="jp-lesson__examples-head">'
+      + '<span class="jp-lesson__label">Ví dụ</span>' + (examples ? '<button type="button" class="jp-link-btn" data-action="toggle-vi"'
+      + ' aria-pressed="false">Che nghĩa để tự dịch</button>' : '') + '</div>'
+      + (examples ? '<ul class="jp-examples">' + examples + '</ul>' : '') + grammarUi.aiHtml(g) + '</div>';
     html += '</div>' + exampleCol + '</div>';
     html += lessonPart('Mẫu phụ đi kèm', attached ? '<ul class="jp-attached-list">' + attached + '</ul>' : '');
     html += '</article>';
@@ -302,10 +296,38 @@
     var rendered = d.rendered || function (x) { D().rendered(x); };
     var code = el.getAttribute('data-grammar-code');
     var lesson = null;
+    // 15/12 (owner): the display choices left Cài đặt; this page carries its own Furigana and font buttons.
+    // displayNow is the latest choice, kept across the in-place swaps to the next pattern.
+    var displayNow = null;
+    var saver = null;
     var env = { api: apiClient, navigate: d.navigate || function (u) { root.location.assign(u); },
       returnTo: ((loc && loc.pathname) || '/learning') + ((loc && loc.search) || '') };
+    function displayTools(display) {
+      var hero = el.querySelector && el.querySelector('.jp-lesson__hero');
+      if (!hero) return;
+      var box = hero.querySelector('.jp-lesson__tools');
+      if (!box) {
+        box = (doc || root.document).createElement('div');
+        box.className = 'jp-lesson__tools';
+        hero.insertBefore(box, hero.firstChild);
+      }
+      box.innerHTML = D().controlsHtml(display, { romaji: false });
+    }
     el.addEventListener('click', function (ev) {
       var t = ev.target;
+      var ctl = t && typeof t.closest === 'function' ? t.closest('[data-jp-control]') : null;
+      if (ctl) {
+        if (!displayNow) return;
+        var r = D().controlPatch(displayNow, ctl.getAttribute('data-jp-control'), ctl.getAttribute('data-jp-font'));
+        if (!r.patch) return;
+        displayNow = r.display;
+        try { D().applyDisplay(displayTarget(el), displayNow); } catch (e) { /* defaults stay */ }
+        if (el.__jpFuri) el.__jpFuri.setAll(!!displayNow.furiganaHiddenAll);
+        displayTools(displayNow);
+        if (!saver) saver = D().createSaver(d.send ? { send: d.send } : {});
+        saver.save(r.patch);
+        return;
+      }
       var line = t && typeof t.closest === 'function' ? t.closest('.is-vi-hidden .jp-example') : null;
       if (line && !t.closest('[data-action]')) { line.classList.toggle('is-shown'); return; }
       var btn = t && typeof t.closest === 'function' ? t.closest('[data-action]') : null;
@@ -344,10 +366,12 @@
     function render(view) {
     return Promise.all([view, settings]).then(function (res) {
       lesson = res[0] || {};
-      var display = res[1];
+      var display = displayNow || res[1] || {};
+      displayNow = display;
       try { D().applyDisplay(displayTarget(el), display); } catch (e) { /* defaults stay */ }
-      if (!el.__jpToggleBound) { el.__jpToggleBound = true; F().bindToggle(el, !!display.furiganaHiddenAll); }
+      if (!el.__jpToggleBound) { el.__jpToggleBound = true; el.__jpFuri = F().bindToggle(el, !!display.furiganaHiddenAll); }
       el.innerHTML = grammarLessonHtml(lesson);
+      displayTools(display);
       el.setAttribute('aria-busy', 'false');
       if (doc && has(lesson.pattern)) doc.title = lesson.pattern + ' - KotsuKotsu';
       el.classList.remove('is-swapping');

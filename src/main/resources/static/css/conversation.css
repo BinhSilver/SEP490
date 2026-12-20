@@ -7,7 +7,7 @@
   --border: rgba(255, 255, 255, 0.15);
   --text: #ffffff;
   --muted: rgba(255, 255, 255, 0.7);
-  --accent: #4f378a;
+  --accent: var(--color-primary-container);
   --accent-soft: rgba(255, 125, 170, 0.2);
   --ai-bubble: rgba(255, 255, 255, 0.1);
   --user-bubble: rgba(255, 107, 154, 0.28);
@@ -19,7 +19,7 @@
   --font-jp: "Noto Sans JP", "Inter", sans-serif;
   --header-h: 4.5rem;
   --compose-h: 7.375rem;
-  --color-primary: #4f378a;
+  --color-primary: #b44bb1;
   --color-secondary: rgba(255, 255, 255, 0.7);
   --font-headline: "Hanken Grotesk", system-ui, sans-serif;
   --font-body: -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
@@ -33,13 +33,13 @@
   --border: #cbc4d2;
   --text: #161d1f;
   --muted: #63597c;
-  --accent: #4f378a;
-  --accent-soft: #e9ddff;
+  --accent: var(--color-primary-container);
+  --accent-soft: var(--color-primary-fixed);
   --ai-bubble: #eef5f7;
-  --user-bubble: #e1d4fd;
+  --user-bubble: var(--color-primary-fixed);
   --success: #006947;
   --danger: #ba1a1a;
-  --color-primary: #4f378a;
+  --color-primary: #b44bb1;
   --color-secondary: #63597c;
 }
 
@@ -186,7 +186,7 @@ body.mode-free-chat .suggest-row {
   padding: 0.25rem 0.625rem; border-radius: 62.4375rem; font-size: .75rem; font-weight: 700;
   background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.85); border: 0.0625rem solid rgba(255, 255, 255, 0.15);
 }
-.badge-blue { background: #e9ddff; color: #4f378a; border-color: transparent; }
+.badge-blue { background: var(--color-primary-fixed); color: var(--color-primary-container); border-color: transparent; }
 .badge-done { background: rgba(111, 251, 190, 0.15); color: #6ffbbe; border-color: transparent; }
 
 .cv-messages {
@@ -235,7 +235,7 @@ body.mode-free-chat .suggest-row {
 .avatar {
   width: 2.5rem; height: 2.5rem; border-radius: 0.875rem; flex-shrink: 0;
   display: grid; place-items: center; font-weight: 800; font-size: .9rem;
-  background: #e1d4fd; color: #4f378a; border: 0.0625rem solid rgba(79, 55, 138, 0.35);
+  background: var(--color-primary-fixed); color: var(--color-primary-container); border: 0.0625rem solid rgb(180 75 177 / 35%);
 }
 .msg-row.user .avatar { background: rgba(111, 251, 190, 0.2); color: #6ffbbe; border: 0.0625rem solid rgba(111, 251, 190, 0.35); }
 .msg-col { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
@@ -342,7 +342,7 @@ body.show-feedback .feedback-card.has-content { display: block; }
 }
 .typing.show { display: flex; }
 .typing span {
-  width: 0.375rem; height: 0.375rem; border-radius: 50%; background: #4f378a;
+  width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--color-primary-container);
   animation: bounce 1s infinite ease-in-out;
 }
 .typing span:nth-child(2) { animation-delay: .15s; }
@@ -604,8 +604,8 @@ body.show-suggestions .suggest-reveal:not([hidden]) { display: inline-flex; }
 }
 
 #btnSaveFlashcard:hover {
-  background: linear-gradient(135deg, #4f378a, #6750a4) !important;
-  border-color: #4f378a !important;
+  background: linear-gradient(135deg, var(--color-primary-container), #6750a4) !important;
+  border-color: var(--color-primary-container) !important;
   color: #ffffff !important;
   box-shadow: 0 0.25rem 0.875rem rgba(2, 132, 199, 0.4) !important;
 }

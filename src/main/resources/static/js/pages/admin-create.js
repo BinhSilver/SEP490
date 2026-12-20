@@ -33,7 +33,7 @@ window.AdminShell.ready.then(function (allowed) {
     { value: 'ONYOMI', label: 'Onyomi', icon: 'fa-language' },
     { value: 'KUNYOMI', label: 'Kunyomi', icon: 'fa-pen-nib' }
   ];
-  var LESSON_TYPES = [{ value: 'CURRICULUM', label: 'Giáo trình' }, { value: 'AMON', label: 'Âm On' }, { value: 'REVIEW', label: 'Ôn tập' }];
+  var LESSON_TYPES = [{ value: 'CURRICULUM', label: 'Sách điện tử' }, { value: 'AMON', label: 'Âm On' }, { value: 'REVIEW', label: 'Ôn tập' }];
   // Mã gửi lên đúng CHECK chk_lesson_situation_tag (NULL | TRAVEL | BA | FOUNDATION); "Công việc" là BA (không phải WORK).
   var SITUATIONS = [{ value: '', label: '— không —' }, { value: 'TRAVEL', label: 'Du lịch' }, { value: 'BA', label: 'Công việc' },
     { value: 'FOUNDATION', label: 'Nền tảng' }];
@@ -498,15 +498,15 @@ window.AdminShell.ready.then(function (allowed) {
       {
         label: 'Thông tin',
         render: function () {
-          return textField('acTitle', 'title', 'Tên giáo trình', S.title,
+          return textField('acTitle', 'title', 'Tên sách điện tử', S.title,
               { required: true, maxlength: TITLE_MAX, counter: true, placeholder: 'Ví dụ: Tiếng Nhật sơ cấp N5' }) +
             textField('acDesc', 'description', 'Mô tả (không bắt buộc)', S.description,
-              { textarea: true, counter: true, placeholder: 'Một câu cho học viên: giáo trình giúp học được gì' }) +
+              { textarea: true, counter: true, placeholder: 'Một câu cho học viên: sách điện tử giúp học được gì' }) +
             '<div class="ac-field"><span class="ac-label" id="acLevelLabel">Cấp độ JLPT</span>' +
               radioGroup('jlptLevel', 'acLevelLabel', LEVELS, S.jlptLevel) + '</div>';
         },
         validate: function () {
-          return S.title.trim() ? [] : [{ field: 'title', message: 'Vui lòng nhập tên giáo trình.' }];
+          return S.title.trim() ? [] : [{ field: 'title', message: 'Vui lòng nhập tên sách điện tử.' }];
         }
       },
       {
@@ -530,7 +530,7 @@ window.AdminShell.ready.then(function (allowed) {
               '</div>' +
               '<div class="ac-field"><span class="ac-label" id="acColorLabel">Màu nền</span>' +
                 radioGroup('colorChoice', 'acColorLabel',
-                  [{ value: '', label: 'Tự động', aria: 'Màu tự động theo tên giáo trình' }].concat(COLOR_CHOICES.map(function (c) {
+                  [{ value: '', label: 'Tự động', aria: 'Màu tự động theo tên sách điện tử' }].concat(COLOR_CHOICES.map(function (c) {
                     return { value: c, label: '', aria: 'Màu ' + c.toUpperCase(), style: '--sw:' + c };
                   })), S.color && COLOR_CHOICES.indexOf(S.color.toLowerCase()) >= 0 ? S.color.toLowerCase() : (S.color ? '#custom' : ''),
                   'ac-swatches', function (o) { return o.value ? '<span class="ac-swatch" aria-hidden="true"></span>' : 'Tự động'; }) +
@@ -595,12 +595,12 @@ window.AdminShell.ready.then(function (allowed) {
         label: 'Xem lại',
         render: function () {
           return '<dl class="ac-review">' +
-              reviewRow('Tên giáo trình', escapeHtml(S.title.trim()), 0) +
+              reviewRow('Tên sách điện tử', escapeHtml(S.title.trim()), 0) +
               reviewRow('Mô tả', S.description.trim() ? escapeHtml(S.description.trim()) : '<span class="ac-muted">Không có</span>', 0) +
               reviewRow('Cấp độ', escapeHtml(labelOf(LEVELS, S.jlptLevel)), 0) +
               reviewRow('Ảnh bìa', coverSummary(), 1) +
             '</dl>' +
-            '<p class="ac-alert ac-alert--info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Giáo trình mới được lưu ở trạng thái Nháp.' +
+            '<p class="ac-alert ac-alert--info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Sách điện tử mới được lưu ở trạng thái Nháp.' +
             ' Học viên chưa thấy cho đến khi bạn bấm Công bố ở danh sách.</p>';
         },
         bind: bindGoto
@@ -634,7 +634,7 @@ window.AdminShell.ready.then(function (allowed) {
             '<p class="ac-tbcard__desc" id="acPrevDesc"></p>' +
             '<div class="ac-tbcard__foot"><span><i class="fa-solid fa-layer-group" aria-hidden="true"></i> 0 bài học</span></div>' +
           '</div>' +
-          '<p class="ac-aside__note">Học viên chỉ thấy giáo trình sau khi bạn công bố.</p></div>';
+          '<p class="ac-aside__note">Học viên chỉ thấy sách điện tử sau khi bạn công bố.</p></div>';
       },
       update: renderTextbookPreview
     };
@@ -655,7 +655,7 @@ window.AdminShell.ready.then(function (allowed) {
       level.hidden = !!showImg;
       var title = S.title.trim();
       var titleEl = document.getElementById('acPrevTitle');
-      titleEl.textContent = title || 'Tên giáo trình';
+      titleEl.textContent = title || 'Tên sách điện tử';
       titleEl.classList.toggle('is-placeholder', !title);
       var desc = S.description.trim();
       var descEl = document.getElementById('acPrevDesc');
@@ -665,7 +665,7 @@ window.AdminShell.ready.then(function (allowed) {
 
     startWizard({
       steps: steps, aside: aside, cancelUrl: MANAGE_URL,
-      submitLabel: 'Tạo giáo trình', submittingLabel: 'Đang tạo…', failPrefix: 'Không tạo được giáo trình:',
+      submitLabel: 'Tạo sách điện tử', submittingLabel: 'Đang tạo…', failPrefix: 'Không tạo được sách điện tử:',
       submit: function () {
         var body = {
           title: S.title.trim(), description: blankToNull(S.description), jlptLevel: blankToNull(S.jlptLevel),
@@ -681,14 +681,14 @@ window.AdminShell.ready.then(function (allowed) {
             .catch(function (err) { return { textbook: textbook, uploadError: err.message || 'Lỗi tải ảnh.' }; });
         }).then(function (r) {
           return {
-            title: 'Đã tạo giáo trình',
+            title: 'Đã tạo sách điện tử',
             html: '<p class="ac-success__text">“' + escapeHtml(r.textbook.title) + '” đang ở trạng thái Nháp.</p>' +
               (r.uploadError ? '<p class="ac-alert ac-alert--warn" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ' +
-                'Đã tạo giáo trình nhưng chưa tải được ảnh, bạn có thể thêm lại ở Sửa. (' + escapeHtml(r.uploadError) + ')</p>' : ''),
+                'Đã tạo sách điện tử nhưng chưa tải được ảnh, bạn có thể thêm lại ở Sửa. (' + escapeHtml(r.uploadError) + ')</p>' : ''),
             actions: '<a class="ac-btn ac-btn--primary" href="/textbooks/manage/' + encodeURIComponent(r.textbook.id) + '/lessons/new">' +
                 '<i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bài học đầu tiên</a>' +
-              '<a class="ac-btn" href="' + MANAGE_URL + '">Về danh sách giáo trình</a>',
-            link: '<a class="ac-link" href="/textbooks/manage/new">Tạo giáo trình khác</a>'
+              '<a class="ac-btn" href="' + MANAGE_URL + '">Về danh sách sách điện tử</a>',
+            link: '<a class="ac-link" href="/textbooks/manage/new">Tạo sách điện tử khác</a>'
           };
         });
       }
@@ -735,7 +735,7 @@ window.AdminShell.ready.then(function (allowed) {
   function startLesson() {
     var textbookId = main.getAttribute('data-textbook-id');
     var presetUnit = main.getAttribute('data-unit-id');
-    root.innerHTML = '<p class="ac-loading"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Đang tải giáo trình…</p>';
+    root.innerHTML = '<p class="ac-loading"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Đang tải sách điện tử…</p>';
     Promise.all([
       request('/manage/textbooks/' + encodeURIComponent(textbookId)),
       request('/manage/tags?type=' + KNOWLEDGE_TAG_TYPE)
@@ -743,7 +743,7 @@ window.AdminShell.ready.then(function (allowed) {
       runLesson(res[0], res[1] || [], presetUnit);
     }).catch(function (err) {
       root.innerHTML = '<p class="ac-alert ac-alert--error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ' +
-        escapeHtml(err.message || 'Không tải được giáo trình.') + ' <a class="ac-link" href="' + MANAGE_URL + '">Về danh sách</a></p>';
+        escapeHtml(err.message || 'Không tải được sách điện tử.') + ' <a class="ac-link" href="' + MANAGE_URL + '">Về danh sách</a></p>';
     });
   }
 
@@ -751,7 +751,7 @@ window.AdminShell.ready.then(function (allowed) {
     var textbook = tree.textbook || {};
     var units = (tree.units || []).slice();
     var archived = textbook.status === 'ARCHIVED';
-    document.getElementById('acCrumbTextbook').textContent = textbook.title || 'Giáo trình';
+    document.getElementById('acCrumbTextbook').textContent = textbook.title || 'Sách điện tử';
     document.title = 'Thêm bài học · ' + (textbook.title || '') + ' - KotsuKotsu';
 
     var initialUnit = presetUnit && units.some(function (u) { return String(u.id) === String(presetUnit); })
@@ -860,7 +860,7 @@ window.AdminShell.ready.then(function (allowed) {
         },
         validate: function () {
           var errors = [];
-          if (!S.unitId) errors.push({ field: 'unitId', message: units.length ? 'Chọn phần mà bài học thuộc về.' : 'Giáo trình chưa có phần nào — tạo phần đầu tiên ở cột bên phải.' });
+          if (!S.unitId) errors.push({ field: 'unitId', message: units.length ? 'Chọn phần mà bài học thuộc về.' : 'Sách điện tử chưa có phần nào — tạo phần đầu tiên ở cột bên phải.' });
           if (!S.title.trim()) errors.push({ field: 'title', message: 'Vui lòng nhập tên bài.' });
           if (S.minutesChoice === 'other' && !(Number(S.minutesOther) > 0 && Number.isInteger(Number(S.minutesOther)))) {
             errors.push({ field: 'minutesOther', message: 'Thời lượng phải là số phút nguyên lớn hơn 0.' });
@@ -1014,7 +1014,7 @@ window.AdminShell.ready.then(function (allowed) {
         return '<div class="ac-aside__card">' +
             '<p class="ac-aside__title">Bài học sẽ thuộc</p>' +
             '<p class="ac-aside__book"><i class="fa-solid fa-book" aria-hidden="true"></i> ' + escapeHtml(textbook.title || '') + '</p>' +
-            (archived ? '<p class="ac-alert ac-alert--warn">Giáo trình đang lưu trữ — khôi phục giáo trình trước khi thêm bài.</p>' : '') +
+            (archived ? '<p class="ac-alert ac-alert--warn">Sách điện tử đang lưu trữ — khôi phục sách điện tử trước khi thêm bài.</p>' : '') +
             '<div id="acUnitBox"></div>' +
           '</div>' +
           '<div class="ac-aside__card">' +
@@ -1052,7 +1052,7 @@ window.AdminShell.ready.then(function (allowed) {
           }).join('') + '</select></div>';
       } else {
         // Giáo trình vừa tạo chưa có phần: bài học bắt buộc thuộc một phần → tạo phần ngay tại đây (API "Thêm phần" có sẵn).
-        box.innerHTML = '<div class="ac-field"><label class="ac-label" for="acUnitNew">Giáo trình chưa có phần nào — tạo phần đầu tiên</label>' +
+        box.innerHTML = '<div class="ac-field"><label class="ac-label" for="acUnitNew">Sách điện tử chưa có phần nào — tạo phần đầu tiên</label>' +
           '<input class="ac-input" id="acUnitNew" data-field="unitId" data-bind="manual" maxlength="255" placeholder="Ví dụ: Phần 1">' +
           '<button type="button" class="ac-btn ac-btn--sm ac-btn--primary ac-mt" id="acUnitCreate">Tạo phần</button></div>';
       }
