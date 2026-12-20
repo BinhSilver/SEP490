@@ -264,6 +264,9 @@ public class JpathPathCreator {
                 .openedAt(clock.now())
                 .build());
         JpathSliderValues recommended = JpathPacingEngine.recommend(openLevel, minutes);
+        // the suggestion the Confirm page showed: Kanji/grammar balanced with its words (mentor log #3)
+        JpathSliderValues shown = paceService.balanced(userId, openLevel, recommended.vocab());
+        recommended = shown == null ? recommended : shown;
         adjustments.save(JpathPathRules.adjustment(path.getId(), openLevel, JpathSliderKind.INITIAL, false, null,
                 recommended, minutes));
         if (!recommended.equals(sliders)) {

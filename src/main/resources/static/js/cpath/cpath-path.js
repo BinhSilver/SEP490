@@ -1070,9 +1070,9 @@
     // [JLAS-W0108] C5: first visit (or ?tour=1) gets a 4-step guide; "seen" is a per-browser convenience
     var TOUR_KEY = 'cpath.tourDone';
     var TOUR_STEPS = [
-      { target: '[data-tour="cp-today"]', text: 'Mỗi ngày có 1–4 tình huống giao tiếp (theo thời gian rảnh bạn chọn). Bấm Học tiếp để vào tình huống kế tiếp.' },
-      { target: '[data-tour="cp-map"]', text: 'Bản đồ theo tuần: mỗi tình huống có 4 bước, cuối tuần có bài kiểm tra để mở tuần sau.' },
-      { target: '.cp-side a[href$="/learning/comm/settings"], a[href$="/learning/comm/settings"]', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
+      { target: '[data-tour="cp-today"]', map: '.jp-skm .today', text: 'Mỗi ngày có 1–4 tình huống giao tiếp (theo thời gian rảnh bạn chọn). Bấm Học tiếp để vào tình huống kế tiếp.' },
+      { target: '[data-tour="cp-map"]', map: '.jp-skm .stations', text: 'Bản đồ theo tuần: mỗi tình huống có 4 bước, cuối tuần có bài kiểm tra để mở tuần sau.' },
+      { target: '.cp-side a[href$="/learning/comm/settings"], a[href$="/learning/comm/settings"]', map: '.jp-skm .side-tools', text: 'Vào Cài đặt lộ trình để đổi mục tiêu chính hoặc thêm mục tiêu phụ; tiến độ đã học vẫn được giữ.' }
     ];
     function startTour() {
       var tour = root.JpathTour;
@@ -1085,7 +1085,7 @@
       try { root.localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* shows again next time */ }
       // a finished path hands out no new situation: step 1 says how to review instead of "Học tiếp"
       var steps = pathData && pathData.finished
-        ? [{ target: TOUR_STEPS[0].target, text: 'Lộ trình này đã xong nên không có tình huống mới. Bấm Ôn tập hôm nay hoặc một tình huống trên bản đồ để ôn lại.' }].concat(TOUR_STEPS.slice(1))
+        ? [{ target: TOUR_STEPS[0].target, map: TOUR_STEPS[0].map, text: 'Lộ trình này đã xong nên không có tình huống mới. Bấm một tình huống trên bản đồ để học lại.' }].concat(TOUR_STEPS.slice(1))
         : TOUR_STEPS;
       tour.create({ doc: root.document, steps: steps, onFinish: function () {} }).start();
     }

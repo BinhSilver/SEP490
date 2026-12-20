@@ -145,6 +145,11 @@ public class JpathMockServiceImpl implements JpathMockService {
             return new JpathMockStatus(level, destination, JpathMockResultState.NONE, NOTICE_WARMUP, null, null, null,
                     List.of(), null, List.of(), userLevel.getStage() == JpathStage.PASSED, null);
         }
+        // owner 15/12: an exam opened from the path carries its id, so only those passes reach the path
+        if (destination.available() && destination.url() != null && destination.url().startsWith("/jlpt/exam?")) {
+            destination = new MockTestDestination(true, MockTestDestination.STATUS_AVAILABLE,
+                    destination.url() + "&pathId=" + path.getId() + "&restart=1", level);
+        }
         boolean levelPassed = userLevel.getStage() == JpathStage.PASSED;
         String nextLevel = levelPassed && !level.equalsIgnoreCase(path.getOpenLevel()) ? path.getOpenLevel() : null;
 

@@ -5,7 +5,6 @@
   // Every sample in these blocks is static; only the public price lists are fetched.
   var auth = window.JlasAuth;
   var signedIn = !!(auth && typeof auth.isLoggedIn === 'function' && auth.isLoggedIn());
-  document.querySelectorAll('[data-lp-guest]').forEach(function (el) { el.hidden = false; });
   document.querySelectorAll('[data-lp-guest-only]').forEach(function (el) { el.hidden = signedIn; });
   // hero button, one label per case: guest = "Đăng ký học miễn phí" (/register, from the page);
   // signed in without either path (404) = "Tạo lộ trình học"; with a path = "Tiếp tục học".
@@ -85,30 +84,36 @@
     }
     get('/api/premium/plans').then(function (d) {
       if (!d || !d.plans) return;
-      var monthly = null;
-      var yearly = null;
+      var byTier = { PLUS: [], PRO: [] };
       d.plans.forEach(function (plan) {
-        if (plan.name === 'MONTHLY') monthly = plan;
-        if (plan.name === 'YEARLY') yearly = plan;
+        var tier = plan.tier || 'PRO';
+        if (byTier[tier]) byTier[tier].push(plan);
         var card = root.querySelector('[data-lp-plan="' + plan.name + '"]');
         if (!card) return;
         card.querySelector('[data-lp-price]').textContent = money(plan.price);
         card.querySelector('[data-lp-per]').textContent = '/ ' + plan.durationDays + ' ngày';
       });
-      var save = root.querySelector('[data-lp-save]');
-      if (monthly && yearly && save) {
-        var full = monthly.price * yearly.durationDays / monthly.durationDays;
-        var pct = Math.round((1 - yearly.price / full) * 100);
-        if (pct > 0) { save.textContent = 'Tiết kiệm ' + pct + '%'; save.hidden = false; }
-      }
+      ['PLUS', 'PRO'].forEach(function (tier) {
+        var list = byTier[tier] || [];
+        var m1 = list.filter(function (p) { return p.durationDays === 30; })[0];
+        var m3 = list.filter(function (p) { return p.durationDays === 90; })[0];
+        var save = root.querySelector('[data-lp-save="' + tier + '"]');
+        if (m1 && m3 && save) {
+          var full = m1.price * Math.round(m3.durationDays / m1.durationDays);
+          var saved = Math.round(full - m3.price);
+          if (saved > 0) { save.textContent = '3 tháng tiết kiệm ' + money(saved); save.hidden = false; }
+        }
+      });
       var f = root.querySelector('[data-lp-ai-free]');
+      var plusEl = root.querySelector('[data-lp-ai-plus]');
       var p = root.querySelector('[data-lp-ai-pro]');
-      if (d.aiAllowanceProMultiple) {
-        if (f) f.textContent = 'Dung lượng AI dùng chung cho mọi tính năng AI';
-        if (p) p.textContent = 'Dung lượng AI lớn hơn ' + Number(d.aiAllowanceProMultiple)
-          .toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' lần so với Free, dùng chung cho mọi tính năng AI';
+      if (d.pointsByTier) {
+        if (f && d.pointsByTier.FREE != null) f.textContent = Number(d.pointsByTier.FREE).toLocaleString('vi-VN') + ' CP/tháng dùng chung cho mọi tính năng AI';
+        if (plusEl && d.pointsByTier.PLUS != null) plusEl.textContent = Number(d.pointsByTier.PLUS).toLocaleString('vi-VN') + ' CP/tháng dùng chung cho mọi tính năng AI';
+        if (p && d.pointsByTier.PRO != null) p.textContent = Number(d.pointsByTier.PRO).toLocaleString('vi-VN') + ' CP/tháng dùng chung cho mọi tính năng AI';
       } else if (d.aiCall) {
         if (f) f.textContent = 'Gọi AI ' + d.aiCall.freeDailyMinutes + ' phút/ngày, ' + d.aiCall.freeMonthlyMinutes + ' phút/tháng';
+        if (plusEl) plusEl.textContent = 'Gọi AI ' + d.aiCall.premiumDailyMinutes + ' phút/ngày, ' + d.aiCall.premiumMonthlyMinutes + ' phút/tháng';
         if (p) p.textContent = 'Gọi AI ' + d.aiCall.premiumDailyMinutes + ' phút/ngày, ' + d.aiCall.premiumMonthlyMinutes + ' phút/tháng';
       }
     });
@@ -182,6 +187,11 @@
 
     document.querySelectorAll('[data-lp-tabs]').forEach(function (root) {
       var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      tabs.forEach(function (tab) {
+        document.getElementById(tab.getAttribute('aria-controls')).setAttribute('role', 'tabpanel');
+      });
+      select(tabs[0], false);
+      root.classList.add('is-tabbed');
       function select(tab, focus) {
         tabs.forEach(function (t) {
           var on = t === tab;

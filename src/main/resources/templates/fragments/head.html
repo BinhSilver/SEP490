@@ -6,6 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0"
           th:content="${pageCss == 'login' ? 'width=device-width, initial-scale=1.0, viewport-fit=cover' : 'width=device-width, initial-scale=1.0'}" />
     <title th:text="${pageTitle}">KotsuKotsu</title>
+    <meta th:if="${pageCss == 'login' or pageCss == 'register' or pageCss == 'forgot-password'
+                   or pageCss == 'verify-email' or pageCss == 'profile' or pageCss == 'credit-history'}"
+          name="robots" content="noindex" />
+    <th:block th:if="${seoPath != null}">
+        <th:block th:replace="~{fragments/head :: metadata(${pageTitle}, ${seoPath}, ${seoDescription})}"></th:block>
+    </th:block>
 
     <script>/* Apply saved light/dark theme before paint to avoid a flash (key matches jlab-base-shell.js). */
       (function () { try { var t = localStorage.getItem('jlas-theme'); if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); document.documentElement.classList.remove('light', 'dark'); document.documentElement.classList.add(t); } catch (e) {} })();
@@ -103,6 +109,7 @@
         <script defer th:src="@{/js/components/owned-ui.js(v=20261119-compact)}"></script>
     </th:block>
     <link rel="stylesheet" th:href="@{/css/components/ui-chuan.css(v=20261125-largescreen)}" />
+    <link th:if="${pageCss == 'home'}" rel="stylesheet" th:href="@{/css/pages/landing.css(v=20261215)}" />
     <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice-setup.css(v=20261205-clean-heading)}" />
     <link th:if="${pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-practice-player.css(v=20261205-answer-submit)}" />
     <link th:if="${pageCss == 'jlpt-exam' or pageCss == 'jlpt-practice'}" rel="stylesheet" th:href="@{/css/pages/jlpt-result-insights.css?v=20261205-review-audio}" />
@@ -155,5 +162,38 @@
     <script defer th:src="@{/js/components/select.js(v=20261125-icons-vi)}"></script>
     <link rel="stylesheet" th:href="@{/css/components/ui-chuan.css(v=20261125-largescreen)}" />
 </head>
+
+<th:block th:fragment="publicPage(pageTitle, pageCss, seoPath, seoDescription)">
+    <head th:replace="~{fragments/head :: standard(${pageTitle}, ${pageCss})}"></head>
+</th:block>
+
+<th:block th:fragment="metadata(title, path, description)"
+          th:with="origin='https://kotsukotsu.id.vn', shareImage=${origin + '/images/kotsukotsu-share.jpg'}">
+    <meta name="description" th:content="${description}" />
+    <link th:if="${path != null}" rel="canonical" th:href="${origin + path}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KotsuKotsu" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" th:content="${title}" />
+    <meta property="og:description" th:content="${description}" />
+    <meta th:if="${path != null}" property="og:url" th:content="${origin + path}" />
+    <meta property="og:image" th:content="${shareImage}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KotsuKotsu – Học tiếng Nhật mỗi ngày" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" th:content="${shareImage}" />
+    <meta name="twitter:image:alt" content="KotsuKotsu – Học tiếng Nhật mỗi ngày" />
+    <script th:if="${path == '/'}" type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "name": "KotsuKotsu",
+          "url": "https://kotsukotsu.id.vn/",
+          "inLanguage": "vi"
+        }
+    </script>
+</th:block>
 
 </html>

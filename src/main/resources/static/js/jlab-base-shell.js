@@ -19,6 +19,20 @@
     document.head.appendChild(cpUnitScript);
   }
 
+  // owner 18/12: sakura petals + button burst on every learner page
+  if (!document.querySelector('script[src*="/js/learner-sakura.js"]')) {
+    var sakuraScript = document.createElement('script');
+    sakuraScript.src = '/js/learner-sakura.js?v=20261218c';
+    document.head.appendChild(sakuraScript);
+  }
+
+  // owner 18/12: one skeleton loading look on every learner page
+  if (!document.querySelector('script[src*="/js/learner-skeleton.js"]')) {
+    var skelScript = document.createElement('script');
+    skelScript.src = '/js/learner-skeleton.js?v=20261219r';
+    document.head.appendChild(skelScript);
+  }
+
   // Set the active theme before first paint to avoid a light→dark flash.
   // The theme switch is mounted separately by theme.js. Resolve the same
   // saved/system preference here before the shared navigation is mounted.
@@ -304,8 +318,8 @@
             '<a id="' + ids.homeLink + '" href="/" title="Trang chủ KotsuKotsu">' +
               '<i id="' + ids.homeIcon + '" aria-hidden="true"></i><span id="' + ids.homeLabel + '">Trang ch\u1ee7</span>' +
             '</a>' +
-            '<a id="' + ids.textbooksLink + '" href="/textbooks" title="Giáo trình số hoá theo cấp độ">' +
-              '<i id="' + ids.textbooksIcon + '" aria-hidden="true"></i><span id="' + ids.textbooksLabel + '">Giáo trình</span>' +
+            '<a id="' + ids.textbooksLink + '" href="/textbooks" title="Sách điện tử số hoá theo cấp độ">' +
+              '<i id="' + ids.textbooksIcon + '" aria-hidden="true"></i><span id="' + ids.textbooksLabel + '">Sách điện tử</span>' +
             '</a>' +
             // "Học tập" (Smart Test / JLPT / Lộ Trình học): dropdown cùng khuôn "Công cụ".
             '<div id="' + ids.examsWrapper + '" class="dropdown nav-tools-dropdown">' +
@@ -337,7 +351,7 @@
                 '<a id="jlabBaseKanjiMapAdminLink" class="dropdown__item" href="/admin/kanji-map" role="menuitem"><span aria-hidden="true">字</span><span>Lược đồ Kanji</span></a>' +
               '</div>' +
             '</div>' +
-            '<a id="' + ids.lookupLink + '" href="/dictionary/index.html" title="Tra cứu từ điển">' +
+            '<a id="' + ids.lookupLink + '" href="/search" title="Tra cứu từ điển">' +
               '<i id="' + ids.lookupIcon + '" aria-hidden="true"></i><span id="' + ids.lookupLabel + '">Tra cứu</span>' +
             '</a>' +
             '<a id="' + ids.gameLink + '" href="/games" title="Chơi trò chơi luyện tiếng Nhật">' +

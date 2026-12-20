@@ -31,10 +31,14 @@ INSERT IGNORE INTO roles (name, description) VALUES
     ('MODERATOR',       'Kiem duyet noi dung cong dong, tu khoa cam, khang nghi, dong gop tu dien'),
     ('ADMIN',     'System Admin: quan tri he thong, kiem duyet va che tai nguoi dung');
 
-INSERT IGNORE INTO premium_plans (name, description, price, duration_days, is_active) VALUES
-    ('FREE',    'Free tier',       0.00, 36500, 1),
-    ('MONTHLY', 'Monthly premium', 9.99, 30,    1),
-    ('YEARLY',  'Yearly premium',  99.99, 365,  1);
+INSERT IGNORE INTO premium_plans (name, description, price, duration_days, is_active, tier) VALUES
+    ('FREE',    'Free tier',                          0.00,      36500, 1, 'FREE'),
+    ('MONTHLY', 'Monthly premium',                    10000.00,  30,    0, 'PRO'),
+    ('YEARLY',  'Yearly premium',                     100000.00, 365,   0, 'PRO'),
+    ('PLUS_1M', 'Plus 1 tháng · 800 CP mỗi tháng',    60000.00,  30,    1, 'PLUS'),
+    ('PLUS_3M', 'Plus 3 tháng · 800 CP mỗi tháng',    165000.00, 90,    1, 'PLUS'),
+    ('PRO_1M',  'Pro 1 tháng · 1.640 CP mỗi tháng',   100000.00, 30,    1, 'PRO'),
+    ('PRO_3M',  'Pro 3 tháng · 1.640 CP mỗi tháng',   275000.00, 90,    1, 'PRO');
 
 INSERT INTO users (role_id, premium_plan_id, email, username, password_hash, login_type, full_name,
                    japanese_level, premium_expired_at, credit_balance, is_verified, locked_at, locked_reason) VALUES

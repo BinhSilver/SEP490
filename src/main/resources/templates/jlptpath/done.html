@@ -4,13 +4,17 @@
      GET /api/learning/jlpt/today/summary. -->
 <head th:replace="~{fragments/head :: standard('Xong hôm nay - KotsuKotsu', null)}"></head>
 <th:block th:replace="~{jlptpath/fragments/jpath :: assets('jpath-check')}"></th:block>
+<link rel="stylesheet" th:href="@{/css/pages/jpath-side.css(v=${jpathAssetVersion})}" />
+<link rel="stylesheet" th:href="@{/css/pages/jpath-sk-day.css(v=${jpathAssetVersion})}" />
 <body id="jlabBasePage" class="app-body jp-body">
 <div id="jlabBaseShellMount"></div>
-<main id="jlabBaseContent" class="jp-page jp-check-page jp-done-page" data-inline-dictionary>
+<main id="jlabBaseContent" class="jp-page jp-check-page jp-done-page jp-sk-sub" data-inline-dictionary>
     <th:block th:replace="~{jlptpath/fragments/jpath :: crumbs('Tổng kết hôm nay')}"></th:block>
     <div id="jpathDoneRoot" class="jp-done-root" aria-busy="true">
         <p class="jp-status jp-skel jp-skel--list" role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--line"></i><i class="jp-skel__b jp-skel__b--short"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
     </div>
+    <!-- owner 10/12: the day detail (jpath-day.js) opens inside "Chi tiết & luyện thêm" -->
+    <div id="jpathDayRoot" data-sk-day class="jp-side" aria-live="polite" hidden></div>
 </main>
 <!-- F220: the team's shared site footer -->
 <th:block th:replace="~{fragments/site-footer :: footer}"></th:block>
@@ -18,6 +22,7 @@
 <script th:src="@{/js/jlptpath/jpath-display.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-dialog.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-revisit.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/jlptpath/jpath-day.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlptpath/jpath-done.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 </body>

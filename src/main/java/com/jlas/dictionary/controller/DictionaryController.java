@@ -300,7 +300,7 @@ public class DictionaryController {
     @PreAuthorize("hasRole('CONTENT_CREATOR')")
     public ResponseEntity<ApiResponse<TextbookResponse>> updateTextbookStatus(@PathVariable Long id,
                                                                               @Valid @RequestBody UpdateStatusRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật trạng thái giáo trình",
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật trạng thái sách điện tử",
                 dictionaryService.updateTextbookStatus(id, request.getStatus())));
     }
 
@@ -358,7 +358,7 @@ public class DictionaryController {
     @PreAuthorize("hasRole('CONTENT_CREATOR')")
     public ResponseEntity<ApiResponse<TextbookResponse>> createTextbook(@Valid @RequestBody TextbookUpsertRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Đã tạo giáo trình", contentAdminService.createTextbook(request)));
+                .body(ApiResponse.ok("Đã tạo sách điện tử", contentAdminService.createTextbook(request)));
     }
 
     /** PUT /api/dictionary/textbooks/{id} — sửa thông tin giáo trình; KHÔNG đổi trạng thái (dùng PATCH status). */
@@ -366,7 +366,7 @@ public class DictionaryController {
     @PreAuthorize("hasRole('CONTENT_CREATOR')")
     public ResponseEntity<ApiResponse<TextbookResponse>> updateTextbook(@PathVariable Long id,
                                                                         @Valid @RequestBody TextbookUpsertRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật giáo trình",
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật sách điện tử",
                 contentAdminService.updateTextbook(id, request)));
     }
 

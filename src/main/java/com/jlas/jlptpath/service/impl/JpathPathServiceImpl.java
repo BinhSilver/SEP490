@@ -208,6 +208,9 @@ public class JpathPathServiceImpl implements JpathPathService {
                 : JpathModeRule.suggest(minutes, snapshot.modeVocab(), snapshot.modeKanji(),
                         snapshot.modeGrammar(), true);
         JpathSliderValues sliders = JpathPacingEngine.recommend(openLevel, minutes);
+        // mentor log #3 (27/11): the screen shows the Kanji/grammar balanced with the words; the data says the same
+        JpathSliderValues balanced = paceService.balanced(userId, openLevel, sliders.vocab());
+        sliders = balanced == null ? sliders : balanced;
         LocalDate today = clock.today(userId);
         LocalDate surveyExam = survey.map(UserLearningSurvey::getExamDate).orElse(null);
         JpathPaceView pace = paceService.pace(userId, new JpathPaceService.Query(today, openLevel, targetLevel,

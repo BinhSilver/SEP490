@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         v.favorited = data.favorited;
         btn.classList.toggle('favorited', v.favorited);
-        btn.querySelector('i').className = v.favorited ? 'fa-solid fa-star' : 'fa-regular fa-star';
+        btn.setAttribute('aria-pressed', String(!!v.favorited));
         if (currentScope === 'favorites' && !v.favorited) loadVideos(currentPage);
     }
 
@@ -308,21 +308,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${thumbHtml}
                     ${levelBadge}
                     ${ageBadge}
-                    <button class="card-fav-btn ${v.favorited ? 'favorited' : ''}" title="Yêu thích">
-                        <i class="${v.favorited ? 'fa-solid' : 'fa-regular'} fa-star"></i>
+                    <button class="card-fav-btn ${v.favorited ? 'favorited' : ''}" title="Yêu thích" aria-label="Yêu thích" aria-pressed="${!!v.favorited}">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.1 6.6 7.1.9-5.2 5 1.3 7-6.3-3.4-6.3 3.4 1.3-7-5.2-5 7.1-.9Z"/></svg>
                     </button>
                 </div>
                 <div class="video-card-title">${esc(v.title)}</div>
                 <div class="video-card-meta">
                     ${currentScope === 'my' ? statusBadge + visBadge : ''}
-                    <span class="badge badge-category"><i class="fa-solid fa-folder"></i> ${esc(category)}</span>
-                    <span class="badge badge-lesson"><i class="fa-solid fa-closed-captioning"></i> ${v.subtitleCount || 0} câu</span>
+                    <span class="badge badge-category"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M2 7V5a2 2 0 0 1 2-2h6l3 4h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></svg> ${esc(category)}</span>
+                    <span class="badge badge-lesson"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM10 10a2.5 3 0 1 0 0 4M18 10a2.5 3 0 1 0 0 4"/></svg> ${v.subtitleCount || 0} câu</span>
                 </div>
                 ${v.genres && v.genres.length ? `<div class="video-card-genres" aria-label="Thể loại">${window.ShadowingGenres.badges(v.genres, 3)}</div>` : ''}
                 <div class="video-card-stats">
-                    <div class="card-avg-rating" data-avg-rating title="Độ nổi bật (trung bình sao)"></div>
-                    <span class="caption" title="Lượt xem: nghe thật ≥ 30 giây, mỗi tài khoản tối đa 1 lượt/24 giờ"><i class="fa-solid fa-eye"></i> ${v.viewCount || 0} lượt xem</span>
-                    ${v.commentCount ? `<span class="caption"><i class="fa-solid fa-comment"></i> ${v.commentCount}</span>` : ''}
+                    <div class="card-avg-rating" title="Điểm trung bình trên 5 sao">
+                        ${Number(v.avgRating) > 0
+                            ? `<strong class="lesson-score"><span aria-hidden="true">★</span> ${Number(v.avgRating).toFixed(1)}</strong><span>${Number(v.ratingCount) || 0} đánh giá</span>`
+                            : 'Chưa có đánh giá'}
+                    </div>
+                    <span class="caption" title="Lượt xem: nghe thật ≥ 30 giây, mỗi tài khoản tối đa 1 lượt/24 giờ"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg> ${v.viewCount || 0} lượt xem</span>
+                    ${v.commentCount ? `<span class="caption" title="Bình luận"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 16a9 8 0 1 1 5 3l-6 2Z"/></svg> ${v.commentCount}</span>` : ''}
                 </div>
                 ${v.status === 'PROCESSING' ? `
                     <div class="card-progress" data-processing-id="${Number(v.id)}">
@@ -330,8 +334,30 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="caption"><i class="fa-solid fa-spinner fa-spin"></i> <span data-processing-text>${esc(processingText(v))}</span></span>
                     </div>` : ''}
                 <div class="card-actions">
-                    <button class="text-link card-open-btn" title="Mở bài học" aria-label="Mở bài học"><i class="fa-solid fa-play"></i></button>
-                    <button class="text-link card-share-btn" title="Chia sẻ" aria-label="Chia sẻ"><i class="fa-solid fa-share-nodes"></i></button>
+                    <button class="text-link card-open-btn" title="Mở bài học" aria-label="Mở bài học">
+                        <svg class="onigiri" width="30" height="30" viewBox="0 0 36 36" aria-hidden="true">
+                            <g transform="rotate(90 18 18)">
+                                <path d="M12 6Q18-1 24 6Q31 15 34 24Q36 32 27 32H9Q0 32 2 24Q5 15 12 6Z" fill="#fffdf5" stroke="#694254" stroke-width="1.8"/>
+                                <path d="M12 32V24Q12 22 14 22H22Q24 22 24 24V32Z" fill="#254842"/>
+                                <path d="M15 25V29M18 24V26" stroke="#618577" stroke-width="1.6" stroke-linecap="round"/>
+                                <path d="M15 10l1-1m4 2 1 1" stroke="#e8cbb1" stroke-linecap="round" stroke-width="1.6"/>
+                            </g>
+                            <path d="M17 16v1m9-1v1" stroke="#442f39" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M19.5 19q2 2.6 4 0" stroke="#442f39" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                            <g fill="#f5a2aa"><ellipse cx="16" cy="20" rx="1.9" ry="1.3"/><ellipse cx="27" cy="20" rx="1.9" ry="1.3"/></g>
+                        </svg>
+                    </button>
+                    <button class="text-link card-share-btn" title="Chia sẻ" aria-label="Chia sẻ"><svg class="dango" width="30" height="30" viewBox="0 0 36 36" aria-hidden="true">
+                            <path d="M27 8L8 18L27 28" fill="none" stroke="#9e458a" stroke-width="3.2" stroke-linejoin="round"/>
+                            <g stroke="#694254" stroke-width="1.6">
+                                <circle cx="27" cy="8" r="6.7" fill="#ffa9c3"/>
+                                <circle cx="8" cy="18" r="6.7" fill="#fff9e8"/>
+                                <circle cx="27" cy="28" r="6.7" fill="#adc987"/>
+                            </g>
+                            <path d="M23.5 5.5l1.5-1M4.5 15.5l1.5-1M23.5 25.5l1.5-1" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                            <path d="M5.5 17v.6m5-.6v.6M7 19.5q1 1.3 2 0" stroke="#512f3f" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+                            <path d="M3.8 19h1m6.4 0h1" stroke="#ef96a6" stroke-linecap="round" stroke-width="1.5"/>
+                        </svg></button>
                     ${currentScope === 'history' ? '<button class="text-link card-history-remove-btn" title="Xoá khỏi lịch sử" aria-label="Xoá khỏi lịch sử"><i class="fa-solid fa-xmark"></i></button>' : ''}
                     <button class="text-link card-vis-btn" title="${v.visibility === 'PUBLIC' ? 'Đặt riêng tư' : 'Đặt công khai'}" aria-label="${v.visibility === 'PUBLIC' ? 'Đặt riêng tư' : 'Đặt công khai'}" ${canManage ? '' : 'style="display:none"'}>
                         <i class="fa-solid fa-eye"></i>
@@ -342,8 +368,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
 
-            const avgEl = card.querySelector('[data-avg-rating]');
-            if (avgEl) avgEl.appendChild(renderAvgStars(v.avgRating, v.ratingCount));
 
             card.querySelector('.video-card-thumb').addEventListener('click', () => navigate(v));
             card.querySelector('.card-open-btn').addEventListener('click', e => { e.stopPropagation(); navigate(v); });

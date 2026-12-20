@@ -1,0 +1,83 @@
+/* [JLAS-W0108] 09/12 Shinkansen design for the survey (mockup trang-3): one white card, pink options, fewer words.
+   Styling only — every id / name / data-* used by smart-test-survey.js stays. */
+html:not(.dark) .smart-test-body .survey-page { --sk-line: #9a4a95; --sk-deep: #8d338a; --sk-soft: #fdf7fc; --sk-edge: #efdeed;
+  --jp-survey-surface: #fdf7fc; --jp-survey-line: #efdeed; --jp-survey-ink: #291f29; --jp-survey-muted: #7a6b71; --jp-survey-bg: #fbf6fa; }
+html:not(.dark) .smart-test-body .survey-wizard { max-width: 680px; margin: 6px auto 120px; }
+html:not(.__a) .smart-test-body .survey-wizard{ max-width: 680px; margin: 6px auto 120px}
+html:not(.dark) .smart-test-body .survey-progress-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; background: none; box-shadow: none; }
+html:not(.__a) .smart-test-body .survey-progress-header{ gap: 12px; margin-bottom: 22px}
+html:not(.dark) .smart-test-body .survey-back { border: 0; background: none; color: var(--sk-deep); }
+html:not(.dark) .smart-test-body .survey-progress-track { flex: 1; height: 6px; border-radius: 3px; background: #f2e4f0; overflow: hidden; }
+html:not(.__a) .smart-test-body .survey-progress-track{ height: 6px}
+html:not(.dark) .smart-test-body .survey-progress-value { height: 100%; background: var(--sk-line); border-radius: 3px; }
+html:not(.__a) .smart-test-body .survey-progress-value{ height: 100%}
+html:not(.dark) .smart-test-body .survey-step-counter { font-size: .84rem; color: var(--sk-deep); font-weight: 600; }
+html:not(.__a) .smart-test-body .survey-step-counter{ font-size: .84rem; font-weight: 600}
+html:not(.dark) .smart-test-body .survey-later { font-size: .84rem; color: #7a6b71; }
+html:not(.__a) .smart-test-body .survey-later{ font-size: .84rem}
+html:not(.dark) .smart-test-body #smartTestSurveyForm, html:not(.dark) .smart-test-body .survey-invitation {
+  background: #fff; border-radius: 12px; padding: 28px 30px 24px; box-shadow: 0 1px 0 var(--sk-edge), 0 18px 40px rgb(180 75 177 / .12); }
+html:not(.__a) .smart-test-body #smartTestSurveyForm, html:not(.__a) .smart-test-body .survey-invitation{ padding: 28px 30px 24px}
+html:not(.dark) .smart-test-body .survey-question h1 { margin: 2px 0 0; font-size: 1.45rem; line-height: 1.35; font-weight: 600; }
+html:not(.__a) .smart-test-body .survey-question h1{ margin: 2px 0 0; font-size: 1.45rem; line-height: 1.35; font-weight: 600}
+html:not(.dark) .smart-test-body .survey-question p { margin: 6px 0 0; font-size: .875rem; color: #7a6b71; }
+html:not(.__a) .smart-test-body .survey-question p{ margin: 6px 0 0; font-size: .875rem}
+html:not(.dark) .smart-test-body .survey-eyebrow { font-size: .78rem; color: var(--sk-deep); font-weight: 600; letter-spacing: 0; text-transform: none; }
+html:not(.__a) .smart-test-body .survey-eyebrow{ font-size: .78rem; font-weight: 600; letter-spacing: 0}
+html:not(.dark) .smart-test-body .survey-options { display: grid; gap: 10px; margin-top: 20px; }
+html:not(.__a) .smart-test-body .survey-options{ gap: 10px; margin-top: 20px}
+html:not(.dark) .smart-test-body .survey-options--grid { grid-template-columns: 1fr 1fr; }
+html:not(.__a) .smart-test-body .survey-options--grid{ grid-template-columns: 1fr 1fr}
+html:not(.dark) .smart-test-body .survey-option { display: grid; grid-template-columns: 44px 1fr 22px; gap: 14px; align-items: center;
+  border-radius: 10px !important; padding: 12px 16px !important; transform: none; }
+html:not(.__a) .smart-test-body .survey-option{ grid-template-columns: 44px 1fr 22px; gap: 14px; padding: 12px 16px !important}
+html:not(.dark) .smart-test-body .survey-option input { position: absolute; opacity: 0; pointer-events: none; }
+html:not(.dark) .smart-test-body .survey-option:hover:not(.is-disabled) { border-color: #dd8cda !important; transform: none; }
+html:not(.dark) .smart-test-body .survey-option:has(input:checked) { background: #fff !important; border-color: var(--sk-line) !important; box-shadow: 0 0 0 1px var(--sk-line) !important; }
+html:not(.dark) .smart-test-body .survey-option strong { font-weight: 600; font-size: .97rem; color: inherit; }
+html:not(.__a) .smart-test-body .survey-option strong{ font-weight: 600; font-size: .97rem}
+html:not(.dark) .smart-test-body .survey-option small { font-size: .8rem; color: #7a6b71; }
+html:not(.__a) .smart-test-body .survey-option small{ font-size: .8rem}
+html:not(.dark) .smart-test-body .survey-option__icon, html:not(.dark) .smart-test-body .level-bars, html:not(.dark) .smart-test-body .level-mark, html:not(.dark) .smart-test-body .time-ring {
+  width: 44px; height: 44px; border-radius: 8px; background: #fff; display: grid; place-items: center; color: var(--sk-deep);
+  font: 600 1.15rem var(--font-jp, inherit); box-shadow: 0 0 0 1px var(--sk-edge); border: 0; }
+html:not(.__a) .smart-test-body .survey-option__icon, html:not(.__a) .smart-test-body .level-bars, html:not(.__a) .smart-test-body .level-mark, html:not(.__a) .smart-test-body .time-ring{
+  width: 44px; height: 44px}
+html:not(.dark) .smart-test-body .survey-option:has(input:checked) :is(.survey-option__icon, .level-bars, .level-mark, .time-ring) { background: var(--sk-line); color: #fff; box-shadow: none; }
+html:not(.dark) .smart-test-body .survey-radio { width: 20px; height: 20px; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 2px #dcc0db; background: none; }
+html:not(.__a) .smart-test-body .survey-radio{ width: 20px; height: 20px}
+html:not(.dark) .smart-test-body .survey-option:has(input:checked) .survey-radio { box-shadow: inset 0 0 0 6px var(--sk-line); }
+html:not(.dark) .smart-test-body .survey-exam-date { margin-top: 18px; padding: 16px 18px; border-radius: 10px; background: var(--sk-soft); box-shadow: 0 0 0 1.5px var(--sk-edge); }
+html:not(.__a) .smart-test-body .survey-exam-date{ margin-top: 18px; padding: 16px 18px}
+html:not(.dark) .smart-test-body .survey-exam-date__hint, html:not(.dark) .smart-test-body .jpath-day-note { display: none; }
+html:not(.dark) .smart-test-body .survey-wizard-footer { display: flex; justify-content: flex-end; margin-top: 22px; background: none; box-shadow: none; border: 0; }
+html:not(.__a) .smart-test-body .survey-wizard-footer{ margin-top: 22px}
+html:not(.dark) .smart-test-body .survey-next, html:not(.dark) .smart-test-body .smart-test-primary { border: 0; border-radius: 999px; padding: 11px 26px; background: var(--sk-line);
+  color: #fff; font-weight: 600; box-shadow: 0 8px 18px rgb(180 75 177 / .28); }
+html:not(.__a) .smart-test-body .survey-next, html:not(.__a) .smart-test-body .smart-test-primary{ padding: 11px 26px; font-weight: 600}
+html:not(.dark) .smart-test-body .survey-next:disabled { opacity: .4; box-shadow: none; }
+html:not(.dark) .smart-test-body .smart-test-secondary, html:not(.dark) .smart-test-body .survey-edit-link { background: none; border: 0; box-shadow: none; color: #7a6b71; }
+html:not(.dark) .smart-test-body .survey-invitation { text-align: center; }
+html:not(.dark) .smart-test-body .survey-invitation__actions { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+html:not(.__a) .smart-test-body .survey-invitation__actions{ gap: 16px}
+@media (max-width: 600px) {
+  html:not(.dark) .smart-test-body #smartTestSurveyForm, html:not(.dark) .smart-test-body .survey-invitation { padding: 22px 18px; }
+html:not(.__a) .smart-test-body #smartTestSurveyForm, html:not(.__a) .smart-test-body .survey-invitation{ padding: 22px 18px}
+  html:not(.dark) .smart-test-body .survey-options--grid { grid-template-columns: 1fr; }
+html:not(.__a) .smart-test-body .survey-options--grid{ grid-template-columns: 1fr}
+}
+/* beat the older !important survey rules */
+html:not(.dark) .smart-test-body .survey-wizard { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+html:not(.__a) .smart-test-body .survey-wizard{ padding: 0 !important}
+html:not(.dark) .smart-test-body .survey-wizard-footer { background: none !important; border: 0 !important; box-shadow: none !important; }
+html:not(.dark) .smart-test-body .survey-option :is(.survey-option__icon, .level-bars, .level-mark, .time-ring) {
+  background: #fff !important; color: var(--sk-deep) !important; box-shadow: 0 0 0 1px var(--sk-edge) !important; border: 0 !important; }
+html:not(.dark) .smart-test-body .survey-option:has(input:checked) :is(.survey-option__icon, .level-bars, .level-mark, .time-ring) {
+  background: var(--sk-line) !important; color: #fff !important; box-shadow: none !important; }
+html:not(.dark) .smart-test-body .survey-option:has(input:checked) strong { color: #291f29 !important; }
+html:not(.dark) .smart-test-body .survey-option:has(input:checked) small { color: #7a6b71 !important; }
+html:not(.dark) .smart-test-body :is(.survey-next, .smart-test-primary) { background: var(--sk-line) !important; color: #fff !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: 0 8px 18px rgb(180 75 177 / .28) !important; }
+html:not(.dark) .smart-test-body .survey-wizard .survey-next:disabled { background: var(--sk-line) !important; opacity: .4; box-shadow: none !important; }
+html:not(.dark) .smart-test-body .survey-progress-track { background: #f2e4f0 !important; }
+html:not(.dark) .smart-test-body .survey-progress-value { background: var(--sk-line) !important; }

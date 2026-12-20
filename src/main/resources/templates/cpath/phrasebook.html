@@ -13,23 +13,6 @@
 <main id="jlabBaseContent" class="jp-page jp-side cp-page" data-inline-dictionary>
     <div class="jp-ws jp-ws--norail">
         <th:block th:replace="~{jlptpath/fragments/jpath :: back('Lộ trình giao tiếp', '/learning/comm/path')}"></th:block>
-        <aside class="jp-ws__side" aria-label="Điều hướng lộ trình giao tiếp">
-            <nav class="jp-sidenav" aria-label="Trang của lộ trình">
-                <p class="jp-sidenav__title">Lộ trình Giao tiếp</p>
-                <a class="jp-sidenav__link" th:href="@{/learning/comm/path}">
-                    <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-route"/></svg> Bản đồ tuần
-                </a>
-                <a class="jp-sidenav__link" th:href="@{/learning/comm/phrasebook}" aria-current="page">
-                    <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-book-open"/></svg> Sổ câu cấp tốc
-                </a>
-                <a class="jp-sidenav__link" th:href="@{/learning/comm/game}">
-                    <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-zap"/></svg> Trò chơi nghe nhanh
-                </a>
-                <a class="jp-sidenav__link" th:href="@{/learning/comm/notebook}">
-                    <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-notebook"/></svg> Sổ tay
-                </a>
-            </nav>
-        </aside>
         <div class="jp-ws__main">
             <div id="cpathPhrasebookRoot" aria-live="polite">
                 <p class="jp-status jp-skel jp-skel--list" role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải sổ câu…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--line"></i><i class="jp-skel__b jp-skel__b--short"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>

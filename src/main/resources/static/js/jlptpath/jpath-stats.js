@@ -182,7 +182,7 @@
         + esc(learned + ' đã học' + (known ? ' · ' + known + ' đã biết trước' : '')) + '</span></div>'
         + '<div class="jp-stat-skill__bar" role="img" aria-label="' + esc(t[1] + ': đúng ' + (has ? width + '%' : 'chưa có dữ liệu')) + '">'
         + '<span style="width:' + width + '%"></span></div>'
-        + '<span class="jp-stat-skill__acc">' + (has ? 'Đúng ' + width + '%' : 'Chưa có bài') + '</span></li>';
+        + '<span class="jp-stat-skill__acc">' + (has ? 'Đúng ' + width + '% trong ' + (Number(s.range) || 7) + ' ngày' : (learned ? 'Chưa làm bài kiểm tra trong ' + (Number(s.range) || 7) + ' ngày' : 'Chưa học')) + '</span></li>';
     }).join('');
     return { summary: summary, skills: skills, acc: acc, counts: counts, bars: bars };
   }
@@ -214,10 +214,11 @@
     for (var day = 1; day <= count; day++) {
       var iso = selected + '-' + String(day).padStart(2, '0');
       var c = byDay[iso];
-      if (!c) { html += '<span class="jp-side-heat__cell is-empty">' + day + '</span>'; continue; }
+      var today = h && String(h.to) === iso ? ' is-today' : '';
+      if (!c) { html += '<span class="jp-side-heat__cell is-empty' + today + '">' + day + '</span>'; continue; }
       var kind = c.kind === 'REST' ? 'ngày nghỉ' : c.kind === 'SKILL' ? 'ngày kỹ năng' : '';
       var label = shortDay(c.day) + ': ' + (Number(c.count) || 0) + ' lượt' + (kind ? ', ' + kind : '');
-      html += '<a class="jp-side-heat__cell ' + heatClass(c.level) + '" href="/learning/jlpt/history?day='
+      html += '<a class="jp-side-heat__cell ' + heatClass(c.level) + today + '" href="/learning/jlpt/history?day='
         + encodeURIComponent(c.day) + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">'
         + '<span>' + day + '</span>' + (kindMark(c.kind) ? icon(kindMark(c.kind)) : '') + '</a>';
     }

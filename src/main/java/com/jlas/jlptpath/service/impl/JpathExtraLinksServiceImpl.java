@@ -44,15 +44,16 @@ public class JpathExtraLinksServiceImpl implements JpathExtraLinksService {
                 open("SPEED_RECALL", "Speed Recall", FLASHCARDS, "Chọn bộ thẻ rồi bấm Speed Recall"),
                 open("GAME", "Mini-game", "/games", null),
                 open("SHADOWING", "Shadowing", "/shadowing", null),
-                mockOpen ? open("MOCK", "Thi thử " + level, mock.url(), null)
-                        : new JpathExtraLink("MOCK", level == null ? "Thi thử" : "Thi thử " + level, null, false,
+                // owner 15/12: to the list of exams of the level, never straight into one
+                mockOpen ? open("MOCK", "Luyện đề JLPT " + level,
+                        mock.url().startsWith("/jlpt/exam?") ? "/learning/jlpt/skills#luyen-de" : mock.url(), null)
+                        : new JpathExtraLink("MOCK", level == null ? "Luyện đề JLPT" : "Luyện đề JLPT " + level, null, false,
                                 NOT_OPEN),
                 open("CONFUSABLES", "Phân biệt dễ nhầm", "/learning/jlpt/confusables", null),
                 // Plan 3 Task 24: the skills tab of the path page
-                open("READ_LISTEN", "Đọc · Nghe", "/learning?mode=free&tab=skills", null));
+                open("READ_LISTEN", "Đọc · Nghe", "/learning/jlpt/skills", null));
         List<JpathExtraLink> pages = List.of(
                 open("HISTORY", "Lịch sử và thống kê", "/learning/jlpt/history", null),
-                open("KNOWN", "Đã biết trước", "/learning/jlpt/history?filter=known", null),
                 open("NOTEBOOK", "Sổ tay", "/learning/jlpt/notebook", null));
         return new JpathExtraLinksView(level, links, pages);
     }

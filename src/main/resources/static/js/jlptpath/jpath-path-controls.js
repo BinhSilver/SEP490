@@ -594,13 +594,7 @@
       if (t.kind !== 'REST' && t.kind !== 'SKILL' && !t.kanaPhase) {
         return html + studyPillsHtml(t) + missed + end;
       }
-      var openLv = p.openLevel || '';
-      var openCell = list(p.levels).filter(function (c) { return c && c.level === openLv; })[0];
-      var openPct = openCell ? num(openCell.percent) : null;
-      var moreBtn = openCell && openPct < 100
-        ? '<div class="jp-today__go"><a class="jp-btn" href="/learning?view=jlpt&amp;mode=free">Học tiếp mục ' + esc(openLv) + '</a></div>'
-        : '';
-      return html + '<p class="jp-today__summary">Đã hoàn thành mục tiêu hôm nay.</p>' + moreBtn + missed + end;
+      return html + '<p class="jp-today__summary">Đã hoàn thành mục tiêu hôm nay.</p>' + missed + end;
     }
     if (t.kind === 'REST') {
       return html + missed + end;

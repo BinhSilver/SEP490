@@ -24,4 +24,13 @@ public interface JpathTodayTargetsPort {
     default boolean replanUntouchedToday(Long userId) {
         return false;
     }
+
+    /**
+     * A level just opened (#79): today's plan becomes the new level's day, keeping what was already done today,
+     * unless the day is finished (new items studied, reward paid, or its reviews closed it); then the new level
+     * starts tomorrow. True when today changed.
+     */
+    default boolean openLevelToday(Long userId) {
+        return false;
+    }
 }

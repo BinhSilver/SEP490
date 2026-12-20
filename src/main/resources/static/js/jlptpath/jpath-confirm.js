@@ -499,36 +499,6 @@
       }
     }
 
-    function drawModes(view) {
-      var box = part('modes');
-      box.textContent = '';
-      var suggested = view.suggestion && view.suggestion.mode;
-      [
-        { mode: 'COMBINED', title: 'Học hôm nay (Gộp)',
-          text: 'Một lượt học liền mạch: ôn thẻ đến hạn → từ mới → Kanji mới → ngữ pháp mới. Xong là hoàn thành cả ngày.' },
-        { mode: 'SPLIT', title: 'Học riêng từng phần (Tách)',
-          text: 'Vào từng tab Từ vựng / Kanji / Ngữ pháp, học phần nào trước cũng được, chia ra nhiều lúc trong ngày. Tiến độ vẫn cộng như nhau.' }
-      ].forEach(function (m) {
-        var label = make('label', 'jp-confirm-mode' + (m.mode === suggested ? ' jp-confirm-mode--suggested' : ''));
-        var input = make('input', 'jp-confirm-mode__input');
-        input.type = 'radio';
-        input.name = 'jp-confirm-mode';
-        input.value = m.mode;
-        input.addEventListener('change', function () { if (input.checked) change(with_(state, { mode: m.mode })); });
-        var body = make('span', 'jp-confirm-mode__body');
-        var title = make('span', 'jp-confirm-mode__title', m.title);
-        if (m.mode === suggested) title.appendChild(make('span', 'jp-confirm-mode__badge', 'Gợi ý cho bạn'));
-        body.appendChild(title);
-        body.appendChild(make('span', 'jp-confirm-mode__text', m.text));
-        if (m.mode === suggested && view.suggestion.reasonVi) {
-          body.appendChild(make('span', 'jp-confirm-mode__reason', 'Vì sao gợi ý: ' + view.suggestion.reasonVi));
-        }
-        label.appendChild(input);
-        label.appendChild(body);
-        box.appendChild(label);
-      });
-    }
-
     // ---- updates after each change -------------------------------------------------------------
 
     function update() {
@@ -551,6 +521,15 @@
         fieldsBox.hidden = false;
         var editBtn = el.querySelector('[data-role="plan-edit"]');
         if (editBtn) { editBtn.setAttribute('aria-expanded', 'true'); editBtn.textContent = 'Thu gọn'; }
+      }
+
+      var ticket = el.querySelector('[data-role="ticket"]');
+      if (ticket && root.JpathShinkansen) {
+        var now = new Date();
+        ticket.innerHTML = root.JpathShinkansen.ticketHtml(ticketData(state,
+          now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())))
+          .replace('class="jp-sk-ticket"', 'class="jp-sk-ticket jp-sk-ticket--big"');
+        if (root.document && root.document.body) root.JpathShinkansen.petals(root.document.body);
       }
 
       var pace = state.pace;
@@ -587,10 +566,6 @@
           suggestions.appendChild(button);
         });
       part('suggestions-box').hidden = !suggestions.firstChild;
-
-      el.querySelectorAll('input[name="jp-confirm-mode"]').forEach(function (input) {
-        input.checked = input.value === state.mode;
-      });
 
       var create = part('create');
       var allowed = canCreate(state);
@@ -666,7 +641,6 @@
       drawEntry(view);
       drawUnfinished(view);
       drawPlan(view);
-      drawModes(view);
       part('create').addEventListener('click', submit);
       part('loading').hidden = true;
       part('content').hidden = false;
@@ -681,8 +655,29 @@
     });
   }
 
+  /** [JLAS-W0108] 09/12 Shinkansen design: what the 特急券 ticket on the left shows (JpathShinkansen.ticketHtml). */
+  function ticketData(state, todayIso) {
+    var sk = (root && root.JpathShinkansen) || (typeof globalThis !== 'undefined' && globalThis.JpathShinkansen);
+    var station = function (lv) { return sk ? sk.stationJa(lv) : ''; };
+    var open = state.openLevel || '';
+    var target = state.targetLevel || open;
+    var pace = state.pace || null;
+    return {
+      brand: 'のぞみ · Mục tiêu ' + target,
+      fromJa: station(open),
+      fromSub: open + (state.view && state.view.source === 'SMART_TEST' ? ' · Smart Test' : ''),
+      toJa: station(target),
+      toSub: target,
+      mid: state.sliders && state.sliders.vocab ? state.sliders.vocab + ' từ mỗi ngày' : '',
+      depart: formatDate(todayIso),
+      exam: state.examDate ? formatDate(state.examDate) : '',
+      arrive: pace && pace.targetFinish ? formatDate(pace.targetFinish) : '…'
+    };
+  }
+
   return {
     END_TEST_TEXT: END_TEST_TEXT,
+    ticketData: ticketData,
     paceLine: paceLine,
     suggestionLabel: suggestionLabel,
     formatDate: formatDate,

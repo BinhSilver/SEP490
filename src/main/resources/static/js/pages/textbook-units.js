@@ -4,6 +4,8 @@
  */
 (function () {
   'use strict';
+  // owner 18/12: never show the internal "Mã nguồn: …" import code
+  function stripSrc(s){return String(s||'').split(/\r?\n/).filter(function(l){return l.trim()&&!/^\s*Mã nguồn:/i.test(l)}).join(' ').trim();}
 
   var main = document.getElementById('jlabBaseContent');
   var textbookId = main ? main.getAttribute('data-textbook-id') : null;
@@ -44,7 +46,7 @@
     if (status === 'PUBLISHED') return '';
     // OD-45 (owner 2026-10-20): learners may open the DRAFT J-LAS N3 textbook; it is never shown as reviewed.
     if (status === 'DRAFT') {
-      return '<span class="tb-badge tb-badge--draft" title="Giáo trình chưa được duyệt — nội dung có thể còn sai sót.">Chưa duyệt</span>';
+      return '<span class="tb-badge tb-badge--draft" title="Sách điện tử chưa được duyệt — nội dung có thể còn sai sót.">Chưa duyệt</span>';
     }
     return '<span class="tb-badge tb-badge--draft">' + escapeHtml(status) + '</span>';
   }
@@ -63,7 +65,7 @@
   function toggleStatus(btn) {
     var kind = btn.getAttribute('data-kind'), id = btn.getAttribute('data-id'), current = btn.getAttribute('data-status');
     var next = current === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
-    var label = kind === 'textbook' ? 'giáo trình' : 'bài học';
+    var label = kind === 'textbook' ? 'sách điện tử' : 'bài học';
     if (next === 'DRAFT' && !window.confirm('Rút ' + label + ' này về nháp? Học viên sẽ không xem được nữa.')) return;
     btn.disabled = true;
     var headers = window.JlasAuth && typeof JlasAuth.authHeaders === 'function' ? JlasAuth.authHeaders() : { 'Content-Type': 'application/json' };
@@ -106,12 +108,12 @@
     document.getElementById('textbookLevel').textContent = textbook.jlptLevel ? 'Cấp độ ' + textbook.jlptLevel : 'Nhập môn';
     document.getElementById('textbookTitle').textContent = textbook.title || '';
     var descEl = document.getElementById('textbookDescription');
-    descEl.textContent = !hasContent && textbook.description ? textbook.description : '';
-    descEl.hidden = hasContent || !textbook.description;
+    descEl.textContent = !hasContent && stripSrc(textbook.description) ? stripSrc(textbook.description) : '';
+    descEl.hidden = hasContent || !stripSrc(textbook.description);
     document.getElementById('textbookMeta').innerHTML =
       '<span class="tb-badge"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> ' + (textbook.unitCount || 0) + ' unit</span>' +
       statusToggle('textbook', textbook.id, textbook.status);
-    document.title = (textbook.title || 'Giáo trình') + ' - KotsuKotsu';
+    document.title = (textbook.title || 'Sách điện tử') + ' - KotsuKotsu';
     headerEl.hidden = false;
   }
 
@@ -142,7 +144,7 @@
           '<span class="unit-card__index">UNIT ' + (index + 1) + '</span>' +
           '<div>' +
             '<h2 class="unit-card__title">' + escapeHtml(unit.title) + '</h2>' +
-            (unit.description ? '<p class="unit-card__desc">' + escapeHtml(unit.description) + '</p>' : '') +
+            (stripSrc(unit.description) ? '<p class="unit-card__desc">' + escapeHtml(stripSrc(unit.description)) + '</p>' : '') +
           '</div>' +
         '</div>' +
         body +
@@ -174,24 +176,24 @@
   }
 
   function load() {
-    if (!textbookId) { showError('Thiếu mã giáo trình.'); return; }
+    if (!textbookId) { showError('Thiếu mã sách điện tử.'); return; }
     var headers = window.JlasAuth && typeof JlasAuth.authHeaders === 'function' ? JlasAuth.authHeaders() : {};
     fetch('/api/dictionary/textbooks/' + encodeURIComponent(textbookId) + '/units', { headers: headers })
       .then(function (res) {
         return res.json().catch(function () { return null; }).then(function (json) {
-          if (res.status === 404) throw new Error('Không tìm thấy giáo trình hoặc bạn chưa được xem giáo trình này.');
+          if (res.status === 404) throw new Error('Không tìm thấy sách điện tử hoặc bạn chưa được xem sách điện tử này.');
           if (res.status === 403 && json && json.message === PREMIUM_REQUIRED) {
             openPremiumDialog();
-            throw new Error('Giáo trình này cần gói Cao cấp. Nâng cấp để mở toàn bộ giáo trình.');
+            throw new Error('Sách điện tử này cần gói Cao cấp. Nâng cấp để mở toàn bộ sách điện tử.');
           }
           if (!res.ok || !json || json.success === false) {
-            throw new Error((json && json.message) || ('Không tải được giáo trình (HTTP ' + res.status + ')'));
+            throw new Error((json && json.message) || ('Không tải được sách điện tử (HTTP ' + res.status + ')'));
           }
           return json.data;
         });
       })
       .then(render)
-      .catch(function (err) { showError(err.message || 'Không tải được giáo trình.'); });
+      .catch(function (err) { showError(err.message || 'Không tải được sách điện tử.'); });
   }
 
   setupStatusToggles();

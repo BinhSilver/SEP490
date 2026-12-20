@@ -68,7 +68,9 @@
 
   function todayLine(p) {
     if (p.status !== 'ACTIVE') return p.status === 'PAUSED' && p.pausedSince
-      ? 'Tạm dừng từ ' + esc(dateVi(p.pausedSince)) + '. Tiến độ được giữ.' : (p.status === 'FINISHED' ? 'Đã học xong lộ trình này.' : 'Tiến độ được giữ.');
+      ? 'Tạm dừng từ ' + esc(dateVi(p.pausedSince)) + '. Tiến độ được giữ.' : (p.status !== 'FINISHED' ? 'Tiến độ được giữ.'
+        : p.kind === 'JLPT' && p.targetLevel ? 'Đã đậu ' + esc(p.targetLevel) + ' · đã hoàn thành lộ trình.' : 'Đã hoàn thành lộ trình này.');
+    if (p.awaitingFinalTest && num(p.topicsLeft) > 0) return 'Đã học hết tình huống · Còn ' + num(p.topicsLeft) + ' chủ đề chưa đạt';
     if (p.awaitingFinalTest) return p.role === 'SECONDARY'
       ? 'Đã học hết · Nâng chính để kiểm tra cuối'
       : 'Đã học hết · Còn bài kiểm tra cuối';
@@ -110,7 +112,7 @@
   function cardHtml(p, single) {
     var key = esc(p.key);
     var meta = [];
-    if (num(p.minutesPerDay) > 0 && !p.mockExamUrl) meta.push(num(p.minutesPerDay) + ' phút/ngày');
+    if (num(p.minutesPerDay) > 0 && !p.mockExamUrl && p.status !== 'FINISHED') meta.push(num(p.minutesPerDay) + ' phút/ngày');
     if (p.finishDate && p.status !== 'FINISHED' && !p.awaitingFinalTest && !p.mockExamUrl) meta.push('xong ' + esc(dateVi(p.finishDate)));
     var extra = [];
     if (p.focusTopic && !p.mockExamUrl) extra.push('<p class="mp-card__topic">Tuần này: ' + esc(p.focusTopic) + '</p>');
@@ -125,7 +127,7 @@
       if (showToday) actions.push('<a class="jp-btn jp-btn--primary" href="' + esc(todayHref) + '" data-mp-today="' + key + '">Học hôm nay</a>');
       if (p.awaitingFinalTest) actions.push(p.role === 'SECONDARY'
         ? '<a class="jp-btn jp-btn--primary" href="' + esc(safeUrl(p.url)) + '">Nâng lên lộ trình chính</a>'
-        : '<a class="jp-btn jp-btn--primary" href="/learning/comm/final-test?goal=' + encodeURIComponent(p.goal || '') + '">Đến bài kiểm tra cuối</a>');
+        : '<a class="jp-btn jp-btn--primary" href="/learning/comm/final-test?goal=' + encodeURIComponent(p.goal || '') + '">' + (num(p.topicsLeft) > 0 ? 'Xem chủ đề còn thiếu' : 'Đến bài kiểm tra cuối') + '</a>');
       // QA 27/11 C5: "Học hôm nay" and "Vào lộ trình" side by side went to the same page; keep one
       if (!showToday || todayHref !== safeUrl(p.url)) actions.push('<a class="' + (hasPrimary ? 'mp-link' : 'jp-btn') + '" href="' + esc(safeUrl(p.url)) + '">Vào lộ trình</a>');
       actions.push('<button type="button" class="mp-link mp-card__pause" data-mp-pause="' + key + '">Tạm dừng</button>');
@@ -151,8 +153,9 @@
   function mockExamLink(p) {
     var url = String(p && p.mockExamUrl || '');
     if (!/^\/(?![/\\])|^https:\/\//i.test(url)) return '';
-    return '<a class="jp-btn jp-btn--primary" href="' + esc(url)
-      + '">Thi thử JLPT ' + esc(p.mockExamLevel || p.openLevel || '') + '</a>';
+    // owner 15/12: to the level's exam list, never straight into one exam (the list carries the path id)
+    return '<a class="jp-btn jp-btn--primary" href="/learning/jlpt/skills#luyen-de">Luyện đề JLPT '
+      + esc(p.mockExamLevel || p.openLevel || '') + '</a>';
   }
 
   /** One compact row of a paused or finished path. */
@@ -166,13 +169,21 @@
       : (p.kind === 'JLPT' && p.certificateUrl
         ? '<a class="mp-link" href="' + esc(safeUrl(p.certificateUrl)) + '">Chứng nhận lộ trình</a>'
         : (p.kind !== 'JLPT' && /^COMM:[A-Z_]+$/.test(String(p.key || ''))
-          ? '<a class="mp-link" href="/learning/comm/certificate?goal=' + esc(String(p.key).slice(5)) + '">Xem chứng chỉ</a>' : ''))
+          ? '<a class="mp-link" href="/learning/comm/certificate?goal=' + esc(String(p.key).slice(5)) + '">Chứng nhận lộ trình</a>' : ''))
         + '<a class="mp-link" href="' + esc(safeUrl(p.url)) + '">Xem lại</a>';
     var pct = Math.max(0, Math.min(100, Math.round(num(p.percent))));
     return '<li class="mp-row mp-kind--' + (p.kind === 'JLPT' ? 'jlpt' : 'comm') + '" data-mp-card="' + key + '"><span class="mp-row__name">'
       + '<span class="mp-row__dot" aria-hidden="true"></span>' + esc(p.title)
       + '<span class="mp-row__bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' + '</span><span class="mp-row__note">' + Math.round(num(p.percent)) + '% · ' + note + '</span>'
       + '<span class="mp-row__act">' + act + '</span></li>';
+  }
+
+  /** Under "no path being studied": only a paused path has a "Học tiếp" button to point at. */
+  function emptyHint(view) {
+    var rows = paths(view);
+    return rows.length && rows.every(function (p) { return p.status === 'FINISHED'; })
+      ? 'Lộ trình đều đã hoàn thành. Bấm Xem lại để ôn, hoặc thêm lộ trình mới.'
+      : 'Chọn Học tiếp ở một lộ trình bên dưới, hoặc thêm lộ trình mới.';
   }
 
   function todayHtml(view, now) {
@@ -184,7 +195,7 @@
     if (!list.length) {
       return '<section class="mp-today"><img class="mp-today__fox" src="' + FOX + 'kitsu-resting-30-128.webp" alt="" width="96" height="96">'
         + '<div class="mp-today__text">' + date + '<h2>Chưa có lộ trình nào đang học</h2>'
-        + '<p>Chọn Học tiếp ở một lộ trình bên dưới, hoặc thêm lộ trình mới.</p></div></section>';
+        + '<p>' + emptyHint(view) + '</p></div></section>';
     }
     var pr = todayProgress(view);
     var next = nextToday(view);
@@ -251,7 +262,9 @@
     if (p.indexOf('/learning/comm') === 0) {
       var m = /[?&]goal=([A-Z_]+)/.exec(String(search || ''));
       if (m) return 'COMM:' + m[1];
-      var c = active(view).filter(function (x) { return x.kind === 'COMM'; })[0];
+      // a bare /learning/comm page shows the MAIN path, which is not always the first card
+      var comm = active(view).filter(function (x) { return x.kind === 'COMM'; });
+      var c = comm.filter(function (x) { return x.role === 'MAIN'; })[0] || comm[0];
       return c ? c.key : null;
     }
     if (p === '/learning' || p.indexOf('/learning/jlpt') === 0) return 'JLPT';
@@ -272,6 +285,8 @@
   return {
     esc: esc, safeUrl: safeUrl, dateVi: dateVi, nextToday: nextToday, todayProgress: todayProgress,
     needsChoice: needsChoice, cardHtml: cardHtml, dashboardHtml: dashboardHtml, switcherHtml: switcherHtml,
-    currentKey: currentKey, fullChoice: fullChoice
+    currentKey: currentKey, fullChoice: fullChoice,
+    // Shinkansen redesign (owner 10/12): the map page reuses these texts
+    todayLine: todayLine, todayLabel: todayLabel, mockExamLink: mockExamLink, active: active, paths: paths, num: num, emptyHint: emptyHint
   };
 });

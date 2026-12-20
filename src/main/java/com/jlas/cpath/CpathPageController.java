@@ -151,13 +151,20 @@ public class CpathPageController {
     /** F70 Du lịch: Sổ câu cấp tốc. */
     @GetMapping("/learning/comm/phrasebook")
     public String phrasebook(@AuthenticationPrincipal UserPrincipal user, Model model) {
-        return pathPage(user, model, "cpath/phrasebook");
+        return travelPage(user, model, "cpath/phrasebook");
     }
 
     /** F70 Du lịch: Trò chơi nghe nhanh (60 giây). */
     @GetMapping("/learning/comm/game")
     public String game(@AuthenticationPrincipal UserPrincipal user, Model model) {
-        return pathPage(user, model, "cpath/game");
+        return travelPage(user, model, "cpath/game");
+    }
+
+    /** 11/12: the phrase list and the game hold Du lịch content only, so other learners go back to their path. */
+    private String travelPage(UserPrincipal user, Model model, String template) {
+        String gate = gate(user, model);
+        if (gate != null) return gate;
+        return service.hasGoalPath(user.userId(), CpathTravelService.GOAL) ? template : "redirect:/learning/comm";
     }
 
     private String pathPage(UserPrincipal user, Model model, String template) {

@@ -125,13 +125,21 @@
     }
   }
 
+  /** [JLAS-W0108] A6.1: a communication page opened for one goal reads and writes that goal's path, not the main one. */
+  function withPageGoal(url) {
+    var found = /[?&]goal=([A-Z_]+)/.exec(String(root && root.location && root.location.search || ''));
+    var u = String(url);
+    if (!found || u.indexOf('/api/learning/comm/') !== 0 || u.indexOf('/api/learning/comm/goals') === 0 || /[?&]goal=/.test(u)) return u;
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'goal=' + found[1];
+  }
+
   function send(method, url, body) {
     var options = { method: method, headers: headers() };
     if (body !== undefined) options.body = JSON.stringify(body);
 
     var request;
     try {
-      request = Promise.resolve(root.fetch(url, options));
+      request = Promise.resolve(root.fetch(withPageGoal(url), options));
     } catch (e) {
       request = Promise.reject(e);
     }
@@ -227,5 +235,29 @@
     });
   }
 
-  return { get: get, send: send, upload: upload };
+  /**
+   * QA 16/12: with two comm paths running, a link like "Về lộ trình" (/learning/comm/path) dropped the page's
+   * ?goal= and opened the main path. Links inside a goal page keep that goal when clicked.
+   */
+  function withLinkGoal(href) {
+    var found = /[?&]goal=([A-Z_]{1,40})(?:&|$)/.exec(String(root && root.location && root.location.search || ''));
+    var h = String(href || '');
+    if (!found || !/^\/learning\/comm(\/|\?|#|$)/.test(h) || /^\/learning\/comm\/survey/.test(h) || /[?&]goal=/.test(h)) return h;
+    var hash = h.indexOf('#') >= 0 ? h.slice(h.indexOf('#')) : '';
+    var base = hash ? h.slice(0, h.indexOf('#')) : h;
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'goal=' + found[1] + hash;
+  }
+  var doc = root && root.document;
+  if (doc && doc.addEventListener && !root.__jpGoalLinks) {
+    root.__jpGoalLinks = true;
+    doc.addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+      if (!a) return;
+      var h = a.getAttribute('href');
+      var next = withLinkGoal(h);
+      if (next !== h) a.setAttribute('href', next);
+    }, true);
+  }
+
+  return { get: get, send: send, upload: upload, withLinkGoal: withLinkGoal };
 });
