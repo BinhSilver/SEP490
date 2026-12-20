@@ -433,25 +433,6 @@ export default function App({ sessionId, backUrl }: { sessionId: string; backUrl
         )}
         <section className="memory-play-area">
           <div className="memory-board-wrap">
-            <AnimatePresence>
-              {roundFeedback && (
-                <motion.div
-                  className={`memory-round-feedback is-${roundFeedback}`}
-                  initial={{ opacity: 0, scale: 0.65 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 1.18 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.22 }}
-                  aria-hidden="true"
-                >
-                  <span>{roundFeedback === 'match' ? '✓' : '×'}</span>
-                  <span className="memory-round-feedback__copy">
-                    <strong>{roundFeedback === 'match' ? ((me?.streak ?? 0) >= 2 ? `COMBO ×${me?.streak}` : 'ĐÚNG RỒI!') : 'CHƯA ĐÚNG'}</strong>
-                    {roundFeedback === 'match' && (me?.streak ?? 0) >= 2 && <em>TUYỆT!</em>}
-                  </span>
-                  {roundFeedback === 'match' && <><i /><i /><i /><i /><i /><i /></>}
-                </motion.div>
-              )}
-            </AnimatePresence>
             <div className="memory-turn memory-turn--sample" aria-live="polite">
               <span className={myTurn ? 'is-mine' : ''}>{state.status === 'PAUSED' ? 'VÁN ĐANG TẠM DỪNG' : myTurn ? 'CHỌN HAI THẺ' : 'ĐỐI THỦ ĐANG CHỌN THẺ…'}</span>
               <small>{state.deckTitle} · {FIELD_LABELS[state.config.questionField]} ↔ {FIELD_LABELS[state.config.answerField]}</small>
