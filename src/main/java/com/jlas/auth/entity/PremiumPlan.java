@@ -1,5 +1,6 @@
 package com.jlas.auth.entity;
 
+import com.jlas.auth.enums.PlanTier;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -40,6 +41,11 @@ public class PremiumPlan {
     @Column(name = "is_active", nullable = false)
     @Builder.Default
     private Boolean isActive = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tier", nullable = false, length = 10)
+    @Builder.Default
+    private PlanTier tier = PlanTier.PRO;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
