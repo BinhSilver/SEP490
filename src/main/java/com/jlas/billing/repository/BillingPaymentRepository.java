@@ -22,7 +22,7 @@ public interface BillingPaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findTop50ByUser_IdOrderByCreatedAtDescIdDesc(Long userId);
 
     /** The buyer's still-payable order for the same plan, so a second click reuses it instead of a new one. */
-    @Query("select p from Payment p where p.provider = :provider and p.user.id = :userId and p.premiumPlan.id = :planId"
+    @Query("select p from Payment p left join fetch p.premiumPlan where p.provider = :provider and p.user.id = :userId and p.premiumPlan.id = :planId"
             + " and p.status = 'PENDING' and p.checkoutUrl is not null and p.expiresAt > :payableUntil"
             + " order by p.createdAt desc")
     List<Payment> findReusable(@Param("provider") String provider, @Param("userId") Long userId,
@@ -34,6 +34,18 @@ public interface BillingPaymentRepository extends JpaRepository<Payment, Long> {
             + " order by p.createdAt")
     List<Long> findDueForCheck(@Param("provider") String provider, @Param("createdBefore") LocalDateTime createdBefore,
                                @Param("checkedBefore") LocalDateTime checkedBefore, Limit limit);
+
+    @Query("select p from Payment p join fetch p.premiumPlan pl"
+            + " where p.user.id = :userId and p.productType = 'PREMIUM' and p.status = 'PAID'"
+            + " and pl.tier = com.jlas.auth.enums.PlanTier.PLUS"
+            + " and p.proratedByPaymentId is null"
+            + " and p.premiumUntil is not null and p.premiumUntil > :now"
+            + " order by p.premiumUntil asc, p.id asc")
+    List<Payment> findActivePaidPlusOrders(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
+    @Query("select p from Payment p where p.provider = :provider and p.user.id = :userId"
+            + " and p.productType = 'PREMIUM' and p.status = 'PENDING' order by p.createdAt desc")
+    List<Payment> findPendingPremium(@Param("provider") String provider, @Param("userId") Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Payment p left join fetch p.premiumPlan where p.id = :id")

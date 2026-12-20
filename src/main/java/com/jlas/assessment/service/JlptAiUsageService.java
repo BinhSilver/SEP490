@@ -1,8 +1,8 @@
 package com.jlas.assessment.service;
 
-import com.jlas.auth.entity.PremiumPlan;
 import com.jlas.auth.entity.User;
 import com.jlas.auth.repository.UserRepository;
+import com.jlas.auth.service.PremiumAccess;
 import com.jlas.moderation.credit.service.UserCreditPort;
 import java.sql.Statement;
 import java.time.LocalDate;
@@ -24,7 +24,6 @@ public class JlptAiUsageService {
 
     public static final int PRO_MONTHLY_ALLOWANCE = 80;
     public static final int EXTRA_COST_CP = 5;
-    private static final String FREE_PLAN = "FREE";
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final JdbcTemplate jdbc;
@@ -72,10 +71,7 @@ public class JlptAiUsageService {
     }
 
     private boolean isPro(User user) {
-        PremiumPlan plan = user.getPremiumPlan();
-        return plan != null && plan.getName() != null && !FREE_PLAN.equalsIgnoreCase(plan.getName())
-                && user.getPremiumExpiredAt() != null
-                && user.getPremiumExpiredAt().isAfter(LocalDateTime.now(BUSINESS_ZONE));
+        return PremiumAccess.isActive(user, LocalDateTime.now(BUSINESS_ZONE));
     }
 
     public record Reservation(Long userId, long usageId, boolean included) { }
