@@ -1,5 +1,6 @@
 package com.jlas.admin.dto;
 
+import com.jlas.auth.enums.PlanTier;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -33,6 +34,9 @@ public class AdminPlanRequest extends AdminReasonRequest {
     @Max(value = 3650, message = "Số ngày phải từ 1 đến 3650.")
     private Integer durationDays;
 
+    @NotNull(message = "Vui lòng chọn bậc gói.")
+    private PlanTier tier;
+
     public void setName(String name) {
         this.name = name == null ? null : name.trim();
     }
@@ -47,5 +51,9 @@ public class AdminPlanRequest extends AdminReasonRequest {
 
     public void setDurationDays(Integer durationDays) {
         this.durationDays = durationDays;
+    }
+
+    public void setTier(PlanTier tier) {
+        this.tier = tier;
     }
 }

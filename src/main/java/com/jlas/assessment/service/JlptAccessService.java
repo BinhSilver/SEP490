@@ -1,10 +1,11 @@
 package com.jlas.assessment.service;
 
 import com.jlas.assessment.dto.JlptExamSummaryResponse;
-import com.jlas.auth.entity.PremiumPlan;
 import com.jlas.auth.entity.User;
 import com.jlas.auth.repository.UserRepository;
 import com.jlas.auth.security.UserPrincipal;
+import com.jlas.auth.service.PremiumAccess;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,7 +22,6 @@ import org.springframework.web.server.ResponseStatusException;
 public class JlptAccessService {
 
     private static final int FREE_EXAMS_PER_LEVEL = 3;
-    private static final String FREE_PLAN = "FREE";
     private static final Set<String> UNRESTRICTED_ROLES = Set.of(
             "ROLE_ADMIN", "ROLE_SUPER_ADMIN", "ROLE_MODERATOR", "ROLE_CONTENT_CREATOR");
 
@@ -64,7 +64,7 @@ public class JlptAccessService {
         }
         if (!hasUnrestrictedAccess(principal) && rank > FREE_EXAMS_PER_LEVEL) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Đề này dành cho tài khoản Pro. Tài khoản thường được mở 3 đề mỗi cấp độ.");
+                    "Đề này dành cho tài khoản Plus hoặc Pro. Tài khoản thường được mở 3 đề mỗi cấp độ.");
         }
     }
 
@@ -102,10 +102,6 @@ public class JlptAccessService {
                 .anyMatch(authority -> UNRESTRICTED_ROLES.contains(authority.getAuthority()));
         if (staff) return true;
         User user = users.findById(principal.userId()).orElse(null);
-        if (user == null) return false;
-        PremiumPlan plan = user.getPremiumPlan();
-        return plan != null && plan.getName() != null && !FREE_PLAN.equalsIgnoreCase(plan.getName())
-                && user.getPremiumExpiredAt() != null
-                && user.getPremiumExpiredAt().isAfter(java.time.LocalDateTime.now());
+        return user != null && PremiumAccess.isActive(user, LocalDateTime.now());
     }
 }

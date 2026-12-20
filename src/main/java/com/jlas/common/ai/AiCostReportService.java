@@ -50,7 +50,7 @@ public class AiCostReportService {
                                @Value("${ai-pricing.fish-audio-usd-per-million-bytes:0}") double fishUsdPerMillionBytes,
                                @Value("${ai-pricing.azure-pronunciation-usd-per-hour:1.32}") double azureUsdPerHour,
                                @Value("${ai-pricing.markup:3}") double markup,
-                               @Value("${ai-pricing.vnd-per-credit:100}") double vndPerCredit,
+                               @Value("${ai-pricing.vnd-per-credit:75}") double vndPerCredit,
                                @Value("${aicall.quota.credit-per-turn:10}") int aiCallCreditPerTurn) {
         this.jdbc = jdbc;
         this.usdToVnd = usdToVnd;
@@ -166,10 +166,10 @@ public class AiCostReportService {
                 currentCredit == null || costs.isEmpty() ? null : suggest(p90), currentCredit);
     }
 
-    /** Làm tròn lên bội số của 5 (chi phí × hệ số ÷ giá 1 CP), at least 5. */
+    /** Làm tròn lên số CP nguyên (chi phí × hệ số ÷ giá 1 CP), tối thiểu 1 CP. */
     int suggest(double costVnd) {
         double credits = costVnd * markup / vndPerCredit;
-        return Math.max(5, (int) Math.ceil(credits / 5.0) * 5);
+        return Math.max(1, (int) Math.ceil(credits));
     }
 
     Double costVnd(String provider, BigDecimal costUsd, Integer characters, BigDecimal audioSeconds) {
