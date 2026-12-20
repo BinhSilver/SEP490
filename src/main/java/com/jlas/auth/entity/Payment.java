@@ -53,6 +53,16 @@ public class Payment {
     @Column(name = "discount_amount", nullable = false, precision = 12, scale = 2)
     @Builder.Default private BigDecimal discountAmount = BigDecimal.ZERO;
 
+    @Column(name = "proration_amount", nullable = false, precision = 12, scale = 2)
+    @Builder.Default private BigDecimal prorationAmount = BigDecimal.ZERO;
+
+    @Column(name = "proration_extra_days", nullable = false)
+    @Builder.Default private Integer prorationExtraDays = 0;
+
+    /** ID đơn nâng cấp Pro đã tiêu thụ/trừ phần tiền còn lại của đơn Plus này. */
+    @Column(name = "prorated_by_payment_id")
+    private Long proratedByPaymentId;
+
     /** Cổng thanh toán, ví dụ VNPAY/MOMO. */
     @Column(name = "provider", nullable = false, length = 30)
     private String provider;

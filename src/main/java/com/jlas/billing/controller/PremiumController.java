@@ -1,6 +1,7 @@
 package com.jlas.billing.controller;
 
 import com.jlas.auth.dto.ApiResponse;
+import com.jlas.auth.enums.PlanTier;
 import com.jlas.auth.security.UserPrincipal;
 import com.jlas.billing.service.PremiumCheckoutService;
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /** Premium pricing, checkout and billing history (JLAS2-49). Pricing is public; buying needs an account. */
 @RestController
@@ -45,14 +47,21 @@ public class PremiumController {
         PremiumCheckoutService.Pricing pricing = checkout.pricing(user == null ? null : user.userId());
         if (allowance != null && allowance.enabled()) {
             return ApiResponse.ok("Bảng giá Premium", new SharedPricing(pricing.plans(), pricing.current(),
-                    pricing.paymentsEnabled(), allowance.proMultiple()));
+                    pricing.paymentsEnabled(), allowance.pointsByTier()));
         }
         return ApiResponse.ok("Bảng giá Premium", pricing);
     }
 
+    @GetMapping("/plans/{id}/quote")
+    public ApiResponse<PremiumCheckoutService.CouponPreview> quote(@PathVariable Long id,
+            @RequestParam(required = false) String couponCode,
+            @AuthenticationPrincipal UserPrincipal user) {
+        return ApiResponse.ok("Báo giá gói", checkout.preview(user.userId(), couponCode, "PREMIUM", id));
+    }
+
     private record SharedPricing(List<PremiumCheckoutService.PlanView> plans,
                                  PremiumCheckoutService.CurrentPlan current,
-                                 boolean paymentsEnabled, double aiAllowanceProMultiple) {
+                                 boolean paymentsEnabled, Map<PlanTier, Integer> pointsByTier) {
     }
 
     @PostMapping("/checkout")
