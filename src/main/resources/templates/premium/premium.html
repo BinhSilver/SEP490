@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta th:if="${page == 'billing' or page == 'checkout'}" name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <th:block th:if="${page == 'pricing'}" th:with="title='So sánh gói học tiếng Nhật miễn phí và Cao cấp - KotsuKotsu'">
+    <th:block th:if="${page == 'pricing'}" th:with="title='So sánh gói học tiếng Nhật Free, Plus và Pro - KotsuKotsu'">
         <title th:text="${title}"></title>
         <th:block th:replace="~{fragments/head :: metadata(${title}, '/premium',
-            'So sánh các gói học trên KotsuKotsu, từ lộ trình JLPT N5 miễn phí đến các lộ trình N4–N1 và luyện giao tiếp với AI.')}"></th:block>
+            'So sánh các gói Free, Plus và Pro trên KotsuKotsu, từ lộ trình JLPT N5 miễn phí đến các lộ trình N4–N1, Giao tiếp và hạn mức CP AI.')}"></th:block>
     </th:block>
     <th:block th:if="${page == 'credits'}" th:with="title='Các gói CP - KotsuKotsu'">
         <title th:text="${title}"></title>
@@ -33,7 +33,7 @@
         <div id="premiumApp" class="pm" th:attr="data-page=${page},data-order=${orderCode}" aria-live="polite">
             <header th:if="${page == 'pricing'}" class="pm-hero">
                 <h1>So sánh các gói học tiếng Nhật</h1>
-                <p>Bắt đầu với lộ trình JLPT N5 miễn phí. Gói Cao cấp mở thêm lộ trình N4–N1 và lộ trình giao tiếp.</p>
+                <p>Bắt đầu với lộ trình JLPT N5 miễn phí. Gói Plus và Pro mở cùng tính năng N4–N1, Giao tiếp và khác hạn mức CP AI hằng tháng.</p>
             </header>
             <header th:if="${page == 'credits'}" class="pm-hero">
                 <h1>Các gói CP trên KotsuKotsu</h1>
