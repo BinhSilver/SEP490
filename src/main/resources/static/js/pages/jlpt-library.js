@@ -25,11 +25,11 @@
     var displayTitle = window.JlptCatalogOrder.title(exam, catalogMetadata);
     var locked = exam.locked === true;
     return '<article class="jlpt-exam-card' + (locked ? ' is-locked' : '') + '"><div class="jlpt-exam-card__top"><span class="jlpt-level">' + esc(exam.level) + '</span>' +
-      (locked ? '<span class="jlpt-exam-card__lock"><i class="material-symbols-outlined">lock</i> Dành cho Pro</span>' : '') + '</div>' +
-      '<div class="jlpt-exam-card__body"><h3>' + esc(displayTitle) + '</h3></div>' +
+      (locked ? '<span class="jlpt-exam-card__lock"><i class="material-symbols-outlined">lock</i> Cao cấp</span>' : '') + '</div>' +
+      '<div class="jlpt-exam-card__body"><h3>' + esc(displayTitle) + '</h3>' +
       '<div class="jlpt-exam-card__stats"><span><i class="material-symbols-outlined">format_list_numbered</i>' + exam.questionCount + ' câu</span><span><i class="material-symbols-outlined">timer</i>' + exam.durationMinutes + ' phút</span></div>' +
-      (locked ? '<a class="jlpt-exam-card__start" href="/premium">Nâng cấp Pro <i class="material-symbols-outlined">lock</i></a>' :
-        '<button class="jlpt-exam-card__start" type="button" data-exam-code="' + esc(exam.code) + '">Bắt đầu làm đề <i class="material-symbols-outlined">arrow_forward</i></button>') + '</article>';
+      (locked ? '<a class="jlpt-exam-card__start" href="/premium">Nâng cấp gói cao cấp <i class="material-symbols-outlined">lock</i></a>' :
+        '<button class="jlpt-exam-card__start" type="button" data-exam-code="' + esc(exam.code) + '"><i class="material-symbols-outlined">play_arrow</i>Bắt đầu làm đề</button>') + '</div></article>';
   }
 
   function render() {
