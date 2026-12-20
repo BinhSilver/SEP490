@@ -112,6 +112,7 @@ public class JlptAdminServiceImpl implements JlptAdminService {
         replaceOptions(questionId, request.choices());
         replaceAudio(questionId, request.mondaiId(), request);
         deletePassageIfOrphan(old.passageId(), passageId);
+        jdbc.update("DELETE FROM jlpt_ai_explanation_cache WHERE question_id=?", questionId);
     }
 
     @Override
@@ -130,6 +131,7 @@ public class JlptAdminServiceImpl implements JlptAdminService {
                 ON DUPLICATE KEY UPDATE audio_url=?,clip_type=?
                 """, mondaiId, questionId, JlptLocalAudio.ADMIN_OVERRIDE_TYPE, url, order,
                 url, JlptLocalAudio.ADMIN_OVERRIDE_TYPE);
+        jdbc.update("DELETE FROM jlpt_ai_explanation_cache WHERE question_id=?", questionId);
     }
 
     @Override
