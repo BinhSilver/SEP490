@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 public final class ContentReportDtos {
     private ContentReportDtos() {}
@@ -21,7 +22,7 @@ public final class ContentReportDtos {
     public record Saved(Long reportId) {}
     public record TargetSnapshot(Target type, String code, String label, String url, JsonNode context) {}
     public record Row(Long id, Long reporterUserId, Target targetType, String targetCode,
-            Page page, String label, Reason reason, String note, JsonNode context,
+            Page page, String label, Reason reason, String note, Map<String,Object> context,
             String sourceUrl, Status status, String reviewNote, Long resolvedBy,
             LocalDateTime createdAt, LocalDateTime resolvedAt) {}
     public record ResultPage(List<Row> content, int page, int size, long totalElements, long totalPages) {}
