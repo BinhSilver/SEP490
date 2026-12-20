@@ -43,7 +43,7 @@ public interface AdminUserRepository extends JpaRepository<User, Long>, JpaSpeci
 
     /** Same Premium rule as everywhere else: a non-FREE plan that has not expired yet. */
     @Query("select count(u) from User u where u.premiumPlan is not null"
-            + " and upper(u.premiumPlan.name) <> 'FREE' and u.premiumExpiredAt > :now")
+            + " and u.premiumPlan.tier <> com.jlas.auth.enums.PlanTier.FREE and u.premiumExpiredAt > :now")
     long countActivePremium(@Param("now") LocalDateTime now);
 
     /** [planId, accounts whose Premium on that plan is still running]. */

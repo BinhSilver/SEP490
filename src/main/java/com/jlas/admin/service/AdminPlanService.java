@@ -5,6 +5,7 @@ import com.jlas.admin.dto.AdminPlanView;
 import com.jlas.admin.dto.AdminUserView;
 import com.jlas.admin.repository.AdminUserRepository;
 import com.jlas.auth.entity.PremiumPlan;
+import com.jlas.auth.enums.PlanTier;
 import com.jlas.auth.repository.PremiumPlanRepository;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
@@ -44,13 +45,16 @@ public class AdminPlanService {
 
     @Transactional
     public AdminPlanView create(Long actorId, AdminPlanRequest request) {
+        if (request.getTier() == null || request.getTier() == PlanTier.FREE) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "Không thể tạo gói với bậc FREE.");
+        }
         users.lockAdminRole(); // serializes plan writes so the name check below cannot race
         if (nameTaken(request.getName(), null)) {
             reject(actorId, null, "PREMIUM_PLAN_CREATE", request.getReason(), "Tên gói đã tồn tại.");
         }
         PremiumPlan plan = plans.save(PremiumPlan.builder().name(request.getName())
                 .description(request.getDescription()).price(request.getPrice())
-                .durationDays(request.getDurationDays()).isActive(true).build());
+                .durationDays(request.getDurationDays()).tier(request.getTier()).isActive(true).build());
         audit.record(actorId, "PREMIUM_PLAN_CREATE", TARGET, plan.getId().toString(), request.getReason(), "SUCCESS",
                 Map.of("after", snapshot(plan)));
         return AdminPlanView.from(plan, 0);
@@ -58,6 +62,9 @@ public class AdminPlanService {
 
     @Transactional
     public AdminPlanView update(Long actorId, Long id, AdminPlanRequest request) {
+        if (request.getTier() == null || request.getTier() == PlanTier.FREE) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "Không thể gán bậc FREE cho gói bán.");
+        }
         users.lockAdminRole();
         PremiumPlan plan = editable(actorId, id, "PREMIUM_PLAN_UPDATE", request.getReason());
         if (nameTaken(request.getName(), id)) {
@@ -68,6 +75,7 @@ public class AdminPlanService {
         plan.setDescription(request.getDescription());
         plan.setPrice(request.getPrice());
         plan.setDurationDays(request.getDurationDays());
+        plan.setTier(request.getTier());
         Map<String, Object> after = snapshot(plan);
         if (before.equals(after)) {
             throw new ApiException(ErrorCode.BAD_REQUEST, "Không có thay đổi nào để lưu.");
@@ -95,7 +103,7 @@ public class AdminPlanService {
     private PremiumPlan editable(Long actorId, Long id, String action, String reason) {
         PremiumPlan plan = plans.findById(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy gói Premium."));
-        if (AdminUserView.FREE_PLAN.equalsIgnoreCase(plan.getName())) {
+        if (plan.getTier() == PlanTier.FREE || AdminUserView.FREE_PLAN.equalsIgnoreCase(plan.getName())) {
             reject(actorId, id, action, reason, "Gói FREE là gói mặc định của tài khoản miễn phí, không thể sửa.");
         }
         return plan;
@@ -120,6 +128,7 @@ public class AdminPlanService {
         // Plain string so 10 and 10.00 compare equal and the audit JSON shows the exact amount.
         value.put("price", plan.getPrice() == null ? null : plan.getPrice().stripTrailingZeros().toPlainString());
         value.put("durationDays", plan.getDurationDays());
+        value.put("tier", plan.getTier() == null ? null : plan.getTier().name());
         return value;
     }
 
