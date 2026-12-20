@@ -235,19 +235,20 @@
           A.toast('Chưa có gói Cao cấp nào đang bán để cấp.', 'warning');
           return;
         }
+        var curTier = u.premiumActive ? (u.premiumTier || 'PRO') : 'FREE';
         var stacking = u.premiumActive
-          ? 'Người dùng đang dùng gói Cao cấp đến ' + A.esc(A.date(u.premiumExpiredAt)) + ': số ngày cấp sẽ được <strong>cộng dồn</strong> vào hạn này.'
-          : 'Người dùng chưa có gói Cao cấp còn hạn: thời hạn tính từ bây giờ.';
+          ? 'Người dùng đang dùng gói ' + curTier + ' đến ' + A.esc(A.date(u.premiumExpiredAt)) + ': số ngày cấp sẽ được <strong>cộng dồn</strong> vào hạn này (nếu nâng Plus → Pro sẽ đổi bậc ngay, không cho hạ Pro → Plus).'
+          : 'Người dùng chưa có gói trả phí còn hạn: thời hạn tính từ bây giờ.';
         var decision = await A.decide({
-          title: 'Cấp gói Cao cấp cho ' + (u.fullName || u.email) + '?',
+          title: 'Cấp gói Plus / Pro cho ' + (u.fullName || u.email) + '?',
           message: stacking + ' Không tạo giao dịch thanh toán; người dùng nhận thông báo về gói và hạn mới.',
-          confirmText: 'Cấp gói Cao cấp', maxLength: 500,
+          confirmText: 'Cấp gói', maxLength: 500,
           placeholder: 'Lý do (ít nhất 5 ký tự), lưu vào nhật ký quản trị',
           extraHtml:
-            '<div class="field"><label class="field__label" for="admPlanSelect">Gói Cao cấp</label>' +
+            '<div class="field"><label class="field__label" for="admPlanSelect">Gói</label>' +
               '<select class="select" id="admPlanSelect" data-autofocus>' + plans.map(function (p) {
-                return '<option value="' + p.id + '" data-days="' + p.durationDays + '">' + A.esc(p.name) + ' · ' +
-                  p.durationDays + ' ngày</option>';
+                return '<option value="' + p.id + '" data-days="' + p.durationDays + '" data-tier="' + A.esc(p.tier || 'PRO') + '">' +
+                  A.esc(p.tier || 'PRO') + ' · ' + A.esc(p.name) + ' · ' + p.durationDays + ' ngày</option>';
               }).join('') + '</select></div>' +
             '<div class="field"><label class="field__label" for="admDays">Số ngày (1–' + maxGrantDays + ')</label>' +
               '<input class="input" id="admDays" inputmode="numeric" maxlength="' + String(maxGrantDays).length +
@@ -1453,11 +1454,12 @@
           plans = {};
           data.forEach(function (p) { plans[p.id] = p; });
           list.innerHTML = '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
-            '<th scope="col">Gói</th><th scope="col">Giá</th><th scope="col">Số ngày</th><th scope="col">Trạng thái</th>' +
+            '<th scope="col">Gói</th><th scope="col">Bậc</th><th scope="col">Giá</th><th scope="col">Số ngày</th><th scope="col">Trạng thái</th>' +
             '<th scope="col">Đang dùng</th><th scope="col">Cập nhật</th><th scope="col"><span class="sr-only">Thao tác</span></th>' +
             '</tr></thead><tbody>' + data.map(function (p) {
               return '<tr><td><span class="adm-user"><strong>' + A.esc(p.name) + '</strong>' +
                   (p.description ? '<span class="adm-muted">' + A.esc(p.description) + '</span>' : '') + '</span></td>' +
+                '<td><span class="adm-badge">' + A.esc(p.tier || (p.free ? 'FREE' : 'PRO')) + '</span></td>' +
                 '<td class="adm-nowrap">' + A.esc(money(p.price)) + '</td>' +
                 '<td>' + A.esc(p.durationDays) + '</td>' +
                 '<td>' + statusCell(p) + '</td>' +
@@ -1471,14 +1473,20 @@
       }
 
       async function edit(p) {
+        var curTier = (p && p.tier) ? p.tier : 'PRO';
         var decision = await A.decide({
-          title: p ? 'Sửa gói ' + p.name : 'Tạo gói Cao cấp mới',
+          title: p ? 'Sửa gói ' + p.name : 'Tạo gói mới',
           message: p ? 'Thay đổi áp dụng cho lần mua sau; người đang dùng gói giữ nguyên hạn.' : 'Gói mới được mở bán ngay sau khi tạo.',
           confirmText: p ? 'Lưu thay đổi' : 'Tạo gói', maxLength: 500,
           placeholder: 'Lý do (ít nhất 5 ký tự), lưu vào nhật ký quản trị',
           extraHtml:
             '<div class="field"><label class="field__label" for="admPlanName">Tên gói</label>' +
               '<input class="input" id="admPlanName" maxlength="100" data-autofocus value="' + A.esc(p ? p.name : '') + '"></div>' +
+            '<div class="field"><label class="field__label" for="admPlanTier">Bậc gói</label>' +
+              '<select class="select" id="admPlanTier">' +
+                '<option value="PLUS"' + (curTier === 'PLUS' ? ' selected' : '') + '>Plus (800 CP/tháng)</option>' +
+                '<option value="PRO"' + (curTier === 'PRO' ? ' selected' : '') + '>Pro (1.640 CP/tháng)</option>' +
+              '</select></div>' +
             '<div class="field"><label class="field__label" for="admPlanDesc">Mô tả (không bắt buộc)</label>' +
               '<textarea class="textarea" id="admPlanDesc" rows="2" maxlength="500">' + A.esc(p && p.description || '') + '</textarea></div>' +
             '<div class="field"><label class="field__label" for="admPlanPrice">Giá</label>' +
@@ -1487,13 +1495,14 @@
               '<input class="input" id="admPlanDays" inputmode="numeric" maxlength="4" value="' + A.esc(p ? p.durationDays : '') + '"></div>',
           collect: function (modal) {
             var name = modal.querySelector('#admPlanName').value.trim();
+            var tier = modal.querySelector('#admPlanTier').value;
             var price = modal.querySelector('#admPlanPrice').value.trim().replace(',', '.');
             var days = Number(modal.querySelector('#admPlanDays').value);
             if (name.length < 2) return { error: 'Tên gói cần ít nhất 2 ký tự.' };
             if (!PRICE_PATTERN.test(price)) return { error: 'Giá phải là số không âm, tối đa 2 chữ số thập phân.' };
             if (!Number.isInteger(days) || days < 1 || days > 3650) return { error: 'Số ngày phải từ 1 đến 3650.' };
             return reasonLength(modal) || {
-              name: name, description: modal.querySelector('#admPlanDesc').value.trim(), price: Number(price), durationDays: days
+              name: name, tier: tier, description: modal.querySelector('#admPlanDesc').value.trim(), price: Number(price), durationDays: days
             };
           }
         });
@@ -1679,9 +1688,10 @@
                   '<td><code>' + A.esc(p.orderCode) + '</code><br><span class="adm-muted">' + A.esc(p.provider) + '</span></td>' +
                   '<td><span class="adm-user"><strong>' + A.esc(p.userName || p.userEmail) + '</strong>' +
                     '<span class="adm-muted">' + A.esc(p.userEmail) + ' · #' + p.userId + '</span></span></td>' +
-                  '<td>' + A.esc(p.planName) + '<br><span class="adm-muted">' + (p.productType === 'CREDIT' ? p.creditAmount + ' CP' : p.durationDays + ' ngày') + '</span></td>' +
+                  '<td>' + (p.tier ? '<span class="adm-badge">' + A.esc(p.tier) + '</span> ' : '') + A.esc(p.planName) + '<br><span class="adm-muted">' + (p.productType === 'CREDIT' ? p.creditAmount + ' CP' : p.durationDays + ' ngày') + '</span></td>' +
                   '<td class="adm-nowrap">' + A.esc(money(p.amountPaid, p.currency)) +
-                    (Number(p.discountAmount) ? '<br><small>Giảm ' + money(p.discountAmount) + ' (' + A.esc(p.couponCode) + ')</small>' : '') + '</td>' +
+                    (Number(p.discountAmount) ? '<br><small>Giảm ' + money(p.discountAmount) + ' (' + A.esc(p.couponCode) + ')</small>' : '') +
+                    (Number(p.prorationAmount) ? '<br><small>Trừ Plus: −' + money(p.prorationAmount) + (Number(p.prorationExtraDays) ? ' · +' + p.prorationExtraDays + ' ngày' : '') + '</small>' : '') + '</td>' +
                   '<td>' + paymentBadge(p.status) + '</td>' +
                   '<td class="adm-muted adm-nowrap">' + A.date(p.paidAt) + '</td>' +
                   '<td><button type="button" class="btn btn--secondary btn--sm" data-payment="' + p.id + '">Chi tiết</button></td></tr>';
@@ -1702,8 +1712,10 @@
           var fields = [
             ['Mã đơn', p.orderCode], ['Cổng thanh toán', p.provider], ['Mã giao dịch cổng', p.providerTransactionId],
             ['Mã kết quả', p.responseCode], ['Trạng thái', (PAYMENT_STATUS[p.status] || [p.status])[0]],
-            ['Sản phẩm', p.productType === 'CREDIT' ? 'CP' : 'Cao cấp'],
+            ['Sản phẩm', p.productType === 'CREDIT' ? 'CP' : (p.tier || 'Premium')],
             ['Giá gốc', money(p.originalAmount, p.currency)], ['Giảm giá', money(p.discountAmount, p.currency)],
+            ['Trừ phần Plus còn lại', Number(p.prorationAmount) ? money(p.prorationAmount, p.currency) : null],
+            ['Ngày Pro cộng thêm', Number(p.prorationExtraDays) ? ('+' + p.prorationExtraDays + ' ngày') : null],
             ['Mã giảm giá', p.couponCode], ['Số tiền', money(p.amountPaid, p.currency)],
             ['Gói lúc mua', p.planName + ' · ' + (p.productType === 'CREDIT' ? p.creditAmount + ' CP' : p.durationDays + ' ngày')],
             ['Người mua', (p.userName ? p.userName + ' · ' : '') + p.userEmail + ' (#' + p.userId + ')'],

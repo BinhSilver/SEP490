@@ -48,11 +48,11 @@
     return '<section class="adm-panel"><h2 class="adm-panel__title">Dung lượng AI</h2>' +
       '<p class="adm-muted">Chi phí bình quân theo đơn vị trong tháng. Chỉnh điểm trong Cấu hình hệ thống.</p>' +
       '<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th scope="col">Đơn vị</th>' +
-      '<th scope="col">Điểm</th><th scope="col">Thanh Pro</th><th scope="col">Thanh Free</th>' +
+      '<th scope="col">Điểm</th><th scope="col">Thanh Pro</th><th scope="col">Thanh Plus</th><th scope="col">Thanh Free</th>' +
       '<th scope="col">Giá vốn</th><th scope="col">Trần giá vốn</th></tr></thead><tbody>' +
       lines.map(function (line) {
         return '<tr><td>' + A.esc(line.label) + '</td><td>' + Number(line.points) + '</td><td>' +
-          percent(line.proPercent) + '</td><td>' + percent(line.freePercent) + '</td><td>' +
+          percent(line.proPercent) + '</td><td>' + percent(line.plusPercent) + '</td><td>' + percent(line.freePercent) + '</td><td>' +
           (line.costVnd == null ? 'Chưa đủ số liệu' : money(line.costVnd)) +
           (line.overBudget ? ' <span class="adm-badge adm-badge--danger">Vượt trần</span>' : '') +
           '</td><td>' + money(line.budgetVnd) + '</td></tr>';
@@ -65,8 +65,8 @@
   }
 
   A.section('system-ai-cost', {
-    subtitle: 'Chi phí thật của mỗi lần gọi AI, quy ra tiền. Giá CP gợi ý = làm tròn lên bội số của 5 ' +
-      '(chi phí P90 × hệ số ÷ giá 1 CP). Rà mỗi tháng và chỉnh giá hoặc hạn mức khi giá đang thấp.',
+    subtitle: 'Chi phí thật của mỗi lần gọi AI, quy ra tiền. Giá CP gợi ý = làm tròn lên số CP nguyên ' +
+      '(chi phí P90 × hệ số ÷ giá 1 CP, tối thiểu 1 CP). Rà mỗi tháng và chỉnh giá hoặc hạn mức khi giá đang thấp.',
     render: async function (root) {
       root.innerHTML =
         '<p class="adm-toolbar"><label>Tháng <input type="month" class="input" data-ai-cost-month value="' + thisMonth() +

@@ -24,6 +24,7 @@ public enum ErrorCode {
     CONTENT_PENDING_REVIEW(HttpStatus.BAD_REQUEST, "Content requires review before publishing"),
     FLASHCARD_SET_CARD_LIMIT(HttpStatus.BAD_REQUEST, "Mỗi bộ flashcard có tối đa 1.000 thẻ."),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
+    PREMIUM_DOWNGRADE_BLOCKED(HttpStatus.CONFLICT, "Gói Pro hiện tại vẫn còn hiệu lực. Bạn có thể mua gói Plus sau khi gói Pro hết hạn."),
     AI_ALLOWANCE_EXCEEDED(HttpStatus.PAYMENT_REQUIRED, "Bạn không còn đủ dung lượng AI."),
     INSUFFICIENT_CREDIT(HttpStatus.PAYMENT_REQUIRED, "Not enough credits"),
     /** Hết lượt tra từ nhanh: mua thêm lượt bằng CP hoặc nâng cấp Pro. */

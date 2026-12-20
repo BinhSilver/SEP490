@@ -264,7 +264,8 @@ tutor:
 # Dung lượng AI dùng chung và mức điểm cho từng tính năng.
 ai-allowance:
   enabled: ${AI_ALLOWANCE_ENABLED:true}
-  pro-points: ${AI_ALLOWANCE_PRO_POINTS:1600}
+  pro-points: ${AI_ALLOWANCE_PRO_POINTS:1640}
+  plus-points: ${AI_ALLOWANCE_PLUS_POINTS:800}
   free-points: ${AI_ALLOWANCE_FREE_POINTS:40}
   period-days: ${AI_ALLOWANCE_PERIOD_DAYS:30}
   earned-cp-per-period: ${AI_ALLOWANCE_EARNED_CP_PER_PERIOD:40}
@@ -291,9 +292,9 @@ ai-pricing:
   # s2.1-pro-free: 0; bản trả phí s2.1-pro: 15
   fish-audio-usd-per-million-bytes: ${AI_PRICING_FISH_AUDIO_USD_PER_MILLION_BYTES:0}
   azure-pronunciation-usd-per-hour: ${AI_PRICING_AZURE_PRONUNCIATION_USD_PER_HOUR:1.32}
-  # Hệ số trong công thức giá CP: làm tròn lên bội số của 5 (chi phí P90 × hệ số ÷ giá 1 CP)
+  # Hệ số trong công thức giá CP: làm tròn lên số CP nguyên (tối thiểu 1 CP) (chi phí P90 × hệ số ÷ giá 1 CP)
   markup: ${AI_PRICING_MARKUP:3}
-  vnd-per-credit: ${AI_PRICING_VND_PER_CREDIT:100}
+  vnd-per-credit: ${AI_PRICING_VND_PER_CREDIT:75}
 
 azure:
   storage:

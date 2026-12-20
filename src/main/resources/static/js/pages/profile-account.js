@@ -97,10 +97,11 @@
       renderPayments(dashboard.payments);
       var plan = dashboard.plan;
       var active = plan.status === 'ACTIVE';
-      setText('premiumPlanName', plan.name);
+      var tierName = plan.tier === 'PLUS' ? 'Plus' : plan.tier === 'PRO' ? 'Pro' : null;
+      setText('premiumPlanName', active && tierName ? tierName + ' · ' + plan.name : plan.name);
       setText('premiumStatus', active ? 'Đang sử dụng' : plan.status === 'EXPIRED' ? 'Đã hết hạn' : 'Miễn phí');
       setText('premiumExpires', formatDate(plan.expiresAt));
-      setText('premiumPlanAction', active ? 'Gia hạn gói' : 'Nâng cấp gói Cao cấp');
+      setText('premiumPlanAction', active ? (plan.tier === 'PLUS' ? 'Gia hạn / Nâng cấp Pro' : 'Gia hạn gói') : 'Nâng cấp gói Plus / Pro');
     } catch (error) {
       showAlert(errorBox, error.message, 'error');
     }
