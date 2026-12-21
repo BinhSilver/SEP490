@@ -5,6 +5,7 @@ import com.jlas.jlptpath.dto.JpathSmartTestSnapshot;
 import com.jlas.jlptpath.entity.JpathEntryConsent;
 import com.jlas.jlptpath.repository.JpathEntryConsentRepository;
 import com.jlas.jlptpath.enums.JpathEntrySource;
+import com.jlas.jlptpath.util.JpathEntryDecision;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,7 +29,7 @@ public class JpathEntryConsentService {
         if (!JpathPathRules.usableResult(JpathEntrySource.SMART_TEST, s))
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hãy hoàn thành đánh giá đủ năm kỹ năng.");
         if (reinforcement != null && !veryWeak(s))
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Không có lựa chọn giữ cấp mục tiêu cho bài này.");
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Không có lựa chọn học vượt cho bài này.");
         if (extra != null && !s.weakReadingOrListening())
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Không có đề xuất thêm ngày kỹ năng cho bài này.");
         var c = read(user, attempt);
@@ -38,14 +39,12 @@ public class JpathEntryConsentService {
     }
     /** Owner 28/11: all three base skills weak, or the Nhập môn band — the result suggests the lower level first. */
     static boolean veryWeak(JpathSmartTestSnapshot s) {
-        return s.weakFoundationSkills().containsAll(com.jlas.jlptpath.util.JpathEntryDecision.BASE_SKILLS)
-                || com.jlas.jlptpath.util.JpathEntryDecision.band(s.abilityBand())
-                        == com.jlas.jlptpath.util.JpathEntryDecision.AbilityBand.INTRODUCTORY;
+        return JpathEntryDecision.needsFoundation(JpathEntryDecision.band(s.abilityBand()), s.weakFoundationSkills());
     }
 
-    /** "Vẫn học cấp mục tiêu" must be answered when offered; the extra skill day whenever Đọc/Nghe is weak. */
+    /** "Học cấp liền trên" must be answered when offered; the extra skill day whenever Đọc/Nghe is weak. */
     public void requireAnswered(JpathSmartTestSnapshot s, JpathEntryConsent c,
-            com.jlas.jlptpath.util.JpathEntryDecision decision) {
+            JpathEntryDecision decision) {
         if (decision != null && decision.keepTargetOffered() && c.getReinforcement() == null
                 || s.weakReadingOrListening() && c.getExtraSkillDay() == null)
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hãy chọn từng đề xuất trước khi tạo lộ trình.");

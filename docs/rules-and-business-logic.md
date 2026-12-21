@@ -102,15 +102,15 @@ về `/learning`. Bảng DB cũ giữ nguyên để không mất dữ liệu ng�
   Nghe ở trang luyện riêng, tiến độ theo phần.
 - Bỏ qua tuần đã biết (`WEEK_KNOWN`): mở cho người vào từ Smart Test mức Căn bản trở lên, bài tối đa 20 câu, đạt khi đúng
   từ 90%.
-- Vào lộ trình từ Smart Test (owner 28/11, `JpathEntryDecision`): cấp mục tiêu thấp hơn hoặc bằng cấp đánh giá thì học
-  cấp đánh giá; cao hơn từ 2 cấp thì học cấp đánh giá trước. Cao hơn 1 cấp: yếu 1–2 kỹ năng nền (Từ vựng, Kanji, Ngữ
-  pháp) thì học cấp mục tiêu kèm Khởi động các kỹ năng đó; yếu cả 3 (hoặc mức Nhập môn) thì gợi ý học cấp đánh giá,
-  người học vẫn chọn được cấp mục tiêu (`jpath_entry_consent.reinforcement`) và làm Khởi động cả 3. Đọc/Nghe yếu chỉ thêm
-  ngày kỹ năng thứ 3, không có Khởi động.
+- Vào lộ trình từ Smart Test (JpathEntryDecision): nếu đích bằng hoặc thấp hơn cấp đánh giá thì học cấp đánh giá.
+  Nếu đích cao hơn, xét mở cấp liền trên và giữ đích dài hạn. Từ Căn bản trở lên, mở cấp liền trên kèm Khởi động đúng
+  các kỹ năng nền yếu (Từ vựng, Kanji, Ngữ pháp), nếu có 1–2 kỹ năng yếu. Nếu Nhập môn hoặc yếu cả 3, mặc định học cấp
+  đánh giá. Khi người học đồng ý học vượt (jpath_entry_consent.reinforcement), mở cấp liền trên kèm Khởi động cả 3.
+  Đọc/Nghe yếu chỉ đề xuất thêm ngày kỹ năng thứ 3.
 - Khởi động (`jpath_warmup`, `JpathWarmupService`): thư viện mỗi kỹ năng của cấp dưới lấy từ nội dung có sẵn (Từ vựng
   ≤300 từ CORE rải đều, Kanji tất cả, Ngữ pháp ≤300 mẫu rải đều). Mỗi lượt 20 câu không trùng lượt trước, đạt 16/20, mỗi
   ngày 1 lượt mỗi kỹ năng, câu sai vào Sổ tay. Học gộp làm nối các kỹ năng trong một lần; học tách mỗi kỹ năng một nút.
-  Lúc còn kỹ năng chưa đạt: số mục mới mỗi ngày còn 85/75/70% (còn 1/2/3 kỹ năng) và thi thử cấp mục tiêu bị khoá. Trượt
+  Lúc còn kỹ năng chưa đạt: số mục mới mỗi ngày còn 85/75/70% (còn 1/2/3 kỹ năng) và thi thử cấp đang mở bị khoá. Trượt
   5 lượt hoặc hết tuần đầu (7 ngày): gợi ý học cấp dưới; từ chối thì chọn ôn thêm 2 lượt (vẫn trượt thì phải học cấp
   dưới) hoặc tự cam đoan (bỏ qua kỹ năng đó). Bài ôn nhanh 3 ngày đầu cấp mới (06/11) đã bỏ.
 - Đáp án nhiễu không lấy từ gần nghĩa cùng nhóm (lời chào, cảm ơn, xin lỗi…).
