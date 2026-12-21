@@ -60,7 +60,7 @@ class ContentReportJlptVisibilityTest {
                 long id=reports.insert(userId,request,target,null);
                 var saved=reports.find(id).orElseThrow();
                 assertEquals(page,saved.page());assertEquals(type,saved.targetType());
-                if(type==Target.AI_EXPLANATION)assertEquals(request.explanation(),saved.context().path("reportedExplanation").asText());
+                if(type==Target.AI_EXPLANATION)assertEquals(request.explanation(),saved.context().get("reportedExplanation"));
             }
         }
     }

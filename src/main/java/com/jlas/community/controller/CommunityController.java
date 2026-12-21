@@ -138,7 +138,7 @@ public class CommunityController {
     @PostMapping("/posts")
     public ResponseEntity<ApiResponse<FeedItem>> createPost(@Valid @RequestBody PostRequest request) {
         Long userId = CurrentUser.requireUserId();
-        CommunityPostService.clean(request.body());
+        posts.precheck(userId, request.body(), request.jlptLevel());
         postMedia.prepare(request.body(), null, null, null); // bài chỉ có chữ: vẫn qua kiểm duyệt AI
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Đã đăng bài viết",
                 posts.create(userId, request.body(), request.jlptLevel())));
@@ -156,7 +156,7 @@ public class CommunityController {
             @RequestParam(value = "video", required = false) MultipartFile video,
             @RequestParam(value = "youtubeUrl", required = false) String youtubeUrl) {
         Long userId = CurrentUser.requireUserId();
-        CommunityPostService.clean(body);
+        posts.precheck(userId, body, jlptLevel);
         List<CommunityPostMediaService.Stored> stored = postMedia.prepare(body, images, video, youtubeUrl);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Đã đăng bài viết",
                 posts.create(userId, body, jlptLevel, postId -> postMedia.attach(postId, stored))));
