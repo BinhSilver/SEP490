@@ -1,5 +1,6 @@
 package com.jlas.flashcard.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,11 +18,13 @@ public final class FlashcardDtos {
     private FlashcardDtos() { }
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class CardDto {
         private Long id; private String front; private String back; private String kanji; private String hiragana; private String reading;
         private String meaning; private String hanViet; private String image; private String jlptLevel;
         private String wordType; private String exampleJa; private String exampleVi; private int position;
         private boolean starred; private String memoryStatus;
+        private Integer creditCharged;
     }
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
     public static class SetSummaryDto {
@@ -72,12 +75,39 @@ public final class FlashcardDtos {
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
     public static class ParsedLineDto { private String front; private String reading; private String back; private String hanViet; private String raw; private boolean valid; }
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
-    public static class ImportHanVietResponse { private String text; private List<ParsedLineDto> lines; }
-    @Data @NoArgsConstructor @AllArgsConstructor public static class ImportCardsRequest { @NotBlank @Size(max = 12000) private String text; }
-    @Data @NoArgsConstructor @AllArgsConstructor public static class EnrichRequest { @NotBlank private String kanji; }
-    @Data @NoArgsConstructor @AllArgsConstructor public static class EnrichBatchRequest { private List<String> kanjis; }
-    @Data @NoArgsConstructor @AllArgsConstructor public static class BatchHanVietRequest { private List<Long> cardIds; }
-    @Data @Builder @NoArgsConstructor @AllArgsConstructor public static class EnrichResponse { private String front; private String back; private String reading; private String meaning; private String hanViet; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class ImportHanVietResponse { private String text; private List<ParsedLineDto> lines; private Integer creditCharged; }
+    @Data @NoArgsConstructor @AllArgsConstructor public static class ImportCardsRequest {
+        @NotBlank @Size(max = 12000) private String text;
+        private Integer maxCp; private boolean autoPay; private String clientRequestId;
+        public ImportCardsRequest(String text) { this.text = text; }
+    }
+    @Data @NoArgsConstructor @AllArgsConstructor public static class ImportHanVietRequest {
+        private String text; private Integer maxCp; private boolean autoPay; private String clientRequestId;
+        public ImportHanVietRequest(String text) { this.text = text; }
+    }
+    @Data @NoArgsConstructor @AllArgsConstructor public static class EnrichRequest {
+        @NotBlank private String kanji;
+        private Integer maxCp; private boolean autoPay; private String clientRequestId;
+        public EnrichRequest(String kanji) { this.kanji = kanji; }
+    }
+    @Data @NoArgsConstructor @AllArgsConstructor public static class EnrichBatchRequest {
+        private List<String> kanjis;
+        private Integer maxCp; private boolean autoPay; private String clientRequestId;
+        public EnrichBatchRequest(List<String> kanjis) { this.kanjis = kanjis; }
+    }
+    @Data @NoArgsConstructor @AllArgsConstructor public static class CardAiRequest {
+        private Integer maxCp; private boolean autoPay; private String clientRequestId;
+    }
+    @Data @NoArgsConstructor @AllArgsConstructor public static class BatchHanVietRequest {
+        private List<Long> cardIds;
+        private Integer maxCp; private boolean autoPay; private String clientRequestId;
+        public BatchHanVietRequest(List<Long> cardIds) { this.cardIds = cardIds; }
+    }
+    @Data @Builder @NoArgsConstructor @AllArgsConstructor
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class EnrichResponse { private String front; private String back; private String reading; private String meaning; private String hanViet; private Integer creditCharged; }
+    public record AiActionResult<T>(T data, int creditCharged) { }
     @Data @NoArgsConstructor @AllArgsConstructor public static class ReviewRequest { private Long setId; private Long cardId; private Integer quality; }
     /** Thẻ trong hàng "Ôn hôm nay"; intervalPreview: mức chấm 0–5 → số ngày tới lần ôn kế tiếp. */
     @Data @Builder @NoArgsConstructor @AllArgsConstructor public static class DueCardDto { private CardDto card; private Long setId; private String setTitle; private int intervalDays; private LocalDateTime nextReviewAt; private Map<Integer, Integer> intervalPreview; }
@@ -109,6 +139,4 @@ public final class FlashcardDtos {
     @Data @Builder @NoArgsConstructor @AllArgsConstructor public static class UploadResponse { private String url; private String filename; }
     @Data @Builder @NoArgsConstructor @AllArgsConstructor public static class ExportFileDto { private String filename; private String contentType; private byte[] content; }
     @Data @Builder @NoArgsConstructor @AllArgsConstructor public static class ImportFileResponse { private String text; private int lineCount; }
-    @Data @NoArgsConstructor @AllArgsConstructor public static class AiRequest { private Long cardId; private String term; private String type; private String context; private String message; }
-    @Data @Builder @NoArgsConstructor @AllArgsConstructor public static class AiResponse { private String type; private String term; private String reading; private String meaning; private String hanViet; private String reply; private boolean mock; }
 }

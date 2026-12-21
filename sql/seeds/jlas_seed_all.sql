@@ -62,9 +62,13 @@ INSERT IGNORE INTO premium_plans (name, description, price, duration_days, is_ac
 
 -- [JLAS2-51] Demo CP packages; only after schema/migration 031.
 INSERT IGNORE INTO credit_packages (name, description, credit_amount, price, is_active) VALUES
-    ('CP 100', '100 CP', 100, 10000.00, 1),
-    ('CP 500', '500 CP', 500, 45000.00, 1),
-    ('CP 1200', '1200 CP', 1200, 100000.00, 1);
+    ('CP 100',  '100 CP',                     100,  10000.00,  1),
+    ('CP 210',  '200 CP + 10 tặng thêm',      210,  20000.00,  1),
+    ('CP 500',  '500 CP',                     500,  45000.00,  0),
+    ('CP 550',  '500 CP + 50 tặng thêm',      550,  50000.00,  1),
+    ('CP 1200', '1.000 CP + 200 tặng thêm',   1200, 100000.00, 1),
+    ('CP 2500', '2.000 CP + 500 tặng thêm',   2500, 200000.00, 1),
+    ('CP 6500', '5.000 CP + 1.500 tặng thêm', 6500, 500000.00, 1);
 
 INSERT IGNORE INTO users
     (role_id, premium_plan_id, email, username, password_hash, login_type,

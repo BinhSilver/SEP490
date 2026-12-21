@@ -20,6 +20,7 @@ public class ApiResponse<T> {
     private T data;
     private Map<String, String> errors;
     private String code;
+    private Integer creditCharged;
     private Instant timestamp;
 
     public static <T> ApiResponse<T> ok(String message) {
@@ -35,6 +36,16 @@ public class ApiResponse<T> {
                 .success(true)
                 .message(message)
                 .data(data)
+                .timestamp(Instant.now())
+                .build();
+    }
+
+    public static <T> ApiResponse<T> ok(String message, T data, Integer creditCharged) {
+        return ApiResponse.<T>builder()
+                .success(true)
+                .message(message)
+                .data(data)
+                .creditCharged(creditCharged)
                 .timestamp(Instant.now())
                 .build();
     }
