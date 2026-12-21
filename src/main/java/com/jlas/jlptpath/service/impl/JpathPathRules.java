@@ -79,13 +79,13 @@ final class JpathPathRules {
         return decision(s, target, null);
     }
 
-    /** {@code keepTarget}: the learner's answer to "vẫn học cấp mục tiêu" (jpath_entry_consent.reinforcement). */
+    /** {@code studyAhead}: the learner's answer to "học cấp liền trên" (jpath_entry_consent.reinforcement). */
     static com.jlas.jlptpath.util.JpathEntryDecision decision(JpathSmartTestSnapshot s, String target,
-            Boolean keepTarget) {
+            Boolean studyAhead) {
         return com.jlas.jlptpath.util.JpathEntryDecision.decide(s == null ? null : s.estimatedLevel(),
                 s == null ? null : com.jlas.jlptpath.util.JpathEntryDecision.band(s.abilityBand()), target,
                 s == null ? List.of() : s.weakFoundationSkills(), usableResult(JpathEntrySource.SMART_TEST, s),
-                keepTarget);
+                studyAhead);
     }
 
     /**

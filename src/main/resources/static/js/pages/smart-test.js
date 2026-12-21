@@ -606,8 +606,7 @@
       ? function () { return route.text; }
       : isLowerThanSelfReport(result)
       ? function () { return 'Kết quả Smart Test của bạn là ' + assessedLevel + ', thấp hơn mức bạn tự khai ' + selfLevel +
-        '. Khi tạo lộ trình, bạn có thể chọn củng cố nền từ ' + assessedLevel + ' hoặc giữ theo khảo sát; mục tiêu ' +
-        targetLevel + ' không thay đổi.'; }
+        '. Trang xác nhận sẽ hiển thị cấp bắt đầu theo kết quả đánh giá và mục tiêu ' + targetLevel + '.'; }
       : isHigherThanTarget
       ? function () { return 'Kết quả Smart Test của bạn là ' + assessedLevel + ', cao hơn mục tiêu đã chọn ' + targetLevel +
         '. Kết quả đánh giá được giữ nguyên; hãy chọn cấp muốn ôn trước khi tạo lộ trình.'; }
