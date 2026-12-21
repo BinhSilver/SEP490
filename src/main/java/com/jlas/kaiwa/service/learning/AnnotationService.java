@@ -17,9 +17,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Offline contextual readings + vocabulary metadata; cache/AI only fill unresolved kanji.
@@ -33,6 +36,8 @@ public class AnnotationService {
     private final ObjectMapper objectMapper;
     private final ScenarioContentService scenarioContent;
     private final JapaneseReadingService readings;
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
 
     public AnnotationService(
             ScenarioVocabularyRepository vocabularyRepository,
@@ -55,30 +60,39 @@ public class AnnotationService {
      * @param allowAi if false (default for chat/sample path), offline readings + DB/cache — no OpenRouter.
      *                if true, fill remaining kanji via AI then cache.
      */
-    @Transactional
     public List<FuriganaTokenDto> annotateFurigana(Long scenarioId, String text) {
         return annotateFurigana(scenarioId, text, false);
     }
 
-    @Transactional
     public List<FuriganaTokenDto> annotateFurigana(Long scenarioId, String text, boolean allowAi) {
         if (text == null || text.isBlank()) return List.of();
-        String hash = sha256(text.trim());
+        String trimmed = text.trim();
+        String hash = sha256(trimmed);
 
-        Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
-        List<ScenarioVocabulary> vocab = lexicon(scenarioId, text.trim());
-        List<FuriganaTokenDto> tokens = localFurigana(text.trim(), vocab,
-                cached.map(TextAnnotationCache::getFuriganaJson).orElse(null));
-        boolean needsAi = tokens.stream().anyMatch(t -> !t.isKanjiReadingComplete());
+        record PreparedFurigana(List<FuriganaTokenDto> tokens, boolean needsAi) {}
+        PreparedFurigana prepared = inTx(() -> {
+            Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
+            List<ScenarioVocabulary> vocab = lexicon(scenarioId, trimmed);
+            List<FuriganaTokenDto> tokens = localFurigana(trimmed, vocab,
+                    cached.map(TextAnnotationCache::getFuriganaJson).orElse(null));
+            boolean needsAi = tokens.stream().anyMatch(t -> !t.isKanjiReadingComplete());
+            if (!(needsAi && allowAi)) {
+                saveCache(hash, trimmed, tokens, null, "local_readings");
+            }
+            return new PreparedFurigana(tokens, needsAi);
+        });
 
-        // Prefer rich scenario_vocabulary seed — only call AI when explicitly allowed
-        if (needsAi && allowAi) {
-            List<FuriganaTokenDto> aiTokens = callAiFurigana(text.trim());
-            if (preservesText(text.trim(), aiTokens)) tokens = fillMissing(tokens, aiTokens);
+        List<FuriganaTokenDto> tokens = prepared.tokens();
+        // Prefer rich scenario_vocabulary seed — only call AI when explicitly allowed (ngoài transaction)
+        if (prepared.needsAi() && allowAi) {
+            List<FuriganaTokenDto> aiTokens = callAiFurigana(trimmed);
+            if (preservesText(trimmed, aiTokens)) tokens = fillMissing(tokens, aiTokens);
+            List<FuriganaTokenDto> finalTokens = tokens;
+            inTx(() -> {
+                saveCache(hash, trimmed, finalTokens, null, "ai");
+                return null;
+            });
         }
-
-        // Partial caches are never treated as complete annotations on later requests.
-        saveCache(hash, text.trim(), tokens, null, (needsAi && allowAi) ? "ai" : "local_readings");
         return tokens;
     }
 
@@ -115,37 +129,40 @@ public class AnnotationService {
         return tokens;
     }
 
-    @Transactional
     public String translate(Long scenarioId, String text) {
         if (text == null || text.isBlank()) return "";
-        String hash = sha256(text.trim());
-        Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
-        if (cached.isPresent() && cached.get().getTranslationVi() != null
-                && !cached.get().getTranslationVi().isBlank()) {
-            return cached.get().getTranslationVi();
-        }
+        String trimmed = text.trim();
+        String hash = sha256(trimmed);
 
-        // Exact vocab hit
-        if (scenarioId != null) {
-            Optional<ScenarioVocabulary> v = vocabulary(scenarioId)
-                    .stream().filter(x -> text.trim().equals(x.getWordJa())).findFirst();
-            if (v.isPresent()) {
-                saveCache(hash, text.trim(), null, v.get().getMeaning(), "vocab_merge");
-                return v.get().getMeaning();
+        String cachedOrVocab = inTx(() -> {
+            Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
+            if (cached.isPresent() && cached.get().getTranslationVi() != null
+                    && !cached.get().getTranslationVi().isBlank()) {
+                return cached.get().getTranslationVi();
             }
-        }
+            if (scenarioId != null) {
+                Optional<ScenarioVocabulary> v = vocabulary(scenarioId)
+                        .stream().filter(x -> trimmed.equals(x.getWordJa())).findFirst();
+                if (v.isPresent()) {
+                    saveCache(hash, trimmed, null, v.get().getMeaning(), "vocab_merge");
+                    return v.get().getMeaning();
+                }
+            }
+            return null;
+        });
+        if (cachedOrVocab != null) return cachedOrVocab;
 
-        String vi = callAiTranslate(text.trim());
-        TextAnnotationCache row = cacheRepository.findByContentHash(hash).orElseGet(TextAnnotationCache::new);
-        row.setContentHash(hash);
-        row.setContentJa(text.trim());
-        if (row.getFuriganaJson() == null) {
-            // keep existing furigana if any
-        }
-        row.setTranslationVi(vi);
-        row.setSource("ai");
-        cacheRepository.save(row);
+        String vi = callAiTranslate(trimmed);
+        inTx(() -> {
+            saveCache(hash, trimmed, null, vi, "ai");
+            return null;
+        });
         return vi;
+    }
+
+    private <T> T inTx(java.util.function.Supplier<T> work) {
+        if (transactionManager == null) return work.get();
+        return new TransactionTemplate(transactionManager).execute(status -> work.get());
     }
 
     private List<FuriganaTokenDto> segmentWithVocab(String text, Map<String, ScenarioVocabulary> byWord) {
