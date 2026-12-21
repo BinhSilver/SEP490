@@ -24,6 +24,14 @@ public class AirDefensePlayer {
     private int wave = 1;
     private int verifiedKills;
     private int rejectedKills;
+    private int verifiedCombo;
+    private int verifiedBestCombo;
+    private int lastReportedKills;
+    private int lastReportedHyperBeamKills;
+    private int lastBossRepairWaveGranted;
+    private int healBudget;
+    private int totalHealed;
+    private int suspiciousClampCount;
     private int wrongInputs;
     private boolean alive = true;
     private boolean forfeited;
@@ -48,10 +56,83 @@ public class AirDefensePlayer {
 
     public void verifiedKill() {
         verifiedKills++;
+        verifiedCombo++;
+        verifiedBestCombo = Math.max(verifiedBestCombo, verifiedCombo);
     }
 
     public void rejectedKill() {
         rejectedKills++;
+        verifiedCombo = 0;
+        usedMilestones.clear();
+    }
+
+    public void syncVerifiedCombo(int reportedCombo) {
+        if (reportedCombo < verifiedCombo) {
+            verifiedCombo = Math.max(0, reportedCombo);
+        }
+    }
+
+    public void addHealBudget(int amount) {
+        if (amount > 0) {
+            healBudget = Math.min(maxHp, healBudget + amount);
+        }
+    }
+
+    public int takeNewKillsSinceLastReport() {
+        int delta = Math.max(0, verifiedKills - lastReportedKills);
+        lastReportedKills = verifiedKills;
+        return delta;
+    }
+
+    public void consumeHeal(int amount) {
+        if (amount > 0) {
+            healBudget = Math.max(0, healBudget - amount);
+            totalHealed += amount;
+        }
+    }
+
+    public void resetHealBudget() {
+        healBudget = 0;
+    }
+
+    public int getVerifiedCombo() {
+        return verifiedCombo;
+    }
+
+    public int getVerifiedBestCombo() {
+        return verifiedBestCombo;
+    }
+
+    public int getHealBudget() {
+        return healBudget;
+    }
+
+    public int getTotalHealed() {
+        return totalHealed;
+    }
+
+    public int getLastReportedHyperBeamKills() {
+        return lastReportedHyperBeamKills;
+    }
+
+    public void setLastReportedHyperBeamKills(int count) {
+        this.lastReportedHyperBeamKills = count;
+    }
+
+    public int getLastBossRepairWaveGranted() {
+        return lastBossRepairWaveGranted;
+    }
+
+    public void setLastBossRepairWaveGranted(int wave) {
+        this.lastBossRepairWaveGranted = wave;
+    }
+
+    public int recordSuspiciousClamp() {
+        return ++suspiciousClampCount;
+    }
+
+    public int getSuspiciousClampCount() {
+        return suspiciousClampCount;
     }
 
     public void applyReport(int hp, int maxHp, long score, int combo, int bestCombo, int wave, int wrongInputs) {
