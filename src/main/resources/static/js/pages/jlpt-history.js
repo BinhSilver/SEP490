@@ -46,8 +46,7 @@
 
     var answered = Number(entry.answeredQuestions || 0);
     var totalQuestions = Number(entry.totalQuestions || 0);
-    var complete = !!entry.fullAttempt && (!totalQuestions || answered >= totalQuestions);
-    var status = !complete ? (answered > 0 ? 'ĐANG LÀM' : 'CHƯA HOÀN TẤT') : (entry.passed ? 'ĐẠT' : 'CHƯA ĐẠT');
+    var status = entry.passed ? 'ĐẠT' : 'CHƯA ĐẠT';
 
     var head = document.createElement('div');
     head.className = 'jlpt-history-entry__head';
@@ -60,8 +59,7 @@
     name.textContent = entry.examTitle || entry.examCode;
     title.append(level, name);
     var result = document.createElement('strong');
-    var hasEstimatedScore = entry.totalScore != null;
-    result.className = 'jlpt-history-entry__result ' + (!complete ? 'is-partial' : (entry.passed ? 'is-pass' : 'is-fail'));
+    result.className = 'jlpt-history-entry__result ' + (entry.passed ? 'is-pass' : 'is-fail');
     result.textContent = status;
     head.append(title, result);
 
@@ -76,14 +74,13 @@
     var score = document.createElement('div');
     score.className = 'jlpt-history-entry__score';
     var correct = document.createElement('strong');
-    correct.textContent = !complete && !hasEstimatedScore
-      ? entry.correctAnswers + ' / ' + entry.totalQuestions + ' câu'
-      : (complete ? entry.totalScore + ' / 180 điểm ước tính' : 'Điểm tạm tính');
+    var scoreMaximum = entry.fullAttempt ? 180 : 60;
+    correct.textContent = entry.totalScore != null
+      ? entry.totalScore + ' / ' + scoreMaximum + ' điểm ước tính'
+      : entry.correctAnswers + ' / ' + entry.totalQuestions + ' câu';
     var detail = document.createElement('span');
     detail.textContent = 'Đúng ' + (entry.correctAnswers || 0) + ' câu · đã trả lời ' + answered + '/' + totalQuestions;
-    var percent = document.createElement('b');
-    percent.textContent = Number(entry.scorePercent || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + '%';
-    score.append(correct, detail, percent);
+    score.append(correct, detail);
     var review = document.createElement(entry.reviewAvailable ? 'a' : 'span');
     review.className = 'jlpt-history-entry__review' + (entry.reviewAvailable ? '' : ' is-unavailable');
     review.textContent = entry.reviewAvailable ? 'Xem chi tiết bài làm →' : 'Lần làm này chưa lưu dữ liệu chi tiết';

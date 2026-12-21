@@ -105,23 +105,34 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
 
     @Override
     public String generateHanViet(String front, String back) {
+        return generateHanVietTracked(front, back).result();
+    }
+
+    private AiCallOutcome<String> generateHanVietTracked(String front, String back) {
         if (front == null || front.isBlank() || !KanaWords.hasKanji(front)) {
-            return ""; // katakana/hiragana words have no Hán Việt
+            return new AiCallOutcome<>("", false); // katakana/hiragana words have no Hán Việt
         }
         String fallback = heuristicHanViet(front.trim());
         if (!hasValidKey()) {
-            return fallback;
+            return new AiCallOutcome<>(fallback, false);
         }
         String user = "Kanji/từ: " + front.trim()
                 + (back != null && !back.isBlank() ? "\nNghĩa/context: " + back.trim() : "")
                 + "\nChỉ trả âm Hán Việt:";
         String raw = callOpenRouter(SYS_SINGLE, user, 80);
         String cleaned = cleanHanViet(raw, front);
-        return cleaned.isBlank() ? fallback : cleaned;
+        return cleaned.isBlank()
+                ? new AiCallOutcome<>(fallback, false)
+                : new AiCallOutcome<>(cleaned, true);
     }
 
     @Override
     public CardEnrichResult enrichFromKanji(String kanji) {
+        return enrichFromKanjiTracked(kanji).result();
+    }
+
+    @Override
+    public AiCallOutcome<CardEnrichResult> enrichFromKanjiTracked(String kanji) {
         if (kanji == null || kanji.isBlank()) {
             throw new IllegalArgumentException("Kanji is required (key). Meaning or Hán Việt alone is not supported.");
         }
@@ -129,11 +140,11 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
         CardEnrichResult fallback = heuristicEnrich(k);
 
         if (!hasValidKey()) {
-            return fallback;
+            return new AiCallOutcome<>(fallback, false);
         }
         String raw = callOpenRouter(SYS_ENRICH, "Kanji: " + k + "\nTrả JSON reading, meaning, hanViet:", 200);
         if (raw == null || raw.isBlank()) {
-            return fallback;
+            return new AiCallOutcome<>(fallback, false);
         }
         try {
             String clean = stripMarkdown(raw);
@@ -150,10 +161,11 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             if (reading == null || reading.isBlank()) {
                 reading = fallback.reading();
             }
-            return kanaRule(new CardEnrichResult(k, reading, meaning, hv, buildBack(reading, meaning)));
+            return new AiCallOutcome<>(
+                    kanaRule(new CardEnrichResult(k, reading, meaning, hv, buildBack(reading, meaning))), true);
         } catch (Exception e) {
             log.warn("enrichFromKanji parse failed: {}", e.getMessage());
-            return fallback;
+            return new AiCallOutcome<>(fallback, false);
         }
     }
 
@@ -169,16 +181,21 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
 
     @Override
     public List<CardEnrichResult> enrichBatchFromKanji(List<String> kanjiList) {
+        return enrichBatchFromKanjiTracked(kanjiList).result();
+    }
+
+    @Override
+    public AiCallOutcome<List<CardEnrichResult>> enrichBatchFromKanjiTracked(List<String> kanjiList) {
         List<CardEnrichResult> results = new ArrayList<>();
         if (kanjiList == null || kanjiList.isEmpty()) {
-            return results;
+            return new AiCallOutcome<>(results, false);
         }
 
         if (!hasValidKey()) {
             for (String k : kanjiList) {
                 results.add(heuristicEnrich(k));
             }
-            return results;
+            return new AiCallOutcome<>(results, false);
         }
 
         StringBuilder user = new StringBuilder("Danh sách Kanji:\n");
@@ -234,22 +251,29 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             }
         }
 
-        return results;
+        return new AiCallOutcome<>(results, !parsedMap.isEmpty());
     }
 
     @Override
     public Map<Long, String> generateHanVietBatch(List<HanVietRequest> items) {
+        return generateHanVietBatchTracked(items).result();
+    }
+
+    private AiCallOutcome<Map<Long, String>> generateHanVietBatchTracked(List<HanVietRequest> items) {
         Map<Long, String> out = new HashMap<>();
         if (items == null || items.isEmpty()) {
-            return out;
+            return new AiCallOutcome<>(out, false);
         }
+        boolean anyAiUsed = false;
         if (!hasValidKey() || items.size() == 1) {
             for (HanVietRequest item : items) {
                 if (item != null && item.id() != null) {
-                    out.put(item.id(), generateHanViet(item.front(), item.back()));
+                    AiCallOutcome<String> single = generateHanVietTracked(item.front(), item.back());
+                    out.put(item.id(), single.result());
+                    anyAiUsed |= single.aiUsed();
                 }
             }
-            return out;
+            return new AiCallOutcome<>(out, anyAiUsed);
         }
 
         StringBuilder user = new StringBuilder("Danh sách:\n");
@@ -273,6 +297,7 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
                     String hv = cleanHanViet(n.path("hanViet").asText(""), null);
                     if (id > 0 && !hv.isBlank()) {
                         out.put(id, hv);
+                        anyAiUsed = true;
                     }
                 }
             }
@@ -284,10 +309,12 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
         for (HanVietRequest item : items) {
             if (item == null || item.id() == null) continue;
             if ((!out.containsKey(item.id()) || out.get(item.id()).isBlank()) && KanaWords.hasKanji(item.front())) {
-                out.put(item.id(), generateHanViet(item.front(), item.back()));
+                AiCallOutcome<String> single = generateHanVietTracked(item.front(), item.back());
+                out.put(item.id(), single.result());
+                anyAiUsed |= single.aiUsed();
             }
         }
-        return out;
+        return new AiCallOutcome<>(out, anyAiUsed);
     }
 
     private static final String SYS_IMPORT_CARDS = """
@@ -364,8 +391,13 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
 
     @Override
     public String enrichImportText(String text) {
+        return enrichImportTextTracked(text).result();
+    }
+
+    @Override
+    public AiCallOutcome<String> enrichImportTextTracked(String text) {
         if (text == null || text.isBlank()) {
-            return text == null ? "" : text;
+            return new AiCallOutcome<>(text == null ? "" : text, false);
         }
         List<String> lines = Arrays.asList(text.split("\\R"));
         // Kanji lines without a reading: one batch call returns reading and Hán Việt together.
@@ -386,12 +418,15 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             }
         }
 
+        boolean aiUsed = false;
         Map<Integer, String> readingByLine = new HashMap<>();
         Map<Integer, String> hvByLine = new HashMap<>();
         if (!needReading.isEmpty()) {
             List<String> words = needReading.stream()
                     .map(i -> KanaWords.parseImportLine(lines.get(i)).orElseThrow().front()).toList();
-            List<CardEnrichResult> enriched = enrichBatchFromKanji(words);
+            AiCallOutcome<List<CardEnrichResult>> enrichedOutcome = enrichBatchFromKanjiTracked(words);
+            aiUsed |= enrichedOutcome.aiUsed();
+            List<CardEnrichResult> enriched = enrichedOutcome.result();
             for (int k = 0; k < needReading.size() && k < enriched.size(); k++) {
                 CardEnrichResult r = enriched.get(k);
                 if (r == null) continue;
@@ -404,7 +439,9 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             for (Parsed p : needHanViet) {
                 reqs.add(new HanVietRequest((long) p.lineIndex, p.kanji, p.meaning)); // line index as temporary id
             }
-            Map<Long, String> batch = generateHanVietBatch(reqs);
+            AiCallOutcome<Map<Long, String>> batchOutcome = generateHanVietBatchTracked(reqs);
+            aiUsed |= batchOutcome.aiUsed();
+            Map<Long, String> batch = batchOutcome.result();
             for (Parsed p : needHanViet) {
                 String hv = batch.get((long) p.lineIndex);
                 if (hv != null && !hv.isBlank()) hvByLine.put(p.lineIndex, hv);
@@ -432,7 +469,7 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             if (!hv.isBlank()) sb.append(" (").append(hv).append(')');
             sb.append('\n');
         }
-        return sb.toString().stripTrailing();
+        return new AiCallOutcome<>(sb.toString().stripTrailing(), aiUsed);
     }
 
     private String callOpenRouter(String system, String user, int maxTokens) {

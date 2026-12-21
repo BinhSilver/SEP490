@@ -173,7 +173,7 @@
         '<ul class="pm-features">' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + esc(cpLine) + '</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mở lộ trình JLPT N4–N1 và lộ trình Giao tiếp</span></li>' +
-          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Toàn bộ sách điện tử, đề thi JLPT và Lược đồ Kanji</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Toàn bộ đề thi JLPT và Lược đồ Kanji</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + plusPlan.durationDays + ' ngày, không tự gia hạn</span></li>' +
         '</ul>' +
         statusNote +
@@ -209,7 +209,7 @@
         priceMarkup(proPlan) +
         '<ul class="pm-features">' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + esc(cpLine) + '</span></li>' +
-          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của Plus (JLPT N4–N1, Giao tiếp, sách điện tử, đề thi)</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của Plus (JLPT N4–N1, Giao tiếp, đề thi)</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Luyện nói AI Call và giải thích JLPT thoải mái hơn mỗi ngày</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + proPlan.durationDays + ' ngày, không tự gia hạn</span></li>' +
         '</ul>' +
@@ -227,7 +227,7 @@
 
       root.innerHTML =
         '<header class="pm-hero"><h1>Chọn gói học phù hợp</h1>' +
-          '<p>Plus và Pro có cùng tính năng (lộ trình N4–N1, Giao tiếp, sách điện tử, đề thi), chỉ khác hạn mức CP AI hằng tháng.</p>' +
+          '<p>Plus và Pro có cùng tính năng (lộ trình N4–N1, Giao tiếp, đề thi), chỉ khác hạn mức CP AI hằng tháng.</p>' +
           (cycles.length > 1 ? '<div class="pm-toggle" role="group" aria-label="Chu kỳ thanh toán">' +
             cycles.map(function (days) {
               return '<button type="button" data-cycle="' + days + '" aria-pressed="' + (selectedDays === days) + '">' +
@@ -249,7 +249,7 @@
           proCard(proPlan) +
         '</div>' +
         '<section class="pm-faq" aria-label="Câu hỏi thường gặp"><h2>Câu hỏi thường gặp</h2>' +
-          '<details><summary>Plus và Pro khác nhau ở đâu?</summary><p>Cả hai gói mở cùng toàn bộ tính năng trả phí (lộ trình N4–N1, Giao tiếp, sách điện tử, đề thi JLPT). ' +
+          '<details><summary>Plus và Pro khác nhau ở đâu?</summary><p>Cả hai gói mở cùng toàn bộ tính năng trả phí (lộ trình N4–N1, Giao tiếp, đề thi JLPT). ' +
             'Plus có ' + (pointsByTier ? Number(pointsByTier.PLUS).toLocaleString('vi-VN') : '800') + ' CP/tháng, ' +
             'Pro có ' + (pointsByTier ? Number(pointsByTier.PRO).toLocaleString('vi-VN') : '1.640') + ' CP/tháng. ' +
             'Gói 3 tháng được làm mới đủ hạn mức mỗi 30 ngày (3 kỳ).</p></details>' +
@@ -485,33 +485,69 @@
       '</section></div>';
   }
 
+  var CP_PACK_TIERS = [
+    [500000, 'cp-pack-6.webp'],
+    [200000, 'cp-pack-5.webp'],
+    [100000, 'cp-pack-4.webp'],
+    [50000,  'cp-pack-3.webp'],
+    [20000,  'cp-pack-2.webp'],
+    [10000,  'cp-pack-1.webp']
+  ];
+  function creditPackImage(price) {
+    var amount = Number(price) || 0;
+    for (var i = 0; i < CP_PACK_TIERS.length; i++) {
+      if (amount >= CP_PACK_TIERS[i][0]) return '/images/credits/' + CP_PACK_TIERS[i][1];
+    }
+    return '/images/credits/cp-pack-1.webp';
+  }
+  function creditPrice(amount) { return Number(amount || 0).toLocaleString('vi-VN') + ' đ'; }
+
   async function credits() {
     var data = await api('GET', '/api/credits/packages');
-    root.innerHTML = '<header class="pm-credits-head"><h1>Mua CP</h1>' +
-      '<span class="pm-credits-balance"><span class="pm-credits-coin" aria-hidden="true"></span>' +
+    root.innerHTML = '<header class="pm-credits-head"><div class="pm-credits-head__title"><h1 data-cp-plain>Mua CP</h1>' +
+      '<p class="pm-credits-tagline">1.000 đ = 10 CP · gói lớn được tặng thêm</p></div>' +
+      '<span class="pm-credits-balance" data-cp-plain><span class="pm-credits-coin" aria-hidden="true"></span>' +
       (data.balance == null ? 'Đăng nhập để xem số dư' : '<strong>' + Number(data.balance).toLocaleString('vi-VN') + '</strong> CP') + '</span></header>' +
-      '<div class="pm-credits-grid">' + data.packages.map(function (p) {
-        var description = (p.description || '').trim();
-        var repeated = [p.creditAmount + ' cp', 'gói ' + p.creditAmount + ' cp'].includes(description.replace(/\s+/g, ' ').replace(/[.!。]+$/, '').toLowerCase());
-        return '<article class="pm-credits-card"><div class="pm-credits-card__art">' +
-          '<span class="pm-credits-coin pm-credits-coin--large" aria-hidden="true"></span><span>+' + p.creditAmount + ' CP</span></div>' +
-          '<div class="pm-credits-card__body"><h2>' + esc(p.name) + '</h2>' +
-          (description && !repeated ? '<p class="pm-credits-card__desc">' + esc(description) + '</p>' : '') +
-          '<div class="pm-credits-card__foot"><span class="pm-credits-price">' + vnd(p.price) + '</span>' +
-          (data.paymentsEnabled ? '<button type="button" class="btn btn--primary" data-buy-credit="' + p.id + '">Mua gói</button>' : '<button type="button" class="btn btn--primary" disabled>Thanh toán đang bảo trì</button>') +
+      '<div class="pm-credits-grid">' + (data.packages || []).map(function (p) {
+        var creditAmount = Number(p.creditAmount) || 0;
+        var price = Number(p.price) || 0;
+        var bonus = creditAmount - Math.round(price / 100);
+        var hasBonus = bonus > 0;
+        var baseCp = creditAmount - bonus;
+        var popular = price === 100000;
+        var amountText = creditAmount.toLocaleString('vi-VN');
+        var priceLabel = creditPrice(price);
+        return '<article class="pm-credits-card">' +
+          '<div class="pm-credits-card__art">' +
+            (popular ? '<span class="pm-credits-popular">Phổ biến</span>' : '') +
+            '<img class="pm-credits-card__img" src="' + creditPackImage(price) + '" alt="" width="640" height="640" loading="lazy">' +
+            (hasBonus ? '<div class="pm-credits-bonus" data-cp-plain><span class="pm-credits-bonus__label">Tặng thêm</span><span class="pm-credits-bonus__value">+' + bonus.toLocaleString('vi-VN') + '</span></div>' : '') +
+          '</div>' +
+          '<div class="pm-credits-card__body"><h2 data-cp-plain>' + amountText + ' CP</h2>' +
+          (hasBonus ? '<p class="pm-credits-sub" data-cp-plain>' + baseCp.toLocaleString('vi-VN') + ' + ' + bonus.toLocaleString('vi-VN') + ' tặng thêm</p>' : '') +
+          '<div class="pm-credits-card__foot">' +
+          (data.paymentsEnabled
+            ? '<button type="button" class="btn btn--primary" data-buy-credit="' + p.id + '" aria-label="Mua gói ' + amountText + ' CP với giá ' + priceLabel + '">' + priceLabel + '</button>'
+            : '<button type="button" class="btn btn--primary" disabled>Thanh toán đang bảo trì</button>') +
           '<p class="pm-error" data-error-for="' + p.id + '" aria-live="assertive"></p></div></div></article>';
       }).join('') + '</div><p class="pm-credits-history"><a href="/premium/billing">Lịch sử mua CP và thanh toán</a></p>';
     root.addEventListener('click', async function (event) {
       var button = event.target.closest('[data-buy-credit]');
-      if (!button) return;
+      if (!button || button.disabled) return;
       var id = Number(button.dataset.buyCredit);
       var error = root.querySelector('[data-error-for="' + id + '"]');
-      error.textContent = '';
+      if (error) error.textContent = '';
+      var originalHtml = button.innerHTML;
       try {
         button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>Đang tạo đơn…</span>';
         var order = await api('POST', '/api/credits/checkout', { packageId: id, couponCode: null });
         location.assign('/premium/checkout/' + order.orderCode);
-      } catch (e) { error.textContent = e.message; button.disabled = false; }
+      } catch (e) {
+        if (error) error.textContent = e.message;
+        button.innerHTML = originalHtml;
+        button.disabled = false;
+      }
     });
   }
 

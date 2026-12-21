@@ -13,7 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties(prefix = "aicall.turn")
 public record AiCallTurnProperties(
-        @DefaultValue("20") int maxConcurrentTurns,
+        // Dưới maximum-pool-size (10) để giới hạn tải/chi phí LLM và tránh tranh chấp pool kết nối.
+        @DefaultValue("8") int maxConcurrentTurns,
         @DefaultValue("15") int queueWaitSeconds,
         @DefaultValue("180") int pendingTimeoutSeconds) {
 }

@@ -26,7 +26,7 @@ public class LessonPageImageController {
     /** GET /api/dictionary/lessons/{lessonId}/page-images — ảnh trang của bài theo tab (VOCAB / GRAMMAR / KANJI). */
     @GetMapping("/lessons/{lessonId}/page-images")
     public ResponseEntity<ApiResponse<LessonPageImagesResponse>> list(@PathVariable Long lessonId) {
-        accessPolicy.requireLessonApiAccess(lessonId);   // khách → 401; sách bị khóa → 403 PREMIUM_REQUIRED
+        accessPolicy.requireLessonApiAccess(lessonId);   // khách → 401
         return ResponseEntity.ok(ApiResponse.ok("OK", lessonPageImageService.listForLesson(lessonId)));
     }
 }
