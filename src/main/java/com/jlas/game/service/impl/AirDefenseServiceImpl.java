@@ -73,7 +73,17 @@ public class AirDefenseServiceImpl implements AirDefenseService {
     private static final List<Integer> SOLO_DURATIONS = List.of(0, 60, 120, 180, 240, 300, 420, 600, 900, 1200, 1800);
     private static final List<Integer> ATTACK_MILESTONES = List.of(10, 15, 20);
     private static final int REPORT_PER_MINUTE = 600;
-    private static final int MAX_HP_CAP = 1_000;
+    /** Cấu hình phía server khớp SHIPS[0].hp = 100 (frontend/air-defence/src/game/gameConfig.ts). */
+    public static final int SERVER_MAX_HP = AirDefensePlayer.DEFAULT_HP;
+    static final int REPAIR_VALUE = 15;
+    static final int BOSS_LOOT_MULTIPLIER = 6;
+    static final int DAMAGE_PER_ENEMY_REACH_BOTTOM = 15;
+    static final int BASE_ENEMY_COUNT = 5;
+    static final int ENEMIES_PER_WAVE_INCREMENT = 2;
+    static final int MAX_ENEMY_COUNT = 16;
+    static final int BOSS_EVERY_N_WAVES = 5;
+    /** Cần tối thiểu 4 lượt bắn/hạ để nạp đủ 100% Hyper Beam (5% + 20% cầu năng lượng mỗi địch). */
+    static final int KILLS_PER_HYPER_BEAM = 4;
 
     private final GameSessionRegistry registry;
     private final GameSessionLifecycle lifecycle;
@@ -204,7 +214,7 @@ public class AirDefenseServiceImpl implements AirDefenseService {
             }
             Instant now = Instant.now();
             session.touch(now);
-            apply(player, request);
+            apply(player, sessionId, request);
             if (player.getHp() <= 0) {
                 player.finish(now, false);
                 return finishIfDone(session, now);
@@ -232,7 +242,11 @@ public class AirDefenseServiceImpl implements AirDefenseService {
             AirDefensePlayer player = session.player(userId);
             AirDefensePlayer opponent = session.opponentOf(userId);
             if (session.getStatus() != SessionStatus.RUNNING || player.isFinished() || opponent == null
-                    || opponent.isFinished() || !player.useMilestone(milestone)) {
+                    || opponent.isFinished()) {
+                return null;
+            }
+            // Combo đã bị chặn/kiểm ở server (verifiedCombo) mới được gửi trùm.
+            if (player.getVerifiedCombo() < milestone || !player.useMilestone(milestone)) {
                 return null;
             }
             List<String> ids = session.getSequence();
@@ -259,7 +273,7 @@ public class AirDefenseServiceImpl implements AirDefenseService {
             }
             Instant now = Instant.now();
             if (finalReport != null) {
-                apply(player, finalReport);
+                apply(player, sessionId, finalReport);
             }
             if (defeated) {
                 player.setHp(0);
@@ -279,19 +293,127 @@ public class AirDefenseServiceImpl implements AirDefenseService {
         return state(sessionId, userId);
     }
 
-    private static void apply(AirDefensePlayer player, AirReportRequest request) {
-        int maxHp = clamp(request.maxHp() == null ? player.getMaxHp() : request.maxHp(), 1, MAX_HP_CAP);
-        int hp = clamp(request.hp() == null ? player.getHp() : request.hp(), 0, maxHp);
-        long score = Math.max(0, request.score() == null ? player.getScore() : request.score());
-        int combo = Math.max(0, request.combo() == null ? player.getCombo() : request.combo());
-        int bestCombo = Math.max(combo, request.bestCombo() == null ? player.getBestCombo() : request.bestCombo());
-        int wave = Math.max(1, request.wave() == null ? player.getWave() : request.wave());
-        int wrong = Math.max(0, request.wrongInputs() == null ? player.getWrongInputs() : request.wrongInputs());
+    static void apply(AirDefensePlayer player, AirReportRequest request) {
+        apply(player, null, request);
+    }
+
+    static void apply(AirDefensePlayer player, String sessionId, AirReportRequest request) {
+        if (request == null) return;
+
+        // 1. maxHp do server quyết định theo cấu hình tàu mặc định (100), bỏ qua số client gửi nếu khác.
+        int maxHp = SERVER_MAX_HP;
+        if (request.maxHp() != null && request.maxHp() != maxHp) {
+            warnClamp(player, sessionId, "maxHp", request.maxHp(), maxHp);
+        }
+
+        // 2. Điểm: không giảm; tăng tối đa từ số lần hạ server đã kiểm + phần Hyper Beam hợp lệ.
+        // Công thức: maxTotalScore = verifiedKills + floor(verifiedKills / 4) * 16.
+        int newKills = player.takeNewKillsSinceLastReport();
+        long prevScore = player.getScore();
+        long maxTotalScore = (long) player.getVerifiedKills()
+                + (long) (player.getVerifiedKills() / KILLS_PER_HYPER_BEAM) * MAX_ENEMY_COUNT;
+        long requestedScore = request.score() == null ? prevScore : request.score();
+        long score = Math.max(prevScore, Math.min(requestedScore, Math.max(prevScore, maxTotalScore)));
+        if (request.score() != null && requestedScore != score) {
+            warnClamp(player, sessionId, "score", requestedScore, score);
+        }
+
+        // Lượng địch bổ sung được công nhận là bị Hyper Beam tiêu diệt thêm trong nhịp này.
+        int cumulativeBeamKills = (int) Math.max(0L, score - player.getVerifiedKills());
+        int newBeamKills = Math.max(0, cumulativeBeamKills - player.getLastReportedHyperBeamKills());
+        player.setLastReportedHyperBeamKills(cumulativeBeamKills);
+
+        // 3. Máu: giảm nhận bình thường; đã về 0 thì không được hồi; tăng bị giới hạn bởi số hộp Nano có thể rơi.
+        int prevHp = player.getHp();
+        if (prevHp <= 0) {
+            player.resetHealBudget();
+        } else {
+            int bossBonus = 0;
+            if (newKills > 0 && player.getWave() % BOSS_EVERY_N_WAVES == 0
+                    && player.getLastBossRepairWaveGranted() != player.getWave()) {
+                bossBonus = (BOSS_LOOT_MULTIPLIER - 1) * REPAIR_VALUE;
+                player.setLastBossRepairWaveGranted(player.getWave());
+            }
+            player.addHealBudget((newKills + newBeamKills) * REPAIR_VALUE + bossBonus);
+        }
+
+        int hp;
+        if (request.hp() == null) {
+            hp = Math.min(prevHp, maxHp);
+        } else {
+            int reqHp = request.hp();
+            if (prevHp <= 0) {
+                hp = 0;
+            } else if (reqHp <= prevHp) {
+                hp = Math.max(0, reqHp);
+            } else {
+                int maxAllowedHp = Math.min(maxHp, prevHp + player.getHealBudget());
+                hp = Math.min(reqHp, maxAllowedHp);
+                player.consumeHeal(Math.max(0, hp - prevHp));
+            }
+            if (reqHp != hp) {
+                warnClamp(player, sessionId, "hp", reqHp, hp);
+            }
+        }
+
+        // 4. Combo & bestCombo: bị chặn theo chuỗi bắn trúng liên tiếp server đã xác thực.
+        int requestedCombo = request.combo() == null ? player.getCombo() : Math.max(0, request.combo());
+        if (request.combo() != null && request.combo() < 0) {
+            warnClamp(player, sessionId, "combo", request.combo(), 0);
+        }
+        player.syncVerifiedCombo(requestedCombo);
+        int combo = Math.min(requestedCombo, player.getVerifiedCombo());
+        if (request.combo() != null && request.combo() > combo) {
+            warnClamp(player, sessionId, "combo", request.combo(), combo);
+        }
+
+        int maxAllowedBest = Math.max(player.getBestCombo(), Math.max(combo, player.getVerifiedBestCombo()));
+        int requestedBest = request.bestCombo() == null ? Math.max(player.getBestCombo(), combo) : request.bestCombo();
+        int bestCombo = Math.max(Math.max(player.getBestCombo(), combo), Math.min(Math.max(0, requestedBest), maxAllowedBest));
+        if (request.bestCombo() != null && request.bestCombo() != bestCombo) {
+            warnClamp(player, sessionId, "bestCombo", request.bestCombo(), bestCombo);
+        }
+
+        // 5. Đợt (wave): không giảm, mỗi lần báo tăng tối đa 1, và khớp tổng địch đã hạ/chịu sát thương.
+        int prevWave = Math.max(1, player.getWave());
+        int requestedWave = request.wave() == null ? prevWave : request.wave();
+        int wave = Math.max(prevWave, Math.min(requestedWave, prevWave + 1));
+        if (wave > prevWave) {
+            int maxKillsAndBeam = player.getVerifiedKills() + (player.getVerifiedKills() / KILLS_PER_HYPER_BEAM) * MAX_ENEMY_COUNT;
+            int maxSurvivableMisses = (SERVER_MAX_HP - 1 + player.getTotalHealed()) / DAMAGE_PER_ENEMY_REACH_BOTTOM;
+            if (maxKillsAndBeam + maxSurvivableMisses < totalEnemiesThroughWave(prevWave)) {
+                wave = prevWave;
+            }
+        }
+        if (request.wave() != null && request.wave() != wave) {
+            warnClamp(player, sessionId, "wave", request.wave(), wave);
+        }
+
+        int wrong = request.wrongInputs() == null
+                ? player.getWrongInputs()
+                : Math.max(player.getWrongInputs(), request.wrongInputs());
+        if (request.wrongInputs() != null && request.wrongInputs() != wrong) {
+            warnClamp(player, sessionId, "wrongInputs", request.wrongInputs(), wrong);
+        }
+
         player.applyReport(hp, maxHp, score, combo, bestCombo, wave, wrong);
     }
 
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
+    private static int totalEnemiesThroughWave(int maxWave) {
+        int total = 0;
+        for (int w = 1; w <= maxWave; w++) {
+            boolean boss = w % BOSS_EVERY_N_WAVES == 0;
+            int raw = Math.min(MAX_ENEMY_COUNT, BASE_ENEMY_COUNT + (w - 1) * ENEMIES_PER_WAVE_INCREMENT);
+            int minions = boss ? Math.max(3, (int) Math.round(raw * 0.5d)) : raw;
+            total += minions + (boss ? 1 : 0);
+        }
+        return total;
+    }
+
+    private static void warnClamp(AirDefensePlayer player, String sessionId, String field, long sent, long accepted) {
+        int count = player.recordSuspiciousClamp();
+        log.warn("AirDefence report clamped userId={} sessionId={} clampCount={} field={} sent={} accepted={}",
+                player.getUserId(), sessionId, count, field, sent, accepted);
     }
 
     // ----------------------------------------------------------------- finish
