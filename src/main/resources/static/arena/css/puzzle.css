@@ -356,3 +356,128 @@ span.puzzle-avatar { display: grid; place-items: center; background: var(--color
     .puzzle-podium { gap: 8px; }
     .puzzle-rounds th, .puzzle-rounds td { padding: 8px 6px; }
 }
+
+html[data-theme="dark"] :is(
+    .puzzle-dot.is-current,
+    .puzzle-dot.is-drawn,
+    span.puzzle-avatar,
+    .puzzle-badge--draw,
+    .puzzle-secret strong,
+    .puzzle-tools [data-tool][aria-pressed='true'],
+    .puzzle-width[aria-pressed='true'],
+    .puzzle-podium__place.is-me strong,
+    .puzzle-podium span.puzzle-avatar,
+    .puzzle-rounds td.is-drawer
+) {
+    color: var(--color-on-surface);
+}
+
+/* ---- Draw & Guess: keep 3 guess lines fixed and place the answer box directly underneath in the side column */
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-side { min-width: 0; }
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses {
+    display: grid;
+    grid-template-rows: auto 104px;
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses h2 { grid-row: 1; grid-column: 1; }
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses ol,
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses__empty { grid-row: 2; grid-column: 1; }
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses ol {
+    height: 104px;
+    max-height: 104px;
+    overflow: hidden;
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 10px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses li strong {
+    flex: none;
+    max-width: 44%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-inline-end: 2px;
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses li span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses__empty { align-self: start; }
+
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer-dock {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer-dock:not(:has(> :not([hidden]))) { display: none; }
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer {
+    min-width: 0;
+    gap: 6px;
+}
+#jlabBaseContent.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer .sr-slots {
+    min-height: 36px;
+    gap: 3px;
+}
+#jlabBaseContent.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer .sr-slot {
+    width: 30px;
+    min-width: 0;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    font-size: 1.125rem;
+}
+#jlabBaseContent.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer .sr-ime-preview {
+    font-size: var(--text-xs);
+    text-align: center;
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer-tools {
+    justify-content: space-between;
+    gap: 4px 8px;
+    font-size: var(--text-xs);
+}
+.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer-tools span {
+    flex: 1;
+    min-width: 0;
+    text-align: start;
+}
+
+@media (max-width: 900px) {
+    .puzzle-page[data-game-slug='draw-guess'] .puzzle-guesses ol {
+        height: 104px;
+        max-height: 104px;
+    }
+    .puzzle-page[data-game-slug='draw-guess']:has(.puzzle-answer:not([hidden])) {
+        padding-bottom: max(124px, calc(108px + env(safe-area-inset-bottom, 0px)));
+    }
+    .puzzle-page[data-game-slug='draw-guess'] .puzzle-answer-dock:has(> .puzzle-answer:not([hidden])) {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 20;
+        padding: 10px 14px max(10px, env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--color-outline-variant);
+        background: var(--color-surface-lowest);
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.14);
+    }
+    .puzzle-page[data-game-slug='draw-guess'] .puzzle-answer {
+        position: static;
+        margin: 0;
+        padding: 0;
+        border-top: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+    #jlabBaseContent.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer .sr-slots {
+        min-height: 44px;
+        gap: 5px;
+    }
+    #jlabBaseContent.puzzle-page[data-game-slug='draw-guess'] .puzzle-answer .sr-slot {
+        width: 36px;
+        height: 42px;
+        font-size: 1.25rem;
+    }
+}

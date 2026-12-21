@@ -14,7 +14,9 @@ import com.jlas.shadowing.util.VideoOwnership;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.util.*;
 
 @Service
@@ -27,6 +29,7 @@ public class SubtitleService {
     @Autowired @Lazy private ProcessingJobService processingJobService;
     @Autowired private SubtitleQualityReviewService subtitleQualityReviewService;
     @Autowired private SubtitleRegenerationService regeneration;
+    @Autowired(required = false) private PlatformTransactionManager transactionManager;
 
     public List<Subtitle> getByVideoId(Long videoId) {
         List<Subtitle> subtitles = subtitleRepository.findByVideoIdOrderBySortOrderAscStartTimeAsc(videoId);
@@ -156,13 +159,22 @@ public class SubtitleService {
         return left != null && right != null && Math.abs(left - right) < 0.0001d;
     }
 
-    @Transactional
     public Subtitle regenerate(Long id, String overrideText) {
-        Subtitle sub = getEditableSubtitle(id);
-        String text = overrideText != null && !overrideText.isBlank() ? overrideText : sub.getText();
-        String cleanText = SubtitleText.normalizeJapanese(text);
-        String lang = sub.getVideo().getTargetLanguage() != null ? sub.getVideo().getTargetLanguage() : "vi";
-        return saveRegenerated(sub, cleanText, openRouterService.regenerateJapanese(cleanText, lang));
+        record Input(String cleanText, String lang) {}
+        Input input = inTx(() -> {
+            Subtitle sub = getEditableSubtitle(id);
+            String text = overrideText != null && !overrideText.isBlank() ? overrideText : sub.getText();
+            String cleanText = SubtitleText.normalizeJapanese(text);
+            String lang = sub.getVideo().getTargetLanguage() != null ? sub.getVideo().getTargetLanguage() : "vi";
+            return new Input(cleanText, lang);
+        });
+        Map<String, String> processed = openRouterService.regenerateJapanese(input.cleanText(), input.lang());
+        return inTx(() -> saveRegenerated(getEditableSubtitle(id), input.cleanText(), processed));
+    }
+
+    private <T> T inTx(java.util.function.Supplier<T> work) {
+        if (transactionManager == null) return work.get();
+        return new TransactionTemplate(transactionManager).execute(status -> work.get());
     }
 
     public record RegeneratedLine(Subtitle subtitle, int creditCharged) {
