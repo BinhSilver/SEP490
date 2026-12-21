@@ -80,7 +80,16 @@
   }
   function jaHtml(text, furigana) {
     var F = root && root.JpathFurigana;
-    if (furigana && F && typeof F.toRuby === 'function') return F.toRuby(furigana);
+    if (furigana && F && typeof F.toRuby === 'function') {
+      var raw = text == null ? '' : String(text);
+      var furi = String(furigana);
+      if (raw && furi.length > raw.length + 2 && furi.indexOf(raw + '(') === 0 && furi.charAt(furi.length - 1) === ')'
+          && !/^[㐀-鿿々ヶ]+$/.test(raw) && typeof F.alignFurigana === 'function') {
+        var aligned = F.alignFurigana(raw, furi.slice(raw.length + 1, -1));
+        return aligned ? F.toRuby(aligned) : esc(raw);
+      }
+      return F.toRuby(furi);
+    }
     return esc(text);
   }
   function has(v) { return v !== null && v !== undefined && v !== ''; }

@@ -278,6 +278,141 @@ public final class JpathKanaText {
                 || (cp >= 0x3400 && cp <= 0x4DBF) || cp == 0x3005);
     }
 
+    /**
+     * Aligns {@code expression} and {@code reading} into inline {@code 漢字(かな)} markup understood by
+     * {@code JpathFurigana.toRuby} (e.g. {@code 晩ご飯 + ばんごはん → 晩(ばん)ご飯(はん)},
+     * {@code 出張＜する＞ + しゅっちょう＜する＞ → 出張(しゅっちょう)＜する＞}). Returns {@code null} when there is no Kanji or the
+     * reading cannot be aligned cleanly onto Kanji runs.
+     */
+    public static String vocabFurigana(String expression, String reading) {
+        if (expression == null || reading == null) {
+            return null;
+        }
+        String expr = expression.trim();
+        String read = reading.trim();
+        if (expr.isEmpty() || read.isEmpty() || expr.equals(read) || !containsCjk(expr)) {
+            return null;
+        }
+        if (isWaveDash(read.charAt(0)) && !isWaveDash(expr.charAt(0))) {
+            read = read.substring(1).trim();
+        }
+        for (char sep : new char[] {';', '/', '／'}) {
+            if (read.indexOf(sep) >= 0 && expr.indexOf(sep) < 0) {
+                read = read.substring(0, read.indexOf(sep)).trim();
+            }
+        }
+        if (read.isEmpty()) {
+            return null;
+        }
+        java.util.List<String> segs = new java.util.ArrayList<>();
+        java.util.List<Boolean> kanjiSegs = new java.util.ArrayList<>();
+        int i = 0;
+        while (i < expr.length()) {
+            boolean k = isRubyKanji(expr.charAt(i));
+            int j = i + 1;
+            while (j < expr.length() && isRubyKanji(expr.charAt(j)) == k) {
+                j++;
+            }
+            segs.add(expr.substring(i, j));
+            kanjiSegs.add(k);
+            i = j;
+        }
+        return alignSegments(segs, kanjiSegs, 0, read, 0);
+    }
+
+    private static String alignSegments(java.util.List<String> segs, java.util.List<Boolean> kanjiSegs, int idx,
+            String read, int rpos) {
+        while (rpos < read.length() && Character.isWhitespace(read.charAt(rpos))) {
+            rpos++;
+        }
+        if (idx == segs.size()) {
+            return rpos == read.length() ? "" : null;
+        }
+        String val = segs.get(idx);
+        if (!kanjiSegs.get(idx)) {
+            int next = matchLiteral(val, read, rpos);
+            if (next < 0) {
+                String trimmed = val.trim();
+                if (idx == segs.size() - 1 && rpos == read.length() && !trimmed.isEmpty()
+                        && "＜<（([〔〜～~".indexOf(trimmed.charAt(0)) >= 0) {
+                    return val;
+                }
+                return null;
+            }
+            String rest = alignSegments(segs, kanjiSegs, idx + 1, read, next);
+            return rest == null ? null : val + rest;
+        }
+        if (idx == segs.size() - 1) {
+            String slice = read.substring(rpos).trim();
+            return isRubyReading(slice) ? val + "(" + slice + ")" : null;
+        }
+        for (int end = rpos + 1; end <= read.length(); end++) {
+            String slice = read.substring(rpos, end).trim();
+            if (!isRubyReading(slice)) {
+                continue;
+            }
+            String rest = alignSegments(segs, kanjiSegs, idx + 1, read, end);
+            if (rest != null) {
+                return val + "(" + slice + ")" + rest;
+            }
+        }
+        return null;
+    }
+
+    private static int matchLiteral(String lit, String read, int rpos) {
+        int i = 0;
+        int j = rpos;
+        while (i < lit.length()) {
+            if (Character.isWhitespace(lit.charAt(i))) {
+                i++;
+                while (j < read.length() && Character.isWhitespace(read.charAt(j))) {
+                    j++;
+                }
+                continue;
+            }
+            while (j < read.length() && Character.isWhitespace(read.charAt(j))) {
+                j++;
+            }
+            if (j >= read.length() || normAlignChar(lit.charAt(i)) != normAlignChar(read.charAt(j))) {
+                return -1;
+            }
+            i++;
+            j++;
+        }
+        return j;
+    }
+
+    private static char normAlignChar(char c) {
+        if (isWaveDash(c)) {
+            return '~';
+        }
+        String n = Normalizer.normalize(String.valueOf(c), Normalizer.Form.NFKC);
+        char ch = n.isEmpty() ? c : n.charAt(0);
+        return ch >= 'ァ' && ch <= 'ヶ' ? (char) (ch - 0x60) : ch;
+    }
+
+    private static boolean isWaveDash(char c) {
+        return c == '〜' || c == '～' || c == '~';
+    }
+
+    private static boolean isRubyKanji(char c) {
+        return (c >= '\u3400' && c <= '\u9FFF') || c == '々' || c == 'ヶ';
+    }
+
+    private static boolean isRubyReading(String s) {
+        if (s == null || s.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            boolean kana = (c >= 'ぁ' && c <= 'ゖ') || (c >= 'ァ' && c <= 'ヺ') || c == 'ー';
+            if (!kana) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Lowercase, strip diacritics (NFD minus marks), đ → d, collapse whitespace; null → "". */
     public static String foldVi(String text) {
         if (text == null) {
