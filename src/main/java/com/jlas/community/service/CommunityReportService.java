@@ -6,16 +6,13 @@ import com.jlas.community.dto.CommunityDtos.ReportRequest;
 import com.jlas.community.dto.CommunityDtos.ReportResult;
 import com.jlas.community.entity.CommunityComment;
 import com.jlas.community.entity.CommunityContent;
-import com.jlas.community.entity.CommunityPost;
 import com.jlas.community.entity.CommunityReport;
-import com.jlas.community.enums.CommunityContentType;
 import com.jlas.community.enums.CommunityStatus;
 import com.jlas.community.enums.ReportStatus;
 import com.jlas.community.enums.ReportTargetType;
 import com.jlas.community.handler.SourceReportSupport;
 import com.jlas.community.repository.CommunityCommentRepository;
 import com.jlas.community.repository.CommunityContentRepository;
-import com.jlas.community.repository.CommunityPostRepository;
 import com.jlas.community.repository.CommunityReportRepository;
 import com.jlas.community.service.CommunityAccessService.Target;
 import com.jlas.moderation.service.UserActionPolicyPort;
@@ -26,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -35,8 +31,6 @@ import java.util.Optional;
  * Khi số báo cáo OPEN đạt {@code community.report.content-hide-threshold} (nội dung) hoặc
  * {@code community.report.comment-hide-threshold} (bình luận), mặc định 3, thì đối tượng chuyển
  * TEMPORARILY_HIDDEN ngay trong cùng transaction; moderator xử lý tiếp ở /admin/moderation/reports.
- * Chống hùa nhau báo cáo sai: đối tượng kiểm duyệt viên đã xét và GIỮ LẠI (báo cáo REJECTED) không tự ẩn lại khi bị
- * báo cáo tiếp — báo cáo mới chỉ vào hàng chờ — trừ khi tác giả sửa nội dung sau lần xét đó.
  * Báo cáo NỘI DUNG của loại có {@link SourceReportSupport} (video Shadowing) đi thẳng sang luồng của nguồn.
  */
 @Service
@@ -48,7 +42,6 @@ public class CommunityReportService {
     private final CommunityContentRepository contents;
     private final CommunityCommentRepository comments;
     private final CommunityReportRepository reports;
-    private final CommunityPostRepository posts;
     private final UserActionPolicyPort actionPolicy;
     private final CommunityNotifier notifier;
 
@@ -89,7 +82,7 @@ public class CommunityReportService {
         CommunityContent row = access.lockInteractable(target).row();
         CommunityReport saved = save(request, viewerId, ReportTargetType.CONTENT, row.getId());
         row.setReportCount(row.getReportCount() + 1);
-        boolean hidden = reachedThreshold(ReportTargetType.CONTENT, row.getId(), lastEdited(row));
+        boolean hidden = reachedThreshold(ReportTargetType.CONTENT, row.getId());
         if (hidden) row.setStatus(CommunityStatus.TEMPORARILY_HIDDEN.name());
         contents.save(row);
         notifier.contentReported(target.source(), viewerId, "R" + saved.getId(), hidden);
@@ -118,7 +111,7 @@ public class CommunityReportService {
         }
         CommunityReport saved = save(request, viewerId, ReportTargetType.COMMENT, comment.getId());
         comment.setReportCount(comment.getReportCount() + 1);
-        boolean hidden = reachedThreshold(ReportTargetType.COMMENT, comment.getId(), comment.getUpdatedAt());
+        boolean hidden = reachedThreshold(ReportTargetType.COMMENT, comment.getId());
         if (hidden) comment.setStatus(CommunityStatus.TEMPORARILY_HIDDEN.name());
         comments.saveAndFlush(comment);
         if (hidden) access.refreshCommentCount(row);
@@ -141,21 +134,10 @@ public class CommunityReportService {
         }
     }
 
-    /**
-     * So với số báo cáo OPEN (không tính báo cáo đã xử lý) để nội dung đã khôi phục không bị ẩn lại ngay. Đã được kiểm
-     * duyệt viên giữ lại và chưa sửa kể từ đó ({@code lastEdited} null hoặc trước lần giữ lại) → không tự ẩn nữa.
-     */
-    private boolean reachedThreshold(ReportTargetType type, Long targetId, LocalDateTime lastEdited) {
+    /** So với số báo cáo OPEN (không tính báo cáo đã xử lý) để nội dung đã khôi phục không bị ẩn lại ngay. */
+    private boolean reachedThreshold(ReportTargetType type, Long targetId) {
         long open = reports.countByTargetTypeAndTargetIdAndStatus(type.name(), targetId, ReportStatus.OPEN.name());
         int threshold = type == ReportTargetType.CONTENT ? contentHideThreshold : commentHideThreshold;
-        if (open < Math.max(1, threshold)) return false;
-        LocalDateTime kept = reports.lastResolvedAt(type.name(), targetId, ReportStatus.REJECTED.name());
-        return kept == null || (lastEdited != null && lastEdited.isAfter(kept));
-    }
-
-    /** Lần tác giả sửa bài viết gần nhất; loại nội dung khác (bộ flashcard...) không theo dõi lần sửa → null. */
-    private LocalDateTime lastEdited(CommunityContent row) {
-        if (!CommunityContentType.POST.equals(row.getContentType())) return null;
-        return posts.findById(row.getContentId()).map(CommunityPost::getEditedAt).orElse(null);
+        return open >= Math.max(1, threshold);
     }
 }

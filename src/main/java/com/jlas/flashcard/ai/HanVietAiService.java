@@ -43,30 +43,6 @@ public interface HanVietAiService {
     /** Generate complete draft cards from free-form source data, without persisting them. */
     List<CardEnrichResult> generateImportCards(String text);
 
-    default AiCallOutcome<CardEnrichResult> enrichFromKanjiTracked(String kanji) {
-        CardEnrichResult result = enrichFromKanji(kanji);
-        return new AiCallOutcome<>(result, result != null);
-    }
-
-    default AiCallOutcome<List<CardEnrichResult>> enrichBatchFromKanjiTracked(List<String> kanjiList) {
-        List<CardEnrichResult> results = enrichBatchFromKanji(kanjiList);
-        return new AiCallOutcome<>(results, results != null && !results.isEmpty());
-    }
-
-    default AiCallOutcome<String> enrichImportTextTracked(String text) {
-        String value = enrichImportText(text);
-        return new AiCallOutcome<>(value, value != null && !value.isBlank());
-    }
-
-    default AiCallOutcome<List<CardEnrichResult>> generateImportCardsTracked(String text) {
-        List<CardEnrichResult> cards = generateImportCards(text);
-        return new AiCallOutcome<>(cards, cards != null && !cards.isEmpty());
-    }
-
-    /** Kết quả kèm cờ cho biết AI thật (OpenRouter) đã được gọi thành công hay dùng từ điển dự phòng. */
-    record AiCallOutcome<T>(T result, boolean aiUsed) {
-    }
-
     record HanVietRequest(Long id, String front, String back) {
     }
 

@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -75,7 +76,8 @@ public class ShadowingVideoCommunityHandler implements CommunityContentTypeHandl
                 + "v.duration_seconds, v.created_at, " + THUMBNAIL + " AS thumbnail, " + LEVEL + " AS jlpt_level, "
                 + LINK + " AS link FROM video v WHERE v.id = :id";
         List<CommunitySource> rows = jdbc.query(sql, new MapSqlParameterSource("id", contentId), (rs, i) -> {
-            LocalDateTime created = rs.getObject("created_at", LocalDateTime.class);
+            Timestamp createdTs = rs.getTimestamp("created_at");
+            LocalDateTime created = createdTs == null ? null : createdTs.toLocalDateTime();
             Long ownerId = rs.getObject("owner_id") == null ? null : rs.getLong("owner_id");
             String moderation = rs.getString("moderation_status");
             boolean publicReady = new ShadowingLibraryCatalog.Entry(rs.getLong("id"), rs.getString("title"), null,

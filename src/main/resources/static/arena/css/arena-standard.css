@@ -68,7 +68,7 @@
     .ar-seg.ar-standard-tabs::before { border-radius: 999px; }
     :is(.ar-mobile-bar,.ar-banner) { color: var(--color-on-surface); background: var(--color-surface-lowest); border-color: var(--color-outline-variant); box-shadow: none; }
     /* Searching for an opponent: one plain page background, no lighter box behind the text. */
-    .ar-search-overlay { background: var(--color-background); --vs-ink: var(--color-on-surface); --vs-muted: var(--color-on-surface-variant); }
+    .ar-search-overlay { background: var(--color-background); }
     .ar-search-overlay__panel { color: var(--color-on-surface); background: transparent; border-color: transparent; box-shadow: none; }
     :is(.ar-room-head,.ar-section-head) { border-color: transparent; }
     :is(.ar-vs,.ar-code,.ar-versus) { color: var(--color-primary); font-family: var(--font-body); font-weight: 500; text-shadow: none; }
@@ -97,11 +97,3 @@ html:not(#_):not(#_):not(#_):not(#_) #jlabBasePage.arena-standard :is(input:not(
 html:not(#_):not(#_):not(#_):not(#_) #jlabBasePage.arena-standard :is(input,textarea,.jl-select__trigger)[aria-invalid='true'] { border-color: var(--color-error) !important; outline-color: var(--color-error) !important; }
 @media(max-width:600px) { #jlabBasePage.arena-standard.jl-ui-kit #jlabBaseContent h1 { font-size: var(--text-2xl); } }
 @media(prefers-reduced-motion:reduce) { #jlabBasePage.arena-standard .ar-standard-tabs::before { transition: none; } }
-
-html:not([data-theme="dark"]) #jlabBasePage.arena-standard.jl-ui-kit #jlabBaseContent .ar-search-overlay { --vs-gold: var(--color-warning); }
-html[data-theme="dark"] #jlabBasePage.arena-standard.jl-ui-kit #jlabBaseContent :is(.ar-chip:not(.ar-chip--ok):not(.ar-chip--bad):not(.ar-chip--gold),.ar-chip--accent,.ar-shop-item__ribbon,.vs__tag:not(.vs__tag--ok):not(.vs__tag--bad),.vs__tag--me,.ar-room-skins__item[aria-pressed='true'],.ar-room-skins output,.ar-room-setup__cards-head button,.ar-game-card__tag,.ar-game-card__modes,.ar-kicker,.ar-step__no,.ar-tag,.ar-badge,.ar-shop-item__badge,.ar-shop-item__price,.ar-shop-item.is-equipped .ar-shop-item__owned,.ar-deck-tag,.ar-setup-game__tag,.ar-setup-game__change,.kc-podium-level,.kc-progress,.kc-rank__me,.memory-mini-tag,.ar-code,.ar-versus,.ar-seg button[aria-selected='true'],.ar-mode-list button[aria-pressed='true'],.ar-mode-list button[aria-checked='true'],.ar-mode-list button.is-active,.ar-mode-list button i,.kc-levels button,.kc-words li:not(.is-found),.kc-levels button[aria-pressed='true']) { color: var(--color-on-surface); }
-html[data-theme="dark"] #jlabBasePage.arena-standard.jl-ui-kit #jlabBaseContent :is(.ar-btn,.kc-help-btn,.kc-hint,.gp-soft-btn,.ar-icon-btn,.vs-icon-btn):not(.ar-btn--primary):not(.ar-btn--dark):not(.ar-btn--danger):not(.kc-gate__btn) { color: var(--color-on-surface); }
-html[data-theme="dark"] #jlabBasePage.arena-standard.jl-ui-kit :is(.ar-dialog,.kc-tut) :is(.ar-btn:not(.ar-btn--primary),.kc-tut__btn--ghost,.kc-tut__close,.ar-icon-btn,.kc-tut__step) { color: var(--color-on-surface); }
-html[data-theme="dark"] #jlabBasePage.arena-standard.jl-ui-kit .ar-shop-tier--starter { color: #1f2937; }
-html[data-theme="dark"] #jlabBasePage.arena-standard.jl-ui-kit .jl-tabs button[aria-selected="true"] { color: var(--color-on-surface); }
-html[data-theme="dark"] #jlabBasePage.arena-standard.jl-ui-kit #jlabBaseContent :is(.ar-deck__thumb,.ar-step--deck [data-level-list] .ar-deck__thumb,.ar-avatar,.ar-vs,.ar-result-lines .ar-rank) { background: var(--dark-button, #8f4c89); color: var(--dark-on-button, #fff); }

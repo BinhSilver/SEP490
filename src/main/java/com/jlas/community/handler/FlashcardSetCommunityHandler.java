@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,11 +45,11 @@ public class FlashcardSetCommunityHandler implements CommunityContentTypeHandler
                 + "(SELECT COUNT(*) FROM flashcard_card fc2 WHERE fc2.set_id = s.id) AS card_count "
                 + "FROM flashcard_set s WHERE s.id = :id AND s.deleted_at IS NULL";
         List<CommunitySource> rows = jdbc.query(sql, new MapSqlParameterSource("id", contentId), (rs, i) -> {
-            LocalDateTime created = rs.getObject("created_at", LocalDateTime.class);
+            Timestamp created = rs.getTimestamp("created_at");
             return new CommunitySource(contentType(), rs.getLong("id"), rs.getString("title"),
                     rs.getString("description"), rs.getLong("owner_id"), rs.getString("thumbnail_url"),
                     rs.getString("link"), rs.getString("jlpt_level"),
-                    created, rs.getInt("is_public") == 1,
+                    created == null ? null : created.toLocalDateTime(), rs.getInt("is_public") == 1,
                     Map.of("cardCount", rs.getLong("card_count")), null);
         });
         return rows.stream().findFirst();

@@ -9,7 +9,6 @@ import com.jlas.kaiwa.model.Scenario;
 import com.jlas.kaiwa.model.ScenarioSuggestedReply;
 import com.jlas.kaiwa.model.TextAnnotationCache;
 import com.jlas.kaiwa.repository.ConversationMessageRepository;
-import com.jlas.kaiwa.repository.ConversationSessionRepository;
 import com.jlas.kaiwa.repository.ScenarioSuggestedReplyRepository;
 import com.jlas.kaiwa.repository.TextAnnotationCacheRepository;
 import com.jlas.kaiwa.service.ai.OpenRouterClient;
@@ -23,11 +22,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class SuggestedReplyService {
@@ -38,10 +34,6 @@ public class SuggestedReplyService {
     private final ObjectMapper objectMapper;
     private final ScenarioContentService scenarioContent;
     private final ConversationMessageRepository messageRepository;
-    @Autowired(required = false)
-    private ConversationSessionRepository sessionRepository;
-    @Autowired(required = false)
-    private PlatformTransactionManager transactionManager;
 
     /** Shared two-character chunks needed before the AI's line is taken to point at one next state. */
     private static final int MIN_BRANCH_OVERLAP = 2;
@@ -76,81 +68,48 @@ public class SuggestedReplyService {
                 .toList();
     }
 
-    public List<String> suggestionsForSession(Long sessionId) {
-        return suggestionsInternal(sessionId, null);
-    }
-
+    @Transactional
     public List<String> suggestions(ConversationSession session) {
-        return suggestionsInternal(null, session);
-    }
+        Scenario scenario = session.getScenario();
+        String stateName = session.getCurrentState() != null ? session.getCurrentState().getName() : null;
 
-    private List<String> suggestionsInternal(Long sessionId, ConversationSession passedSession) {
-        record AiInput(String title, String jlptLevel, String userRoleName, String stateName, String cacheKey, String hash) {}
-        record LookupResult(List<String> immediate, AiInput aiInput) {}
+        List<String> compact = scenarioContent.suggestedReplies(scenario, session.getCurrentState());
+        if (!compact.isEmpty()) return followConversation(session, compact);
 
-        LookupResult lookup = inTx(() -> {
-            ConversationSession session = sessionId != null && sessionRepository != null
-                    ? sessionRepository.findDetail(sessionId).orElse(passedSession)
-                    : passedSession;
-            if (session == null || session.getScenario() == null) {
-                return new LookupResult(List.of(), null);
-            }
-            Scenario scenario = session.getScenario();
-            String stateName = session.getCurrentState() != null ? session.getCurrentState().getName() : null;
+        List<ScenarioSuggestedReply> db = replyRepository.findForState(scenario.getId(), stateName);
+        if (!db.isEmpty()) {
+            return db.stream().map(ScenarioSuggestedReply::getContentJa).limit(5).toList();
+        }
 
-            List<String> compact = scenarioContent.suggestedReplies(scenario, session.getCurrentState());
-            if (!compact.isEmpty()) {
-                return new LookupResult(followConversation(session, compact), null);
-            }
-
-            List<ScenarioSuggestedReply> db = replyRepository.findForState(scenario.getId(), stateName);
-            if (!db.isEmpty()) {
-                return new LookupResult(db.stream().map(ScenarioSuggestedReply::getContentJa).limit(5).toList(), null);
-            }
-
-            String cacheKey = "suggest:" + scenario.getId() + ":" + (stateName == null ? "_" : stateName)
-                    + ":" + scenario.getJlptLevel();
-            String hash = sha256(cacheKey);
-            var cached = cacheRepository.findByContentHash(hash);
-            if (cached.isPresent() && cached.get().getFuriganaJson() != null) {
-                try {
-                    List<String> items = objectMapper.readValue(cached.get().getFuriganaJson(), new TypeReference<>() {});
-                    return new LookupResult(items, null);
-                } catch (Exception ignored) {
-                }
-            }
-            String userRoleName = scenario.getUserRole() != null ? scenario.getUserRole().getName() : "learner";
-            return new LookupResult(null, new AiInput(
-                    scenario.getTitle(), scenario.getJlptLevel(), userRoleName, stateName != null ? stateName : "", cacheKey, hash));
-        });
-
-        if (lookup.immediate() != null) return lookup.immediate();
-        if (lookup.aiInput() == null) return List.of();
-
-        AiInput input = lookup.aiInput();
-        List<String> ai = callAi(input.title(), input.jlptLevel(), input.userRoleName(), input.stateName());
-        inTx(() -> {
+        String cacheKey = "suggest:" + scenario.getId() + ":" + (stateName == null ? "_" : stateName)
+                + ":" + scenario.getJlptLevel();
+        String hash = sha256(cacheKey);
+        var cached = cacheRepository.findByContentHash(hash);
+        if (cached.isPresent() && cached.get().getFuriganaJson() != null) {
+            // reuse furigana_json field to store JSON array of strings for suggestions
             try {
-                TextAnnotationCache row = cacheRepository.findByContentHash(input.hash()).orElseGet(TextAnnotationCache::new);
-                row.setContentHash(input.hash());
-                row.setContentJa(input.cacheKey());
-                row.setFuriganaJson(objectMapper.writeValueAsString(ai));
-                row.setSource("ai");
-                cacheRepository.save(row);
+                return objectMapper.readValue(cached.get().getFuriganaJson(), new TypeReference<>() {});
             } catch (Exception ignored) {
             }
-            return null;
-        });
+        }
+
+        List<String> ai = callAi(session);
+        try {
+            TextAnnotationCache row = cacheRepository.findByContentHash(hash).orElseGet(TextAnnotationCache::new);
+            row.setContentHash(hash);
+            row.setContentJa(cacheKey);
+            row.setFuriganaJson(objectMapper.writeValueAsString(ai));
+            row.setSource("ai");
+            cacheRepository.save(row);
+        } catch (Exception ignored) {
+        }
         return ai;
     }
 
-    private <T> T inTx(java.util.function.Supplier<T> work) {
-        if (transactionManager == null) return work.get();
-        return new TransactionTemplate(transactionManager).execute(status -> work.get());
-    }
-
-    private List<String> callAi(String title, String jlptLevel, String userRoleName, String stateName) {
+    private List<String> callAi(ConversationSession session) {
         try {
+            Scenario s = session.getScenario();
+            String state = session.getCurrentState() != null ? session.getCurrentState().getName() : "";
             String system = """
                     You generate short Japanese suggested replies for a language learner.
                     Return ONLY a JSON array of 3 to 5 short Japanese strings.
@@ -158,10 +117,10 @@ public class SuggestedReplyService {
                     Do NOT spoil future plot. Optional hints only.
                     Example: ["一人です。","二人です。","予約しました。"]
                     """;
-            String user = "Scenario: " + title
-                    + "\nJLPT: " + jlptLevel
-                    + "\nState: " + stateName
-                    + "\nUser role: " + userRoleName;
+            String user = "Scenario: " + s.getTitle()
+                    + "\nJLPT: " + s.getJlptLevel()
+                    + "\nState: " + state
+                    + "\nUser role: " + (s.getUserRole() != null ? s.getUserRole().getName() : "learner");
             String raw = openRouterClient.complete(com.jlas.common.ai.AiFeature.AI_CALL_SUGGEST, system, List.of(), user);
             int a = raw.indexOf('[');
             int b = raw.lastIndexOf(']');

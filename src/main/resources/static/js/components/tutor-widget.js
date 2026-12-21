@@ -1,6 +1,5 @@
 /*
  * Chatbot gia sư J-LAS: nút nổi ở trang chủ, trả lời câu hỏi tiếng Nhật bằng nội dung giáo trình có trích nguồn.
- * Trang khác (tra cứu, lộ trình) không có nút nổi; khung chat được tạo khi một nút AI của trang gọi open(câu hỏi).
  * Tách khỏi AI Call. Lịch sử lưu theo tài khoản trong tab hiện tại (sessionStorage); máy chủ không lưu cuộc trò chuyện.
  */
 (function (root, factory) {
@@ -41,8 +40,6 @@
   };
   var els = {};
   var initialized = false;
-  var checking = null; // lần kiểm tra máy chủ đang chạy
-  var returnFocus = null; // phần tử nhận lại focus khi đóng khung chat ở trang không có nút nổi
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -256,9 +253,6 @@
     if (open) {
       render();
       (els.input.disabled ? els.panel : els.input).focus();
-    } else if (els.toggle.hidden) {
-      if (returnFocus && returnFocus.isConnected) returnFocus.focus();
-      returnFocus = null;
     } else if (!els.wrap.hidden) {
       els.toggle.focus();
     }
@@ -322,14 +316,8 @@
     });
   }
 
-  function checkService() {
-    if (!checking) checking = runServiceCheck().finally(function () { checking = null; });
-    return checking;
-  }
-
-  async function runServiceCheck() {
+  async function checkService() {
     try {
-      await window.JlasAuth.ready;
       var status = await request('/api/tutor/status');
       if (status && status.enabled) {
         state.maxChars = status.maxQuestionChars || state.maxChars;
@@ -348,20 +336,8 @@
     try { return window.localStorage.getItem(VISIBILITY_KEY) !== '1'; } catch (e) { return true; }
   }
 
-  function isHome() {
-    return document.body.classList.contains('page-home') && !isHiddenPath(window.location.pathname);
-  }
-
-  function create() {
-    load();
-    build();
-    els.toggle.hidden = !isHome();
-    render();
-    checkService();
-  }
-
   async function mount() {
-    var onHome = isHome();
+    var onHome = document.body.classList.contains('page-home') && !isHiddenPath(window.location.pathname);
     var setting = document.querySelector('[data-tutor-visibility]');
     var auth = window.JlasAuth;
     if ((!onHome && !setting) || !auth) return;
@@ -377,7 +353,10 @@
         els.wrap.hidden = !visible;
         if (!visible && state.open) setOpen(false);
       } else if (visible) {
-        create();
+        load();
+        build();
+        render();
+        checkService();
       }
     }
 
@@ -401,17 +380,11 @@
     syncVisibility();
   }
 
-  /** Mở khung chat và hỏi luôn; false khi chưa đăng nhập, ở trang kiểm tra, hoặc đã tắt gia sư ở trang chủ. */
+  /** Mở khung chat nếu nút gia sư đang hiện. */
   function open(question) {
-    var auth = window.JlasAuth;
-    if (!auth || !auth.isLoggedIn() || isHiddenPath(window.location.pathname)) return false;
-    if (isHome() && !isVisible()) return false;
-    if (!state.open) returnFocus = document.activeElement;
-    if (!els.wrap) create();
-    else if (state.serviceMessage) checkService(); // lần trước lỗi thì thử lại
+    if (!els.wrap || els.wrap.hidden) return false;
     setOpen(true);
-    // ask() bỏ qua câu hỏi khi chưa biết máy chủ có bật gia sư không, nên phải đợi kiểm tra xong.
-    if (question) Promise.resolve(checking).then(function () { return ask(question); });
+    if (question) ask(question);
     return true;
   }
 

@@ -139,17 +139,7 @@
   /** <time> hiện thời gian tương đối, rê chuột (title) thấy ngày giờ đầy đủ. */
   function timeTag(value) {
     if (!value) return '';
-    return '<time data-relative datetime="' + esc(value) + '" title="' + esc(formatDate(value)) + '">' + esc(relativeTime(value)) + '</time>';
-  }
-
-  // Trang để mở lâu: "vừa xong" phải tự thành "1 phút trước", "2 phút trước"... mà không cần tải lại.
-  if (global.document && typeof global.setInterval === 'function') {
-    global.setInterval(function () {
-      global.document.querySelectorAll('time[data-relative]').forEach(function (node) {
-        var text = relativeTime(node.getAttribute('datetime'));
-        if (text && node.textContent !== text) node.textContent = text;
-      });
-    }, 60000);
+    return '<time datetime="' + esc(value) + '" title="' + esc(formatDate(value)) + '">' + esc(relativeTime(value)) + '</time>';
   }
 
   async function copyText(text) {

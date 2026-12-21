@@ -166,10 +166,7 @@
         ask.innerHTML = '<button type="button" class="inline-dict__notebook-btn" data-lu-ask-tutor>Hỏi gia sư về câu này</button>';
         ask.querySelector('button').addEventListener('click', function () {
           var tutor = root.JlasTutorWidget;
-          if (!tutor || !tutor.open('Dịch và giải thích câu: ' + selected)) {
-            this.textContent = root.JlasAuth && root.JlasAuth.isLoggedIn()
-              ? 'Không dùng được gia sư ở trang này' : 'Đăng nhập để hỏi gia sư AI';
-          }
+          if (tutor && typeof tutor.open === 'function') tutor.open('Dịch và giải thích câu: ' + selected);
         });
         card.appendChild(ask);
       }

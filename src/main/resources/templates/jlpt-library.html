@@ -4,16 +4,12 @@
 <body id="jlabBasePage" class="app-body jlpt-body jlas-ui-owned">
 <div id="jlabBaseShellMount"></div>
 <main id="jlabBaseContent" class="jlpt-page jlpt-library" data-inline-dictionary>
-    <header class="jlpt-banner">
-        <img class="jlpt-banner__background" src="/images/jlpt/jlpt-hero-banner-no-fox.png" width="2172" height="724" alt="" aria-hidden="true">
-        <img class="jlpt-banner__mascot" src="/images/jlpt/jlpt-sensei-mascot.png" width="200" height="300" alt="" aria-hidden="true">
-        <div class="jlpt-banner__copy">
-            <span class="jlpt-banner__label">Thi thử JLPT</span>
-            <h1>Luyện theo nhịp <span>đề thật.</span></h1>
-            <p>Chọn đề, chọn phần thi và tiếp tục đúng nơi bạn đang học.</p>
-            <div class="page-guide-actions"><a class="jlpt-library-practice-link" href="/jlpt/practice"><span class="material-symbols-outlined">filter_alt</span>Luyện theo dạng câu hỏi</a>
-            <a class="jlpt-library-history-link" href="/jlpt/history"><span class="material-symbols-outlined">history</span>Lịch sử làm bài</a><button id="jlpt-library-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button>
-            </div>
+    <header class="jlpt-library-intro">
+        <span class="jlpt-library-intro__eyebrow">Thi thử JLPT</span>
+        <h1>Luyện theo nhịp đề thật.</h1>
+        <p>Chọn đề, chọn phần thi và tiếp tục đúng nơi bạn đang học.</p>
+        <div class="page-guide-actions"><a class="jlpt-library-practice-link" href="/jlpt/practice"><span class="material-symbols-outlined">filter_alt</span>Luyện theo dạng câu hỏi</a>
+        <a class="jlpt-library-history-link" href="/jlpt/history"><span class="material-symbols-outlined">history</span>Lịch sử làm bài</a><button id="jlpt-library-guide" class="page-guide-button" type="button" disabled><span class="material-symbols-outlined" aria-hidden="true">help</span>Hướng dẫn</button>
         </div>
     </header>
     <section class="jlpt-library-list" aria-labelledby="examListTitle">
@@ -43,8 +39,7 @@
         <a id="jlptModeExam" class="is-exam" href="#"><span class="material-symbols-outlined">timer</span><strong>Luyện thi</strong><small>Tính giờ theo 3 phần GOI, Ngữ pháp &amp; Dokkai, Choukai.</small></a>
     </div>
 </dialog>
-<script th:src="@{/js/jlab-base-shell.js?v=20261219-no-wordmark}"></script>
+<script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script>
 <script th:src="@{/js/pages/jlpt-catalog-order.js?v=20261204-all-numbered}"></script>
-<script th:src="@{/js/pages/jlpt-library.js?v=20261219-locked-card-v1}"></script><script th:src="@{/js/components/page-guide.js?v=20261204-tour}"></script><script th:src="@{/js/pages/jlpt-library-guide.js?v=20261204-tour}"></script>
-<th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>
+<script th:src="@{/js/pages/jlpt-library.js?v=20261204-all-numbered}"></script><script th:src="@{/js/components/page-guide.js?v=20261204-tour}"></script><script th:src="@{/js/pages/jlpt-library-guide.js?v=20261204-tour}"></script>
 </body></html>

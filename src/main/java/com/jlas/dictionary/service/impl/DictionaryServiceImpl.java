@@ -845,13 +845,13 @@ public class DictionaryServiceImpl implements DictionaryService {
         for (Object[] row : textbookRepository.countSituationTaggedLessonsByTextbookIds(textbookIds, TAG_TYPE_TOPIC)) {
             situationLessonsByTextbook.put((Long) row[0], (Long) row[1]);
         }
-        // Mọi sách mở cho người đã đăng nhập (TextbookAccessPolicy), nên cờ locked luôn false.
+        // Vẫn hiện mọi sách; sách không học được mang cờ locked (FE hiện ổ khóa + hộp thoại nâng cấp).
         return textbooks.stream()
                 .map(t -> {
                     boolean topicBook = TextbookAccessPolicy.isTopicBook(t, situationLessonsByTextbook.getOrDefault(t.getId(), 0L));
                     TextbookResponse response = mapper.toTextbookResponse(t,
                             unitCountByTextbook.getOrDefault(t.getId(), 0L), topicBook);
-                    response.setLocked(!TextbookAccessPolicy.canStudy(viewer, t));
+                    response.setLocked(!TextbookAccessPolicy.canStudy(viewer, t, topicBook));
                     return response;
                 })
                 .toList();
@@ -872,7 +872,7 @@ public class DictionaryServiceImpl implements DictionaryService {
         if (textbookRepository.countOnyomiLessonsByTextbookId(textbookId) > 0) {
             throw new ApiException(ErrorCode.NOT_FOUND, "Textbook not found: " + textbookId);
         }
-        accessPolicy.requireApiAccess(viewer, textbook);   // khách → 401; mọi sách mở cho người đã đăng nhập
+        accessPolicy.requireApiAccess(viewer, textbook);   // sách bị khóa → 403 PREMIUM_REQUIRED (trừ sách nguồn lộ trình)
 
         List<Unit> units = unitRepository.findByTextbookIdOrderByOrderIndexAscIdAsc(textbookId);
         List<Lesson> lessons = viewDraft || openDraft
@@ -926,12 +926,23 @@ public class DictionaryServiceImpl implements DictionaryService {
         List<Lesson> lessons = canViewDraft()
                 ? lessonRepository.findByTagCodeAndStatusNot(code, STATUS_ARCHIVED)
                 : lessonRepository.findByTagCodeAndStatus(code, STATUS_PUBLISHED);
-        // Mỗi bài mang cờ locked theo sách chứa nó (TextbookAccessPolicy: mọi sách mở nên luôn false).
+        // Không trả 403: mỗi bài mang cờ locked theo sách chứa nó (nội dung bài vẫn chặn ở /content).
+        List<Long> textbookIds = lessons.stream().map(l -> l.getUnit().getTextbook().getId()).distinct().toList();
+        Map<Long, Long> topicLessonsByTextbook = new HashMap<>();
+        if (!textbookIds.isEmpty()) {
+            for (Object[] row : textbookRepository.countSituationTaggedLessonsByTextbookIds(textbookIds, TAG_TYPE_TOPIC)) {
+                topicLessonsByTextbook.put((Long) row[0], (Long) row[1]);
+            }
+        }
+        Map<Long, Boolean> lockedByTextbook = new HashMap<>();
         return TopicLessonsResponse.builder()
                 .topic(mapper.toTopicResponse(tag, (long) lessons.size()))
                 .lessons(lessons.stream().map(l -> {
+                    Textbook t = l.getUnit().getTextbook();
+                    boolean locked = lockedByTextbook.computeIfAbsent(t.getId(), id -> !TextbookAccessPolicy.canStudy(viewer, t,
+                            TextbookAccessPolicy.isTopicBook(t, topicLessonsByTextbook.getOrDefault(id, 0L))));
                     TopicLessonResponse response = mapper.toTopicLessonResponse(l);
-                    response.setLocked(!TextbookAccessPolicy.canStudy(viewer, l.getUnit().getTextbook()));
+                    response.setLocked(locked);
                     return response;
                 }).toList())
                 .build();
@@ -1085,7 +1096,7 @@ public class DictionaryServiceImpl implements DictionaryService {
                 .filter(l -> !("AMON".equals(l.getLessonType()) && "ONYOMI".equals(l.getSkill())))
                 .filter(l -> canViewDraft() || isPublished(l) || isOpenDraftLessonForLearner(l))
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Lesson not found: " + lessonId));
-        // Khách → 401; mọi sách mở cho người đã đăng nhập (trang /learning/lesson/{id} dùng chung API).
+        // Sách bị khóa → 403 PREMIUM_REQUIRED; sách nguồn lộ trình không chặn (trang /learning/lesson/{id} dùng chung API).
         accessPolicy.requireApiAccess(viewer, lesson.getUnit().getTextbook());
 
         LessonContentResponse response = mapper.toLessonContentResponse(lesson);

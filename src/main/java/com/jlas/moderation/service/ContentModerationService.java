@@ -172,8 +172,7 @@ public class ContentModerationService {
         String normalized = normalize(text);
         DenylistService.Snapshot terms = denylist.current();
         // The denylist version is part of the key so cached verdicts expire when terms change.
-        // v3: normalize() maps đ → d, so verdicts cached by v2 ("đm" looked SAFE) are not reused.
-        String hash = sha256("text-v3|" + terms.version() + "|" + canonical);
+        String hash = sha256("text-v2|" + terms.version() + "|" + canonical);
 
         // Cache hit (cùng nội dung đã chuẩn hóa chống lách)
         return logRepository.findFirstByContentHashOrderByCreatedAtDesc(hash)
@@ -386,8 +385,8 @@ public class ContentModerationService {
             """;
 
     /**
-     * Bài Cộng đồng phải liên quan tới tiếng Nhật, cả chữ lẫn ảnh/video. Bài chỉ có chữ và phần lớn là chữ Nhật
-     * ({@link #mostlyJapanese}) → đạt ngay (không gọi AI). Còn lại hỏi AI với nội dung bài
+     * Bài Cộng đồng phải liên quan tới tiếng Nhật, cả chữ lẫn ảnh/video. Bài chỉ có chữ và có kana → đạt ngay (không gọi
+     * AI). Còn lại hỏi AI với nội dung bài
      * + mô tả media đính kèm: "no" → BLOCKED (OFF_TOPIC), "yes"/"unsure" → SAFE. AI chưa cấu hình hoặc lỗi → SAFE (không
      * chặn người học vì sự cố bên ngoài). Kết quả theo nội dung được cache trong content_moderation_log.
      */
@@ -395,9 +394,9 @@ public class ContentModerationService {
         if (!enabled) return safeResult("Moderation disabled");
         String body = text == null ? "" : text.strip();
         boolean hasMedia = mediaContext != null && mediaContext.stream().anyMatch(StringUtils::hasText);
-        // Bài chỉ có chữ, phần lớn là chữ Nhật: đạt. Chỉ vài chữ kana thì vẫn hỏi AI ("あい bán giày giá rẻ" là spam).
-        // Có ảnh/video thì luôn hỏi AI để xét cả media (ảnh lạc đề kèm chữ tiếng Nhật).
-        if (!hasMedia && mostlyJapanese(body)) {
+        // Bài chỉ có chữ: có kana là đạt. Có ảnh/video thì luôn hỏi AI để xét cả media (ảnh lạc đề kèm chữ tiếng Nhật).
+        if (!hasMedia && body.codePoints().filter(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HIRAGANA
+                || Character.UnicodeScript.of(cp) == Character.UnicodeScript.KATAKANA).limit(2).count() >= 2) {
             return safeResult("Bài có chữ tiếng Nhật");
         }
         if (!visionClient.isConfigured()) return safeResult("AI chủ đề chưa cấu hình");
@@ -457,27 +456,6 @@ public class ContentModerationService {
             log.warn("Japanese topic check failed: {}", e.getMessage());
             return safeResult("Không kiểm tra được chủ đề: " + e.getMessage());
         }
-    }
-
-    /**
-     * Ít nhất 2 chữ kana (chữ Hán thuần có thể là tiếng Trung) và chữ Nhật (kana + Hán) chiếm ít nhất một nửa số chữ
-     * cái; dấu câu, số, emoji không tính.
-     */
-    static boolean mostlyJapanese(String text) {
-        int letters = 0, japanese = 0, kana = 0;
-        for (int cp : text.codePoints().toArray()) {
-            if (!Character.isLetter(cp)) continue;
-            letters++;
-            Character.UnicodeScript script = Character.UnicodeScript.of(cp);
-            // "ー" (U+30FC) thuộc script COMMON nhưng là chữ trong từ katakana (コーヒー).
-            if (script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA || cp == 0x30FC) {
-                kana++;
-                japanese++;
-            } else if (script == Character.UnicodeScript.HAN) {
-                japanese++;
-            }
-        }
-        return kana >= 2 && japanese * 2 >= letters;
     }
 
     private static final String YOUTUBE_TOPIC_PROMPT = """
@@ -889,8 +867,6 @@ public class ContentModerationService {
         t = t.toLowerCase(Locale.ROOT);
         t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "");
-        // NFD không tách được "đ": không đổi thì "đm", "đit me" lọt qua từ cấm không dấu "dm", "dit me".
-        t = t.replace('đ', 'd');
         // zero-width / bidi controls
         t = t.replaceAll("[\\u200B-\\u200F\\u202A-\\u202E\\uFEFF]", "");
         t = mapConfusables(t);

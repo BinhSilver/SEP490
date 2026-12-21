@@ -34,16 +34,6 @@ public class CommunityPostService {
     private final UserActionPolicyPort actionPolicy;
     private final CommunityPostMediaService postMedia;
 
-    /**
-     * Kiểm tra rẻ (nội dung, cấp độ, tài khoản không bị cấm/tạm khoá) TRƯỚC kiểm duyệt AI và tải ảnh/video lên: không
-     * thì người bị cấm vẫn tốn lượt AI, và tệp đã tải lên thành mồ côi khi {@link #create} báo lỗi.
-     */
-    public void precheck(Long viewerId, String body, String jlptLevel) {
-        clean(body);
-        level(jlptLevel);
-        actionPolicy.assertCanAct(viewerId);
-    }
-
     /** Đăng bài; trả về mục feed để FE chèn ngay đầu danh sách. */
     @Transactional
     public FeedItem create(Long viewerId, String body, String jlptLevel) {

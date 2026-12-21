@@ -2,8 +2,6 @@ package com.jlas.flashcard.service.impl;
 
 import com.jlas.flashcard.util.KanaWords;
 
-import com.jlas.allowance.service.AiAllowanceService;
-import com.jlas.allowance.service.AllowanceFeature;
 import com.jlas.auth.entity.User;
 import com.jlas.auth.repository.UserRepository;
 import com.jlas.flashcard.ai.HanVietAiService;
@@ -43,10 +41,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -57,8 +52,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class FlashcardServiceImpl implements FlashcardService {
     private static final int MAX_CARDS_PER_SET = 1_000;
-    public static final int MAX_AI_CARDS_PER_REQUEST = 50;
-    private static final String AI_REFERENCE_TYPE = "FLASHCARD_AI";
     private static final String TARGET = "FLASHCARD_SET";
     private final FlashcardSetRepository sets; private final FlashcardCardRepository cards; private final FlashcardFolderRepository folders;
     private final FlashcardCardProgressRepository progress; private final FlashcardUserSetStateRepository states;
@@ -76,8 +69,6 @@ public class FlashcardServiceImpl implements FlashcardService {
     private final com.jlas.common.history.ViewHistoryRepository history;
     private final FlashcardSetStatsRepository setStats;
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
-    private final PlatformTransactionManager transactionManager;
-    private final AiAllowanceService allowance;
     @Value("${upload.path.flashcard:uploads/flashcard}") private String uploadPath;
 
     @Override @Transactional(readOnly = true)
@@ -243,260 +234,57 @@ public class FlashcardServiceImpl implements FlashcardService {
         try { String text = fileCodec.toImportText(file.getOriginalFilename(), file.getBytes()); return ImportFileResponse.builder().text(text).lineCount(text.isEmpty() ? 0 : (int) text.lines().count()).build(); }
         catch (IOException exception) { throw bad("Không đọc được file"); }
     }
-    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AiActionResult<List<EnrichResponse>> generateImportCards(ImportCardsRequest request, Long userId) {
-        login(userId);
-        String text = request == null ? null : request.getText();
-        if (!StringUtils.hasText(text)) {
-            throw new ApiException(ErrorCode.BAD_REQUEST, "Nhập dữ liệu để AI tạo thẻ.");
-        }
-        int lineCount = (int) text.lines().filter(StringUtils::hasText).count();
-        validateAiBatchLimit(lineCount);
-        return executeWithAllowance(
-                userId, lineCount, request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
-                () -> {
-                    var outcome = hanVietAiService.generateImportCardsTracked(text);
-                    List<EnrichResponse> list = outcome.result() == null ? List.of() : outcome.result().stream()
-                            .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
-                                    .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
-                            .toList();
-                    return new HanVietAiService.AiCallOutcome<>(list, outcome.aiUsed() && !list.isEmpty());
-                });
-    }
-
-    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AiActionResult<ImportHanVietResponse> enrichImport(ImportHanVietRequest request, Long userId) {
-        login(userId);
-        String text = request == null ? null : request.getText();
-        int targetCount = countImportEnrichmentTargets(text);
-        if (targetCount == 0) {
-            String value = hanVietAiService.enrichImportText(text);
-            return new AiActionResult<>(ImportHanVietResponse.builder().text(value).lines(parse(value)).creditCharged(0).build(), 0);
-        }
-        validateAiBatchLimit(targetCount);
-        AiActionResult<String> res = executeWithAllowance(
-                userId, targetCount, request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
-                () -> hanVietAiService.enrichImportTextTracked(text));
-        ImportHanVietResponse body = ImportHanVietResponse.builder()
-                .text(res.data()).lines(parse(res.data())).creditCharged(res.creditCharged()).build();
-        return new AiActionResult<>(body, res.creditCharged());
-    }
-
-    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AiActionResult<EnrichResponse> enrich(EnrichRequest request, Long userId) {
-        login(userId);
-        String term = required(request == null ? null : request.getKanji(), "Từ vựng");
-        AiActionResult<CardEnrichResult> res = executeWithAllowance(
-                userId, 1, request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
-                () -> hanVietAiService.enrichFromKanjiTracked(term));
-        CardEnrichResult result = res.data();
-        EnrichResponse body = EnrichResponse.builder()
-                .front(result.kanji()).reading(result.reading()).meaning(result.meaning())
-                .back(result.back()).hanViet(result.hanViet()).creditCharged(res.creditCharged()).build();
-        return new AiActionResult<>(body, res.creditCharged());
-    }
-
-    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AiActionResult<List<EnrichResponse>> enrichBatch(EnrichBatchRequest request, Long userId) {
-        login(userId);
-        List<String> terms = request == null ? null : request.getKanjis();
-        if (terms == null || terms.isEmpty()) return new AiActionResult<>(List.of(), 0);
-        validateAiBatchLimit(terms.size());
-        List<String> nonBlank = terms.stream().filter(StringUtils::hasText).map(String::trim).toList();
-        if (nonBlank.isEmpty()) return new AiActionResult<>(List.of(), 0);
-        return executeWithAllowance(
-                userId, nonBlank.size(), request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
-                () -> {
-                    var outcome = hanVietAiService.enrichBatchFromKanjiTracked(nonBlank);
-                    List<EnrichResponse> list = outcome.result() == null ? List.of() : outcome.result().stream()
-                            .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
-                                    .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
-                            .toList();
-                    return new HanVietAiService.AiCallOutcome<>(list, outcome.aiUsed() && !list.isEmpty());
-                });
-    }
-
-    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AiActionResult<CardDto> enrichCard(Long cardId, CardAiRequest request, Long userId) {
-        login(userId);
-        String front = inTx(() -> {
-            FlashcardCard card = cards.findById(cardId).orElseThrow(() -> missing("Không tìm thấy thẻ"));
-            owner(card.getSet().getId(), userId);
-            return required(card.getFront(), "Kanji");
-        });
-        Integer maxCp = request == null ? null : request.getMaxCp();
-        boolean autoPay = request != null && request.isAutoPay();
-        String clientRequestId = request == null ? null : request.getClientRequestId();
-        AiActionResult<CardEnrichResult> ai = executeWithAllowance(
-                userId, 1, maxCp, autoPay, clientRequestId,
-                () -> hanVietAiService.enrichFromKanjiTracked(front));
-        CardEnrichResult data = ai.data();
-        CardDto updated = inTx(() -> {
-            FlashcardCard card = cards.findById(cardId).orElseThrow(() -> missing("Không tìm thấy thẻ"));
-            owner(card.getSet().getId(), userId);
-            // Nếu thẻ đã bị sửa từ khác trong lúc chờ AI thì không ghi đè dữ liệu của từ cũ.
-            if (!front.equals(blank(card.getFront())) || data == null) {
-                return dto(card, null);
-            }
-            if (StringUtils.hasText(data.reading())) card.setReading(data.reading());
-            if (StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
-            if (StringUtils.hasText(data.back())) card.setBack(data.back());
-            if (StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
-            return dto(cards.save(card), null);
-        });
-        updated.setCreditCharged(ai.creditCharged());
-        return new AiActionResult<>(updated, ai.creditCharged());
-    }
-
-    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public AiActionResult<List<CardDto>> enrichCards(BatchHanVietRequest request, Long userId) {
-        login(userId);
-        if (request == null || request.getCardIds() == null || request.getCardIds().isEmpty()) {
-            return new AiActionResult<>(List.of(), 0);
-        }
-        validateAiBatchLimit(request.getCardIds().size());
-        Map<Long, String> frontById = inTx(() -> {
-            List<FlashcardCard> selected = cards.findAllById(request.getCardIds());
-            Map<Long, String> snapshots = new LinkedHashMap<>();
-            for (FlashcardCard card : selected) {
-                owner(card.getSet().getId(), userId);
-                snapshots.put(card.getId(), blank(card.getFront()));
-            }
-            return snapshots;
-        });
-        if (frontById.isEmpty()) return new AiActionResult<>(List.of(), 0);
-
-        List<String> nonBlankFronts = frontById.values().stream()
-                .filter(StringUtils::hasText)
+    @Override
+    public List<EnrichResponse> generateImportCards(String text) {
+        return hanVietAiService.generateImportCards(text).stream()
+                .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
+                        .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
                 .toList();
-        if (nonBlankFronts.isEmpty()) {
-            List<CardDto> unchanged = inTx(() -> cards.findAllById(request.getCardIds()).stream()
-                    .map(c -> dto(c, null)).toList());
-            return new AiActionResult<>(unchanged, 0);
-        }
-
-        // Gọi AI một lần cho cả lô các từ không rỗng (thay vì gọi từng thẻ trong vòng lặp giữ transaction).
-        List<String> distinctTerms = nonBlankFronts.stream().distinct().toList();
-        AiActionResult<Map<String, CardEnrichResult>> ai = executeWithAllowance(
-                userId, nonBlankFronts.size(), request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
-                () -> {
-                    var outcome = hanVietAiService.enrichBatchFromKanjiTracked(distinctTerms);
-                    Map<String, CardEnrichResult> map = new HashMap<>();
-                    List<CardEnrichResult> batchResults = outcome.result();
-                    if (batchResults != null) {
-                        for (int i = 0; i < distinctTerms.size() && i < batchResults.size(); i++) {
-                            CardEnrichResult item = batchResults.get(i);
-                            if (item != null) map.put(distinctTerms.get(i), item);
-                        }
-                    }
-                    return new HanVietAiService.AiCallOutcome<>(map, outcome.aiUsed() && !map.isEmpty());
-                });
-
-        Map<String, CardEnrichResult> enrichedByTerm = ai.data();
-        List<CardDto> saved = inTx(() -> {
-            List<FlashcardCard> selected = cards.findAllById(request.getCardIds());
-            List<CardDto> result = new ArrayList<>();
-            for (FlashcardCard card : selected) {
-                owner(card.getSet().getId(), userId);
-                String expectedFront = frontById.get(card.getId());
-                if (!StringUtils.hasText(expectedFront) || !expectedFront.equals(blank(card.getFront()))) {
-                    result.add(dto(card, null));
-                    continue;
-                }
-                CardEnrichResult data = enrichedByTerm.get(expectedFront);
-                if (data == null) {
-                    result.add(dto(card, null));
-                    continue;
-                }
-                if (StringUtils.hasText(data.back()) && (!StringUtils.hasText(card.getBack())
-                        || card.getBack().trim().equals(expectedFront))) {
-                    card.setBack(data.back());
-                }
-                if (StringUtils.hasText(data.reading())) card.setReading(data.reading());
-                if (StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
-                if (StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
-                result.add(dto(cards.save(card), null));
-            }
-            return result;
-        });
-        return new AiActionResult<>(saved, ai.creditCharged());
     }
-
-    static int chargeUnitsForCards(int cardCount) {
-        return cardCount <= 0 ? 0 : (cardCount + 4) / 5;
+    @Override @Transactional(readOnly = true)
+    public ImportHanVietResponse enrichImport(String text) {
+        String value = hanVietAiService.enrichImportText(text);
+        return ImportHanVietResponse.builder().text(value).lines(parse(value)).build();
     }
-
-    private static void validateAiBatchLimit(int count) {
-        if (count > MAX_AI_CARDS_PER_REQUEST) {
-            throw new ApiException(ErrorCode.FLASHCARD_AI_BATCH_LIMIT);
-        }
+    @Override @Transactional(readOnly = true)
+    public EnrichResponse enrich(String term) {
+        CardEnrichResult result = hanVietAiService.enrichFromKanji(required(term, "Từ vựng"));
+        return EnrichResponse.builder().front(result.kanji()).reading(result.reading()).meaning(result.meaning())
+                .back(result.back()).hanViet(result.hanViet()).build();
     }
-
-    private static int countImportEnrichmentTargets(String text) {
-        if (!StringUtils.hasText(text)) return 0;
-        int count = 0;
-        for (String raw : text.split("\\R")) {
-            if (raw.isBlank()) continue;
-            Optional<KanaWords.ImportLine> line = KanaWords.parseImportLine(raw);
-            if (line.isEmpty() || !KanaWords.hasKanji(line.get().front())) continue;
-            String hv = line.get().hanViet();
-            boolean hasHv = hv != null && !hv.isBlank() && !hv.startsWith("AI-");
-            if (line.get().reading().isBlank() || !hasHv) {
-                count++;
-            }
-        }
-        return count;
+    @Override @Transactional(readOnly = true)
+    public List<EnrichResponse> enrichBatch(List<String> terms) {
+        if (terms == null || terms.isEmpty()) return List.of();
+        return hanVietAiService.enrichBatchFromKanji(terms).stream()
+                .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
+                        .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
+                .toList();
     }
-
-    private static AiAllowanceService.Reference buildAiReference(String clientRequestId) {
-        if (!StringUtils.hasText(clientRequestId)) {
-            return AiAllowanceService.Reference.operation(AI_REFERENCE_TYPE, null);
-        }
-        String trimmed = clientRequestId.trim();
-        if (trimmed.length() > 80 || !trimmed.chars().allMatch(c -> c >= 0x20 && c <= 0x7E)) {
-            throw new ApiException(ErrorCode.BAD_REQUEST, "clientRequestId không hợp lệ.");
-        }
-        return new AiAllowanceService.Reference(AI_REFERENCE_TYPE, trimmed);
+    @Override public CardDto enrichCard(Long cardId, Long userId) {
+        FlashcardCard card=cards.findById(cardId).orElseThrow(()->missing("Không tìm thấy thẻ"));
+        owner(card.getSet().getId(),userId);
+        CardEnrichResult data=hanVietAiService.enrichFromKanji(required(card.getFront(), "Kanji"));
+        if(StringUtils.hasText(data.reading())) card.setReading(data.reading());
+        if(StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
+        if(StringUtils.hasText(data.back())) card.setBack(data.back());
+        if(StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
+        return dto(cards.save(card),null);
     }
-
-    private <T> AiActionResult<T> executeWithAllowance(
-            Long userId,
-            int cardCount,
-            Integer maxCp,
-            boolean autoPay,
-            String clientRequestId,
-            java.util.function.Supplier<HanVietAiService.AiCallOutcome<T>> aiCall) {
-        int units = chargeUnitsForCards(cardCount);
-        AiAllowanceService.Reference reference = buildAiReference(clientRequestId);
-        AiAllowanceService.Charge charge = (units > 0 && allowance != null && allowance.enabled())
-                ? allowance.chargeAllowingRetryAfterRefund(
-                        userId, AllowanceFeature.FLASHCARD_HAN_VIET_5, units, reference, maxCp, autoPay)
-                : null;
-        if (charge != null) {
-            charge.requireNew();
+    @Override public List<CardDto> enrichCards(BatchHanVietRequest request, Long userId) {
+        if(request==null||request.getCardIds()==null||request.getCardIds().isEmpty()) return List.of();
+        List<FlashcardCard> selected=cards.findAllById(request.getCardIds());
+        for(FlashcardCard card:selected) owner(card.getSet().getId(),userId);
+        List<CardDto> result=new ArrayList<>();
+        for(FlashcardCard card:selected){
+            if(!StringUtils.hasText(card.getFront())){result.add(dto(card,null));continue;}
+            CardEnrichResult data=hanVietAiService.enrichFromKanji(card.getFront().trim());
+            if(StringUtils.hasText(data.back())&&(!StringUtils.hasText(card.getBack())||card.getBack().trim().equals(card.getFront().trim()))) card.setBack(data.back());
+            if(StringUtils.hasText(data.reading())) card.setReading(data.reading());
+            if(StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
+            if(StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
+            result.add(dto(cards.save(card),null));
         }
-        try {
-            HanVietAiService.AiCallOutcome<T> outcome = aiCall.get();
-            boolean usedAi = outcome != null && outcome.aiUsed();
-            if (!usedAi) {
-                if (charge != null && allowance != null && allowance.enabled()) {
-                    allowance.refund(userId, AllowanceFeature.FLASHCARD_HAN_VIET_5, reference);
-                }
-                return new AiActionResult<>(outcome != null ? outcome.result() : null, 0);
-            }
-            int paid = charge != null ? charge.cpPaid() : 0;
-            return new AiActionResult<>(outcome.result(), paid);
-        } catch (RuntimeException failure) {
-            if (charge != null && allowance != null && allowance.enabled()) {
-                allowance.refund(userId, AllowanceFeature.FLASHCARD_HAN_VIET_5, reference);
-            }
-            throw failure;
-        }
-    }
-
-    private <T> T inTx(java.util.function.Supplier<T> work) {
-        if (transactionManager == null) return work.get();
-        return new TransactionTemplate(transactionManager).execute(status -> work.get());
+        return result;
     }
     @Override @Transactional(readOnly = true)
     public StudySessionDto study(Long setId,String mode,Long userId) {

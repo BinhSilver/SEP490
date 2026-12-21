@@ -29,7 +29,7 @@ class ContentReportRepositoryTest {
         Long id=reports.insert(7L,request,target,"mô tả");
         assertTrue(id>0);assertTrue(reports.hasOpen(7L,Target.AI_EXPLANATION,"12:response"));
         assertThrows(DuplicateKeyException.class,()->reports.insert(7L,request,target,"duplicate"));
-        var saved=reports.find(id).orElseThrow();assertEquals("<script>untrusted</script>",saved.context().get("reportedExplanation"));
+        var saved=reports.find(id).orElseThrow();assertEquals("<script>untrusted</script>",saved.context().path("reportedExplanation").asText());
         assertEquals(Status.OPEN,saved.status());assertEquals(1L,reports.countToday(7L));
     }
     @Test void resolvedReportsKeepHistoryAndAllowLaterReports(){

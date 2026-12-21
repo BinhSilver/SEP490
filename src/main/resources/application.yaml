@@ -215,9 +215,8 @@ aicall:
     minutes-per-turn: ${AICALL_MINUTES_PER_TURN:0.2}
     credit-per-turn: ${AICALL_CREDIT_PER_TURN:10}
   # Số lượt gọi AI chạy đồng thời trên một máy chủ.
-  # Giới hạn < maximum-pool-size (10) để tránh bão hòa pool kết nối DB và kiểm soát tải/chi phí LLM.
   turn:
-    max-concurrent-turns: ${AICALL_MAX_CONCURRENT_TURNS:8}
+    max-concurrent-turns: ${AICALL_MAX_CONCURRENT_TURNS:20}
   # Giới hạn một lượt (kế hoạch mục 2): tin nhắn N ký tự, nói vào micro tối đa vài giây, giọng đọc K ký tự mỗi câu.
   # Câu trả lời của AI tối đa 900 token (M, trong OpenRouterClient).
   turn-limits:

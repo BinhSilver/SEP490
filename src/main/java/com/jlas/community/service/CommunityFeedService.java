@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -180,7 +181,7 @@ public class CommunityFeedService {
                     CommunityAccessService.displayName(ownerId, rs.getString("full_name"), rs.getString("username")),
                     rs.getString("avatar_url"));
             BigDecimal avg = rs.getBigDecimal("rating_avg");
-            LocalDateTime created = rs.getObject("created_at", LocalDateTime.class);
+            Timestamp created = rs.getTimestamp("created_at");
             Object myScore = rs.getObject("my_score");
             Object communityId = rs.getObject("community_id");
             return new Row(rs.getString("content_type"), rs.getLong("content_id"), rs.getString("title"),
@@ -188,7 +189,7 @@ public class CommunityFeedService {
                     rs.getString("link"), ownerId, author, avg == null ? 0 : avg.doubleValue(),
                     rs.getInt("rating_count"), rs.getInt("comment_count"),
                     myScore == null ? null : ((Number) myScore).intValue(),
-                    created,
+                    created == null ? null : created.toLocalDateTime(),
                     communityId == null ? null : ((Number) communityId).longValue(), rs.getObject("saved_id") != null);
         });
         // Truy vấn gộp cho cả trang (không N+1): cờ "đã chỉnh sửa" + ảnh/video của bài viết + vài bình luận mới nhất.
@@ -298,8 +299,8 @@ public class CommunityFeedService {
                 .id(rs.getLong("id")).communityContentId(rs.getLong("community_content_id"))
                 .userId(rs.getLong("user_id")).body(rs.getString("body")).status(rs.getString("status"))
                 .reportCount(rs.getInt("report_count"))
-                .createdAt(rs.getObject("created_at", LocalDateTime.class))
-                .updatedAt(rs.getObject("updated_at", LocalDateTime.class)).build());
+                .createdAt(rs.getTimestamp("created_at").toLocalDateTime())
+                .updatedAt(rs.getTimestamp("updated_at").toLocalDateTime()).build());
         if (found.isEmpty()) return Map.of();
         Map<Long, AuthorDto> authors = access.authors(found.stream().map(CommunityComment::getUserId).toList());
         boolean moderator = CommunityAccessService.isModerator();

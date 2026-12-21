@@ -98,38 +98,22 @@ export function fetchDeckCards(setId: number): Promise<DeckCardView[]> {
   return getArena().api.get<DeckCardView[]>(`/api/games/decks/${encodeURIComponent(String(setId))}/cards`);
 }
 
-const pendingKills = new Set<Promise<unknown>>();
-
-async function waitForPendingKills(): Promise<void> {
-  if (pendingKills.size === 0) return;
-  await Promise.allSettled([...pendingKills]);
-}
-
 export function postKill(sessionId: string, wordId: string, rawInput: string): Promise<AirKillResult> {
-  const req = getArena().api.post<AirKillResult>(`${base(sessionId)}/kill`, { wordId, rawInput });
-  pendingKills.add(req);
-  void req.then(
-    () => pendingKills.delete(req),
-    () => pendingKills.delete(req)
-  );
-  return req;
+  return getArena().api.post<AirKillResult>(`${base(sessionId)}/kill`, { wordId, rawInput });
 }
 
 export async function postReport(sessionId: string, report: AirReport): Promise<AirStateView> {
-  await waitForPendingKills();
   const started = Date.now();
   const state = await getArena().api.post<AirStateView>(`${base(sessionId)}/report`, report);
   noteServerTime(state?.serverTime, started);
   return state;
 }
 
-export async function postAttack(sessionId: string, milestone: number): Promise<AirAttackResult> {
-  await waitForPendingKills();
+export function postAttack(sessionId: string, milestone: number): Promise<AirAttackResult> {
   return getArena().api.post<AirAttackResult>(`${base(sessionId)}/attack`, { milestone });
 }
 
 export async function postFinish(sessionId: string, defeated: boolean, report: AirReport): Promise<AirStateView> {
-  await waitForPendingKills();
   const started = Date.now();
   const state = await getArena().api.post<AirStateView>(`${base(sessionId)}/finish?defeated=${defeated ? "true" : "false"}`, report);
   noteServerTime(state?.serverTime, started);

@@ -23,7 +23,6 @@ public enum ErrorCode {
     CONTENT_BLOCKED(HttpStatus.BAD_REQUEST, "Content does not meet community guidelines"),
     CONTENT_PENDING_REVIEW(HttpStatus.BAD_REQUEST, "Content requires review before publishing"),
     FLASHCARD_SET_CARD_LIMIT(HttpStatus.BAD_REQUEST, "Mỗi bộ flashcard có tối đa 1.000 thẻ."),
-    FLASHCARD_AI_BATCH_LIMIT(HttpStatus.BAD_REQUEST, "Mỗi lần chỉ xử lý tối đa 50 thẻ bằng AI."),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
     PREMIUM_DOWNGRADE_BLOCKED(HttpStatus.CONFLICT, "Gói Pro hiện tại vẫn còn hiệu lực. Bạn có thể mua gói Plus sau khi gói Pro hết hạn."),
     AI_ALLOWANCE_EXCEEDED(HttpStatus.PAYMENT_REQUIRED, "Bạn không còn đủ dung lượng AI."),

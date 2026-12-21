@@ -35,7 +35,7 @@ import java.util.List;
 public class DictionaryPageController {
 
     private static final String SKILL_ONYOMI = "ONYOMI";
-    /** Sách không học được (khách): về danh sách, textbooks.js mở hộp thoại theo tham số này. */
+    /** Sách bị khóa (cần Premium): về danh sách, textbooks.js mở hộp thoại nâng cấp theo tham số này. */
     static final String PREMIUM_REDIRECT = "redirect:/textbooks?premium=required";
 
     private final LessonRepository lessonRepository;
@@ -191,6 +191,6 @@ public class DictionaryPageController {
     }
 
     private boolean isLocked(Textbook textbook) {
-        return !TextbookAccessPolicy.canStudy(accessPolicy.currentViewer(), textbook);
+        return !accessPolicy.canStudy(accessPolicy.currentViewer(), textbook);
     }
 }

@@ -13,9 +13,6 @@ import com.jlas.community.repository.CommunityCommentRepository;
 import com.jlas.community.repository.CommunityContentRepository;
 import com.jlas.community.repository.CommunityPostRepository;
 import com.jlas.community.service.CommunityAccessService.Target;
-import com.jlas.moderation.dto.ModerationResult;
-import com.jlas.moderation.model.ModerationVerdict;
-import com.jlas.moderation.service.ContentModerationService;
 import com.jlas.moderation.service.UserActionPolicyPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +33,6 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -53,7 +49,6 @@ class CommunityPostServiceTest {
     private CommunityAccessService access;
     private CommunityFeedService feed;
     private UserActionPolicyPort actionPolicy;
-    private ContentModerationService moderation;
     private CommunityPostService service;
 
     @BeforeEach
@@ -63,9 +58,6 @@ class CommunityPostServiceTest {
         access = mock(CommunityAccessService.class);
         feed = mock(CommunityFeedService.class);
         actionPolicy = mock(UserActionPolicyPort.class);
-        moderation = mock(ContentModerationService.class);
-        when(moderation.scanText(anyString()))
-                .thenReturn(ModerationResult.builder().verdict(ModerationVerdict.SAFE).build());
         service = new CommunityPostService(posts, contents, access, feed, actionPolicy, mock(CommunityPostMediaService.class));
         // fresh(): đọc lại bản mới nhất sau khi khoá; mặc định coi như dòng không đổi.
         when(access.fresh(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -212,7 +204,7 @@ class CommunityPostServiceTest {
 
     // ── Bình luận trên bài viết: dùng chung CommunityCommentService ─────────────
     private CommunityCommentService commentService(CommunityCommentRepository comments, CommunityNotifier notifier) {
-        return new CommunityCommentService(access, contents, comments, actionPolicy, notifier, moderation);
+        return new CommunityCommentService(access, contents, comments, actionPolicy, notifier);
     }
 
     @Test
@@ -245,27 +237,6 @@ class CommunityPostServiceTest {
         assertCode(ErrorCode.BAD_REQUEST, () -> comments.create(CommunityContentType.POST, POST_ID, OTHER, "   "));
         assertCode(ErrorCode.BAD_REQUEST,
                 () -> comments.create(CommunityContentType.POST, POST_ID, OTHER, "x".repeat(CommunityComment.MAX_LENGTH + 1)));
-        verify(access, never()).requireViewable(anyString(), anyLong(), anyLong());
-    }
-
-    @Test
-    void precheckRejectsBadLevelAndBlockedUserBeforeModeration() {
-        assertCode(ErrorCode.BAD_REQUEST, () -> service.precheck(AUTHOR, "Xin chào", "N9"));
-        assertCode(ErrorCode.BAD_REQUEST, () -> service.precheck(AUTHOR, "   ", null));
-
-        doThrow(new ApiException(ErrorCode.FORBIDDEN)).when(actionPolicy).assertCanAct(AUTHOR);
-        assertCode(ErrorCode.FORBIDDEN, () -> service.precheck(AUTHOR, "Xin chào", "N5"));
-    }
-
-    @Test
-    void commentWithBannedWordsIsRejectedAndNotSaved() {
-        CommunityCommentRepository comments = mock(CommunityCommentRepository.class);
-        when(moderation.scanText("đm thằng ngu"))
-                .thenReturn(ModerationResult.builder().verdict(ModerationVerdict.BLOCKED).build());
-        CommunityCommentService service = commentService(comments, mock(CommunityNotifier.class));
-
-        assertCode(ErrorCode.BAD_REQUEST, () -> service.create(CommunityContentType.POST, POST_ID, OTHER, "đm thằng ngu"));
-        verify(comments, never()).saveAndFlush(any());
         verify(access, never()).requireViewable(anyString(), anyLong(), anyLong());
     }
 

@@ -177,9 +177,8 @@ html:is(.dark,[data-theme="dark"]) body.page-textbooks :is(.lesson-tab__count, .
 /* owner 18/12: dictionary handwriting + radical buttons move a little */
 
 /* owner 18/12: dictionary home, same layout, less plain */
-html:not(.dark):not([data-theme="dark"]) body .dict-search-card { position: relative; background: linear-gradient(135deg, #8d338a 0%, #6f2a6c 100%) !important; border: 0 !important; color: #fff; }
-/* The card must not clip: the suggestion list hangs below it. The glyph layer clips itself; line-height .64 lifts the 200px glyph 36px. */
-body .dict-search-card::after { content: "辞"; position: absolute; inset: 0; overflow: hidden; border-radius: inherit; padding-right: 28px; text-align: right; font-size: 200px; font-weight: 800; line-height: .64; opacity: .09; pointer-events: none; color: #fff; }
+html:not(.dark):not([data-theme="dark"]) body .dict-search-card { position: relative; overflow: hidden; background: linear-gradient(135deg, #8d338a 0%, #6f2a6c 100%) !important; border: 0 !important; color: #fff; }
+body .dict-search-card::after { content: "辞"; position: absolute; right: 28px; top: -36px; font-size: 200px; font-weight: 800; line-height: 1; opacity: .09; pointer-events: none; color: #fff; }
 html:not(.dark):not([data-theme="dark"]) body .dict-search-card .dict-hero h1 { color: #fff !important; }
 
 
@@ -195,7 +194,7 @@ html:not(.dark):not([data-theme="dark"]) body .dict-daily-row__reading { color: 
 body .dict-daily-row { border-radius: 10px; transition: background .15s; }
 html:not(.dark):not([data-theme="dark"]) body .dict-daily-row:hover { background: #fbf3fa !important; }
 html:not(.dark):not([data-theme="dark"]) body .dict-daily-row:first-child { background: linear-gradient(135deg, #fff6ea, #fbedfa) !important; }
-html:is(.dark,[data-theme="dark"]) body .dict-search-card { background: linear-gradient(135deg, #26232c, #1c1a21) !important; position: relative; }
+html:is(.dark,[data-theme="dark"]) body .dict-search-card { background: linear-gradient(135deg, #26232c, #1c1a21) !important; position: relative; overflow: hidden; }
 html:is(.dark,[data-theme="dark"]) body .dict-recent-card { background: linear-gradient(160deg, #26232c, #1c1a21) !important; }
 
 /* owner 18/12: dictionary search = one white bar like the sample; tool buttons inside it, 6px corners;
@@ -237,7 +236,6 @@ html:not(.dark):not([data-theme="dark"]) body .dict-home-panels .dict-badge--jlp
 /* owner 18/12 dark: the search bar sits above the 辞 watermark; inner box without its own frame */
 body .dict-search-card::after { z-index: 0; }
 body .dict-search-card > * { position: relative; z-index: 1; }
-body .dict-search-card > .dict-search-toolbar { z-index: 2; } /* suggestion list over the tabs */
 html:is(.dark,[data-theme="dark"]) body .dict-search-card .dict-search-toolbar { background: #1c1a21 !important; }
 html:is(.dark,[data-theme="dark"]) body .dict-search-card .dict-search-bar { border: 0 !important; background: #241629 !important; }
 /* radical search = parts joining into one character: a block slides in and snaps onto the shapes */
@@ -401,7 +399,7 @@ html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-
 html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-3:not(#a):not(#b):not(#c):not(#d):not(#e) { background: #6b4666 !important; }
 html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-side-heat__cell.jp-heat-4:not(#a):not(#b):not(#c):not(#d):not(#e) { background: #80527a !important; }
 html:is(.dark,[data-theme="dark"]) #jlabBaseContent .jp-kboard__cell--done:not(#a):not(#b):not(#c):not(#d) { background: #2e3a37 !important; }
-html:not(.dark):not([data-theme="dark"]) body :is(.jp-pair__vs, .jp-pair span, .credit-history-page__badge, .oy-button:not(.oy-button--primary):not([aria-disabled="true"]):not(:disabled), #practiceSetup label:has(input:checked) span):not(#a):not(#b):not(#c) { color: #7d3a79 !important; }
+html:not(.dark):not([data-theme="dark"]) body :is(.jp-pair__vs, .jp-pair span, .credit-history-page__badge, .oy-button, #practiceSetup label:has(input:checked) span):not(#a):not(#b):not(#c) { color: #7d3a79 !important; }
 html:is(.dark,[data-theme="dark"]) body #practiceSetup label:has(input:checked) span:not(#a):not(#b) { color: #f8dcf6 !important; }
 #jlabBaseContent .jp-skill-group__sub:not(#a) { margin-top: 18px !important; margin-bottom: 8px !important; }
 html:not(.dark):not([data-theme="dark"]) #jlabBaseContent .jp-stat-skill__head strong:not(#a):not(#b):not(#c) { color: #3d2c3c !important; }

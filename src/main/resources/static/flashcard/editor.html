@@ -17,8 +17,6 @@
   <link rel="stylesheet" href="/css/components/inputs.css" />
   <link rel="stylesheet" href="/css/components/toast.css" />
   <link rel="stylesheet" href="/css/components/ai-progress.css" />
-  <link rel="stylesheet" href="/css/components/cp-confirm.css?v=20261203-aibar" />
-  <link rel="stylesheet" href="/css/components/ai-allowance.css?v=20261203-aibar02" />
   <link rel="stylesheet" href="/flashcard/styles.css?v=20261126-rem" />
   <link rel="stylesheet" href="/flashcard/flashcard-ui.css?v=20261126-rem" />
   <link rel="icon" href="/images/jlab.png" type="image/png" />
@@ -53,7 +51,6 @@
             <h1 class="section-title" id="editor-title"><i class="fa-solid fa-layer-group"></i> Tạo bộ thẻ từ</h1>
             </div>
           <div class="editor-sheet__actions">
-            <div class="editor-ai-allowance" data-flashcard-ai-allowance aria-live="polite" hidden></div>
             <span id="draft-save-status" class="draft-save-status" aria-live="polite">Chưa có thay đổi</span>
             <button type="button" id="editor-guide-open" class="page-guide-button" disabled><i class="fa-regular fa-circle-question" aria-hidden="true"></i> Hướng dẫn</button>
             <button type="button" class="btn btn--secondary btn-ghost" id="btn-appeal" hidden><i class="fa-solid fa-scale-balanced"></i> Kháng cáo</button>
@@ -280,10 +277,7 @@
   <script src="/flashcard/js/shell.js"></script>
   <script src="/flashcard/js/prevalidation.js"></script>
   <script src="/flashcard/js/import-separators.js?v=20261015-automode"></script>
-  <script src="/js/components/cp-confirm.js?v=20261204-aibar05"></script>
-  <script src="/js/components/cp-auto-pay.js?v=20261203-aibar"></script>
-  <script src="/js/components/quota-meter.js?v=20261203-aibar"></script>
-  <script src="/flashcard/js/editor-page.js?v=20261220-ai-allowance"></script>
+  <script src="/flashcard/js/editor-page.js?v=20261205-card-limit"></script>
   <script src="/js/components/page-guide.js?v=20261117-bullets"></script>
   <script src="/flashcard/js/editor-guide.js?v=20261117-bullets"></script>
 </body>
