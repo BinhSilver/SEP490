@@ -11,6 +11,8 @@ import com.jlas.community.enums.CommunityStatus;
 import com.jlas.community.repository.CommunityCommentRepository;
 import com.jlas.community.repository.CommunityContentRepository;
 import com.jlas.community.service.CommunityAccessService.Target;
+import com.jlas.moderation.dto.ModerationResult;
+import com.jlas.moderation.service.ContentModerationService;
 import com.jlas.moderation.service.UserActionPolicyPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,7 +26,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Bình luận cộng đồng: đăng thẳng PUBLISHED (không qua duyệt), chỉ tác giả sửa, tác giả hoặc
+ * Bình luận cộng đồng: qua bộ lọc từ cấm rồi đăng thẳng PUBLISHED (không chờ duyệt), chỉ tác giả sửa, tác giả hoặc
  * MODERATOR/ADMIN xoá (xoá mềm). Người thường không thấy bình luận ẩn/đã gỡ, trừ bình luận ẩn của chính họ.
  */
 @Service
@@ -38,6 +40,7 @@ public class CommunityCommentService {
     private final CommunityCommentRepository comments;
     private final UserActionPolicyPort actionPolicy;
     private final CommunityNotifier notifier;
+    private final ContentModerationService moderation;
 
     @Transactional(readOnly = true)
     public PageResult<CommentDto> list(String contentType, Long contentId, Long viewerId, Integer page, Integer size) {
@@ -60,6 +63,7 @@ public class CommunityCommentService {
     public CommentDto create(String contentType, Long contentId, Long viewerId, String body) {
         String text = clean(body);
         actionPolicy.assertCanAct(viewerId);
+        screen(text);
         Target target = access.lockInteractable(access.requireViewable(contentType, contentId, viewerId));
         CommunityContent row = target.row();
         CommunityComment comment = comments.saveAndFlush(CommunityComment.builder()
@@ -91,6 +95,7 @@ public class CommunityCommentService {
         if (!target.publicNow()) {
             throw new ApiException(ErrorCode.CONFLICT, "Nội dung đang không công khai nên không thể sửa bình luận");
         }
+        if (!text.equals(comment.getBody())) screen(text);
         comment.setBody(text);
         // Chỉ sửa nội dung mới đổi updated_at (cờ "đã sửa"); báo cáo / gỡ / khôi phục giữ nguyên (xem CommunityComment).
         comment.setUpdatedAt(LocalDateTime.now());
@@ -129,6 +134,19 @@ public class CommunityCommentService {
         if (comment.getDeletedAt() != null) return false;
         if (moderator || Objects.equals(comment.getUserId(), viewerId)) return true;
         return CommunityStatus.PUBLISHED.name().equals(comment.getStatus());
+    }
+
+    /** Cùng bộ lọc từ cấm với bài viết (moderation_policy TERM): chặn hoặc cần xem lại → 400, không lưu. */
+    private void screen(String text) {
+        ModerationResult result = moderation.scanText(text);
+        if (result.isBlocked()) {
+            throw new ApiException(ErrorCode.BAD_REQUEST,
+                    "Bình luận có từ ngữ không phù hợp với cộng đồng, hãy sửa lại nội dung.");
+        }
+        if (result.needsReview()) {
+            throw new ApiException(ErrorCode.BAD_REQUEST,
+                    "Bình luận có nội dung nhạy cảm hoặc quá nhiều liên kết, hãy sửa lại trước khi gửi.");
+        }
     }
 
     private static String clean(String body) {
