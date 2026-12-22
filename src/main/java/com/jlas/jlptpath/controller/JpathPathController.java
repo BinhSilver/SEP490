@@ -65,9 +65,10 @@ public class JpathPathController {
     @GetMapping("/confirmation")
     public ResponseEntity<ApiResponse<JpathConfirmationView>> confirmation(
             @AuthenticationPrincipal UserPrincipal user, @RequestParam JpathEntrySource source,
-            @RequestParam(required = false) Long assessmentAttemptId) {
+            @RequestParam(required = false) Long assessmentAttemptId,
+            @RequestParam(required = false) String targetLevel) {
         return ResponseEntity.ok(ApiResponse.ok("OK",
-                pathService.confirmation(user.userId(), source, assessmentAttemptId)));
+                pathService.confirmation(user.userId(), source, assessmentAttemptId, targetLevel)));
     }
 
     @PostMapping("/add-draft")

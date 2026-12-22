@@ -767,8 +767,7 @@ public class JpathCheckBuilder {
             return null;
         }
         String ja = v.getExpression().trim();
-        String furigana = JpathKanaText.containsCjk(ja) && hasText(v.getReading())
-                ? ja + "(" + v.getReading().trim() + ")" : null;
+        String furigana = JpathKanaText.vocabFurigana(ja, v.getReading());
         return new Card(v.getCode(), JpathItemType.VOCAB, v.getLevel(), ja, furigana, vi,
                 JpathKanaText.meaningKey(v.getMeaningVi()), blankToNull(v.getNormalizedExpression()),
                 blankToNull(v.getNormalizedReading()), blankToNull(v.getWordTypeLabel()), v.getAudioPath());

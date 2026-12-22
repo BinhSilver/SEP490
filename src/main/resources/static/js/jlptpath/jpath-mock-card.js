@@ -83,7 +83,11 @@
     if (st.notice && !(st.levelPassed && /đã đậu/i.test(st.notice))) {
       body += '<p class="jp-muted">' + esc(st.notice) + '</p>';
     }
-    var action = href
+    // a failed final exam waits 24 hours: no path exam buttons until then, the free practice room stays open
+    var waiting = st.retakeAt && !st.levelPassed && new Date(st.retakeAt) > new Date();
+    var action = href && waiting
+      ? '<a class="jp-link-btn" href="/jlpt">Xem trang Luyện đề JLPT</a>'
+      : href
       ? examListHtml(st, exams)
       : '<span class="jp-muted">Thi thử chưa sẵn sàng.</span>';
     if (st.resultState === 'PENDING') {

@@ -145,7 +145,7 @@ public class JpathPathViewAssembler {
         JpathPaceView pace = paceService.pace(userId, new JpathPaceService.Query(today, open, schedule.targetLevel(),
                 schedule.examDate(), schedule.minutes(), schedule.skillDays(), schedule.restDays(),
                 schedule.thirdSkillDay(), schedule.sliders(), kanaPhase ? kanaRowsLeft : 0, schedule.mode(),
-                skillPracticeSince, enforceTarget, counts));
+                skillPracticeSince, enforceTarget, counts, path.isExtraSkillDay()));
         // owner 15/12: the target is passed: no finish date, no "late", no warnings anywhere that reads the pace
         if (level.getStage() == JpathStage.PASSED && open.equals(schedule.targetLevel())) {
             pace = new JpathPaceView(java.util.Map.of(), null, null, false, false, false, pace.estimatedMinutes(),

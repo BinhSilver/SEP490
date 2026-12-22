@@ -34,7 +34,12 @@ public interface JpathPathService {
      * ABANDONED_TEST open N5 without scores; ABANDONED_TEST accepts only the learner's own attempt (NOT_FOUND). An
      * attempt whose goal is not JLPT → VALIDATION_FAILED.
      */
-    JpathConfirmationView confirmation(Long userId, JpathEntrySource source, Long assessmentAttemptId);
+    default JpathConfirmationView confirmation(Long userId, JpathEntrySource source, Long assessmentAttemptId) {
+        return confirmation(userId, source, assessmentAttemptId, null);
+    }
+
+    JpathConfirmationView confirmation(Long userId, JpathEntrySource source, Long assessmentAttemptId,
+            String requestedTarget);
 
     /** What-if pace for the confirmation screen with the target enforced; writes nothing. */
     JpathPaceView estimate(Long userId, JpathEstimateRequest request);

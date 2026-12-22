@@ -154,9 +154,9 @@ public class JpathPathCreator {
                         || "UNKNOWN".equals(survey.getSelfReportedLevel())
                         ? "N5" : survey.getSelfReportedLevel())
                 : JpathPathRules.openLevelFor(withResult ? snapshot : null);
-        String openLevel = JpathPathRules.releasedLevel(catalog,
-                source == JpathEntrySource.ADD_PATH ? assessed
-                        : decision == null ? "N5" : decision.studyStartLevel());
+        String openLevel = decision == null
+                ? JpathPathRules.releasedLevel(catalog, source == JpathEntrySource.ADD_PATH ? assessed : "N5")
+                : catalog.capToReleased(decision.studyStartLevel());
         if (LEVELS.indexOf(targetLevel) < LEVELS.indexOf(openLevel)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cấp mục tiêu không được thấp hơn cấp mở "
                     + openLevel + ".");
@@ -181,7 +181,8 @@ public class JpathPathCreator {
         // owner 29/11: a path that starts at N4–N1 needs Premium; the Confirm page says so before this
         if (premiumGate != null) premiumGate.requireLevel(userId, openLevel);
         // F221: the same choices as the Confirm page (survey rule + the survey's own target)
-        JpathPathRules.requireTargetOption(catalog, assessed, survey.getTargetLevel(), targetLevel);
+        JpathPathRules.requireTargetOption(catalog, catalog.capToReleased(assessed), survey.getTargetLevel(),
+                targetLevel);
         JpathSliderValues sliders = request.sliders();
         JpathSliderBounds.requireInRange(openLevel, sliders);
 
@@ -201,7 +202,8 @@ public class JpathPathCreator {
                 minutes, skillDays, restDays,
                 consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
                         ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null,
-                sliders, kanaRowsLeft, request.mode(), null, true, null));
+                sliders, kanaRowsLeft, request.mode(), null, true, null,
+                consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())));
         if (pace.blocked()) {
             throw new ApiException(ErrorCode.JPATH_TARGET_TOO_SOON, pace.messageVi());
         }
@@ -248,7 +250,7 @@ public class JpathPathCreator {
         pauseComm(userId);
         // owner 28/11: one warm-up per weak base skill when the path studies one level above the Smart Test result
         if (warmups != null && decision != null && !decision.warmupSkills().isEmpty()
-                && openLevel.equals(decision.targetLevel())) {
+                && openLevel.equals(decision.nextLevel())) {
             warmups.start(path.getId(), decision.assessedLevel(), decision.warmupSkills(), today);
         }
         userLevels.save(JpathUserLevel.builder()
