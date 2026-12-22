@@ -30,6 +30,10 @@ public class JpathLevelPageController {
     private final JpathLevelUpService levelUp;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.jlas.auth.repository.UserRepository users;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.jlptpath.repository.JpathMockResultRepository mockResults;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.assessment.service.impl.JlptHistoryService examHistory;
 
     /** Level summary page (Plan 3 Task 23); jpath-level-summary.js reads GET /api/learning/jlpt/levels/{level}/summary. */
     @GetMapping("/learning/jlpt/levels/{level}/summary")
@@ -81,6 +85,7 @@ public class JpathLevelPageController {
         model.addAttribute("completedAt", passedAt.get());
         model.addAttribute("learnerName", certificateName(user));
         model.addAttribute("certificateMascot", certificateMascot(lvl));
+        model.addAttribute("examUrl", passedExamUrl(user.userId(), lvl));
         try {
             var summary = levelUp.summary(user.userId(), lvl);
             if (summary != null) {
@@ -91,6 +96,27 @@ public class JpathLevelPageController {
             // keep certificate working even if summary lookup fails
         }
         return "learning/certificate";
+    }
+
+    /** The passed exam behind the certificate, opened in review; null when it is not a JLPT history attempt. */
+    private String passedExamUrl(Long userId, String level) {
+        if (mockResults == null || examHistory == null) return null;
+        final long base = 1L << 62; // JpathHistoryExamBridge: history rows are stored as base + history id
+        try {
+            return mockResults.findByUserIdAndLevel(userId, level).stream()
+                    .filter(r -> r.getOutcome() != null
+                            && r.getOutcome() == com.jlas.jlptpath.enums.JpathMockOutcome.PASSED
+                            && r.getMockAttemptId() != null && r.getMockAttemptId() > base)
+                    .max(java.util.Comparator.comparing(r -> r.getSubmittedAt() == null ? LocalDateTime.MIN : r.getSubmittedAt()))
+                    .map(r -> {
+                        long historyId = r.getMockAttemptId() - base;
+                        String code = examHistory.detail(userId, historyId).attempt().examCode();
+                        return "/jlpt/exam?code=" + java.net.URLEncoder.encode(code, java.nio.charset.StandardCharsets.UTF_8)
+                                + "&mode=practice&history=" + historyId;
+                    }).orElse(null);
+        } catch (RuntimeException ex) {
+            return null; // the certificate stays readable without the link
+        }
     }
 
     private String certificateName(UserPrincipal user) {

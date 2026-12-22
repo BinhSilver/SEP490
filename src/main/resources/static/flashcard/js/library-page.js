@@ -464,6 +464,9 @@
             (shareable ? ' title="Chia sẻ link bộ thẻ"' : ' disabled title="Chỉ chia sẻ được bộ thẻ công khai"') +
             ' aria-label="Chia sẻ bộ thẻ"><i class="fa-solid fa-share-nodes"></i></button>';
       }
+      if (s.ownedByMe) {
+        actions += '<button type="button" class="btn btn--ghost btn-ghost btn-sm lib-icon-action lib-icon-action--danger" data-delete="' + s.id + '" title="Xóa bộ thẻ" aria-label="Xóa bộ thẻ"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>';
+      }
       var cardVisual = s.thumbnail
         ? '<a class="lib-card__link" href="' + setHref + '" aria-label="Xem bộ ' + FlashShell.esc(setTitle) + '">' +
             thumb +
@@ -516,6 +519,9 @@
     });
     grid.querySelectorAll('[data-share]').forEach(function (btn) {
       btn.addEventListener('click', function () { doShare(Number(btn.getAttribute('data-share'))); });
+    });
+    grid.querySelectorAll('[data-delete]').forEach(function (btn) {
+      btn.addEventListener('click', function () { doDelete(Number(btn.getAttribute('data-delete'))); });
     });
     grid.querySelectorAll('[data-move-set]').forEach(function (select) {
       select.addEventListener('change', function () {
