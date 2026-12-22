@@ -49,6 +49,7 @@ class PremiumCheckoutServiceTest {
     @BeforeEach
     void setUp() {
         when(transactions.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        when(users.findById(7L)).thenReturn(Optional.of(account));
         when(users.getReferenceById(7L)).thenReturn(account);
         when(payments.saveAndFlush(any())).thenAnswer(invocation -> {
             Payment payment = invocation.getArgument(0);
