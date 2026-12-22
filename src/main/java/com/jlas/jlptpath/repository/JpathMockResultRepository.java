@@ -8,4 +8,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface JpathMockResultRepository extends JpaRepository<JpathMockResult, Long> {
     java.util.Optional<JpathMockResult> findTopByPathIdAndLevelOrderBySubmittedAtDesc(Long pathId, String level);
+
+    /** Certificate page: the results of one learner at one level, to link the passed exam. */
+    java.util.List<JpathMockResult> findByUserIdAndLevel(Long userId, String level);
 }
