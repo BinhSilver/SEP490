@@ -67,7 +67,7 @@
       var examUrl = /^\/[^/\\]/.test(String(path.mockExamUrl || '')) ? '/learning/jlpt/skills#luyen-de' : '';
       // the target is passed: the whole line is travelled, every part stays open to study again
       if (passed) days.forEach(function (d) { d.st = 'DONE'; });
-      if (days.length) days.push({ kind: 'exam', jp: '試験', vi: 'Luyện đề ' + (path.openLevel || ''), st: passed ? 'DONE' : examUrl ? 'NEXT' : 'LOCKED', url: examUrl });
+      if (days.length) days.push({ kind: 'exam', jp: '試験', vi: 'Thi cuối cấp ' + (path.openLevel || ''), st: passed ? 'DONE' : examUrl ? 'NEXT' : 'LOCKED', url: examUrl });
     }
     var now = days.findIndex(function (d) { return d.kind === 'day' && /^TODAY/.test(d.st); }) + 1;
     if (!now) now = days.findIndex(function (d) { return d.kind === 'day' && !isDone(d.st); }) + 1;
@@ -76,7 +76,8 @@
     var cur = big.filter(function (b) { return b.s === 'now'; })[0] || big[0] || { k: '', lv: '' };
     var prev = big[Math.max(0, big.indexOf(cur) - 1)] || cur;
     var legTitle = kanaOn ? 'Chặng <span>' + esc(cur.k) + '</span> · Chữ cái'
-      : 'Chặng <span>' + esc(prev === cur ? cur.k : prev.k) + '</span> đến <span>' + esc(cur.k) + '</span> · cấp ' + esc(cur.lv);
+      : prev === cur ? 'Chặng <span>' + esc(cur.k) + '</span> · cấp ' + esc(cur.lv)
+      : 'Chặng <span>' + esc(prev.k) + '</span> đến <span>' + esc(cur.k) + '</span> · cấp ' + esc(cur.lv);
     if (passed && days.length) now = days.length;
     var target = path.targetLevel || path.openLevel;
     var doneDays = days.filter(function (x) { return x.kind === 'day' && isDone(x.st); }).length;
@@ -132,7 +133,7 @@
       var W = Math.max(1, Math.ceil(model.days.filter(function (d) { return d.kind !== 'exam'; }).length / span));
       var c = Math.min(W, Math.ceil(model.now / span) || 1), h = '';
       for (var w = 1; w <= W; w++) h += '<i class="wk__d ' + (w < c ? 'ok' : w === c ? 'on' : '') + (w === W ? ' ex' : '') + '" title="Tuần ' + w + '"></i>';
-      return '<span class="wk"><span class="wk__n">Tuần <b>' + c + '</b>/' + W + '</span><span class="wk__r">' + h + '</span><span class="wk__e">' + (model.weekEnd || (model.passedUrl ? 'Đã đậu' : model.kanaOn ? 'Xong chữ cái' : 'Luyện đề')) + '</span></span>';
+      return '<span class="wk"><span class="wk__n">Tuần <b>' + c + '</b>/' + W + '</span><span class="wk__r">' + h + '</span><span class="wk__e">' + (model.weekEnd || (model.passedUrl ? 'Đã đậu' : model.kanaOn ? 'Xong chữ cái' : 'Thi cuối cấp')) + '</span></span>';
     }
     function place(p, vel) {
       if (!model) return;
@@ -413,11 +414,19 @@
         openPart({ kind: 'day', tab: chain[0].tab, items: [{ code: chain[0].code }], count: chain[0].n }, btn, chain);
       });
     }
+    function examGo(d) {
+      if (!d.url) return '<span class="skm-pop__lock">Đang khóa</span>';
+      if (model.retakeAt) {
+        var t = model.retakeAt, two = function (n) { return (n < 10 ? '0' : '') + n; };
+        return '<span class="skm-pop__lock">Thi lại sau ' + two(t.getHours()) + ':' + two(t.getMinutes()) + ' ' + two(t.getDate()) + '/' + two(t.getMonth() + 1) + '</span>';
+      }
+      return '<a class="solo" href="' + esc(d.url) + '">Vào thi</a>';
+    }
     function showRows(i, head, rows) {
       $('dayprog').innerHTML = '<span><b>' + esc(head) + '</b></span><span class="dayprog__bar"></span><button type="button" class="solo" data-skm-back>Về hôm nay</button>';
       $('tasks').innerHTML = rows.map(function (r, j) {
         var cls = r.check ? 'solo b--check' : 'solo';
-        var go = r.locked ? '<span class="skm-pop__lock">Đang khóa</span>'
+        var go = r.locked ? (r.lockText || '<span class="skm-pop__lock">Đang khóa</span>')
           : r.href ? '<a class="' + cls + '" href="' + esc(r.href) + '">' + esc(r.label) + '</a>'
           : '<button type="button" class="' + cls + '" data-skm-row="' + j + '">' + esc(r.label) + '</button><span class="skm-pop__lock" role="status" data-skm-err></span>';
         return '<li class="task' + (r.done ? ' task--done' : ' task--go') + '"><span class="task__box" lang="ja">' + esc(r.box) + '</span><span class="task__name">' + esc(r.name) + '</span><span class="task__min"></span><span class="task__st">' + go + '</span></li>';
@@ -433,12 +442,19 @@
       var d = dayInfo(i);
       // the train waits at a coming station once today is done: the area below shows that station, not yesterday's work
       var waiting = i === model.now && d.kind === 'day' && !!(model.today && model.today.allDone) && isUpcoming(d);
-      if (i === model.now && !waiting) { paintToday(); return; }
+      if (i === model.now && !waiting) {
+        paintToday();
+        // every part is done and the train waits at the exam: today's reviews stay, and the exam keeps its own row
+        if (d.kind === 'exam') $('tasks').insertAdjacentHTML('beforeend', '<li class="task' + (d.st === 'DONE' ? ' task--done' : ' task--go')
+          + '"><span class="task__box" lang="ja">試</span><span class="task__name">' + esc(d.vi) + '</span><span class="task__min"></span><span class="task__st">'
+          + examGo(d) + '</span></li>');
+        return;
+      }
       var done = d.kind === 'day' && isDone(d.st), label = done ? 'Học lại' : 'Học trước';
       var head = d.kind === 'day' ? (d.tab === 'KANA' ? d.vi + ' · ' : '') + 'Phần ' + d.part + ' · ' + (done ? 'Đã học' : 'Sắp tới') : d.vi;
       if (model.hooks && model.hooks.rows) { showRows(i, d.kind === 'day' ? (d.vi ? d.vi + ' · ' : '') + (done ? 'Đã học' : 'Sắp tới') : d.vi, model.hooks.rows(d, done)); return; }
       if (d.kind === 'check') { showRows(i, head, [{ box: '確', check: true, name: 'Ôn các mục phần ' + partSpan(d), locked: d.st === 'LOCKED', label: 'Làm kiểm tra', d: d }]); return; }
-      if (d.kind === 'exam') { showRows(i, head, [{ box: '試', name: d.vi, locked: !d.url, href: d.url, label: 'Vào thi', done: d.st === 'DONE' }]); return; }
+      if (d.kind === 'exam') { showRows(i, head, [{ box: '試', name: d.vi, locked: !d.url || !!model.retakeAt, lockText: model.retakeAt ? examGo(d) : '', href: d.url, label: 'Vào thi', done: d.st === 'DONE' }]); return; }
       if (d.tab === 'KANA') { showRows(i, head, [{ box: '仮', name: (d.rows || []).join(' · '), href: '/learning/jlpt/kana?part=' + encodeURIComponent(d.part), label: label, done: done }]); return; }
       Promise.all(PART_TABS.map(function (t) { return partsOf(t[0]); })).then(function (lists) {
         if (picked !== i) return;
@@ -695,7 +711,20 @@
     if (cx) requestAnimationFrame(loop);
     Array.prototype.forEach.call($('strip').querySelectorAll('img'), function (img) { img.addEventListener('load', function () { STRIP_W = $('strip').scrollWidth; place(camP, 0); }); });
     return {
-      paint: function (m) { model = m; builtFor = false; render(); },
+      paint: function (m) {
+        model = m; builtFor = false; render();
+        // a failed final exam waits 24 hours: the exam row shows when it opens instead of a button
+        var ex = m && m.days && m.days.filter(function (d) { return d.kind === 'exam' && d.url && d.st !== 'DONE'; })[0];
+        if (ex && deps.api && !m.retakeChecked) {
+          m.retakeChecked = true;
+          Promise.resolve(deps.api.send('GET', '/api/learning/jlpt/mock/status')).then(function (st) {
+            var at = st && st.retakeAt && !st.levelPassed ? new Date(st.retakeAt) : null;
+            if (!at || !(at > new Date()) || model !== m) return;
+            m.retakeAt = at;
+            if (picked != null) paintPart(picked);
+          }, function () { /* the button stays; the exam page keeps its own rule */ });
+        }
+      },
       refreshWsk: function () { if (model) paintWsk(); }
     };
   }
