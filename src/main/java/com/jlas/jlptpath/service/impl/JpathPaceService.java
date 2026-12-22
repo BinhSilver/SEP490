@@ -48,7 +48,16 @@ public class JpathPaceService {
     public record Query(LocalDate today, String openLevel, String targetLevel, LocalDate examDate, int minutes,
             Set<DayOfWeek> skillDays, Set<DayOfWeek> restDays, DayOfWeek thirdSkillDay, JpathSliderValues sliders,
             int kanaRowsLeft, JpathStudyMode mode, LocalDate skillPracticeSince, boolean enforceTarget,
-            Map<JpathTab, JpathTabCount> openLevelCounts) {
+            Map<JpathTab, JpathTabCount> openLevelCounts, boolean extraSkillDay) {
+
+        /** {@code extraSkillDay} = the third skill day counts from today, not only in skill practice (off here). */
+        public Query(LocalDate today, String openLevel, String targetLevel, LocalDate examDate, int minutes,
+                Set<DayOfWeek> skillDays, Set<DayOfWeek> restDays, DayOfWeek thirdSkillDay, JpathSliderValues sliders,
+                int kanaRowsLeft, JpathStudyMode mode, LocalDate skillPracticeSince, boolean enforceTarget,
+                Map<JpathTab, JpathTabCount> openLevelCounts) {
+            this(today, openLevel, targetLevel, examDate, minutes, skillDays, restDays, thirdSkillDay, sliders,
+                    kanaRowsLeft, mode, skillPracticeSince, enforceTarget, openLevelCounts, false);
+        }
     }
 
     /**
@@ -131,6 +140,6 @@ public class JpathPaceService {
         }
         return new JpathPaceInput(q.today(), levels, sliders, q.skillDays(), q.restDays(), q.thirdSkillDay(), exam,
                 q.kanaRowsLeft(), q.mode() == null ? JpathStudyMode.COMBINED : q.mode(), q.minutes(),
-                q.enforceTarget());
+                q.enforceTarget(), q.extraSkillDay());
     }
 }

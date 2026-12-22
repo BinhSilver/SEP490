@@ -203,6 +203,7 @@ public class JpathAutoPaceService {
                 path.getDailyMinutes() == null ? 30 : path.getDailyMinutes(), JpathDays.parse(path.getSkillDays()),
                 JpathDays.parse(path.getRestDays()), JpathPathViewAssembler.storedThirdDay(path), chosen(level), 0,
                 path.getStudyMode() == null ? JpathStudyMode.COMBINED : path.getStudyMode(),
-                level.getSkillPracticeAt() == null ? null : level.getSkillPracticeAt().toLocalDate(), false, null);
+                level.getSkillPracticeAt() == null ? null : level.getSkillPracticeAt().toLocalDate(), false, null,
+                path.isExtraSkillDay());
     }
 }
