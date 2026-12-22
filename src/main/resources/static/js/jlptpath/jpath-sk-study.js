@@ -33,7 +33,7 @@
     var head = main.querySelector('.jp-study-head');
     var wrap = doc.createElement('div');
     wrap.className = 'jp-sks';
-    wrap.innerHTML = '<nav class="trip" aria-label="Các bước của lượt học"></nav><p class="steps"></p>'
+    wrap.innerHTML = '<nav class="trip" aria-label="Các bước của lượt học"></nav>'
       + '<div class="window"><div class="scene"></div><div class="blur"></div>'
       + '<div class="led" lang="ja"><em>ただいま</em><span class="led__t"></span></div>'
       + '<div class="speed"><b></b><small></small></div><div class="rail" aria-hidden="true"></div></div>'
@@ -57,7 +57,6 @@
         return '<span class="' + (s.state === 'done' ? 'is-done' : s.state === 'now' ? 'is-now' : '') + '"' + (s.state === 'now' ? ' aria-current="step"' : '')
           + '><span class="k" lang="ja">' + esc(KANJI[s.name] || '学') + '</span>' + esc(s.name) + '</span>';
       }).join('');
-      wrap.querySelector('.steps').textContent = steps.slice(nowI).map(function (s) { return s.name + ' ' + s.total; }).join(' → ');
       wrap.querySelector('.led__t').textContent = cur.name;
       wrap.querySelector('.speed b').textContent = cur.done + '/' + cur.total;
       wrap.querySelector('.speed small').textContent = cur.unit ? cur.unit + ' đã học' : 'Đã nhớ';

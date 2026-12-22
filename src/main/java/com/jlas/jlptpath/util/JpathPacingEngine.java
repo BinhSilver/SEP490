@@ -301,8 +301,9 @@ public final class JpathPacingEngine {
                     capped = true;
                     break;
                 }
-                JpathDayKind kind = JpathCalendarService.kindOf(day, skill, rest, third, practice != null,
-                        allDone(done, total));
+                // the real calendar takes the third skill day from day one when the learner chose it
+                JpathDayKind kind = JpathCalendarService.kindOf(day, skill, rest, third,
+                        practice != null || in.extraSkillDay(), practice != null && allDone(done, total));
                 if (kind == JpathDayKind.STUDY) {
                     int[] add;
                     if (kana > 0) {
@@ -356,7 +357,7 @@ public final class JpathPacingEngine {
         DayOfWeek third = thirdDay(in.thirdSkillDay(), skill, rest);
         int studyDays = 0;
         for (LocalDate day = in.today(); day.isBefore(exam); day = day.plusDays(1)) {
-            if (JpathCalendarService.kindOf(day, skill, rest, third, practice, false) == JpathDayKind.STUDY) {
+            if (JpathCalendarService.kindOf(day, skill, rest, third, practice || in.extraSkillDay(), false) == JpathDayKind.STUDY) {
                 studyDays++;
             }
         }

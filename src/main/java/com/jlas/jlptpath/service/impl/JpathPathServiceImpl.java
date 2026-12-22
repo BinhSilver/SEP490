@@ -147,7 +147,8 @@ public class JpathPathServiceImpl implements JpathPathService {
 
     @Override
     @Transactional(readOnly = true)
-    public JpathConfirmationView confirmation(Long userId, JpathEntrySource source, Long assessmentAttemptId) {
+    public JpathConfirmationView confirmation(Long userId, JpathEntrySource source, Long assessmentAttemptId,
+            String requestedTarget) {
         if (source == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Thiếu nguồn vào lộ trình.");
         }
@@ -177,6 +178,11 @@ public class JpathPathServiceImpl implements JpathPathService {
                         .map(level -> "FROM_ZERO".equals(level) || "UNKNOWN".equals(level) ? "N5" : level).orElse(null))
                 : JpathPathRules.openLevelFor(summary == null ? null : snapshot);
         String targetLevel = targetLevel(survey.map(UserLearningSurvey::getTargetLevel).orElse(null), assessed);
+        String surveyTarget = targetLevel;
+        if (source == JpathEntrySource.SMART_TEST && requestedTarget != null) {
+            targetLevel = JpathPathRules.requireTargetOption(catalog, catalog.capToReleased(assessed), surveyTarget,
+                    JpathPathRules.releasedLevel(catalog, requestedTarget));
+        }
         if (source == JpathEntrySource.ADD_PATH) {
             int first = LEVELS.indexOf(assessed), last = LEVELS.indexOf(targetLevel);
             List<JpathUserPath> existing = paths.findByUserIdAndStatusIn(userId,
@@ -218,10 +224,11 @@ public class JpathPathServiceImpl implements JpathPathService {
                 consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
                         ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null,
                 sliders, kanaTab ? JpathTabCountsReader.KANA_ROWS : 0,
-                suggestion.mode(), null, true, null));
+                suggestion.mode(), null, true, null, consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())));
 
         return new JpathConfirmationView(source, attemptId, inProgress, summary, openLevel, levelNote, targetLevel,
-                JpathPathRules.targetOptions(catalog, openLevel, targetLevel), JpathPaceService.usableExamDate(surveyExam, today),
+                JpathPathRules.targetOptions(catalog, source == JpathEntrySource.SMART_TEST
+                        ? catalog.capToReleased(assessed) : openLevel, surveyTarget), JpathPaceService.usableExamDate(surveyExam, today),
                 minutes, JpathPacingEngine.MINUTE_OPTIONS, JpathDays.codes(skillDays), JpathDays.codes(restDays),
                 kanaTab, sliders, JpathPathRules.bounds(openLevel), pace, suggestion, decision,
                 consent == null ? null : consent.getReinforcement(),
@@ -252,7 +259,7 @@ public class JpathPathServiceImpl implements JpathPathService {
             var decision = JpathPathRules.decision(entrySnapshot, targetLevel, keep);
             if (decision.requiresCompletion()) throw new ApiException(ErrorCode.VALIDATION_FAILED,
                     "Hãy hoàn thành đánh giá đủ năm kỹ năng trước khi tạo lộ trình.");
-            openLevel = JpathPathRules.releasedLevel(catalog, decision.studyStartLevel());
+            openLevel = catalog.capToReleased(decision.studyStartLevel());
         } else if (request.source() != null && request.source() != JpathEntrySource.ADD_PATH) {
             openLevel = "N5";
         }
@@ -276,7 +283,8 @@ public class JpathPathServiceImpl implements JpathPathService {
         // A learner without a path has every kana row left when the kana tab is on.
         int kanaRows = Boolean.TRUE.equals(request.kanaTab()) ? JpathTabCountsReader.KANA_ROWS : 0;
         return paceService.pace(userId, new JpathPaceService.Query(clock.today(userId), openLevel, targetLevel,
-                request.examDate(), minutes, skillDays, restDays, third, sliders, kanaRows, mode, null, true, null));
+                request.examDate(), minutes, skillDays, restDays, third, sliders, kanaRows, mode, null, true, null,
+                third != null));
     }
 
     @Override
@@ -379,7 +387,7 @@ public class JpathPathServiceImpl implements JpathPathService {
     private String targetLevel(String surveyTarget, String openLevel) {
         String wanted = surveyTarget == null ? "" : surveyTarget.trim().toUpperCase(Locale.ROOT);
         if (LEVELS.indexOf(wanted) <= LEVELS.indexOf(openLevel)) {
-            return openLevel;
+            return catalog.capToReleased(openLevel);
         }
         return catalog.capToReleased(wanted);
     }

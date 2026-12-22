@@ -135,7 +135,10 @@
       var suggested = state.view.sliders && state.view.sliders.vocab;
       if (suggested !== baseline) parts.push('Nhịp gợi ý từ kết quả Smart Test');
     }
-    var skill = list(state.skillDays).map(function (d) { return DAY_VI[d] || d; });
+    var skillCodes = list(state.skillDays).slice();
+    var third = state.view && state.view.extraSkillDayConsent === true ? state.view.proposedThirdSkillDay : null;
+    if (third && skillCodes.indexOf(third) < 0 && list(state.restDays).indexOf(third) < 0) skillCodes.push(third);
+    var skill = skillCodes.map(function (d) { return DAY_VI[d] || d; });
     if (skill.length) parts.push('Kỹ năng ' + skill.join(', '));
     var rest = list(state.restDays).map(function (d) { return DAY_VI[d] || d; });
     if (rest.length) parts.push('Nghỉ ' + rest.join(', '));
@@ -297,10 +300,11 @@
     return '';
   }
 
-  function confirmationUrl(source, attemptId) {
+  function confirmationUrl(source, attemptId, targetLevel) {
     var s = SOURCES.indexOf(source) >= 0 ? source : 'FROM_ZERO';
     var url = '/api/learning/jlpt/confirmation?source=' + s;
     if (attemptId != null && attemptId !== '') url += '&assessmentAttemptId=' + encodeURIComponent(attemptId);
+    if (targetLevel) url += '&targetLevel=' + encodeURIComponent(targetLevel);
     return url;
   }
 
@@ -380,13 +384,13 @@
         resume.href = '/assessment/smart-test'; box.appendChild(resume); return;
       }
       box.appendChild(make('h2', 'jp-confirm-card__title', 'Đề xuất'));
-      box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · học từ ' + d.studyStartLevel + ' · đích ' + d.targetLevel + '.'));
+      box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · học từ ' + view.openLevel + ' · đích ' + d.targetLevel + '.'));
       // owner 02/12: chosen in the Smart Test dialog → one line here, the full choices only after "Đổi"
       var rlWeak = view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50;
       var answered = (!d.keepTargetOffered || view.reinforcementConsent != null) && (!rlWeak || view.extraSkillDayConsent != null);
       if (answered && (d.keepTargetOffered || rlWeak) && !entryOpen) {
         var bits = [];
-        if (d.keepTargetOffered) bits.push(view.reinforcementConsent ? 'Vẫn học ' + d.targetLevel : 'Học ' + d.reinforcementLevel + ' trước');
+        if (d.keepTargetOffered) bits.push(view.reinforcementConsent ? 'Bắt đầu ở ' + view.openLevel : 'Học ' + d.reinforcementLevel + ' trước');
         if (rlWeak) bits.push(view.extraSkillDayConsent ? 'thêm 1 buổi Đọc·Nghe' : 'không thêm buổi Đọc·Nghe');
         var line = make('p', '', 'Bạn đã chọn: ' + bits.join(' · ') + '. ');
         var edit = make('button', 'jp-link-btn', 'Đổi');
@@ -394,20 +398,17 @@
         edit.addEventListener('click', function () { entryOpen = true; drawEntry(view); });
         line.appendChild(edit);
         box.appendChild(line);
-        return;
       }
       var labels = {VOCAB:'Từ vựng', KANJI:'Kanji', GRAMMAR:'Ngữ pháp'};
       var weak = d.weakSkills || [];
       var warm = d.warmupSkills || [];
       var names = function (xs) { return xs.map(function(k){return labels[k] || k;}).join(', '); };
       // owner 28/11 warm-up library: one plain line for what the learner will do
-      if (d.keepTargetOffered) box.appendChild(make('p', '', 'Nền ' + d.reinforcementLevel + ' còn yếu' + (weak.length ? ' (' + names(weak) + ')' : '')
-        + '. Nên học ' + d.reinforcementLevel + ' trước rồi lên ' + d.targetLevel + '. Nếu vẫn học ' + d.targetLevel
-        + ': làm bài Khởi động cả 3 kỹ năng trong tuần đầu và học 70% số mục mới mỗi ngày cho đến khi đạt.'));
-      else if (d.reinforcementMode === 'FOUNDATION') box.appendChild(make('p', '',
-        'Kết quả thấp hơn ' + d.targetLevel + ' từ 2 cấp, nên lộ trình học ' + d.reinforcementLevel + ' trước. Đậu thi thử từng cấp để lên cấp tiếp.'));
-      if (!d.keepTargetOffered && warm.length) box.appendChild(make('p', '', 'Khởi động ' + names(warm) + ' của ' + d.reinforcementLevel
-        + ': mỗi kỹ năng 20 câu, cần đúng 16, mỗi ngày 1 lượt trong tuần đầu. Thi thử ' + d.targetLevel + ' mở khi đạt hết.'));
+      if (d.keepTargetOffered && (!answered || entryOpen)) box.appendChild(make('p', '', 'Nền ' + d.reinforcementLevel + ' còn yếu' + (weak.length ? ' (' + names(weak) + ')' : '')
+        + '. Nên học ' + d.reinforcementLevel + ' trước. Nếu bắt đầu ở ' + d.nextLevel
+        + ', làm Khởi động cả 3 kỹ năng nền ' + d.reinforcementLevel + ' trong tuần đầu.'));
+      if (warm.length && view.openLevel === d.nextLevel) box.appendChild(make('p', '', 'Khởi động ' + names(warm) + ' của ' + d.reinforcementLevel
+        + ': mỗi kỹ năng 20 câu, cần đúng 16, mỗi ngày 1 lượt trong tuần đầu. Thi thử ' + view.openLevel + ' mở khi đạt hết.'));
       function choice(label, key, current, yesText, noText) {
         var row = make('div', 'jp-confirm-actions');
         box.appendChild(make('p', '', label + (current == null ? ' · Chưa chọn'
@@ -416,20 +417,20 @@
           var button = make('button', 'jp-confirm-btn', value ? (yesText || 'Đồng ý') : (noText || 'Từ chối đề xuất'));
           button.type = 'button'; button.setAttribute('aria-pressed', String(current === value));
           button.addEventListener('click', function() {
+            if (state.pending || state.saving) return;
             state = with_(state, {pending:true}); update();
             var body = {assessmentAttemptId:state.assessmentAttemptId}; body[key] = value;
             api.send('PUT', '/api/learning/jlpt/entry-consent', body).then(function(c) {
-              // the level to study changes with "vẫn học cấp mục tiêu": the whole page is read again
-              if (key === 'reinforcement' && win.location && win.location.reload) { win.location.reload(); return; }
+              if (key === 'reinforcement') return refreshTarget(state.targetLevel);
               var v = with_(state.view, {reinforcementConsent:c.reinforcement, extraSkillDayConsent:c.extraSkillDay});
               state = with_(state, {view:v}); drawEntry(v); change(state);
             }, function(e) {state = with_(state,{pending:false}); update(); showError(e.message || MSG_LOAD_FAILED);});
           }); row.appendChild(button);
         }); box.appendChild(row);
       }
-      if (d.keepTargetOffered) choice('Chọn cấp bắt đầu', 'reinforcement', view.reinforcementConsent == null ? null
-        : view.reinforcementConsent, 'Vẫn học ' + d.targetLevel, 'Học ' + d.reinforcementLevel + ' trước');
-      if (view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50)
+      if (d.keepTargetOffered && (!answered || entryOpen)) choice('Chọn cấp bắt đầu', 'reinforcement', view.reinforcementConsent == null ? null
+        : view.reinforcementConsent, 'Bắt đầu ở ' + d.nextLevel, 'Học ' + d.reinforcementLevel + ' trước');
+      if (rlWeak && (!answered || entryOpen))
         choice('Đọc ' + (view.readingScore == null ? '—' : view.readingScore + '%') + ' · Nghe '
           + (view.listeningScore == null ? '—' : view.listeningScore + '%') + ': 2 → 3 ngày kỹ năng/tuần, thêm '
           + (DAY_VI[view.proposedThirdSkillDay] || view.proposedThirdSkillDay || 'ngày còn trống')
@@ -464,7 +465,10 @@
         option.value = level;
         target.appendChild(option);
       });
-      target.addEventListener('change', function () { change(with_(state, { targetLevel: target.value })); });
+      target.addEventListener('change', function () {
+        if (state.source === 'SMART_TEST') refreshTarget(target.value);
+        else change(with_(state, { targetLevel: target.value }));
+      });
 
       var exam = part('exam');
       var now = new Date();
@@ -483,13 +487,8 @@
         });
       }
 
+      drawWords(view, state.sliders.vocab);
       var words = part('words');
-      words.textContent = '';
-      wordOptions(view.bounds, state.sliders.vocab).forEach(function (w) {
-        var option = make('option', null, w + ' từ');
-        option.value = String(w);
-        words.appendChild(option);
-      });
       words.addEventListener('change', function () { change(setWords(state, words.value)); });
 
       if (dayPicker) {
@@ -497,6 +496,42 @@
           change(with_(state, { skillDays: days.skillDays, restDays: days.restDays }));
         });
       }
+    }
+
+    function drawWords(view, vocab) {
+      var words = part('words');
+      words.textContent = '';
+      wordOptions(view.bounds, vocab).forEach(function (w) {
+        var option = make('option', null, w + ' từ');
+        option.value = String(w);
+        words.appendChild(option);
+      });
+    }
+
+    function refreshTarget(targetLevel) {
+      if (timer) cancel(timer);
+      timer = null;
+      seq++;
+      state = with_(state, { pending: true, refreshingTarget: true });
+      update();
+      return api.get(confirmationUrl(state.source, state.assessmentAttemptId, targetLevel)).then(function (view) {
+        var next = with_(state, { view: view, openLevel: view.openLevel, targetLevel: view.targetLevel,
+          refreshingTarget: false });
+        if (state.openLevel !== view.openLevel) {
+          next.sliders = initialState(view).sliders;
+          drawWords(view, next.sliders.vocab);
+        }
+        part('open-level').textContent = view.openLevel || '';
+        part('level-note').textContent = view.levelNoteVi || '';
+        part('level-note').hidden = !view.levelNoteVi;
+        entryOpen = false;
+        drawEntry(view);
+        change(next);
+      }, function (e) {
+        state = with_(state, { pending: false, refreshingTarget: false, estimateFailed: true });
+        update();
+        showError(e.message || MSG_LOAD_FAILED);
+      });
     }
 
     // ---- updates after each change -------------------------------------------------------------
@@ -510,6 +545,7 @@
         target.appendChild(extra);
       }
       target.value = state.targetLevel || '';
+      target.disabled = !!state.refreshingTarget;
       part('exam').value = state.examDate || '';
       part('exam-clear').hidden = !state.examDate;
       part('words').value = String(state.sliders.vocab);
@@ -587,6 +623,7 @@
 
     function change(next) {
       state = next;
+      if (state.refreshingTarget) return;
       showError('');
       if (state.skillDays.length !== 2) {
         if (timer) cancel(timer);
