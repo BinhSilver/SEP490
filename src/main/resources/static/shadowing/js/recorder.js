@@ -595,8 +595,9 @@
       .sort(function (left, right) { return left.score - right.score; })[0];
     const confidence = focus.querySelector('[data-pronunciation-confidence]');
     if (confidence) {
+      confidence.hidden = moraScores.length > 0;
       confidence.textContent = moraScores.length
-        ? 'Các mức theo mora là ước tính từ thứ tự điểm âm; điểm từ phía trên là điểm Azure trả trực tiếp.'
+        ? ''
         : 'Azure xác định độ lệch ở cấp từ nhưng chưa trả tên âm tiếng Nhật, nên Kitsu-chan chưa chỉ đích danh kana.';
     }
     const tip = focus.querySelector('[data-pronunciation-tip]');
