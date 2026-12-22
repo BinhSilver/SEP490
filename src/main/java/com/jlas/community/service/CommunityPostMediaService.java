@@ -218,10 +218,12 @@ public class CommunityPostMediaService {
                 throw rejected("Cộng đồng chỉ nhận video liên quan tới tiếng Nhật. " + sentence(related.getSummary()));
             }
         }
+        // Tới đây video đã được xác nhận liên quan tiếng Nhật (lời thoại tiếng Nhật hoặc AI trả "yes").
         return "Video YouTube “" + meta.getTitle() + "”"
                 + (StringUtils.hasText(meta.getChannel()) ? " của kênh " + meta.getChannel() : "")
                 + ", lời thoại: " + language
-                + (StringUtils.hasText(transcript) ? ". Lời thoại 60 giây đầu: " + CommunityPostHandler.cut(transcript.strip(), 300) : "");
+                + (StringUtils.hasText(transcript) ? ". Lời thoại 60 giây đầu: " + CommunityPostHandler.cut(transcript.strip(), 300) : "")
+                + ContentModerationService.mediaJapaneseNote("yes");
     }
 
     /** Thông tin video gửi AI xét chủ đề: tiêu đề, kênh, ngôn ngữ lời thoại, thẻ, mô tả, lời thoại (nếu có). */

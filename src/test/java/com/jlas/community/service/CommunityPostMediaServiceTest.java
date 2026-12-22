@@ -93,7 +93,8 @@ class CommunityPostMediaServiceTest {
         service.prepare(BODY, null, null, "https://youtu.be/dQw4w9WgXcQ");
         verify(moderation, never()).scanYoutubeRelated(anyString());
         verify(moderation).scanJapaneseTopic(eq(BODY), argThat(context -> context.size() == 1
-                && context.get(0).contains("日本語の勉強") && context.get(0).contains("Tiếng Nhật")));
+                && context.get(0).contains("日本語の勉強") && context.get(0).contains("Tiếng Nhật")
+                && context.get(0).endsWith(ContentModerationService.mediaJapaneseNote("yes"))));
         verifyNoInteractions(youtubeDownloads, deepgram);
     }
 

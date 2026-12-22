@@ -15,7 +15,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** [JLAS2-37] Bài Cộng đồng chỉ có chữ: vài chữ kana không đủ để bỏ qua AI xét chủ đề tiếng Nhật. */
+/**
+ * [JLAS2-37] AI xét chủ đề tiếng Nhật của bài Cộng đồng: vài chữ kana không đủ để bỏ qua AI; AI phân vân (hoặc lỗi)
+ * thì bài chỉ đạt khi có dấu hiệu tiếng Nhật.
+ */
 class ContentModerationTopicTest {
 
     private final OpenRouterVisionClient ai = mock(OpenRouterVisionClient.class);
@@ -54,5 +57,69 @@ class ContentModerationTopicTest {
 
         assertThat(result.isSafe()).isTrue();
         verify(ai, never()).analyzeText(anyString(), anyString());
+    }
+
+    private static final String PORTRAIT = "Ảnh 1: Chân dung một chàng trai mặc áo polo, nền xám"
+            + ContentModerationService.mediaJapaneseNote("unsure");
+
+    @Test
+    void unsureChitChatWithAPortraitIsBlocked() throws Exception {
+        when(ai.analyzeText(anyString(), anyString()))
+                .thenReturn("{\"related\":\"unsure\",\"reason\":\"Chưa rõ có liên quan Nhật Bản.\"}");
+
+        var result = moderation.scanJapaneseTopic("noel nam nao chung minh co nhau", List.of(PORTRAIT));
+
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.getCategories()).containsExactly("OFF_TOPIC");
+        assertThat(result.getSummary()).isEqualTo(ContentModerationService.NO_JAPANESE_SIGNAL);
+    }
+
+    @Test
+    void unsurePostThatMentionsJapanesePasses() throws Exception {
+        when(ai.analyzeText(anyString(), anyString())).thenReturn("{\"related\":\"unsure\",\"reason\":\"Chưa rõ.\"}");
+
+        assertThat(moderation.scanJapaneseTopic("Mình vừa đỗ N3 rồi mọi người ơi!!", List.of(PORTRAIT)).isSafe()).isTrue();
+        assertThat(moderation.scanJapaneseTopic("mn oi hoc tu vung sao cho nho lau", List.of()).isSafe()).isTrue();
+    }
+
+    @Test
+    void unsurePostWithAJapaneseImagePasses() throws Exception {
+        when(ai.analyzeText(anyString(), anyString())).thenReturn("{\"related\":\"unsure\",\"reason\":\"Chưa rõ.\"}");
+        String jlptPage = "Ảnh 1: Trang đề thi có câu hỏi" + ContentModerationService.mediaJapaneseNote("yes");
+
+        assertThat(moderation.scanJapaneseTopic("cho mình hỏi câu này với ạ", List.of(jlptPage)).isSafe()).isTrue();
+    }
+
+    @Test
+    void aiYesPassesWithoutAJapaneseSignal() throws Exception {
+        when(ai.analyzeText(anyString(), anyString())).thenReturn("{\"related\":\"yes\",\"reason\":\"Hỏi nhóm học.\"}");
+
+        assertThat(moderation.scanJapaneseTopic("Có ai muốn lập nhóm học cùng không?", List.of()).isSafe()).isTrue();
+    }
+
+    @Test
+    void failedOrMissingAiBlocksOnlyPostsWithoutAJapaneseSignal() throws Exception {
+        when(ai.analyzeText(anyString(), anyString())).thenThrow(new IllegalStateException("timeout"));
+
+        assertThat(moderation.scanJapaneseTopic("hihi", List.of()).isBlocked()).isTrue();
+        assertThat(moderation.scanJapaneseTopic("học kanji sao cho nhớ lâu", List.of()).isSafe()).isTrue();
+
+        when(ai.isConfigured()).thenReturn(false);
+        assertThat(moderation.scanJapaneseTopic("Chúc mọi người giáng sinh vui vẻ!", List.of()).isBlocked()).isTrue();
+        assertThat(moderation.scanJapaneseTopic("Mình đang ôn JLPT", List.of()).isSafe()).isTrue();
+    }
+
+    @Test
+    void japaneseSignalMatchesWholeWordsWithoutAccents() {
+        assertThat(ContentModerationService.hasJapaneseSignal("Học tiếng Nhật khó không?", List.of())).isTrue();
+        assertThat(ContentModerationService.hasJapaneseSignal("hoc TIENG NHAT kho khong", List.of())).isTrue();
+        assertThat(ContentModerationService.hasJapaneseSignal("Đề N2 năm nay", List.of())).isTrue();
+        assertThat(ContentModerationService.hasJapaneseSignal("漢字 này đọc sao", List.of())).isTrue();
+        // "nhất" bỏ dấu cũng là "nhat"; "n30" không phải cấp độ JLPT.
+        assertThat(ContentModerationService.hasJapaneseSignal("Đây là ngày đẹp nhất", List.of())).isFalse();
+        assertThat(ContentModerationService.hasJapaneseSignal("xe n30 giá rẻ", List.of())).isFalse();
+        assertThat(ContentModerationService.hasJapaneseSignal("noel nam nao chung minh co nhau", List.of(PORTRAIT))).isFalse();
+        assertThat(ContentModerationService.hasJapaneseSignal("nghe thử nhé",
+                List.of("Lời thoại video (60 giây đầu): こんにちは"))).isTrue();
     }
 }

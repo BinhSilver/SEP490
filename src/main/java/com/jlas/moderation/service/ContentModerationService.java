@@ -298,6 +298,17 @@ public class ContentModerationService {
     /** Kết quả quét một ảnh/khung hình của bài Cộng đồng: phán quyết an toàn + mô tả ngắn (có thể null) cho bước xét chủ đề. */
     public record CommunityImageReview(ModerationResult result, String description) {}
 
+    /** Nhãn trong dòng mô tả media gửi AI xét chủ đề: "(liên quan Nhật Bản/tiếng Nhật: yes|no|unsure)". */
+    public static final String MEDIA_JAPANESE_LABEL = "liên quan Nhật Bản/tiếng Nhật: ";
+
+    /**
+     * Hậu tố cho dòng mô tả media, vd. {@code " (liên quan Nhật Bản/tiếng Nhật: yes)"}. "yes" là dấu hiệu tiếng Nhật
+     * của bài ({@link #hasJapaneseSignal}).
+     */
+    public static String mediaJapaneseNote(String answer) {
+        return " (" + MEDIA_JAPANESE_LABEL + answer + ")";
+    }
+
     private static final String COMMUNITY_IMAGE_PROMPT = """
             You are a content moderator for KotsuKotsu, a community where Vietnamese people learn Japanese.
             1) Flag policy risks in the IMAGE: sexual/NSFW or nudity, sexualized minors, graphic gore or extreme violence,
@@ -346,7 +357,7 @@ public class ContentModerationService {
             String describe = jsonText(raw, "describe");
             String japanese = jsonText(raw, "japanese");
             if (StringUtils.hasText(describe) && StringUtils.hasText(japanese)) {
-                describe = describe.strip() + " (liên quan Nhật Bản/tiếng Nhật: " + japanese.strip().toLowerCase(Locale.ROOT) + ")";
+                describe = describe.strip() + mediaJapaneseNote(japanese.strip().toLowerCase(Locale.ROOT));
             }
             return new CommunityImageReview(result, describe);
         } catch (Exception e) {
@@ -371,25 +382,34 @@ public class ContentModerationService {
             Decide whether the WHOLE post (text plus the attached media described after it) is about Japanese:
             the Japanese language (vocabulary, grammar, kanji, kana, JLPT, study tips, materials, practice, questions),
             Japanese culture, or studying / working / living in Japan. Posts written in Vietnamese or English are fine
-            when the topic is Japanese.
-            Unrelated: food, vlogs, news, ads, sales, games, gossip or chit-chat with no link to Japan or Japanese,
+            when the topic is Japanese. Vietnamese typed without accents is still Vietnamese: judge what it means.
+            Unrelated ("no"): food, vlogs, news, ads, sales, games, gossip, personal or romantic messages, greetings or
+            holiday wishes, selfies or portraits shared for their own sake, chit-chat with no link to Japan or Japanese,
             and meaningless text (for example "gg", "test", "hihi", only emoji).
             The attached media must fit too: if an image, a video frame or a YouTube video is CLEARLY about something
             unrelated (for example a Vietnamese food vlog, a game clip, an advertisement) and shows nothing Japanese,
             answer "no" even when the text itself is Japanese, and name that media in the reason.
             Always count as related: any speech or conversation in Japanese (listening practice, even casual talk),
             Japanese text, Japanese people, places, food or culture, and media that illustrates the Japanese content of
-            the text. Ordinary scenes (people talking, a desk, a street) with nothing clearly off-topic are not a reason
-            to say "no". When in doubt answer "unsure", never "no". Media without a description: judge by the rest.
+            the text. An ordinary scene in the media (people, a desk, a street) is not a reason to say "no" when the text
+            is about Japanese. When neither the text nor the media links to Japan or Japanese, answer "no".
+            Answer "unsure" only when the post may well be about Japanese but you cannot tell. Media without a
+            description: judge by the rest.
             Reply JSON only, no markdown: {"related":"yes"|"no"|"unsure","reason":"..."}
             "reason" is shown to the Vietnamese poster: write it in Vietnamese (never English), one short sentence.
             """;
 
+    /** Lý do hiện cho người đăng khi AI không khẳng định bài liên quan tiếng Nhật và bài không có dấu hiệu tiếng Nhật. */
+    static final String NO_JAPANESE_SIGNAL =
+            "Hãy nêu rõ nội dung tiếng Nhật bạn muốn chia sẻ (từ vựng, ngữ pháp, kanji, JLPT, chữ tiếng Nhật…).";
+
     /**
      * Bài Cộng đồng phải liên quan tới tiếng Nhật, cả chữ lẫn ảnh/video. Bài chỉ có chữ và phần lớn là chữ Nhật
-     * ({@link #mostlyJapanese}) → đạt ngay (không gọi AI). Còn lại hỏi AI với nội dung bài
-     * + mô tả media đính kèm: "no" → BLOCKED (OFF_TOPIC), "yes"/"unsure" → SAFE. AI chưa cấu hình hoặc lỗi → SAFE (không
-     * chặn người học vì sự cố bên ngoài). Kết quả theo nội dung được cache trong content_moderation_log.
+     * ({@link #mostlyJapanese}) → đạt ngay (không gọi AI). Còn lại hỏi AI với nội dung bài + mô tả media đính kèm:
+     * "yes" → SAFE, "no" → BLOCKED (OFF_TOPIC). "unsure", câu trả lời không đọc được, AI chưa cấu hình hoặc lỗi → chỉ đạt
+     * khi bài có dấu hiệu tiếng Nhật ({@link #hasJapaneseSignal}), không thì BLOCKED: chuyện phiếm, lời chúc, ảnh chân
+     * dung không dính gì tới tiếng Nhật không được lọt chỉ vì AI phân vân. Kết quả theo nội dung được cache trong
+     * content_moderation_log (trừ khi AI lỗi).
      */
     public ModerationResult scanJapaneseTopic(String text, List<String> mediaContext) {
         if (!enabled) return safeResult("Moderation disabled");
@@ -400,7 +420,10 @@ public class ContentModerationService {
         if (!hasMedia && mostlyJapanese(body)) {
             return safeResult("Bài có chữ tiếng Nhật");
         }
-        if (!visionClient.isConfigured()) return safeResult("AI chủ đề chưa cấu hình");
+        boolean signal = hasJapaneseSignal(body, mediaContext);
+        if (!visionClient.isConfigured()) {
+            return signal ? safeResult("AI chủ đề chưa cấu hình, bài có dấu hiệu tiếng Nhật") : noJapaneseSignal("keyword");
+        }
         StringBuilder prompt = new StringBuilder("Nội dung bài viết:\n").append(body.length() > 3000 ? body.substring(0, 3000) : body);
         if (mediaContext != null && !mediaContext.isEmpty()) {
             prompt.append("\n\nMedia đính kèm:");
@@ -408,7 +431,8 @@ public class ContentModerationService {
                 if (StringUtils.hasText(line)) prompt.append("\n- ").append(line.strip());
             }
         }
-        String hash = sha256("topic-v3|" + canonicalForMatch(prompt.toString()));
+        // v4: "unsure" không còn mặc nhiên SAFE và prompt đổi, nên không dùng lại phán quyết đã cache bởi v3.
+        String hash = sha256("topic-v4|" + canonicalForMatch(prompt.toString()));
         OptionalCache hit = findCachedVerdict(hash);
         if (hit != null) {
             ModerationResult cached = hit.result();
@@ -420,22 +444,27 @@ public class ContentModerationService {
             String raw = visionClient.analyzeText(JAPANESE_TOPIC_PROMPT, prompt.toString());
             String related = String.valueOf(jsonText(raw, "related")).trim().toLowerCase(Locale.ROOT);
             String reason = jsonText(raw, "reason");
-            ModerationResult result = "no".equals(related)
-                    ? ModerationResult.builder()
-                            .verdict(ModerationVerdict.BLOCKED)
-                            .categories(List.of("OFF_TOPIC"))
-                            .confidence(0.8)
-                            .summary(StringUtils.hasText(reason) ? reason.strip()
-                                    : "Nội dung không liên quan tới tiếng Nhật.")
-                            .modelName(visionClient.getPrimaryModel())
-                            .build()
-                    : ModerationResult.builder()
-                            .verdict(ModerationVerdict.SAFE)
-                            .categories(List.of())
-                            .confidence("yes".equals(related) ? 0.9 : 0.5)
-                            .summary(StringUtils.hasText(reason) ? reason.strip() : "Liên quan tiếng Nhật")
-                            .modelName(visionClient.getPrimaryModel())
-                            .build();
+            ModerationResult result;
+            if ("no".equals(related)) {
+                result = ModerationResult.builder()
+                        .verdict(ModerationVerdict.BLOCKED)
+                        .categories(List.of("OFF_TOPIC"))
+                        .confidence(0.8)
+                        .summary(StringUtils.hasText(reason) ? reason.strip()
+                                : "Nội dung không liên quan tới tiếng Nhật.")
+                        .modelName(visionClient.getPrimaryModel())
+                        .build();
+            } else if ("yes".equals(related) || signal) {
+                result = ModerationResult.builder()
+                        .verdict(ModerationVerdict.SAFE)
+                        .categories(List.of())
+                        .confidence("yes".equals(related) ? 0.9 : 0.5)
+                        .summary(StringUtils.hasText(reason) ? reason.strip() : "Liên quan tiếng Nhật")
+                        .modelName(visionClient.getPrimaryModel())
+                        .build();
+            } else {
+                result = noJapaneseSignal(visionClient.getPrimaryModel());
+            }
             if (result.isBlocked()) log.info("Community post off-topic: {} || {}", cut(prompt.toString()), cut(raw));
             try {
                 logRepository.save(ContentModerationLog.builder()
@@ -455,8 +484,58 @@ public class ContentModerationService {
             return result;
         } catch (Exception e) {
             log.warn("Japanese topic check failed: {}", e.getMessage());
-            return safeResult("Không kiểm tra được chủ đề: " + e.getMessage());
+            return signal ? safeResult("Không kiểm tra được chủ đề: " + e.getMessage()) : noJapaneseSignal("keyword");
         }
+    }
+
+    private static ModerationResult noJapaneseSignal(String model) {
+        return ModerationResult.builder()
+                .verdict(ModerationVerdict.BLOCKED)
+                .categories(List.of("OFF_TOPIC"))
+                .confidence(0.6)
+                .summary(NO_JAPANESE_SIGNAL)
+                .modelName(model)
+                .build();
+    }
+
+    /**
+     * Từ khoá (viết thường, bỏ dấu, đ → d) cho thấy bài nói về tiếng Nhật / Nhật Bản; so theo nguyên từ. Không có
+     * "nhat" đứng một mình: bỏ dấu thì "nhất" cũng thành "nhat".
+     */
+    private static final List<String> JAPANESE_KEYWORDS = List.of(
+            "tieng nhat", "nhat ban", "nhat ngu", "nguoi nhat", "van hoa nhat", "du hoc nhat",
+            "jlpt", "nat test", "n1", "n2", "n3", "n4", "n5",
+            "kanji", "kana", "hiragana", "katakana", "romaji", "furigana", "onyomi", "kunyomi", "han tu",
+            "ngu phap", "tu vung", "kaiwa", "keigo", "choukai", "dokkai", "minna", "nihongo",
+            "japan", "japanese", "tokyo", "osaka", "kyoto", "anime", "manga");
+
+    /**
+     * Bài có dấu hiệu nói về tiếng Nhật, đủ để đạt khi AI phân vân: chữ có kana / chữ Hán hoặc từ khoá
+     * ({@link #JAPANESE_KEYWORDS}); hoặc một dòng media có kana (chữ Nhật trong ảnh, lời thoại tiếng Nhật) hay đã được
+     * xác nhận liên quan Nhật Bản/tiếng Nhật ({@link #mediaJapaneseNote} "yes").
+     */
+    static boolean hasJapaneseSignal(String body, List<String> mediaContext) {
+        String text = body == null ? "" : body;
+        if (text.codePoints().anyMatch(cp -> isKana(cp) || Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN)) {
+            return true;
+        }
+        String words = " " + foldWords(text) + " ";
+        if (JAPANESE_KEYWORDS.stream().anyMatch(k -> words.contains(" " + k + " "))) return true;
+        return mediaContext != null && mediaContext.stream().anyMatch(line -> line != null
+                && (line.contains(MEDIA_JAPANESE_LABEL + "yes") || line.codePoints().anyMatch(ContentModerationService::isKana)));
+    }
+
+    /** "ー" (U+30FC) thuộc script COMMON nhưng là chữ trong từ katakana (コーヒー). */
+    private static boolean isKana(int cp) {
+        Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+        return script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA || cp == 0x30FC;
+    }
+
+    /** Viết thường, bỏ dấu tiếng Việt (đ → d), mọi chuỗi ký tự không phải chữ/số thành một khoảng trắng. */
+    private static String foldWords(String text) {
+        String t = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "").replace('đ', 'd');
+        return t.replaceAll("[^\\p{L}\\p{N}]+", " ").strip();
     }
 
     /**
@@ -468,12 +547,10 @@ public class ContentModerationService {
         for (int cp : text.codePoints().toArray()) {
             if (!Character.isLetter(cp)) continue;
             letters++;
-            Character.UnicodeScript script = Character.UnicodeScript.of(cp);
-            // "ー" (U+30FC) thuộc script COMMON nhưng là chữ trong từ katakana (コーヒー).
-            if (script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA || cp == 0x30FC) {
+            if (isKana(cp)) {
                 kana++;
                 japanese++;
-            } else if (script == Character.UnicodeScript.HAN) {
+            } else if (Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN) {
                 japanese++;
             }
         }
@@ -498,7 +575,8 @@ public class ContentModerationService {
     /**
      * Video YouTube có lời thoại không phải tiếng Nhật (hoặc không rõ) đăng lên Cộng đồng: phải được AI xác nhận
      * {@code "yes"} là về tiếng Nhật / Nhật Bản mới đạt (SAFE). "no", "unsure", AI chưa cấu hình hoặc lỗi → BLOCKED kèm
-     * lý do — khác {@link #scanJapaneseTopic} (phân vân thì cho qua), vì video lạc đề không được lọt khi chưa xét được.
+     * lý do — khác {@link #scanJapaneseTopic} (phân vân vẫn qua nếu bài có dấu hiệu tiếng Nhật), vì video lạc đề không
+     * được lọt khi chưa xét được.
      * Moderation tắt hẳn ({@code moderation.enabled=false}) → SAFE. Kết quả "yes"/"no" được cache theo nội dung.
      */
     public ModerationResult scanYoutubeRelated(String videoInfo) {
