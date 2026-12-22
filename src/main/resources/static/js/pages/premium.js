@@ -173,7 +173,7 @@
         '<ul class="pm-features">' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + esc(cpLine) + '</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mở lộ trình JLPT N4–N1 và lộ trình Giao tiếp</span></li>' +
-          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Toàn bộ sách điện tử, đề thi JLPT và Lược đồ Kanji</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Toàn bộ đề thi JLPT và Lược đồ Kanji</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + plusPlan.durationDays + ' ngày, không tự gia hạn</span></li>' +
         '</ul>' +
         statusNote +
@@ -209,7 +209,7 @@
         priceMarkup(proPlan) +
         '<ul class="pm-features">' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + esc(cpLine) + '</span></li>' +
-          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của Plus (JLPT N4–N1, Giao tiếp, sách điện tử, đề thi)</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của Plus (JLPT N4–N1, Giao tiếp, đề thi)</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Luyện nói AI Call và giải thích JLPT thoải mái hơn mỗi ngày</span></li>' +
           '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + proPlan.durationDays + ' ngày, không tự gia hạn</span></li>' +
         '</ul>' +
@@ -227,7 +227,7 @@
 
       root.innerHTML =
         '<header class="pm-hero"><h1>Chọn gói học phù hợp</h1>' +
-          '<p>Plus và Pro có cùng tính năng (lộ trình N4–N1, Giao tiếp, sách điện tử, đề thi), chỉ khác hạn mức CP AI hằng tháng.</p>' +
+          '<p>Plus và Pro có cùng tính năng (lộ trình N4–N1, Giao tiếp, đề thi), chỉ khác hạn mức CP AI hằng tháng.</p>' +
           (cycles.length > 1 ? '<div class="pm-toggle" role="group" aria-label="Chu kỳ thanh toán">' +
             cycles.map(function (days) {
               return '<button type="button" data-cycle="' + days + '" aria-pressed="' + (selectedDays === days) + '">' +
@@ -249,7 +249,7 @@
           proCard(proPlan) +
         '</div>' +
         '<section class="pm-faq" aria-label="Câu hỏi thường gặp"><h2>Câu hỏi thường gặp</h2>' +
-          '<details><summary>Plus và Pro khác nhau ở đâu?</summary><p>Cả hai gói mở cùng toàn bộ tính năng trả phí (lộ trình N4–N1, Giao tiếp, sách điện tử, đề thi JLPT). ' +
+          '<details><summary>Plus và Pro khác nhau ở đâu?</summary><p>Cả hai gói mở cùng toàn bộ tính năng trả phí (lộ trình N4–N1, Giao tiếp, đề thi JLPT). ' +
             'Plus có ' + (pointsByTier ? Number(pointsByTier.PLUS).toLocaleString('vi-VN') : '800') + ' CP/tháng, ' +
             'Pro có ' + (pointsByTier ? Number(pointsByTier.PRO).toLocaleString('vi-VN') : '1.640') + ' CP/tháng. ' +
             'Gói 3 tháng được làm mới đủ hạn mức mỗi 30 ngày (3 kỳ).</p></details>' +
