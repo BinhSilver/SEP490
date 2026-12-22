@@ -224,7 +224,7 @@ public class JpathPathServiceImpl implements JpathPathService {
                 consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
                         ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null,
                 sliders, kanaTab ? JpathTabCountsReader.KANA_ROWS : 0,
-                suggestion.mode(), null, true, null));
+                suggestion.mode(), null, true, null, consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())));
 
         return new JpathConfirmationView(source, attemptId, inProgress, summary, openLevel, levelNote, targetLevel,
                 JpathPathRules.targetOptions(catalog, source == JpathEntrySource.SMART_TEST
@@ -283,7 +283,8 @@ public class JpathPathServiceImpl implements JpathPathService {
         // A learner without a path has every kana row left when the kana tab is on.
         int kanaRows = Boolean.TRUE.equals(request.kanaTab()) ? JpathTabCountsReader.KANA_ROWS : 0;
         return paceService.pace(userId, new JpathPaceService.Query(clock.today(userId), openLevel, targetLevel,
-                request.examDate(), minutes, skillDays, restDays, third, sliders, kanaRows, mode, null, true, null));
+                request.examDate(), minutes, skillDays, restDays, third, sliders, kanaRows, mode, null, true, null,
+                third != null));
     }
 
     @Override

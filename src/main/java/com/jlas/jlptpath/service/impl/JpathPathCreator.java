@@ -202,7 +202,8 @@ public class JpathPathCreator {
                 minutes, skillDays, restDays,
                 consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
                         ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null,
-                sliders, kanaRowsLeft, request.mode(), null, true, null));
+                sliders, kanaRowsLeft, request.mode(), null, true, null,
+                consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())));
         if (pace.blocked()) {
             throw new ApiException(ErrorCode.JPATH_TARGET_TOO_SOON, pace.messageVi());
         }

@@ -135,7 +135,10 @@
       var suggested = state.view.sliders && state.view.sliders.vocab;
       if (suggested !== baseline) parts.push('Nhịp gợi ý từ kết quả Smart Test');
     }
-    var skill = list(state.skillDays).map(function (d) { return DAY_VI[d] || d; });
+    var skillCodes = list(state.skillDays).slice();
+    var third = state.view && state.view.extraSkillDayConsent === true ? state.view.proposedThirdSkillDay : null;
+    if (third && skillCodes.indexOf(third) < 0 && list(state.restDays).indexOf(third) < 0) skillCodes.push(third);
+    var skill = skillCodes.map(function (d) { return DAY_VI[d] || d; });
     if (skill.length) parts.push('Kỹ năng ' + skill.join(', '));
     var rest = list(state.restDays).map(function (d) { return DAY_VI[d] || d; });
     if (rest.length) parts.push('Nghỉ ' + rest.join(', '));
