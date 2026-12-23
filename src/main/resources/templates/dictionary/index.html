@@ -24,11 +24,12 @@
   <link rel="stylesheet" href="/css/pages/jpath-base.css" />
   <link rel="stylesheet" href="/css/pages/jpath-extras.css" />
   <link rel="stylesheet" href="/css/pages/jpath-skills.css" />
+  <link rel="stylesheet" href="/css/components/inline-dictionary.css?v=20261207-paywall-wrap" />
 </head>
 <body id="jlabBasePage" class="dictionary-page">
   <div id="jlabBaseShellMount"></div>
 
-  <main id="jlabBaseContent" class="app-main">
+  <main id="jlabBaseContent" class="app-main" data-inline-dictionary>
     <div class="container dict-container">
       <section id="dict-search-zone" class="dict-search-zone dict-search-card">
         <div id="dict-hero" class="dict-hero">
@@ -222,6 +223,8 @@
   </div>
 
   <script src="/js/auth-session.js"></script>
+  <script src="/js/components/cp-auto-pay.js?v=20261203-aibar"></script>
+  <script defer src="/js/inline-dictionary.js?v=20261207-pack-balance"></script>
   <script src="/dictionary/js/stroke-order.js"></script>
   <script src="/dictionary/js/romaji.js"></script>
     <!-- handwriting.js: b?ng v? Kanji b?ng canvas, t?ch kh?i dictionary-page.js -->
