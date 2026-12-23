@@ -105,6 +105,7 @@ public class ConversationUnderstandingService {
         if (isShortAck(msg)) {
             u.setIntent(ConversationUnderstanding.Intent.SHORT_ACK);
             u.setConfidence(0.9);
+            // PROMPT - Trò chuyện tự do (hiểu ý): câu xác nhận ngắn
             u.setPromptBlock("""
                     # Understanding: Short acknowledgment
 
@@ -224,6 +225,7 @@ public class ConversationUnderstandingService {
         return opts;
     }
 
+    // PROMPT - Trò chuyện tự do (hiểu ý): người học hỏi nghĩa một từ
     private String buildVocabHelpBlock(VocabHit vocab) {
         StringBuilder sb = new StringBuilder();
         sb.append("# Conversation Understanding  VOCABULARY HELP\n\n");
@@ -253,6 +255,7 @@ public class ConversationUnderstandingService {
         return sb.toString();
     }
 
+    // PROMPT - Trò chuyện tự do (hiểu ý): câu mơ hồ, hỏi lại cho rõ
     private String buildAmbiguityBlock(AmbiguityHit amb) {
         return """
                 # Conversation Understanding  AMBIGUITY (LOW CONFIDENCE)
@@ -275,6 +278,7 @@ public class ConversationUnderstandingService {
                 String.join("\n", amb.options.stream().map(o -> "- " + o).toList()));
     }
 
+    // PROMPT - Trò chuyện tự do (hiểu ý): ngữ cảnh gần đây
     private String buildDefaultContextBlock(String lastAi, List<String> terms) {
         StringBuilder sb = new StringBuilder();
         sb.append("# Conversation Understanding  CHAT\n\n");

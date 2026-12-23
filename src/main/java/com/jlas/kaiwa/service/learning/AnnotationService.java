@@ -254,6 +254,7 @@ public class AnnotationService {
     @SuppressWarnings("unchecked")
     private List<FuriganaTokenDto> callAiFurigana(String text) {
         try {
+            // PROMPT - AI Call: thêm furigana cho câu thoại
             String system = """
                     You annotate Japanese with furigana as JSON array only.
                     Return: [{"surface":"何名","reading":"なんめい"},{"surface":"様","reading":"さま"},{"surface":"ですか？","reading":""}]
@@ -280,6 +281,7 @@ public class AnnotationService {
 
     private String callAiTranslate(String text) {
         try {
+            // PROMPT - AI Call: dịch câu thoại sang tiếng Việt
             String system = "Translate Japanese to Vietnamese. Return only the Vietnamese translation, no quotes.";
             return openRouterClient.complete(com.jlas.common.ai.AiFeature.AI_CALL_TRANSLATE, system, List.of(), text).trim();
         } catch (Exception e) {

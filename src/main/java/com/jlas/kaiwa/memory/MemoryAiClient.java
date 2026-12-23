@@ -40,6 +40,7 @@ public class MemoryAiClient {
         this.properties = properties;
         this.chatHttp = http(60_000);
         this.embeddingHttp = http(4_000);
+        // PROMPT - Trí nhớ: rút thông tin về người học (nội dung ở prompts/kaiwa/memory-extraction.md)
         try (var stream = new ClassPathResource("prompts/kaiwa/memory-extraction.md").getInputStream()) {
             extractionPrompt = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (Exception e) {

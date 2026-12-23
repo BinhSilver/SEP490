@@ -18,6 +18,7 @@ public class MemoryContext {
     public List<Map<String, String>> messages(Session session, String query, Map<String, String> preferences) {
         List<Map<String, String>> messages = new ArrayList<>();
         String settings = preferences == null ? "{}" : encode(preferences);
+        // PROMPT - Trò chuyện có trí nhớ: system prompt bạn trò chuyện
         messages.add(Map.of("role", "system", "content", """
                 You are a warm Japanese conversation partner for a Japanese learner. Reply in natural Japanese
                 at their selected level, concisely, helping them practice. Explain in Vietnamese if requested.

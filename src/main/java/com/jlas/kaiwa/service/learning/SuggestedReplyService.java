@@ -151,6 +151,7 @@ public class SuggestedReplyService {
 
     private List<String> callAi(String title, String jlptLevel, String userRoleName, String stateName) {
         try {
+            // PROMPT - AI Call: gợi ý 3–5 câu trả lời tiếng Nhật
             String system = """
                     You generate short Japanese suggested replies for a language learner.
                     Return ONLY a JSON array of 3 to 5 short Japanese strings.

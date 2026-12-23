@@ -155,6 +155,7 @@ public class ShadowingExerciseAiClient {
     }
 
     private static String loadPrompt() {
+        // PROMPT - Shadowing: chấm độ khó và chọn chỗ đục lỗ (nội dung ở prompts/shadowing/exercise-analysis.md)
         try (var input = new ClassPathResource("prompts/shadowing/exercise-analysis.md").getInputStream()) {
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (Exception exception) {

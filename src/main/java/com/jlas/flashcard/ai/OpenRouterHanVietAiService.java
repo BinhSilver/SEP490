@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 public class OpenRouterHanVietAiService implements HanVietAiService {
 
 
+    // PROMPT - Flashcard: âm Hán Việt cho 1 từ
     private static final String SYS_SINGLE = """
             Bạn là chuyên gia Hán Việt (Sino-Vietnamese readings) cho người học tiếng Nhật.
             Nhiệm vụ: trả về CHỈ chuỗi âm Hán Việt của từ kanji, viết hoa chữ cái đầu mỗi tiếng, cách nhau bằng dấu cách.
@@ -43,6 +44,7 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             - Nếu không chắc, suy từ từng chữ kanji phổ biến
             """;
 
+    // PROMPT - Flashcard: âm Hán Việt cho nhiều từ
     private static final String SYS_BATCH = """
             Bạn là chuyên gia Hán Việt. Với mỗi mục, trả âm Hán Việt (Sino-Vietnamese).
             Trả ĐÚNG JSON array, không markdown:
@@ -50,6 +52,7 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             Quy tắc: chỉ âm Hán Việt, viết hoa chữ cái đầu; không lặp kanji; không prefix AI-.
             """;
 
+    // PROMPT - Flashcard: điền cách đọc, nghĩa, Hán Việt cho 1 từ
     private static final String SYS_ENRICH = """
             Bạn là từ điển tiếng Nhật cho người Việt.
             Input: MỘT từ/cụm kanji (key bắt buộc).
@@ -68,6 +71,7 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
             - Không giải thích thêm ngoài JSON
             """;
 
+    // PROMPT - Flashcard: điền cách đọc, nghĩa, Hán Việt cho nhiều từ
     private static final String SYS_ENRICH_BATCH = """
             Bạn là từ điển tiếng Nhật cho người Việt.
             Input: Danh sách các từ Kanji với id.
@@ -317,6 +321,7 @@ public class OpenRouterHanVietAiService implements HanVietAiService {
         return new AiCallOutcome<>(out, anyAiUsed);
     }
 
+    // PROMPT - Flashcard: tạo thẻ từ dữ liệu người học dán vào
     private static final String SYS_IMPORT_CARDS = """
             Bạn tạo thẻ từ vựng tiếng Nhật từ dữ liệu nguồn của người học.
             Dữ liệu có thể là các dòng ghi chú, bảng Excel, danh sách từ hoặc câu văn.

@@ -33,6 +33,7 @@ public class OpenRouterService {
 
     private static final AtomicInteger DUMP_SEQ = new AtomicInteger(0);
 
+    // PROMPT - Shadowing: furigana và dịch phụ đề
     private static final String SYSTEM_PROMPT = """
             You are an expert Japanese linguist specializing in furigana annotation, Japanese proper names, and natural translation.
 
@@ -556,6 +557,7 @@ public class OpenRouterService {
         String userPrompt;
         if (forceJsonOnly) {
             // Second attempt: kill chain-of-thought (deepseek-v4 burns max_tokens on reasoning)
+            // PROMPT - Shadowing: lần thử 2, chỉ trả JSON
             systemPrompt = """
                     You output ONLY valid JSON. No thinking. No analysis. No markdown.
                     First character of your reply MUST be '['.
@@ -580,6 +582,7 @@ public class OpenRouterService {
                         %s""".formatted(langLabel, texts.size(), numbered.toString().stripTrailing());
             }
         } else if (generateFurigana) {
+            // PROMPT - Shadowing: furigana kèm định dạng trả về
             systemPrompt = SYSTEM_PROMPT + """
 
                     OUTPUT FORMAT (critical for thinking models):
@@ -599,6 +602,7 @@ public class OpenRouterService {
 
                     %s""".formatted(langLabel, langLabel, buildFewShotExamples(langLabel), numbered.toString().stripTrailing());
         } else {
+            // PROMPT - Shadowing: chỉ dịch phụ đề
             systemPrompt = """
                     You translate Japanese lines into the target language.
                     Return ONLY a JSON array. Each item MUST be:
@@ -860,6 +864,7 @@ public class OpenRouterService {
         }
     }
 
+    // PROMPT - Shadowing: ví dụ đúng/sai cho furigana
     private String buildFewShotExamples(String langLabel) {
         if ("Vietnamese".equals(langLabel)) {
             return """

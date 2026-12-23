@@ -48,6 +48,7 @@ public class ShadowingQuestionAiClient {
     }
 
     public Analysis analyze(List<Subtitle> subtitles) {
+        // PROMPT - Shadowing: phân tích đoạn và lên kế hoạch câu hỏi nghe hiểu
         String instruction = "You design Japanese listening-comprehension questions from actual subtitles. "
                 + "Read ALL lines in this contiguous passage. Return one JSON object with contextSummary "
                 + "(a short Vietnamese factual summary of this passage), plans (array of independent "
@@ -105,6 +106,7 @@ public class ShadowingQuestionAiClient {
         String gapLineRule = gapConstraint == null || gapConstraint.isBlank()
                 ? ""
                 : "REQUIRED GAP CONSTRAINT: " + gapConstraint + " Return EXACTLY that level. ";
+        // PROMPT - Shadowing: tạo câu hỏi nghe hiểu từ đoạn dẫn chứng
         String instruction = "Create Japanese listening exercises from the supplied subtitles. "
                 + "Return ONLY a JSON object with questions array. Each question has subtitleIds (array of "
                 + "1 to 6 supplied IDs in chronological order), kind, level, answer, question, choices, explanation_vi (Vietnamese). "

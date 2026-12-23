@@ -1128,6 +1128,7 @@ public class AIConversationService {
             parsed = parseReply(openRouterClient.completeStructured(system, history, userMessage));
         } catch (InvalidModelReply malformed) {
             // One fresh generation, before storing/charging a reply. Never display raw JSON.
+            // PROMPT - AI Call: gửi lại khi AI trả JSON sai
             parsed = parseReply(openRouterClient.completeStructured(system + "\nReturn a complete valid JSON object.", history, userMessage));
         }
         // Small models sometimes dump English chain-of-thought instead of JSON Japanese

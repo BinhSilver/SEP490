@@ -64,6 +64,7 @@ public class FreeChatPromptComposer {
      *
      * @param dialogueEngineBlock backend DialogueEngine snapshot (phase/entity/depth/recovery/…)
      */
+    // PROMPT - Trò chuyện tự do: ghép toàn bộ prompt từ các phần bên dưới
     public String compose(
             Scenario scenario,
             FreeChatSettings settings,
@@ -144,6 +145,7 @@ public class FreeChatPromptComposer {
         return result;
     }
 
+    // PROMPT - Trò chuyện tự do: cách dùng thông tin đã nhớ về người học
     private static String memoryGuidance() {
         return """
                 # Stored conversational context
@@ -166,6 +168,7 @@ public class FreeChatPromptComposer {
                 """.formatted(LocalDate.now(VIETNAM_ZONE));
     }
 
+    // PROMPT - Trò chuyện tự do: vai bạn trò chuyện
     private static String compactBase() {
         return """
                 # Role
@@ -193,6 +196,7 @@ public class FreeChatPromptComposer {
                 """;
     }
 
+    // PROMPT - Trò chuyện tự do: cách sửa lỗi
     private static String compactCorrection() {
         return """
                 # Silent correction (every turn)
@@ -211,6 +215,7 @@ public class FreeChatPromptComposer {
                 """;
     }
 
+    // PROMPT - Trò chuyện tự do: hồ sơ người học
     private static String compactProfile(
             String personality, String level, String style,
             String emotion, String initiative, String length, String mode) {
@@ -223,6 +228,7 @@ public class FreeChatPromptComposer {
                 """.formatted(personality, level, style, emotion, initiative, length, mode);
     }
 
+    // PROMPT - Trò chuyện tự do: mức chủ động dẫn chuyện
     private static String compactActiveConversation(String initiative) {
         String depth = "high".equals(initiative)
                 ? "High initiative: deepen current entity 5–15 turns; mix reaction/opinion/one question."
@@ -239,6 +245,7 @@ public class FreeChatPromptComposer {
                 """.formatted(depth);
     }
 
+    // PROMPT - Trò chuyện tự do: luật cuối cùng (ghi đè)
     private static String compactFinalOverride() {
         return """
                 # Final response rules
@@ -254,6 +261,7 @@ public class FreeChatPromptComposer {
                 """.trim();
     }
 
+    // PROMPT - Trò chuyện tự do: phong cách, độ dài, tính cách
     private static String settingBehavior(String style, String length, String personality) {
         String speech = switch (style) {
             case "casual" -> "Use natural FRIEND-TO-FRIEND plain forms (だ、だね、する、かな). Avoid です/ます endings in reply. Never copy polite example endings from other blocks.";
@@ -279,6 +287,7 @@ public class FreeChatPromptComposer {
         return s.substring(0, max) + "\n…(truncated)";
     }
 
+    // PROMPT - Trò chuyện tự do: độ khó câu hỏi theo cấp
     private String questionDifficultyOverride(String level) {
         if ("n5".equals(level) || "n4".equals(level) || "n3".equals(level)) {
             return """
@@ -310,6 +319,7 @@ public class FreeChatPromptComposer {
      * The relationship sets the context for learner politeness.
      * The speech style setting controls the assistant's reply.
      */
+    // PROMPT - Trò chuyện tự do: kính ngữ
     private String keigoContextBlock(String personality) {
         boolean respectRole = "teacher".equals(personality) || "senpai".equals(personality);
         if (!respectRole) {
@@ -336,6 +346,7 @@ public class FreeChatPromptComposer {
                 """;
     }
 
+    // PROMPT - Trò chuyện tự do: vai theo kịch bản
     private String roleOverlay(Scenario scenario) {
         AiRole aiRole = scenario != null ? scenario.getAiRole() : null;
         if (aiRole == null) {
@@ -356,6 +367,7 @@ public class FreeChatPromptComposer {
                 speech.isBlank() ? "(default)" : speech);
     }
 
+    // PROMPT - Trò chuyện tự do: chủ đề yêu thích (dữ liệu ở prompts/topics/*.json)
     private String buildFavoriteTopicsBlock(List<String> topics) {
         LinkedHashSet<String> cleaned = new LinkedHashSet<>();
         if (topics != null) {

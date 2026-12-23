@@ -59,6 +59,7 @@ public class PromptBuilderService {
         return "Use FreeChatPromptComposer for free-chat prompts.";
     }
 
+    // PROMPT - AI Call: ghép system prompt từ dữ liệu kịch bản trong DB
     @Transactional(readOnly = true)
     public String buildSystemPrompt(Scenario scenario, ConversationSession session, List<String> completedObjectives) {
         Long sid = scenario.getId();
@@ -169,6 +170,7 @@ public class PromptBuilderService {
         String castGuidance = "";
         if (actor != null) {
             aiName = actor.name(); aiSpeech = n(actor.speechStyle()); aiDefault = n(actor.description());
+            // PROMPT - AI Call: luật đổi người nói khi cảnh có nhiều nhân vật
             castGuidance = "\nCURRENT SPEAKER: " + actor.code() + " — " + actor.name() + ". "
                     + "Speak ONLY as this character for this reply. Other assistant messages may belong to other people. "
                     + "Keep their agreements and facts but do not claim their personal experiences as your own. "
@@ -235,6 +237,7 @@ public class PromptBuilderService {
         vars.put("feedback_rules", feedbackRules);
 
         String built = applyPlaceholders(template, vars);
+        // PROMPT - AI Call: luật bắt buộc gắn cuối mọi prompt kịch bản
         // Always append hard rules so old DB templates still avoid the "もう一度" loop
         return built + castGuidance + "\nCURRENT SCENE GOALS: " + stateGoal + "\nNEXT SCENE: " + stateNext + "\n" + """
 
@@ -262,6 +265,7 @@ public class PromptBuilderService {
                 """ + graphGuidance(scenario, session, state, compactFlow.orElse(null));
     }
 
+    // PROMPT - AI Call: chỉ cho AI chọn nhánh hợp lệ của sơ đồ cảnh
     private String graphGuidance(Scenario scenario, ConversationSession session, ConversationState current, ScenarioCompactDefinition flow) {
         if (flow == null || flow.edges() == null || flow.version() == null || flow.version() < 2) return "";
         String code = current == null ? flow.initialState() : current.getCode();
@@ -339,6 +343,7 @@ public class PromptBuilderService {
      */
     private static final java.util.regex.Pattern SENTENCE_END = java.util.regex.Pattern.compile("(?<=[.!?])\\s+|(?<=[。！？])\\s*");
 
+    // PROMPT - AI Call: prompt mẫu khi kịch bản chưa có prompt riêng
     private static String defaultTemplate() {
         return """
                 You are role-playing as: {{ai_role_name}}.
