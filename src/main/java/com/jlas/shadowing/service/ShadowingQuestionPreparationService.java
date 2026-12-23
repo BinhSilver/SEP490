@@ -205,6 +205,9 @@ public class ShadowingQuestionPreparationService {
             for (int index = 0; index < wave.size(); index++) {
                 ShadowingQuestionAiClient.Analysis result = futures.get(index).join();
                 if (result == null || result.jlptLevel() == null) {
+                    result = ai.analyze(wave.get(index));
+                }
+                if (result == null || result.jlptLevel() == null) {
                     throw new ApiException(ErrorCode.BAD_REQUEST,
                             "Chưa phân tích đủ các đoạn phụ đề. Vui lòng thử lại; ước tính cũ chưa bị thay thế.");
                 }

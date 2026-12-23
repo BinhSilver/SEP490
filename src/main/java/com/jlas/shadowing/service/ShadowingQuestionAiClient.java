@@ -32,6 +32,8 @@ public class ShadowingQuestionAiClient {
     @Value("${openrouter.api.url:https://openrouter.ai/api/v1}") private String apiUrl;
     @Value("${openrouter.shadowing.exercise.model:${openrouter.shadowing.model:${openrouter.model:openai/gpt-4o-mini}}}")
     private String model;
+    @Value("${openrouter.shadowing.exercise.reasoning-effort:}")
+    private String reasoningEffort;
 
     public ShadowingQuestionAiClient(ObjectMapper mapper) {
         this.mapper = mapper;
@@ -129,7 +131,7 @@ public class ShadowingQuestionAiClient {
                 + "For ACTION_SEQUENCE, ask the order of actions or events in the story, not the order in "
                 + "which the speaker mentions preferences, places or topics. If no action sequence is "
                 + "explicit, omit that kind. Before output, check each answer against its evidence and kind. "
-                + "Provide a brief Japanese explanation tied to the source. "
+                + "Provide a brief Vietnamese explanation tied to the Japanese source evidence. "
                 + "Do not invent facts or speaker identity. Do not use external knowledge. "
                 + "Every question of the same kind must test a different fact or passage. "
                 + "Do not paraphrase an EXISTING question or use the same answer or subtitle evidence "
@@ -199,7 +201,9 @@ public class ShadowingQuestionAiClient {
             body.put("model", model);
             body.put("temperature", temperature);
             body.put("max_tokens", maxTokens);
-            body.put("reasoning", Map.of("effort", "high"));
+            if (shouldSendReasoning()) {
+                body.put("reasoning", Map.of("effort", reasoningEffort.strip()));
+            }
             body.put("response_format", Map.of("type", "json_schema", "json_schema",
                     Map.of("name", schemaName, "strict", true, "schema", schema)));
             body.put("provider", Map.of("require_parameters", true));
@@ -252,9 +256,25 @@ public class ShadowingQuestionAiClient {
             JsonNode parsed = mapper.readTree(content);
             return parsed != null && parsed.isObject() ? parsed : null;
         } catch (Exception exception) {
-            log.warn("Shadowing question AI request failed: {}", exception.getClass().getSimpleName());
+            String detail = exception instanceof HttpClientErrorException httpErr
+                    ? "status=" + httpErr.getStatusCode().value()
+                    : safeDetail(exception.getMessage());
+            log.warn("Shadowing question AI request failed (model={}, schema={}): {} {}",
+                    model, schemaName, exception.getClass().getSimpleName(), detail);
             return null;
         }
+    }
+
+    private boolean shouldSendReasoning() {
+        return reasoningEffort != null && !reasoningEffort.isBlank()
+                && !"off".equalsIgnoreCase(reasoningEffort.strip())
+                && !"none".equalsIgnoreCase(reasoningEffort.strip());
+    }
+
+    private static String safeDetail(String message) {
+        if (message == null || message.isBlank()) return "";
+        String cleaned = message.replaceAll("[\\r\\n\\t]+", " ").strip();
+        return cleaned.length() <= 160 ? cleaned : cleaned.substring(0, 160);
     }
 
     public record AiQuestion(List<Long> subtitleIds, String kind, String level, String question,
