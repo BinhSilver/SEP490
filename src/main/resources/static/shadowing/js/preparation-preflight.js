@@ -44,8 +44,8 @@
           ? 'Việc phân tích có thể mất một chút thời gian. Bạn có thể xem câu hỏi đã có trong khi chờ.'
           : 'Bạn có thể xem câu hỏi đã có trong khi chờ chuẩn bị.');
         dialog.querySelector('.preparation-preflight-steps').setAttribute('aria-busy', String(next !== 'ready' && next !== 'error'));
-        reopen.textContent = next === 'ready' ? 'Xem kết quả chuẩn bị'
-          : next === 'error' ? 'Thử chuẩn bị lại' : 'Xem tiến trình chuẩn bị';
+        reopen.textContent = next === 'ready' ? 'Kết quả phân tích'
+          : next === 'error' ? 'Thử phân tích lại' : 'Tiến trình phân tích';
       }
 
       dialog.querySelectorAll('[data-preflight-close]').forEach(button => button.addEventListener('click', close));

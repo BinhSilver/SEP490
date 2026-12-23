@@ -36,7 +36,7 @@
     const choiceInputs = [0, 1, 2, 3].map(i => find('choice-' + i));
     const status = find('status'), listen = find('listen');
     listen.dataset.label = 'Nghe dẫn chứng';
-    let sources = [], loaded = false, owner = false, saving = false;
+    let sources = [], sourcesSignature = '', owner = false, saving = false;
     function time(value) { return Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0'); }
     function option(value, text) {
       const node = document.createElement('option'); node.value = String(value); node.textContent = text; return node;
@@ -79,13 +79,26 @@
     });
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
-      if (!owner || saving || !form.reportValidity()) return;
+      if (!owner || saving) return;
+      const chosen = selectedSources();
+      if (!chosen.length) {
+        status.textContent = 'Hãy chọn dòng phụ đề bắt đầu và kết thúc.';
+        status.dataset.state = 'error';
+        return;
+      }
+      if (!find('explanation').value.trim()) {
+        status.textContent = 'Hãy giải thích đáp án trước khi lưu.';
+        status.dataset.state = 'error';
+        find('explanation').focus();
+        return;
+      }
+      if (!form.reportValidity()) return;
       let data;
       try {
         data = payload({ kind: kind.value, level: level.value, prompt: prompt.value, answer: answer.value,
           choices: choiceInputs.map(input => input.value),
           correct: Number(section.querySelector('[name="manual-correct"]:checked')?.value),
-          explanation: find('explanation').value }, selectedSources());
+          explanation: find('explanation').value }, chosen);
       } catch (error) { status.textContent = error.message; status.dataset.state = 'error'; return; }
       saving = true; fields.disabled = true; status.textContent = 'Đang lưu bản nháp…'; status.dataset.state = '';
       try {
@@ -106,11 +119,19 @@
     mode();
     return {
       update: function (lines, canEdit) {
-        owner = Boolean(canEdit); section.hidden = !owner;
-        if (!loaded && owner) {
-          sources = lines; loaded = true;
+        owner = Boolean(canEdit);
+        if (!owner) section.hidden = true;
+        const nextLines = Array.isArray(lines) ? lines : [];
+        const nextSignature = nextLines.map(line => line.id + ':' + line.hash).join('|');
+        if (owner && nextSignature !== sourcesSignature) {
+          const prevFirst = first.value;
+          const prevLast = last.value;
+          sources = nextLines;
+          sourcesSignature = nextSignature;
           first.replaceChildren(option('', 'Chọn dòng phụ đề'), ...sources.map(line => option(line.id, time(line.startTime) + ' · ' + line.text)));
+          if (sources.some(line => String(line.id) === prevFirst)) first.value = prevFirst;
           mode();
+          if (sources.some(line => String(line.id) === prevLast)) { last.value = prevLast; renderEvidence(); }
           if (!sources.length) { status.textContent = 'Video chưa có phụ đề đủ điều kiện. Hãy bổ sung hoặc sửa phụ đề trước.'; }
         }
         fields.disabled = saving || !owner || !sources.length;

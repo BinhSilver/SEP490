@@ -2,9 +2,21 @@
   'use strict';
   const videoId = document.getElementById('video-id')?.value;
   if (!videoId || !document.body.classList.contains('page-shadowing-preparation')) return;
+  const returnPath = window.location.pathname + window.location.search;
+  if (window.JlasAuth && typeof window.JlasAuth.requireLogin === 'function') {
+    if (!window.JlasAuth.requireLogin(returnPath)) return;
+  } else if (!localStorage.getItem('accessToken')) {
+    window.location.href = '/login?redirect=' + encodeURIComponent(returnPath);
+    return;
+  }
   const base = '/api/videos/' + encodeURIComponent(videoId) + '/practice-preparation';
   const progress = document.getElementById('prepare-exercises-progress');
+  const progressWrap = document.getElementById('prepare-progress-wrap');
   const progressBar = document.getElementById('prepare-progress-bar');
+  const progressText = document.getElementById('prepare-progress-text');
+  const errorBanner = document.getElementById('prepare-action-error');
+  const errorText = document.getElementById('prepare-action-error-text');
+  const errorDismiss = document.getElementById('prepare-error-dismiss');
   const suggestions = document.getElementById('prepare-exercises-suggestions');
   const preview = document.getElementById('prepare-exercises-preview');
   const generationReport = document.getElementById('prepare-generation-report');
@@ -15,17 +27,19 @@
   const reviewKind = document.getElementById('prepare-review-kind');
   const showMore = document.getElementById('prepare-show-more');
   const start = document.getElementById('prepare-exercises-start');
+  const manualToggle = document.getElementById('prepare-manual-toggle');
+  const manualSection = document.getElementById('prepare-manual');
   const selectionBar = document.getElementById('prepare-selection-bar');
   const selectPage = document.getElementById('prepare-select-page');
   const selectScope = document.getElementById('prepare-select-scope');
   const approveSelected = document.getElementById('prepare-approve-selected');
   const rejectSelected = document.getElementById('prepare-reject-selected');
   const media = document.getElementById('preparation-video');
+  const videoMeta = document.getElementById('prepare-video-meta');
   const videoLevel = document.getElementById('prepare-video-jlpt-level');
   const videoLevelSave = document.getElementById('prepare-video-level-save');
   const videoLevelStatus = document.getElementById('prepare-video-level-status');
-  const contributionSection = document.querySelector('.preparation-contribute');
-  const contribution = contributionSection.querySelector('p');
+  const contributionNote = document.getElementById('prepare-contribute-note');
   const preflight = window.ShadowingPreparationPreflight.create(document.getElementById('prepare-preflight'), {
     reopen: document.getElementById('prepare-preflight-open'), next: start,
     retry: function () { preparePage(true); }
@@ -62,9 +76,9 @@
   let filterTouched = false;
   let visibleCount = 8;
   let remainingByKind = {};
-  let evidenceSignature = '';
   let canEdit = false;
   let isPublicVideo = false;
+  let statusLoaded = false;
   const selectedQuestionIds = new Set();
   let filteredQuestionIds = [];
   const levelNames = { EASY: 'Dễ', MEDIUM: 'Vừa', HARD: 'Khó' };
@@ -74,6 +88,24 @@
     MAIN_IDEA: 'Ý chính và kết luận', PROBLEM_SOLUTION: 'Vấn đề và giải pháp',
     ATTITUDE_DECISION: 'Thái độ và quyết định'
   };
+
+  function showError(message) {
+    errorText.textContent = message || 'Đã xảy ra lỗi.';
+    errorBanner.hidden = false;
+  }
+
+  function clearError() {
+    errorText.textContent = '';
+    errorBanner.hidden = true;
+  }
+
+  errorDismiss?.addEventListener('click', clearError);
+
+  function setStatusPill(text, tone) {
+    progress.textContent = text;
+    progress.classList.remove('is-running', 'is-ready', 'is-error');
+    if (tone) progress.classList.add('is-' + tone);
+  }
 
   function showSuggestionStatus(message) {
     suggestions.textContent = message || '';
@@ -88,6 +120,7 @@
     sourceById = new Map((Array.isArray(subtitles) ? subtitles : [])
       .map(function (subtitle) { return [Number(subtitle.id), subtitle]; }));
     document.getElementById('prepare-video-title').textContent = video.title || 'Video đang chỉnh sửa';
+    if (videoMeta) videoMeta.textContent = sourceById.size + ' dòng phụ đề';
     preflight.video(video.title || 'Video đang chỉnh sửa', sourceById.size);
     isPublicVideo = video.visibility === 'PUBLIC';
     await window.ShadowingYoutube.load(media, videoId, {
@@ -99,20 +132,32 @@
     document.querySelector('.preparation-listen').classList.toggle('is-audio', Boolean(video.audioOnly));
   }
 
+  function resetPlayButton(button) {
+    if (!button) return;
+    button.classList.remove('is-playing');
+    button.textContent = button.dataset.label || 'Nghe';
+  }
+
+  function clearStopPreview() {
+    if (stopPreview) {
+      media.removeEventListener('timeupdate', stopPreview);
+      stopPreview = null;
+    }
+  }
+
   function playSegment(question, button) {
-    document.querySelectorAll('.preparation-question-play').forEach(function (play) {
-      play.classList.remove('is-playing');
-      play.textContent = play.dataset.label || 'Xem dẫn chứng';
-    });
-    if (stopPreview) media.removeEventListener('timeupdate', stopPreview);
+    if (activePlayButton === button && !media.paused) {
+      media.pause();
+      return;
+    }
+    document.querySelectorAll('.preparation-question-play').forEach(resetPlayButton);
+    clearStopPreview();
     activePlayButton = button;
     stopPreview = function () {
       if (media.currentTime >= Number(question.endTime) - 0.03) {
         media.pause();
-        media.removeEventListener('timeupdate', stopPreview);
-        stopPreview = null;
-        button.classList.remove('is-playing');
-        button.textContent = button.dataset.label || 'Xem dẫn chứng';
+        clearStopPreview();
+        resetPlayButton(button);
         activePlayButton = null;
       }
     };
@@ -126,21 +171,24 @@
       button.textContent = 'Đang phát';
       const playback = media.play();
       if (playback?.catch) playback.catch(function () {
-        button.classList.remove('is-playing');
-        button.textContent = button.dataset.label || 'Xem dẫn chứng';
-        progress.textContent = 'Không phát được đoạn này.';
+        clearStopPreview();
+        resetPlayButton(button);
+        activePlayButton = null;
+        showError('Không phát được đoạn nghe này.');
       });
     };
     if (media.readyState >= 1) begin();
     else media.addEventListener('loadedmetadata', begin, { once: true });
   }
 
-  media.addEventListener('pause', function () {
-    if (!activePlayButton) return;
-    activePlayButton.classList.remove('is-playing');
-    activePlayButton.textContent = activePlayButton.dataset.label || 'Xem dẫn chứng';
+  function handleMediaStop() {
+    clearStopPreview();
+    resetPlayButton(activePlayButton);
     activePlayButton = null;
-  });
+  }
+
+  media.addEventListener('pause', handleMediaStop);
+  media.addEventListener('ended', handleMediaStop);
 
   function headers() {
     return window.authHeaders ? window.authHeaders(true) : { 'Content-Type': 'application/json' };
@@ -158,13 +206,33 @@
       .map(function (input) { return input.value; });
   }
 
+  function requestedTotal() {
+    let total = 0;
+    document.querySelectorAll('.preparation-kind-row').forEach(function (row) {
+      const cb = row.querySelector('input[type="checkbox"]');
+      const amount = row.querySelector('input[type="number"]');
+      if (cb?.checked && !cb.disabled) total += Math.max(0, Number(amount?.value) || 0);
+    });
+    return total;
+  }
+
+  function updateStartLabel() {
+    const total = requestedTotal();
+    const owner = latestStatus ? Boolean(latestStatus.owner) : true;
+    const prefix = owner ? (questions.length ? 'Tạo thêm ' : 'Tạo ') : 'Đóng góp ';
+    start.textContent = total > 0 ? prefix + total + ' câu' : (owner ? (questions.length ? 'Tạo thêm câu hỏi' : 'Tạo câu hỏi') : 'Đóng góp câu hỏi');
+  }
+
   function updateSummaries() {
     const levels = selected('prepare-levels');
     const kinds = selected('prepare-kinds');
+    const total = requestedTotal();
     document.getElementById('prepare-level-summary').textContent = levels.length
       ? levels.map(function (level) { return levelNames[level]; }).join(', ') : 'Chưa chọn';
     document.getElementById('prepare-kind-summary').textContent = kinds.length === 1
-      ? kindNames[kinds[0]] : kinds.length ? kinds.length + ' dạng đã chọn' : 'Chưa chọn';
+      ? kindNames[kinds[0]] + (total ? ' · ' + total + ' câu' : '')
+      : kinds.length ? kinds.length + ' dạng' + (total ? ' · ' + total + ' câu' : '') : 'Chưa chọn';
+    updateStartLabel();
   }
 
   function updateCapacity(remaining, preparedCounts) {
@@ -242,42 +310,6 @@
     return details;
   }
 
-  function renderEvidencePlans(plans) {
-    const values = Array.isArray(plans) ? plans : [];
-    const signature = JSON.stringify(values);
-    if (signature === evidenceSignature) return;
-    evidenceSignature = signature;
-    document.querySelectorAll('.preparation-kind-row').forEach(function (row) {
-      row.querySelector('.preparation-plan-list')?.remove();
-      const matches = values.filter(function (plan) { return plan.kind === row.dataset.kind; });
-      if (!matches.length) return;
-      const list = document.createElement('details');
-      list.className = 'preparation-plan-list';
-      const summary = document.createElement('summary');
-      summary.textContent = 'Xem dẫn chứng cho ước tính';
-      list.appendChild(summary);
-      matches.slice(0, row.dataset.kind === 'MAIN_IDEA' ? 2 : 20).forEach(function (plan) {
-        const item = document.createElement('article');
-        const focus = document.createElement('p');
-        focus.textContent = plan.focus;
-        item.appendChild(focus);
-        item.appendChild(evidenceDetails(Array.from(sourceById.values()), plan.sourceIds || [], 'Phụ đề gốc'));
-        if (plan.contextSummary) {
-          const context = document.createElement('p');
-          context.className = 'preparation-evidence-context';
-          context.textContent = 'Ngữ cảnh: ' + plan.contextSummary;
-          item.appendChild(context);
-        }
-        list.appendChild(item);
-      });
-      const note = document.createElement('p');
-      note.className = 'preparation-evidence-context';
-      note.textContent = 'Ước tính dựa trên dẫn chứng. Câu tạo ra vẫn cần kiểm tra và duyệt.';
-      list.appendChild(note);
-      row.appendChild(list);
-    });
-  }
-
   function formatTime(seconds) {
     const value = Math.max(0, Math.floor(Number(seconds) || 0));
     return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
@@ -347,7 +379,7 @@
       return (kindNames[entry[0]] || entry[0]) + ': thiếu ' + entry[1] + ' câu';
     }).join(' · ') + '.';
     generationIssues.hidden = issues.length === 0;
-    if (issues.length) generationIssues.open = true;
+    generationIssues.open = false;
     generationIssueList.replaceChildren();
     if (!issues.length) {
       generationMissing.textContent += data.missingAfterCompletion
@@ -505,7 +537,7 @@
           selectedQuestionIds.delete(question.id);
           await loadStatus();
         } catch (error) {
-          progress.textContent = error.message;
+          showError(error.message);
           accept.disabled = false;
         }
       });
@@ -514,47 +546,72 @@
     const reject = document.createElement('button');
     reject.type = 'button';
     reject.className = 'preparation-question-reject';
-    reject.textContent = 'Loại câu';
+    reject.textContent = 'Xóa';
     reject.hidden = !canEdit;
-    reject.setAttribute('aria-label', 'Loại câu hỏi: ' + question.prompt);
+    reject.setAttribute('aria-label', 'Xóa câu hỏi: ' + question.prompt);
     reject.addEventListener('click', async function () {
       const confirmed = typeof window.showConfirm === 'function'
-        ? await window.showConfirm({ title: 'Loại câu hỏi này?',
+        ? await window.showConfirm({ title: 'Xóa câu hỏi này?',
           message: 'Câu này sẽ không xuất hiện trong bài học. Bạn có thể tạo câu khác sau.',
-          confirmText: 'Loại câu', cancelText: 'Giữ lại', variant: 'danger' })
-        : window.confirm('Loại câu hỏi này?');
+          confirmText: 'Xóa câu', cancelText: 'Giữ lại', variant: 'danger' })
+        : window.confirm('Xóa câu hỏi này?');
       if (!confirmed) return;
       reject.disabled = true;
       try {
         await request(base + '/questions/' + encodeURIComponent(question.id), { method: 'DELETE' });
+        selectedQuestionIds.delete(question.id);
         await loadStatus();
       } catch (error) {
-        progress.textContent = error.message;
+        showError(error.message);
         reject.disabled = false;
       }
     });
     actions.append(reject);
     main.append(content, actions);
 
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.className = 'preparation-question-play';
-    summary.dataset.label = 'Xem dẫn chứng · ' + formatTime(question.startTime);
-    summary.textContent = summary.dataset.label;
-    summary.addEventListener('click', function () { playSegment(question, summary); });
-    details.appendChild(summary);
-    const evidence = document.createElement('p');
-    evidence.lang = 'ja';
-    evidence.textContent = (question.sourceIds || []).map(function (id) {
+    const footer = document.createElement('div');
+    footer.className = 'preparation-question-footer';
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'preparation-question-play';
+    play.dataset.label = 'Nghe · ' + formatTime(question.startTime);
+    play.textContent = play.dataset.label;
+    play.addEventListener('click', function () { playSegment(question, play); });
+
+    const evidencePanel = document.createElement('div');
+    evidencePanel.className = 'preparation-question-evidence';
+    evidencePanel.hidden = true;
+    const evidenceText = (question.sourceIds || []).map(function (id) {
       return sourceById.get(Number(id))?.text || '';
     }).filter(Boolean).join(' ');
-    details.appendChild(evidence);
+    if (evidenceText) {
+      const evidence = document.createElement('p');
+      evidence.lang = 'ja';
+      evidence.textContent = evidenceText;
+      evidencePanel.appendChild(evidence);
+    }
     if (question.explanation) {
       const explanation = document.createElement('p');
       explanation.textContent = 'Giải thích: ' + question.explanation;
-      details.appendChild(explanation);
+      evidencePanel.appendChild(explanation);
     }
-    row.append(head, main, details);
+    footer.appendChild(play);
+    if (evidencePanel.childNodes.length) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'preparation-evidence-toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.textContent = 'Xem dẫn chứng & giải thích ▾';
+      toggle.addEventListener('click', function () {
+        const open = evidencePanel.hidden;
+        evidencePanel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Ẩn dẫn chứng & giải thích ▴' : 'Xem dẫn chứng & giải thích ▾';
+      });
+      footer.appendChild(toggle);
+    }
+    row.append(head, main, footer);
+    if (evidencePanel.childNodes.length) row.appendChild(evidencePanel);
     return row;
   }
 
@@ -597,23 +654,31 @@
   async function loadStatus() {
     const data = await request(base);
     latestStatus = data;
+    statusLoaded = true;
     const owner = Boolean(data.owner);
     canEdit = owner;
     manual.update(data.manualSources || [], owner);
+    if (manualToggle) manualToggle.hidden = !owner;
+    if (!owner && manualSection) { manualSection.hidden = true; manualSection.open = false; }
     analyze.disabled = !data.aiAvailable || data.status === 'RUNNING' || data.status === 'QUEUED';
     document.getElementById('prepare-back-link').hidden = !owner;
     document.querySelector('.preparation-video-level').hidden = !owner;
-    contributionSection.hidden = owner && !isPublicVideo;
-    contribution.textContent = owner
-      ? 'Bạn duyệt câu hỏi được đóng góp'
-      : data.contributedToday
-        ? 'Đã đóng góp hôm nay · chờ chủ video duyệt'
-        : 'Bạn có thể tạo thêm · chủ video duyệt';
-    progress.textContent = jobStatusText(data);
+    if (contributionNote) {
+      contributionNote.hidden = owner;
+      contributionNote.textContent = owner ? '' : data.contributedToday
+        ? 'Bạn đã đóng góp câu hỏi hôm nay · chờ chủ video duyệt.'
+        : 'Bạn có thể tạo thêm câu hỏi đóng góp · chủ video sẽ duyệt.';
+    }
+    const statusTone = data.status === 'RUNNING' || data.status === 'QUEUED' ? 'running'
+      : data.status === 'FAILED' || data.status === 'PARTIAL' ? 'error'
+      : data.status === 'READY' ? 'ready' : '';
+    setStatusPill(jobStatusText(data), statusTone);
     progress.title = data.status === 'PARTIAL' || data.status === 'FAILED' ? data.message || '' : '';
     renderGenerationReport(data);
+    const isRunning = data.status === 'RUNNING' || data.status === 'QUEUED';
     progressBar.value = Number(data.progress) || 0;
-    progressBar.hidden = data.status !== 'RUNNING' && data.status !== 'QUEUED';
+    if (progressText) progressText.textContent = (Number(data.progress) || 0) + '%';
+    if (progressWrap) progressWrap.hidden = !isRunning;
     if (!initialized) {
       applySelection('prepare-levels', data.levels);
       applySelection('prepare-kinds', data.kinds);
@@ -635,7 +700,6 @@
       if (!validQuestionIds.has(id)) selectedQuestionIds.delete(id);
     });
     updateCapacity(data.remaining, data.preparedCounts);
-    renderEvidencePlans(data.evidencePlans);
     const signature = questions.map(function (question) {
       return question.id + ':' + question.status;
     }).join('|');
@@ -649,13 +713,15 @@
     });
     updateSelectionBar();
     updateCreateAvailability(data);
-    start.textContent = owner
-      ? questions.length ? 'Tạo thêm câu hỏi' : 'Tạo câu hỏi' : 'Đóng góp câu hỏi';
     if (!data.aiAvailable) showSuggestionStatus(owner
       ? 'Bạn có thể nhập câu hỏi thủ công. Tạo tự động cần cấu hình OpenRouter.'
       : 'Tạo tự động cần cấu hình OpenRouter.');
-    if (data.status === 'RUNNING' || data.status === 'QUEUED') {
-      if (!pollTimer) pollTimer = setInterval(function () { loadStatus().catch(function () {}); }, 4000);
+    if (isRunning) {
+      if (!pollTimer) pollTimer = setInterval(function () {
+        loadStatus().catch(function (err) {
+          showError('Chưa cập nhật được tiến độ: ' + (err.message || 'lỗi kết nối.'));
+        });
+      }, 4000);
     } else if (pollTimer) {
       clearInterval(pollTimer);
       pollTimer = null;
@@ -664,7 +730,8 @@
   }
 
   function updateCreateAvailability(data) {
-    start.disabled = !preflight.ready || data.status === 'RUNNING' || data.status === 'QUEUED'
+    if (!data) { start.disabled = true; return; }
+    start.disabled = !statusLoaded || data.status === 'RUNNING' || data.status === 'QUEUED'
       || !data.aiAvailable || (!data.owner && data.contributedToday)
       || !Object.values(data.remaining || {}).some(count => Number(count) > 0);
   }
@@ -691,23 +758,42 @@
   function preparePage(analyzeSources) {
     if (preparationPromise) return preparationPromise;
     start.disabled = true;
+    clearError();
     showSuggestionStatus('');
     if (analyzeSources) preflight.begin();
     preparationPromise = (async function () {
       await loadSources();
       await loadStatus();
-      if (analyzeSources) await loadSuggestions();
-      preflight.complete(latestStatus.remaining);
+      if (analyzeSources) {
+        await loadSuggestions();
+        preflight.complete(latestStatus.remaining);
+      } else if (!Object.values(latestStatus.remaining || {}).some(count => Number(count) > 0)
+          && latestStatus.aiAvailable && latestStatus.status !== 'RUNNING' && latestStatus.status !== 'QUEUED') {
+        showSuggestionStatus('Nhấn “Phân tích AI” để quét phụ đề và mở các dạng câu hỏi có thể tạo.');
+      }
       updateCreateAvailability(latestStatus);
     }()).catch(function (error) {
       if (analyzeSources) preflight.fail(error.message || 'Không tải được dữ liệu chuẩn bị. Hãy thử lại.');
-      else showSuggestionStatus(error.message || 'Không tải được dữ liệu. Hãy tải lại trang.');
+      else {
+        document.getElementById('prepare-video-title').textContent = 'Không tải được video';
+        showError(error.message || 'Không tải được dữ liệu. Hãy tải lại trang.');
+      }
       start.disabled = true;
     }).finally(function () { preparationPromise = null; });
     return preparationPromise;
   }
 
   analyze.addEventListener('click', function () { preparePage(true); });
+
+  manualToggle?.addEventListener('click', function () {
+    if (!manualSection) return;
+    const willOpen = manualSection.hidden || !manualSection.open;
+    manualSection.hidden = !willOpen;
+    manualSection.open = willOpen;
+  });
+  manualSection?.addEventListener('toggle', function () {
+    if (!manualSection.open) manualSection.hidden = true;
+  });
 
   document.querySelectorAll('.preparation-filter button[data-filter]').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -743,6 +829,19 @@
     });
   });
 
+  document.addEventListener('click', function (event) {
+    document.querySelectorAll('.preparation-dropdown[open]').forEach(function (dropdown) {
+      if (!dropdown.contains(event.target)) dropdown.open = false;
+    });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      document.querySelectorAll('.preparation-dropdown[open]').forEach(function (dropdown) {
+        dropdown.open = false;
+      });
+    }
+  });
+
   document.querySelectorAll('#prepare-levels input[type="checkbox"]').forEach(function (input) {
     input.addEventListener('change', updateSummaries);
   });
@@ -752,6 +851,10 @@
       input.closest('.preparation-kind-row').querySelector('input[type="number"]').disabled = !input.checked;
       updateSummaries();
     });
+  });
+  document.querySelectorAll('.preparation-kind-row input[type="number"]').forEach(function (input) {
+    input.addEventListener('input', updateSummaries);
+    input.addEventListener('change', updateSummaries);
   });
 
   videoLevel.addEventListener('change', function () {
@@ -778,11 +881,12 @@
   });
 
   start.addEventListener('click', async function () {
-    if (!preflight.ready) return;
+    if (!statusLoaded) return;
+    clearError();
     const levels = selected('prepare-levels');
     const kinds = selected('prepare-kinds');
     if (!levels.length || !kinds.length) {
-      progress.textContent = 'Hãy chọn ít nhất một mức và một dạng câu hỏi.';
+      showError('Hãy chọn ít nhất một mức nghe và một dạng câu hỏi.');
       return;
     }
     const amounts = {};
@@ -790,7 +894,7 @@
       const input = document.querySelector('.preparation-kind-row[data-kind="' + kind + '"] input[type="number"]');
       const amount = Number(input.value);
       if (!Number.isInteger(amount) || amount < 1 || amount > Number(remainingByKind[kind] || 0)) {
-        progress.textContent = kindNames[kind] + ': số câu phải từ 1 đến ' + (remainingByKind[kind] || 0) + '.';
+        showError(kindNames[kind] + ': số câu phải từ 1 đến ' + (remainingByKind[kind] || 0) + '.');
         document.getElementById('prepare-kind-dropdown').open = true;
         input.focus();
         return;
@@ -799,37 +903,44 @@
     }
     const total = Object.values(amounts).reduce(function (sum, amount) { return sum + amount; }, 0);
     if (total > 21) {
-      progress.textContent = 'Mỗi lượt tạo tối đa 21 câu. Hãy giảm số câu rồi tạo tiếp ở lượt sau.';
+      showError('Mỗi lượt tạo tối đa 21 câu. Hãy giảm số câu rồi tạo tiếp ở lượt sau.');
       document.getElementById('prepare-kind-dropdown').open = true;
       return;
     }
+    document.querySelectorAll('.preparation-dropdown[open]').forEach(function (d) { d.open = false; });
     start.disabled = true;
-    const previousProgress = progress.textContent;
-    progress.textContent = 'Đang đưa vào hàng chờ…';
+    const previousStatus = progress.textContent;
+    setStatusPill('Đang đưa vào hàng chờ…', 'running');
     try {
       const clientRequestId = window.crypto?.randomUUID?.();
       const send = async function (maxCp, autoPay) {
         const res = await fetch(base, {
-          headers: headers(), method: 'POST', body: JSON.stringify({ levels, amounts, clientRequestId, maxCp, autoPay })
+          headers: headers(), method: 'POST',
+          body: JSON.stringify({
+            levels, amounts, clientRequestId,
+            maxCp: maxCp ?? null,
+            autoPay: Boolean(autoPay)
+          })
         });
         return { res, data: await res.json().catch(() => ({})) };
       };
-      let result = await send();
+      let result = await send(null, false);
       if (window.JlasCpConfirm?.isAllowance(result)) {
         result = await window.JlasCpConfirm.retryAllowance(result, send, {
           title: 'Dung lượng không đủ để tạo bộ câu hỏi này', verb: 'tạo'
         });
       }
       if (!result) {
-        progress.textContent = previousProgress;
-        start.disabled = false;
+        setStatusPill(previousStatus, '');
+        updateCreateAvailability(latestStatus);
         return;
       }
       if (!result.res.ok) throw new Error(result.data.message || result.data.error || 'Không tạo được câu hỏi.');
       await loadStatus();
     } catch (error) {
-      progress.textContent = error.message;
-      start.disabled = false;
+      setStatusPill(previousStatus, 'error');
+      showError(error.message);
+      updateCreateAvailability(latestStatus);
     }
   });
 
@@ -854,7 +965,7 @@
       selectedQuestionIds.clear();
       await loadStatus();
     } catch (error) {
-      progress.textContent = error.message;
+      showError(error.message);
     } finally {
       updateSelectionBar();
     }
@@ -876,10 +987,14 @@
       selectedQuestionIds.clear();
       await loadStatus();
     } catch (error) {
-      progress.textContent = error.message;
+      showError(error.message);
     } finally {
       updateSelectionBar();
     }
+  });
+
+  window.addEventListener('beforeunload', function () {
+    if (pollTimer) clearInterval(pollTimer);
   });
 
   preparePage();
