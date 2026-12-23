@@ -1,10 +1,13 @@
 package com.jlas.shadowing.service;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.jlas.shadowing.dto.YoutubeAnalyzeResultDto;
 import com.jlas.shadowing.util.VideoAgeRatings;
 import com.jlas.shadowing.util.youtube.TranslationTrack;
 import com.jlas.shadowing.util.youtube.YoutubeUrlValidator;
 
+import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,6 +26,23 @@ public class YoutubeAnalyzeService {
 
     @Value("${processing.ai.max.duration.seconds:1200}")
     private int aiMaxDurationSeconds;
+
+    private final Cache<String, YoutubeAnalyzeResultDto> analysisCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(10))
+            .maximumSize(200)
+            .build();
+
+    public YoutubeAnalyzeResultDto getCachedOrAnalyze(String rawUrl) throws Exception {
+        YoutubeUrlValidator.requireValid(rawUrl);
+        String videoId = YoutubeUrlValidator.extractVideoId(rawUrl).orElseThrow();
+        if (takedownService.isBlockedYoutube(videoId)) {
+            throw new IllegalArgumentException("Video này đã bị gỡ vì vi phạm bản quyền hoặc quy định cộng đồng "
+                    + "nên không thể thêm vào Shadowing.");
+        }
+        YoutubeAnalyzeResultDto cached = analysisCache.getIfPresent(videoId);
+        if (cached != null) return cached;
+        return analyze(rawUrl);
+    }
 
     public YoutubeAnalyzeResultDto analyze(String rawUrl) throws Exception {
         YoutubeUrlValidator.requireValid(rawUrl);
@@ -123,6 +143,7 @@ public class YoutubeAnalyzeService {
             throw new IllegalArgumentException("Không đọc được thời lượng video.");
         }
 
+        analysisCache.put(videoId, dto);
         return dto;
     }
 

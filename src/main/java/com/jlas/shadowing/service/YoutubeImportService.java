@@ -67,7 +67,7 @@ public class YoutubeImportService {
                                               UUID requestId) throws Exception {
         List<Tag> genreTags = videoTags.genreTags(genres);
         Integer requestedRating = VideoAgeRatings.parse(minAge);
-        YoutubeAnalyzeResultDto meta = youtubeAnalyzeService.analyze(url);
+        YoutubeAnalyzeResultDto meta = youtubeAnalyzeService.getCachedOrAnalyze(url);
         if (meta.isBlockedNonJapanese()) {
             throw new IllegalArgumentException(meta.getLanguageMessage() != null
                     ? meta.getLanguageMessage()
@@ -119,14 +119,12 @@ public class YoutubeImportService {
         // New lessons are always played through the YouTube embed; the video file is no longer downloaded.
         video.setPlaybackMode(Video.PLAYBACK_EMBED);
 
-        if (!shared) saveThumbnail(meta, video);
         video = videoRepository.save(video);
         Long videoId = video.getId();
         int creditCharged;
         if (shared) {
             creditCharged = createQuota.chargeVideo(ownerId, videoId, meta.getDuration(), wantAi,
                     meta.isRequiresAiStt(), maxCp, autoPay, requestId);
-            saveThumbnail(meta, video);
         } else {
             createQuota.attach(charge, videoId);
             creditCharged = charge.creditPaid();
