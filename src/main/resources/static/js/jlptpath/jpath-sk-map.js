@@ -63,8 +63,8 @@
       }
       // the server gives mockExamUrl only when the exam is open; a finished path keeps it as done
       var passed = path.stage === 'PASSED' && path.openLevel === path.targetLevel;
-      // owner 15/12: to the exam list of the level, never straight into one exam
-      var examUrl = /^\/[^/\\]/.test(String(path.mockExamUrl || '')) ? '/learning/jlpt/skills#luyen-de' : '';
+      // owner 23/12 (replaces 15/12): the end-of-path exam node goes straight into the level's exam
+      var examUrl = /^\/[^/\\]/.test(String(path.mockExamUrl || '')) ? String(path.mockExamUrl) : '';
       // the target is passed: the whole line is travelled, every part stays open to study again
       if (passed) days.forEach(function (d) { d.st = 'DONE'; });
       if (days.length) days.push({ kind: 'exam', jp: '試験', vi: 'Thi cuối cấp ' + (path.openLevel || ''), st: passed ? 'DONE' : examUrl ? 'NEXT' : 'LOCKED', url: examUrl });
