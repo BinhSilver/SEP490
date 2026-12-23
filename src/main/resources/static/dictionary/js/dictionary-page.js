@@ -240,11 +240,27 @@
         if (!box) return;
         window.DictStrokeOrder.mount(box, kanji.strokeSvgUri).then(function (replay) {
           if (token !== state.token || !box.isConnected) return;
-          if (!replay) box.innerHTML = '<img class="dict-stroke-order__fallback" src="' + esc(kanji.strokeSvgUri) + '" alt="Thứ tự nét ' + esc(kanji.character) + '">';
+          if (!replay) strokeFallback(box, kanji);
         });
       });
     }
     renderOtherResults();
+  }
+
+  /** Không phát được hoạt ảnh: hiện ảnh nét tĩnh; ảnh cũng không tải được thì hiện chữ thường thay cho ảnh vỡ. */
+  function strokeFallback(box, kanji) {
+    var img = document.createElement('img');
+    img.className = 'dict-stroke-order__fallback';
+    img.alt = 'Thứ tự nét ' + kanji.character;
+    img.addEventListener('error', function () {
+      var glyph = document.createElement('span');
+      glyph.className = 'dict-stroke-order__glyph';
+      glyph.lang = 'ja';
+      glyph.textContent = kanji.character;
+      img.replaceWith(glyph);
+    });
+    img.src = kanji.strokeSvgUri;
+    box.replaceChildren(img);
   }
 
   function renderWord(word, token) {
@@ -821,8 +837,7 @@
         if (!replay) {
           // Animation thất bại (ví dụ mạng lỗi) -> fallback về ảnh tĩnh thay vì để trống.
           if (!container.isConnected) return;
-          container.innerHTML = '<img class="dict-stroke-order__fallback" src="' + escapeHtml(kanji.strokeSvgUri) +
-            '" alt="Thứ tự nét ' + escapeHtml(kanji.character) + '">';
+          strokeFallback(container, kanji);
           // .btn (buttons.css) forces display:inline-flex, which would ignore [hidden];
           // remove the element outright instead of trying to hide it.
           if (replayBtn) replayBtn.remove();

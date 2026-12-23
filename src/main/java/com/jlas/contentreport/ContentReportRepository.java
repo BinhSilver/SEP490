@@ -1,6 +1,7 @@
 package com.jlas.contentreport;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
@@ -58,7 +59,7 @@ public class ContentReportRepository {
                 var resolved=rs.getTimestamp("resolved_at");
                 return new Row(rs.getLong("id"),rs.getLong("reporter_user_id"),Target.valueOf(rs.getString("target_type")),rs.getString("target_code"),
                     Page.valueOf(rs.getString("page_context")),rs.getString("target_label"),Reason.valueOf(rs.getString("reason")),rs.getString("note"),
-                    mapper.readTree(rs.getString("context_json")),rs.getString("source_url"),Status.valueOf(rs.getString("status")),rs.getString("review_note"),
+                    mapper.readValue(rs.getString("context_json"), new TypeReference<java.util.Map<String,Object>>() {}),rs.getString("source_url"),Status.valueOf(rs.getString("status")),rs.getString("review_note"),
                     (Long)rs.getObject("resolved_by"),rs.getTimestamp("created_at").toLocalDateTime(),resolved==null?null:resolved.toLocalDateTime());
             } catch(JsonProcessingException error){throw new java.sql.SQLException("Invalid report context",error);}
         };

@@ -190,8 +190,8 @@ function renderDots(view) {
 }
 
 /** Draw & Guess: the latest guesses show up like chat lines, so the drawer sees what the other player is thinking.
- *  Only the last two stay, which keeps the side column short enough for the answer under it. */
-const VISIBLE_GUESSES = 2;
+ *  Keep the last three in a fixed three-line area so the answer form below never jumps. */
+const VISIBLE_GUESSES = 3;
 function renderGuesses(view) {
     const panel = find('guess-panel');
     panel.hidden = view.gameType !== 'DRAW_GUESS' || ['FINISHED', 'ABORTED'].includes(view.phase);

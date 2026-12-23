@@ -104,3 +104,13 @@
   ::selection { color: var(--color-on-surface); background: var(--color-primary-fixed); }
 }
 @media(prefers-reduced-motion:reduce) { #arenaGamePage.game-ui-standard [data-game-ui-panel] { animation: none !important; } }
+
+html[data-theme="dark"] #arenaGamePage.game-ui-standard :is([data-game-ui-panel],.memory-setup,.memory-setup__panel,.memory-result,.memory-final,.memory-player-panel,.memory-loading,.memory-modal,.memory-modal__box,.memory-setup__dialog-box,.ad-setup,.ad-setup__panel,.ad-setup__dialog-box,.ad-settings-drawer,.ad-menu,.ad-menu-panel,.ad-result,.ad-result-panel,.ad-device-notice,.ok-page,.ok-card) button:not([data-game-ui-primary]):not(.memory-btn--primary):not(.ad-setup__start):not(.ad-btn--primary):not(.ok-btn-primary):not(.ok-btn-danger) {
+  color: var(--color-on-surface) !important;
+}
+html[data-theme="dark"] #arenaGamePage.game-ui-standard :is([data-game-ui-panel],.memory-setup,.memory-setup__panel,.memory-result,.memory-final,.memory-player-panel,.memory-loading,.memory-modal,.memory-modal__box,.memory-setup__dialog-box,.ad-setup,.ad-setup__panel,.ad-setup__dialog-box,.ad-settings-drawer,.ad-menu,.ad-menu-panel,.ad-result,.ad-result-panel,.ad-device-notice,.ok-page,.ok-card) :is(button[aria-pressed='true'],button[aria-checked='true'],button[role='option'][aria-selected='true'],[role='option']:is(:hover,[aria-selected='true']),.memory-setup__tag,.ad-setup__tag,.memory-mini-tag,.neko-skins__price,.neko-skins__action,.ok-badge:not(.ok-badge-success):not(.ok-badge-gold):not(.ok-badge-error)) {
+  color: var(--color-on-surface) !important;
+}
+html[data-theme="dark"] #arenaGamePage.game-ui-standard :is(.memory-btn:not(.memory-btn--primary),.memory-icon-btn,.memory-mobile-settings-toggle,.ad-menu button:not(.ad-btn--primary),.memory-mini-tag,.memory-connection,.memory-setup__tag,.ad-setup__tag,.ad-duel-tag) {
+  color: var(--color-on-surface);
+}

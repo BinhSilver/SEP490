@@ -32,8 +32,11 @@ import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class AIConversationService {
@@ -72,6 +75,7 @@ public class AIConversationService {
     private final ConversationSpeakerService speakers;
     private final ConversationMemoryBridge conversationMemory;
     private final FreeChatProfileService freeChatProfile;
+    private final PlatformTransactionManager transactionManager;
 
     public AIConversationService(
             ConversationSessionRepository sessionRepository,
@@ -93,7 +97,8 @@ public class AIConversationService {
             DialogueEngineService dialogueEngine,
             ObjectMapper objectMapper,
             ConversationRuntimeStore runtimeStore, StageProgressService stages, ConversationSpeakerService speakers,
-            ConversationMemoryBridge conversationMemory, FreeChatProfileService freeChatProfile) {
+            ConversationMemoryBridge conversationMemory, FreeChatProfileService freeChatProfile,
+            @Autowired(required = false) PlatformTransactionManager transactionManager) {
         this.sessionRepository = sessionRepository;
         this.messageRepository = messageRepository;
         this.feedbackRepository = feedbackRepository;
@@ -117,6 +122,7 @@ public class AIConversationService {
         this.speakers = speakers;
         this.conversationMemory = conversationMemory;
         this.freeChatProfile = freeChatProfile;
+        this.transactionManager = transactionManager;
     }
 
     /**
@@ -211,22 +217,77 @@ public class AIConversationService {
                         : "こんにちは。どうぞよろしくお願いいたします。");
     }
 
-    @Transactional
     public ChatTurnResponse chat(Long sessionId, String userMessage) {
         return chat(sessionId, userMessage, null);
     }
 
-    @Transactional
     public ChatTurnResponse chat(Long sessionId, String userMessage, FreeChatSettings freeChatSettings) {
+        // Bước 1 (transaction ngắn): đọc session/scenario/lịch sử, gom prompt snapshot, lưu tin nhắn người học.
+        PreparedTurn prepared = inTx(() -> prepareTurnInTx(sessionId, userMessage, freeChatSettings));
+        if (prepared.alreadyEnded()) {
+            return endedResponse(sessionId);
+        }
+
+        // Bước 2 (ngoài transaction): gọi OpenRouter / dịch lý do lỗi để không giữ kết nối DB.
+        AiOutcome outcome = invokeAiOutsideTx(prepared, userMessage);
+
+        // Bước 3 (transaction ngắn): kiểm tra lại trạng thái session, lưu câu trả lời AI và cập nhật tiến độ.
+        ChatTurnResponse response = inTx(() -> persistTurnInTx(sessionId, userMessage, prepared, outcome));
+
+        // Gợi ý câu trả lời (có thể gọi OpenRouter nếu chưa cache) cũng chạy sau khi transaction bước 3 đã commit.
+        if (!prepared.freeChat() && outcome.aiError() == null && !response.isConversationEnded()
+                && (response.getError() == null || response.getError().isBlank())) {
+            try {
+                response.setSuggestedReplies(suggestedReplyService.suggestionsForSession(sessionId));
+            } catch (Exception ignored) {
+            }
+        }
+        return response;
+    }
+
+    private <T> T inTx(java.util.function.Supplier<T> work) {
+        if (transactionManager == null) return work.get();
+        return new TransactionTemplate(transactionManager).execute(status -> work.get());
+    }
+
+    private static ChatTurnResponse endedResponse(Long sessionId) {
         ChatTurnResponse response = new ChatTurnResponse();
         response.setSessionId(sessionId);
+        response.setError("Session already ended");
+        response.setConversationEnded(true);
+        return response;
+    }
 
+    private record PreparedTurn(
+            boolean alreadyEnded,
+            Long scenarioId,
+            boolean freeChat,
+            Long userMsgId,
+            boolean graph,
+            AiModelReply shortcutReply,
+            String systemPrompt,
+            List<Map<String, String>> history,
+            boolean clarify,
+            ConversationUnderstanding understanding,
+            DialogueEngineResult engine) {
+        static PreparedTurn ended() {
+            return new PreparedTurn(true, null, false, null, false, null, null, List.of(), false, null, null);
+        }
+    }
+
+    private record AiOutcome(
+            AiModelReply modelReply,
+            String freeChatReplyText,
+            String aiError,
+            FeedbackCardDto vocabHelpCard,
+            String translatedReason) {
+    }
+
+    private PreparedTurn prepareTurnInTx(Long sessionId, String userMessage, FreeChatSettings freeChatSettings) {
         ConversationSession session = sessionRepository.findDetail(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found"));
         if (session.getStatus() != SessionStatus.IN_PROGRESS) {
-            response.setError("Session already ended");
-            response.setConversationEnded(true);
-            return response;
+            return PreparedTurn.ended();
         }
 
         Scenario scenario = session.getScenario();
@@ -247,35 +308,146 @@ public class AIConversationService {
         rememberRuntimeMessage(session, "user", userMessage);
 
         if (freeChat) {
-            return chatFreeMode(session, scenario, userMsg, userMessage, response, freeChatSettings);
-        }
-        ScenarioSpeaker turnSpeaker = speakers.current(session);
+            FreeChatSettings settings = freeChatProfile.resolve(session.getUserId(), freeChatSettings);
+            List<ConversationMessage> allMessages =
+                    messageRepository.findBySessionIdOrderByCreatedAtAsc(session.getId());
+            ConversationUnderstanding understanding = conversationUnderstanding.analyze(userMessage, allMessages);
+            DialogueEngineState engineState = dialogueEngine.parseState(session.getEngineStateJson(), settings);
+            DialogueEngineResult engine = dialogueEngine.process(
+                    engineState, userMessage, allMessages, settings, understanding);
 
+            List<Map<String, String>> history = FreeChatHistory.select(allMessages, userMessage);
+            if (!history.isEmpty() && "user".equals(history.get(history.size() - 1).get("role"))) {
+                history = history.subList(0, history.size() - 1);
+            }
+
+            boolean clarify = understanding.isForceClarify()
+                    && understanding.getClarificationReply() != null
+                    && !understanding.getClarificationReply().isBlank();
+            String system = null;
+            if (!clarify) {
+                boolean shortAcknowledgment = understanding.getIntent() == ConversationUnderstanding.Intent.SHORT_ACK;
+                var memory = conversationMemory.context(session, userMessage, shortAcknowledgment);
+                String dialogueBlock = engine.getPromptBlock();
+                if (engine.isForceClarify()) {
+                    dialogueBlock = "The dialogue engine is unsure of the referent. Use recent turns to resolve it. "
+                            + "Clarify only if needed for an ordinary conversation reply.\n" + dialogueBlock;
+                }
+                system = freeChatPromptComposer.compose(scenario, settings, understanding, dialogueBlock, memory.text());
+            }
+            sessionRepository.save(session);
+            return new PreparedTurn(false, scenarioId, true, userMsg.getId(), false, null, system,
+                    List.copyOf(history), clarify, understanding, engine);
+        }
+
+        ScenarioSpeaker turnSpeaker = speakers.current(session);
         List<String> completed = scenarioEngine.parseCompleted(session);
         boolean graph = scenarioContent.isGraph(scenario);
-        AiModelReply modelReply = graph ? restaurantArrivalReply(session, userMessage) : null;
-        try {
-            if (modelReply == null) {
-                String system = promptBuilder.buildSystemPrompt(scenario, session, completed);
-                List<Map<String, String>> history = turnSpeaker != null
-                        ? buildCastHistory(sessionId, 64) : graph
-                            ? buildHistory(sessionId, 64) : buildHistory(sessionId);
-                if (!history.isEmpty() && "user".equals(history.getLast().get("role"))) {
-                    history = history.subList(0, history.size() - 1);
+        AiModelReply shortcutReply = graph ? restaurantArrivalReply(session, userMessage) : null;
+        String system = null;
+        List<Map<String, String>> history = List.of();
+        if (shortcutReply == null) {
+            system = promptBuilder.buildSystemPrompt(scenario, session, completed);
+            history = turnSpeaker != null
+                    ? buildCastHistory(sessionId, 64)
+                    : graph ? buildHistory(sessionId, 64) : buildHistory(sessionId);
+            if (!history.isEmpty() && "user".equals(history.getLast().get("role"))) {
+                history = history.subList(0, history.size() - 1);
+            }
+            history = List.copyOf(history);
+        }
+        sessionRepository.save(session);
+        return new PreparedTurn(false, scenarioId, false, userMsg.getId(), graph, shortcutReply, system,
+                history, false, null, null);
+    }
+
+    private AiOutcome invokeAiOutsideTx(PreparedTurn prepared, String userMessage) {
+        if (prepared.freeChat()) {
+            String replyText;
+            AiModelReply modelReply = null;
+            String aiError = null;
+            FeedbackCardDto vocabHelpCard = null;
+            String translatedReason = null;
+
+            if (prepared.clarify()) {
+                replyText = prepared.understanding().getClarificationReply();
+                modelReply = new AiModelReply();
+                modelReply.setReply(replyText);
+                modelReply.setHasError(false);
+            } else {
+                try {
+                    modelReply = callModel(prepared.systemPrompt(), prepared.history(), userMessage);
+                    discardUnchangedCorrection(modelReply, userMessage);
+                    replyText = modelReply.getReply();
+                    if (replyText == null || replyText.isBlank() || isGenericClarifyLoop(replyText)) {
+                        replyText = freeChatFallback(userMessage);
+                    }
+                    if (modelReply.isHasError() && !prepared.understanding().isVocabHelp()) {
+                        replyText = stripCorrectionLectureFromReply(replyText, modelReply, userMessage);
+                    }
+                } catch (Exception e) {
+                    replyText = freeChatFallback(userMessage);
+                    aiError = "AI lỗi: " + e.getMessage();
                 }
-                modelReply = graph
-                        ? parseReply(openRouterClient.completeGraph(system, history, userMessage))
-                        : callModel(system, history, userMessage);
+
+                if (prepared.understanding().isVocabHelp() && prepared.understanding().getVocabTarget() != null) {
+                    vocabHelpCard = buildVocabHelpCard(prepared.understanding(), modelReply, prepared.scenarioId());
+                } else if (modelReply != null && modelReply.isHasError()
+                        && modelReply.getCorrected() != null && !modelReply.getCorrected().isBlank()) {
+                    translatedReason = ensureVietnameseReason(modelReply.getGrammarReason(), prepared.scenarioId());
+                }
             }
-            if (modelReply.getReply() == null || modelReply.getReply().isBlank()
-                    || isGenericClarifyLoop(modelReply.getReply())) {
-                // Model rỗng / chỉ kêu "nói lại"  dùng example dialogue trong DB
-                modelReply.setReply(offlineFallbackReply(scenario, session, userMessage));
+            return new AiOutcome(modelReply, replyText, aiError, vocabHelpCard, translatedReason);
+        }
+
+        AiModelReply modelReply = prepared.shortcutReply();
+        String aiError = null;
+        String translatedReason = null;
+        if (modelReply == null) {
+            try {
+                modelReply = prepared.graph()
+                        ? parseReply(openRouterClient.completeGraph(prepared.systemPrompt(), prepared.history(), userMessage))
+                        : callModel(prepared.systemPrompt(), prepared.history(), userMessage);
+            } catch (Exception e) {
+                aiError = "AI lỗi: " + e.getMessage();
             }
-        } catch (Exception e) {
-            // Không giả vờ AI còn trong vai bằng câu "もう一度" lặp lại — báo lỗi rõ + fallback DB
+        }
+        if (aiError == null && modelReply != null) {
+            // Some models correct the learner inside reply but forget hasError/corrected.
+            repairMissedScenarioFeedback(modelReply, userMessage);
+            if (modelReply.isHasError() && modelReply.getCorrected() != null && !modelReply.getCorrected().isBlank()) {
+                translatedReason = ensureVietnameseReason(modelReply.getGrammarReason(), prepared.scenarioId());
+            }
+        }
+        return new AiOutcome(modelReply, null, aiError, null, translatedReason);
+    }
+
+    private ChatTurnResponse persistTurnInTx(
+            Long sessionId, String userMessage, PreparedTurn prepared, AiOutcome outcome) {
+        ConversationSession session = sessionRepository.findDetail(sessionId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found"));
+        if (session.getStatus() != SessionStatus.IN_PROGRESS) {
+            return endedResponse(sessionId);
+        }
+
+        ConversationMessage userMsg = prepared.userMsgId() == null ? null
+                : messageRepository.findById(prepared.userMsgId()).orElse(null);
+
+        ChatTurnResponse response = new ChatTurnResponse();
+        response.setSessionId(sessionId);
+
+        if (prepared.freeChat()) {
+            conversationMemory.restore(session);
+            return persistFreeChatMode(session, userMsg, userMessage, response, prepared, outcome);
+        }
+
+        Scenario scenario = session.getScenario();
+        Long scenarioId = scenario.getId();
+        if (outcome.aiError() != null) {
+            List<String> completed = scenarioEngine.parseCompleted(session);
+            ScenarioSpeaker turnSpeaker = speakers.current(session);
             String fallback = offlineFallbackReply(scenario, session, userMessage);
-            response.setError("AI lỗi: " + e.getMessage());
+            response.setError(outcome.aiError());
             response.setAssistantReply(fallback);
             ConversationMessage errMsg = new ConversationMessage();
             errMsg.setSession(session);
@@ -284,6 +456,7 @@ public class AIConversationService {
             errMsg.setState(session.getCurrentState());
             errMsg.setMetaJson(speakers.metadata(null, turnSpeaker));
             messageRepository.save(errMsg);
+            sessionRepository.save(session);
             response.setAssistantMessageId(errMsg.getId());
             response.setAssistantSpeaker(turnSpeaker);
             response.setCurrentSpeaker(turnSpeaker);
@@ -300,10 +473,15 @@ public class AIConversationService {
             return response;
         }
 
-        // Some models correct the learner inside reply but forget hasError/corrected.
-        // Repair that structured feedback before persisting the turn so the learner
-        // always sees a clear correction card.
-        repairMissedScenarioFeedback(modelReply, userMessage);
+        AiModelReply modelReply = outcome.modelReply();
+        List<String> completed = scenarioEngine.parseCompleted(session);
+        ScenarioSpeaker turnSpeaker = speakers.current(session);
+        boolean graph = prepared.graph();
+        if (modelReply.getReply() == null || modelReply.getReply().isBlank()
+                || isGenericClarifyLoop(modelReply.getReply())) {
+            // Model rỗng / chỉ kêu "nói lại" — dùng example dialogue trong DB
+            modelReply.setReply(offlineFallbackReply(scenario, session, userMessage));
+        }
 
         completed = scenarioEngine.evaluateObjectives(session, userMessage, modelReply.getObjectivesMet(),
                 modelReply.isReadyToAdvanceState() ? modelReply.getNextStateCode() : null);
@@ -329,7 +507,6 @@ public class AIConversationService {
 
         if (shouldEnd && ending.isPresent() && ending.get().getAiMessage() != null
                 && !ending.get().getAiMessage().isBlank()) {
-            // Prefer configured ending message when mission complete + ready to end
             if (modelReply.isReadyToEnd() && !graph) {
                 replyText = ending.get().getAiMessage();
             }
@@ -339,14 +516,11 @@ public class AIConversationService {
         assistantMsg.setSession(session);
         assistantMsg.setRole("assistant");
         assistantMsg.setContent(replyText);
-        // The generated response belongs to the actor/scene that heard the learner,
-        // even when this turn advances to a scene with a different actor.
         assistantMsg.setState(previousState);
         assistantMsg.setMetaJson(speakers.metadata(modelReply, turnSpeaker));
         messageRepository.save(assistantMsg);
         response.setAssistantMessageId(assistantMsg.getId());
         rememberRuntimeMessage(session, "assistant", assistantMsg.getContent());
-        response.setAssistantMessageId(assistantMsg.getId());
         response.setAssistantSpeaker(turnSpeaker);
         var nextSpeaker = shouldEnd ? turnSpeaker : speakers.current(session);
         response.setCurrentSpeaker(nextSpeaker);
@@ -369,12 +543,15 @@ public class AIConversationService {
         FeedbackCardDto feedbackCard = null;
         if (modelReply.isHasError() && modelReply.getCorrected() != null
                 && !modelReply.getCorrected().isBlank()) {
+            String reasonVi = outcome.translatedReason() != null
+                    ? outcome.translatedReason()
+                    : modelReply.getGrammarReason();
             TurnFeedback fb = new TurnFeedback();
             fb.setSession(session);
             fb.setMessage(userMsg);
             fb.setOriginalText(modelReply.getOriginalWrong() != null ? modelReply.getOriginalWrong() : userMessage);
             fb.setCorrectedText(modelReply.getCorrected());
-            fb.setReason(ensureVietnameseReason(modelReply.getGrammarReason(), scenario.getId()));
+            fb.setReason(reasonVi);
             fb.setMistakeType(modelReply.getMistakeType());
             feedbackRepository.save(fb);
             feedbackCard = new FeedbackCardDto(fb.getOriginalText(), fb.getCorrectedText(), fb.getReason(), fb.getMistakeType());
@@ -400,10 +577,6 @@ public class AIConversationService {
         response.setSceneTransition(sceneTransition);
         try {
             response.setAssistantTokens(annotationService.annotateFurigana(scenarioId, assistantMsg.getContent()));
-            // Bản dịch là một lượt gọi AI riêng (~1,5–2 giây): giao diện tự tải qua /translate sau khi hiện câu trả lời.
-            if (!response.isConversationEnded()) {
-                response.setSuggestedReplies(suggestedReplyService.suggestions(session));
-            }
         } catch (Exception ignored) {
         }
         return response;
@@ -548,78 +721,22 @@ public class AIConversationService {
     }
 
     /**
-     * Free chat turn: same STT/TTS/history pipeline.
-     * No objectives/scoring/suggestions/mission end.
-     * Light grammar/vocab correction via feedback card (reuse TurnFeedback).
+     * Free chat turn step 3 (transaction ngắn): cập nhật DialogueEngine state, lưu câu trả lời AI & feedback.
      */
-    private ChatTurnResponse chatFreeMode(
+    private ChatTurnResponse persistFreeChatMode(
             ConversationSession session,
-            Scenario scenario,
             ConversationMessage userMsg,
             String userMessage,
             ChatTurnResponse response,
-            FreeChatSettings freeChatSettings) {
-        FreeChatSettings settings = freeChatProfile.resolve(session.getUserId(), freeChatSettings);
-
-        // --- Conversation Understanding (pre-LLM) ---
-        List<ConversationMessage> allMessages =
-                messageRepository.findBySessionIdOrderByCreatedAtAsc(session.getId());
-        ConversationUnderstanding understanding = conversationUnderstanding.analyze(userMessage, allMessages);
-
-        // --- Dialogue Engine (state machine / entity / depth / recovery / diversity) ---
-        DialogueEngineState engineState = dialogueEngine.parseState(session.getEngineStateJson(), settings);
-        DialogueEngineResult engine = dialogueEngine.process(
-                engineState, userMessage, allMessages, settings, understanding);
-
-        // Free-chat: shorter history to stay under OpenRouter prompt-token key limits
-        List<Map<String, String>> history = FreeChatHistory.select(allMessages, userMessage);
-        if (!history.isEmpty() && "user".equals(history.get(history.size() - 1).get("role"))) {
-            history = history.subList(0, history.size() - 1);
-        }
-
-        String replyText;
-        AiModelReply modelReply = null;
-        FeedbackCardDto feedbackCard = null;
-
-        // Keep the explicit A/B ambiguity response. Engine uncertainty is advisory:
-        // a pronoun can leave the referent unclear even when the requested action is clear.
-        boolean clarify = understanding.isForceClarify()
-                && understanding.getClarificationReply() != null
-                && !understanding.getClarificationReply().isBlank();
-
-        if (clarify) {
-            replyText = understanding.getClarificationReply();
-            modelReply = new AiModelReply();
-            modelReply.setReply(replyText);
-            modelReply.setHasError(false);
-        } else {
-            boolean shortAcknowledgment = understanding.getIntent() == ConversationUnderstanding.Intent.SHORT_ACK;
-            var memory = conversationMemory.context(session, userMessage, shortAcknowledgment);
-            String dialogueBlock = engine.getPromptBlock();
-            if (engine.isForceClarify()) {
-                dialogueBlock = "The dialogue engine is unsure of the referent. Use recent turns to resolve it. "
-                        + "Clarify only if needed for an ordinary conversation reply.\n" + dialogueBlock;
-            }
-            String system = freeChatPromptComposer.compose(scenario, settings, understanding, dialogueBlock, memory.text());
-            try {
-                modelReply = callModel(system, history, userMessage);
-                discardUnchangedCorrection(modelReply, userMessage);
-                replyText = modelReply.getReply();
-                if (replyText == null || replyText.isBlank() || isGenericClarifyLoop(replyText)) {
-                    replyText = freeChatFallback(userMessage);
-                }
-                if (modelReply.isHasError() && !understanding.isVocabHelp()) {
-                    replyText = stripCorrectionLectureFromReply(replyText, modelReply, userMessage);
-                }
-            } catch (Exception e) {
-                replyText = freeChatFallback(userMessage);
-                response.setError("AI lỗi: " + e.getMessage());
-            }
-
-            // Vocab help: ensure a Vietnamese gloss card even if model forgets fields
-            if (understanding.isVocabHelp() && understanding.getVocabTarget() != null) {
-                feedbackCard = buildVocabHelpCard(understanding, modelReply, scenario.getId());
-            }
+            PreparedTurn prepared,
+            AiOutcome outcome) {
+        ConversationUnderstanding understanding = prepared.understanding();
+        DialogueEngineResult engine = prepared.engine();
+        String replyText = outcome.freeChatReplyText();
+        AiModelReply modelReply = outcome.modelReply();
+        FeedbackCardDto feedbackCard = outcome.vocabHelpCard();
+        if (outcome.aiError() != null) {
+            response.setError(outcome.aiError());
         }
 
         // Post-LLM: update question diversity + entity mentions from assistant text
@@ -667,6 +784,9 @@ public class AIConversationService {
                 && modelReply.isHasError()
                 && modelReply.getCorrected() != null
                 && !modelReply.getCorrected().isBlank()) {
+            String reasonVi = outcome.translatedReason() != null
+                    ? outcome.translatedReason()
+                    : modelReply.getGrammarReason();
             TurnFeedback fb = new TurnFeedback();
             fb.setSession(session);
             fb.setMessage(userMsg);
@@ -674,7 +794,7 @@ public class AIConversationService {
                     ? modelReply.getOriginalWrong()
                     : userMessage);
             fb.setCorrectedText(modelReply.getCorrected());
-            fb.setReason(ensureVietnameseReason(modelReply.getGrammarReason(), scenario.getId()));
+            fb.setReason(reasonVi);
             fb.setMistakeType(modelReply.getMistakeType());
             feedbackRepository.save(fb);
             feedbackCard = new FeedbackCardDto(
