@@ -122,12 +122,6 @@
 
   function requireLogin(msg) {
     var loggedIn = window.JlasAuth && JlasAuth.isLoggedIn();
-    console.info('[AUTH_TRACE] requireLogin', {
-      path: window.location.pathname,
-      loggedIn: !!loggedIn,
-      localToken: !!localStorage.getItem('accessToken'),
-      authStatusCookie: document.cookie.indexOf('auth_status=1') >= 0
-    });
     if (loggedIn) return true;
     showToast(msg || 'Vui lòng đăng nhập', 'err');
     var redirectTarget = window.location.pathname + window.location.search;

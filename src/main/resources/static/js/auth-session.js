@@ -266,11 +266,6 @@
 
     authHeaders: function () {
       var t = this.getAccessToken();
-      console.debug('[AUTH_TRACE] authHeaders', {
-        hasToken: !!t,
-        tokenLength: t ? t.length : 0,
-        authStatusCookie: cookieValue('auth_status')
-      });
       return t
         ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }
         : { 'Content-Type': 'application/json' };
@@ -482,14 +477,6 @@
     if (token && !document.cookie.includes('auth_status=')) {
       document.cookie = 'auth_status=1; path=/; max-age=900; SameSite=Lax';
     }
-    console.info('[AUTH_TRACE] pageAuthState', {
-      path: window.location.pathname,
-      localToken: !!localStorage.getItem('accessToken'),
-      accessTokenCookie: !!cookieValue('accessToken'),
-      authStatusCookie: cookieValue('auth_status'),
-      loggedIn: JlasAuth.isLoggedIn(),
-      tokenLength: token ? token.length : 0
-    });
     JlasAuth.highlightActiveNav();
     JlasAuth.applyNav();
     if (JlasAuth.isLoggedIn()) {
