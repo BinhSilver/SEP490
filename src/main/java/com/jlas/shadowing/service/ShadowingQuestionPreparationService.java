@@ -126,6 +126,11 @@ public class ShadowingQuestionPreparationService {
         status.put("levelOutdated", job != null && !analysisCurrent(job, source));
         status.put("capacities", capacities(job, source));
         status.put("remaining", remaining(job, source, allQuestions));
+        status.put("remainingPlanLevels", analysisCurrent(job, source)
+                ? availablePlans(usablePlans(job, source), allQuestions).stream()
+                        .map(plan -> Map.of("kind", plan.kind(), "levels", QuestionQuality.compatibleLevels(plan)))
+                        .toList()
+                : List.of());
         status.put("evidencePlans", analysisCurrent(job, source)
                 ? availablePlans(bank.evidencePlans(job), allQuestions) : List.of());
         Map<String, Integer> preparedCounts = new LinkedHashMap<>();
@@ -220,9 +225,12 @@ public class ShadowingQuestionPreparationService {
                 }
             }
         }
-        for (Subtitle line : source) {
+        for (int i = 0; i < source.size(); i++) {
+            Subtitle line = source.get(i);
+            Subtitle prev = i > 0 ? source.get(i - 1) : null;
+            if (!QuestionQuality.usableGapLine(line, prev)) continue;
             String text = QuestionTranscript.spoken(line.getText());
-            if (text.length() < 5 || japaneseCount(text) < 4) continue;
+            if (japaneseCount(text) < 4) continue;
             QuestionEvidencePlan gap = new QuestionEvidencePlan("GAP", List.of(line.getId()),
                     "Nghe và điền nội dung của câu phụ đề", text,
                     QuestionTranscript.neighbors(List.of(line.getId()), source), "");
@@ -256,6 +264,7 @@ public class ShadowingQuestionPreparationService {
                 || !QuestionTranscript.contiguous(plan.sourceIds(), positions)
                 || !supplied.containsAll(plan.sourceIds())) return null;
         List<Subtitle> evidence = QuestionTranscript.evidence(plan, source);
+        if (!QuestionQuality.usablePlan(plan, source)) return null;
         if (evidence.stream().noneMatch(s -> QuestionTranscript.spoken(s.getText()).contains(plan.answerQuote()))
                 || !categoryEvidenceSupported(plan.kind(), plan.answerQuote(), evidence)) return null;
         return new QuestionEvidencePlan(plan.kind(), List.copyOf(plan.sourceIds()), plan.focus(),
@@ -495,7 +504,18 @@ public class ShadowingQuestionPreparationService {
             Map<Long, Integer> originalPositions = positions(all);
             List<ShadowingQuestionBankRepository.RejectedQuestion> rejected = bank.rejected(job.videoId());
             List<PreparedQuestion> accepted = new ArrayList<>(validQuestions(job.videoId(), all, true));
-            List<QuestionEvidencePlan> plans = bank.evidencePlans(job);
+            List<QuestionEvidencePlan> usable = usablePlans(job, all);
+            List<QuestionEvidencePlan> plans = usable.stream()
+                    .filter(plan -> QuestionQuality.planFitsLevels(plan, job.levels()))
+                    .toList();
+            Map<String, Integer> skippedByKind = new LinkedHashMap<>();
+            Map<String, String> skipReasonByKind = new LinkedHashMap<>();
+            for (QuestionEvidencePlan skipped : availablePlans(usable, accepted)) {
+                if (QuestionQuality.planFitsLevels(skipped, job.levels())) continue;
+                skippedByKind.merge(skipped.kind(), 1, Integer::sum);
+                skipReasonByKind.putIfAbsent(skipped.kind(),
+                        QuestionQuality.levelMismatchReason(skipped, job.levels()));
+            }
             Map<QuestionEvidencePlan, List<String>> repairs = new LinkedHashMap<>();
             int issueCount = 0, failedBatches = 0;
             for (int attempt = 1; attempt <= 2; attempt++) {
@@ -504,7 +524,7 @@ public class ShadowingQuestionPreparationService {
                 List<QuestionEvidencePlan> selected = new ArrayList<>();
                 for (String kind : job.kinds()) {
                     availablePlans(plans, accepted).stream().filter(plan -> kind.equals(plan.kind()))
-                            .sorted(Comparator.comparingInt(plan -> repairs.containsKey(plan) ? 0 : 1))
+                            .sorted(Comparator.comparingInt(plan -> repairs.containsKey(plan) ? 1 : 0))
                             .limit(needed.getOrDefault(kind, 0)).forEach(selected::add);
                 }
                 List<String> pairs = missingPairs(job, accepted);
@@ -552,6 +572,7 @@ public class ShadowingQuestionPreparationService {
                                     originalPositions, job.levels(), job.kinds(), pairs) : null;
                             if (reason == null && question == null) reason = invalidReason(candidate, marked,
                                     originalPositions, job.levels(), job.kinds(), pairs);
+                            if (reason == null) reason = QuestionQuality.rejectReason(candidate, evidence, all);
                             if (reason == null && isDuplicate(question, accepted, rejected))
                                 reason = "Trùng ý, đáp án hoặc đoạn dẫn chứng với câu đã có.";
                             if (reason == null && !saveGenerated(job, question)) reason = "Câu này đã được lưu ở lượt tạo trước.";
@@ -575,15 +596,22 @@ public class ShadowingQuestionPreparationService {
             }
             Map<String, Integer> stillMissing = missingCounts(job, validQuestions(job.videoId(), all, true));
             int missingTotal = stillMissing.values().stream().mapToInt(Integer::intValue).sum();
+            int skippedTotal = 0;
             for (Map.Entry<String, Integer> entry : stillMissing.entrySet()) {
-                if (entry.getValue() > 0 && issueCount++ < 40)
+                if (entry.getValue() > 0 && issueCount++ < 40) {
+                    int skipped = skippedByKind.getOrDefault(entry.getKey(), 0);
+                    skippedTotal += skipped;
                     bank.recordGenerationIssue(job.videoId(), entry.getKey(), null, null, null, List.of(),
-                            "Sau lượt tạo và sửa vẫn thiếu " + entry.getValue()
-                                    + " câu đạt yêu cầu. Ước tính có dẫn chứng chưa bảo đảm AI tạo được câu hợp lệ.", null, 2);
+                            missingKindIssueReason(entry.getValue(), skipped, skipReasonByKind.get(entry.getKey())),
+                            null, 2);
+                }
             }
+            String skipNote = skippedTotal > 0
+                    ? "Đã bỏ qua " + skippedTotal + " dẫn chứng không phù hợp mức nghe đã chọn. " : "";
             finish(job, missingTotal == 0 ? "READY" : saved > 0 ? "PARTIAL" : "FAILED",
                     missingTotal == 0 ? "Đã tạo đủ câu hỏi để xem lại."
                             : "Còn thiếu " + missingTotal + " câu sau khi đã thử sửa. "
+                            + skipNote
                             + (failedBatches > 0 ? "Một số lần gọi AI không có kết quả. " : "")
                             + "Xem dạng còn thiếu và lý do loại bên dưới.");
             log.info("Shadowing questions prepared: videoId={}, saved={}, durationMs={}",
@@ -987,16 +1015,33 @@ public class ShadowingQuestionPreparationService {
                 && ("GAP".equals(question.kind()) || isJapaneseQuestion(question.prompt()));
     }
 
+    static String missingKindIssueReason(int missingCount, int skippedCount, String skipReason) {
+        if (skippedCount > 0 && skipReason != null && !skipReason.isBlank()) {
+            return skipReason + " Đã bỏ qua " + skippedCount
+                    + " dẫn chứng trước khi gọi AI (còn thiếu " + missingCount
+                    + " câu). Hãy chọn thêm mức nghe phù hợp hoặc đổi mức rồi tạo lại.";
+        }
+        return "Sau lượt tạo và sửa vẫn thiếu " + missingCount
+                + " câu đạt yêu cầu. Ước tính có dẫn chứng chưa bảo đảm AI tạo được câu hợp lệ.";
+    }
+
+    private List<QuestionEvidencePlan> usablePlans(ShadowingQuestionBankRepository.PreparationJob job,
+                                                   List<Subtitle> source) {
+        return bank.evidencePlans(job).stream()
+                .filter(plan -> QuestionQuality.usablePlan(plan, source))
+                .toList();
+    }
+
     private Map<String, Integer> capacities(ShadowingQuestionBankRepository.PreparationJob job,
                                                     List<Subtitle> source) {
-        return planCounts(analysisCurrent(job, source) ? bank.evidencePlans(job) : List.of());
+        return planCounts(analysisCurrent(job, source) ? usablePlans(job, source) : List.of());
     }
 
     private Map<String, Integer> remaining(ShadowingQuestionBankRepository.PreparationJob job,
                                                    List<Subtitle> source, List<PreparedQuestion> questions) {
         Map<String, Integer> result = capacities(job, source);
         Map<String, Integer> unused = planCounts(analysisCurrent(job, source)
-                ? availablePlans(bank.evidencePlans(job), questions) : List.of());
+                ? availablePlans(usablePlans(job, source), questions) : List.of());
         for (String kind : KINDS) {
             long used = questions.stream().filter(question -> kind.equals(question.kind())).count();
             result.put(kind, Math.min(unused.getOrDefault(kind, 0),

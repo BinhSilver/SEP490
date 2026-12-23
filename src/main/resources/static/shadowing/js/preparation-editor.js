@@ -76,6 +76,10 @@
   let filterTouched = false;
   let visibleCount = 8;
   let remainingByKind = {};
+  let baseRemainingByKind = {};
+  let capacitiesByKind = {};
+  let preparedCountsByKind = {};
+  let remainingPlanLevels = null;
   let canEdit = false;
   let isPublicVideo = false;
   let statusLoaded = false;
@@ -235,16 +239,54 @@
     updateStartLabel();
   }
 
+  function computeRemainingForLevels() {
+    if (!Array.isArray(remainingPlanLevels)) return Object.assign({}, baseRemainingByKind);
+    const levels = selected('prepare-levels');
+    const counts = {};
+    Object.keys(capacitiesByKind).forEach(function (kind) { counts[kind] = 0; });
+    Object.keys(baseRemainingByKind).forEach(function (kind) {
+      if (!(kind in counts)) counts[kind] = 0;
+    });
+    if (levels.length) {
+      remainingPlanLevels.forEach(function (entry) {
+        if (!entry || !entry.kind || !Array.isArray(entry.levels)) return;
+        if (entry.levels.some(function (lvl) { return levels.includes(lvl); })) {
+          counts[entry.kind] = (counts[entry.kind] || 0) + 1;
+        }
+      });
+    }
+    Object.keys(counts).forEach(function (kind) {
+      const cap = Number(capacitiesByKind[kind]);
+      const used = Math.max(0, Number(preparedCountsByKind[kind]) || 0);
+      if (Number.isFinite(cap)) {
+        counts[kind] = Math.min(counts[kind], Math.max(0, cap - used));
+      }
+    });
+    return counts;
+  }
+
   function updateCapacity(remaining, preparedCounts) {
     remainingByKind = remaining || {};
+    const levels = selected('prepare-levels');
+    const hasLevel = levels.length > 0;
     document.querySelectorAll('.preparation-kind-row').forEach(function (row) {
       const kind = row.dataset.kind;
       const available = Math.max(0, Number(remainingByKind[kind]) || 0);
+      const baseAvailable = Math.max(0, Number(baseRemainingByKind[kind]) || 0);
       const checkbox = row.querySelector('input[type="checkbox"]');
       const amount = row.querySelector('input[type="number"]');
       const prepared = Math.max(0, Number(preparedCounts?.[kind]) || 0);
+      if (!hasLevel) {
+        row.querySelector('.preparation-capacity').textContent =
+          'Đang có ' + prepared + ' · Chọn mức nghe để ước tính';
+        checkbox.disabled = baseAvailable === 0;
+        amount.disabled = true;
+        return;
+      }
       row.querySelector('.preparation-capacity').textContent =
-        'Đang có ' + prepared + ' · Ước tính còn ' + available + ' câu';
+        available === 0 && baseAvailable > 0
+          ? 'Đang có ' + prepared + ' · 0 câu phù hợp mức đã chọn (còn ' + baseAvailable + ' ở mức khác)'
+          : 'Đang có ' + prepared + ' · Ước tính còn ' + available + ' câu';
       checkbox.disabled = available === 0;
       if (checkbox.disabled) checkbox.checked = false;
       amount.disabled = !checkbox.checked || available === 0;
@@ -699,7 +741,11 @@
     selectedQuestionIds.forEach(function (id) {
       if (!validQuestionIds.has(id)) selectedQuestionIds.delete(id);
     });
-    updateCapacity(data.remaining, data.preparedCounts);
+    baseRemainingByKind = data.remaining || {};
+    capacitiesByKind = data.capacities || {};
+    preparedCountsByKind = data.preparedCounts || {};
+    remainingPlanLevels = Array.isArray(data.remainingPlanLevels) ? data.remainingPlanLevels : null;
+    updateCapacity(computeRemainingForLevels(), preparedCountsByKind);
     const signature = questions.map(function (question) {
       return question.id + ':' + question.status;
     }).join('|');
@@ -733,7 +779,7 @@
     if (!data) { start.disabled = true; return; }
     start.disabled = !statusLoaded || data.status === 'RUNNING' || data.status === 'QUEUED'
       || !data.aiAvailable || (!data.owner && data.contributedToday)
-      || !Object.values(data.remaining || {}).some(count => Number(count) > 0);
+      || !Object.values(remainingByKind || {}).some(count => Number(count) > 0);
   }
 
   async function loadSuggestions() {
@@ -843,7 +889,10 @@
   });
 
   document.querySelectorAll('#prepare-levels input[type="checkbox"]').forEach(function (input) {
-    input.addEventListener('change', updateSummaries);
+    input.addEventListener('change', function () {
+      updateCapacity(computeRemainingForLevels(), preparedCountsByKind);
+      updateCreateAvailability(latestStatus);
+    });
   });
   document.querySelectorAll('#prepare-kinds input[type="checkbox"]').forEach(function (input) {
     input.addEventListener('change', function () {
