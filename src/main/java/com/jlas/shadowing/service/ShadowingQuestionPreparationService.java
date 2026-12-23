@@ -128,7 +128,8 @@ public class ShadowingQuestionPreparationService {
         status.put("remaining", remaining(job, source, allQuestions));
         status.put("remainingPlanLevels", analysisCurrent(job, source)
                 ? availablePlans(usablePlans(job, source), allQuestions).stream()
-                        .map(plan -> Map.of("kind", plan.kind(), "levels", QuestionQuality.compatibleLevels(plan)))
+                        .map(plan -> Map.of("kind", plan.kind(),
+                                "levels", QuestionQuality.compatibleLevels(plan, source)))
                         .toList()
                 : List.of());
         status.put("evidencePlans", analysisCurrent(job, source)
@@ -506,16 +507,27 @@ public class ShadowingQuestionPreparationService {
             List<PreparedQuestion> accepted = new ArrayList<>(validQuestions(job.videoId(), all, true));
             List<QuestionEvidencePlan> usable = usablePlans(job, all);
             List<QuestionEvidencePlan> plans = usable.stream()
-                    .filter(plan -> QuestionQuality.planFitsLevels(plan, job.levels()))
+                    .filter(plan -> QuestionQuality.planFitsLevels(plan, job.levels(), all))
                     .toList();
+            Map<String, Integer> feasibleByKind = new LinkedHashMap<>();
+            for (QuestionEvidencePlan feasible : availablePlans(plans, accepted)) {
+                feasibleByKind.merge(feasible.kind(), 1, Integer::sum);
+            }
             Map<String, Integer> skippedByKind = new LinkedHashMap<>();
             Map<String, String> skipReasonByKind = new LinkedHashMap<>();
             for (QuestionEvidencePlan skipped : availablePlans(usable, accepted)) {
-                if (QuestionQuality.planFitsLevels(skipped, job.levels())) continue;
+                if (QuestionQuality.planFitsLevels(skipped, job.levels(), all)) continue;
                 skippedByKind.merge(skipped.kind(), 1, Integer::sum);
                 skipReasonByKind.putIfAbsent(skipped.kind(),
-                        QuestionQuality.levelMismatchReason(skipped, job.levels()));
+                        QuestionQuality.levelMismatchReason(skipped, job.levels(), all));
             }
+            List<String> orderedJobLevels = List.of("EASY", "MEDIUM", "HARD").stream()
+                    .filter(job.levels()::contains).toList();
+            Map<String, Integer> gapLevelUsage = new LinkedHashMap<>();
+            for (String lvl : orderedJobLevels) gapLevelUsage.put(lvl, 0);
+            accepted.stream().filter(q -> "GAP".equals(q.kind()) && gapLevelUsage.containsKey(q.level()))
+                    .forEach(q -> gapLevelUsage.merge(q.level(), 1, Integer::sum));
+            Map<QuestionEvidencePlan, String> assignedGapLevels = new LinkedHashMap<>();
             Map<QuestionEvidencePlan, List<String>> repairs = new LinkedHashMap<>();
             int issueCount = 0, failedBatches = 0;
             for (int attempt = 1; attempt <= 2; attempt++) {
@@ -530,6 +542,8 @@ public class ShadowingQuestionPreparationService {
                 List<String> pairs = missingPairs(job, accepted);
                 for (int waveStart = 0; waveStart < selected.size(); waveStart += 3) {
                     List<QuestionEvidencePlan> wave = selected.subList(waveStart, Math.min(waveStart + 3, selected.size()));
+                    List<String> waveGapLevels = new ArrayList<>();
+                    List<String> waveGapConstraints = new ArrayList<>();
                     List<CompletableFuture<List<ShadowingQuestionAiClient.AiQuestion>>> futures = new ArrayList<>();
                     for (QuestionEvidencePlan plan : wave) {
                         List<Subtitle> neighborhood = all.stream().filter(s -> plan.contextIds().contains(s.getId())).toList();
@@ -538,11 +552,40 @@ public class ShadowingQuestionPreparationService {
                                 .forEach(q -> avoid.add("EXISTING " + q.prompt() + "→" + q.answer()));
                         rejected.stream().filter(q -> plan.kind().equals(q.kind()) && relevantRejected(q)).limit(8)
                                 .forEach(q -> avoid.add("REJECTED " + q.prompt() + "→" + q.answer()));
-                        futures.add(CompletableFuture.supplyAsync(() -> ai.generate(neighborhood, job.levels(),
-                                List.of(plan.kind()), pairs, avoid, Map.of(plan.kind(), 1), 1, plan), batches));
+                        String assignedLevel = null;
+                        String gapConstraint = null;
+                        List<String> requestLevels = job.levels();
+                        List<String> requestPairs = pairs;
+                        if ("GAP".equals(plan.kind())) {
+                            List<Subtitle> ev = QuestionTranscript.evidence(plan, all);
+                            Subtitle line = ev.isEmpty() ? null : ev.get(0);
+                            assignedLevel = assignedGapLevels.get(plan);
+                            if (assignedLevel == null) {
+                                assignedLevel = pickBalancedGapLevel(line, orderedJobLevels, gapLevelUsage);
+                                if (assignedLevel != null) {
+                                    assignedGapLevels.put(plan, assignedLevel);
+                                    gapLevelUsage.merge(assignedLevel, 1, Integer::sum);
+                                }
+                            }
+                            if (assignedLevel != null) {
+                                requestLevels = List.of(assignedLevel);
+                                requestPairs = List.of(assignedLevel + ":GAP");
+                                gapConstraint = QuestionQuality.gapPromptConstraint(line, assignedLevel);
+                            }
+                        }
+                        waveGapLevels.add(assignedLevel);
+                        waveGapConstraints.add(gapConstraint);
+                        final List<String> finalLevels = requestLevels;
+                        final List<String> finalPairs = requestPairs;
+                        final String finalConstraint = gapConstraint;
+                        futures.add(CompletableFuture.supplyAsync(() -> ai.generate(neighborhood, finalLevels,
+                                List.of(plan.kind()), finalPairs, avoid, Map.of(plan.kind(), 1), 1, plan,
+                                finalConstraint), batches));
                     }
                     for (int index = 0; index < wave.size(); index++) {
                         QuestionEvidencePlan plan = wave.get(index);
+                        String assignedLevel = waveGapLevels.get(index);
+                        String gapConstraint = waveGapConstraints.get(index);
                         List<Subtitle> evidence = QuestionTranscript.evidence(plan, all);
                         List<Subtitle> supplied = all.stream().filter(s -> plan.contextIds().contains(s.getId())).toList();
                         Map<Long, Subtitle> marked = new HashMap<>();
@@ -556,30 +599,38 @@ public class ShadowingQuestionPreparationService {
                             failedBatches++;
                             String reason = generated == null ? "AI không trả về dữ liệu hợp lệ cho dẫn chứng đã chọn."
                                     : "AI chưa tạo được câu hỏi cho dẫn chứng đã chọn.";
-                            repairs.put(plan, List.of("INVALID: " + reason + " Use exactly marked sourceIds " + plan.sourceIds()));
-                            if (issueCount++ < 40) bank.recordGenerationIssue(job.videoId(), plan.kind(), null,
+                            String repairTail = gapConstraint == null ? "" : " " + gapConstraint;
+                            repairs.put(plan, List.of("INVALID: " + reason + " Use exactly marked sourceIds "
+                                    + plan.sourceIds() + repairTail));
+                            if (issueCount++ < 40) bank.recordGenerationIssue(job.videoId(), plan.kind(), assignedLevel,
                                     null, plan.answerQuote(), List.of(), reason, evidence.get(0).getStartTime(), attempt,
                                     plan.sourceIds(), supplied.stream().map(Subtitle::getId).toList(), QuestionTranscript.diagnosticView(supplied, plan.sourceIds()));
                         } else {
                             // Each request has one evidence plan and may save at most one question.
                             ShadowingQuestionAiClient.AiQuestion candidate = generated.get(0);
+                            List<String> validLevels = assignedLevel != null ? List.of(assignedLevel) : job.levels();
+                            List<String> validPairs = assignedLevel != null ? List.of(assignedLevel + ":GAP") : pairs;
                             String reason = !plan.kind().equals(candidate.kind())
                                     || !plan.sourceIds().equals(candidate.subtitleIds())
                                     ? "Câu hỏi không dùng đúng dạng và các dòng dẫn chứng đã đánh dấu."
+                                    : assignedLevel != null && !assignedLevel.equals(candidate.level())
+                                    ? "AI trả về mức " + candidate.level() + " khác mức đã giao (" + assignedLevel + ")."
                                     : !"GAP".equals(plan.kind()) && !plan.answerQuote().equals(candidate.answer().strip())
                                     ? "Đáp án không khớp nội dung đã chọn khi ước tính." : null;
                             PreparedQuestion question = reason == null ? validated(job.videoId(), candidate, marked,
-                                    originalPositions, job.levels(), job.kinds(), pairs) : null;
+                                    originalPositions, validLevels, job.kinds(), validPairs) : null;
                             if (reason == null && question == null) reason = invalidReason(candidate, marked,
-                                    originalPositions, job.levels(), job.kinds(), pairs);
+                                    originalPositions, validLevels, job.kinds(), validPairs);
                             if (reason == null) reason = QuestionQuality.rejectReason(candidate, evidence, all);
                             if (reason == null && isDuplicate(question, accepted, rejected))
                                 reason = "Trùng ý, đáp án hoặc đoạn dẫn chứng với câu đã có.";
                             if (reason == null && !saveGenerated(job, question)) reason = "Câu này đã được lưu ở lượt tạo trước.";
                             if (reason != null) {
+                                String repairTail = gapConstraint == null ? "" : " " + gapConstraint;
                                 repairs.put(plan, List.of("INVALID sourceIds=" + candidate.subtitleIds()
                                         + ": " + candidate.question() + "→" + candidate.answer() + " choices="
-                                        + candidate.choices() + " (" + reason + "). Repair THIS question using the same evidencePlan."));
+                                        + candidate.choices() + " (" + reason + "). Repair THIS question using the same evidencePlan."
+                                        + repairTail));
                                 if (issueCount++ < 40) bank.recordGenerationIssue(job.videoId(), candidate.kind(),
                                         candidate.level(), candidate.question(), candidate.answer(), candidate.choices(), reason,
                                         evidence.get(0).getStartTime(), attempt, candidate.subtitleIds(),
@@ -602,7 +653,8 @@ public class ShadowingQuestionPreparationService {
                     int skipped = skippedByKind.getOrDefault(entry.getKey(), 0);
                     skippedTotal += skipped;
                     bank.recordGenerationIssue(job.videoId(), entry.getKey(), null, null, null, List.of(),
-                            missingKindIssueReason(entry.getValue(), skipped, skipReasonByKind.get(entry.getKey())),
+                            missingKindIssueReason(entry.getValue(), skipped, skipReasonByKind.get(entry.getKey()),
+                                    feasibleByKind.getOrDefault(entry.getKey(), 0), job.levels(), entry.getKey()),
                             null, 2);
                 }
             }
@@ -691,7 +743,7 @@ public class ShadowingQuestionPreparationService {
             if (chars < 5 || !sentence.contains(answer)
                     || answer.codePoints().noneMatch(Character::isLetter)) return null;
             if ("EASY".equals(aiQuestion.level())
-                    && (gapChars >= chars || gapChars > Math.max(4, (int) Math.ceil(chars * .45))))
+                    && (gapChars >= chars || gapChars > QuestionQuality.easyGapMaxChars(chars)))
                 return null;
             if ("MEDIUM".equals(aiQuestion.level())
                     && (gapChars < 5 || gapChars >= chars || gapChars < chars * .3
@@ -769,7 +821,7 @@ public class ShadowingQuestionPreparationService {
                 .filter(subtitle -> !blocked.contains(subtitle.getId())).toList();
     }
 
-    private static int japaneseCount(String value) {
+    static int japaneseCount(String value) {
         if (value == null) return 0;
         return (int) value.codePoints().filter(codePoint -> {
             Character.UnicodeScript script = Character.UnicodeScript.of(codePoint);
@@ -917,7 +969,7 @@ public class ShadowingQuestionPreparationService {
         return missing;
     }
 
-    private static String invalidReason(ShadowingQuestionAiClient.AiQuestion candidate,
+    static String invalidReason(ShadowingQuestionAiClient.AiQuestion candidate,
                                         Map<Long, Subtitle> byId, Map<Long, Integer> positions,
                                         List<String> levels, List<String> kinds, List<String> pairs) {
         if (!levels.contains(candidate.level()) || !kinds.contains(candidate.kind())
@@ -944,18 +996,29 @@ public class ShadowingQuestionPreparationService {
             String line = QuestionTranscript.spoken(evidence.get(0).getText());
             int chars = line.codePointCount(0, line.length());
             int gapChars = answer.codePointCount(0, answer.length());
+            if (chars < 5) return "Dòng phụ đề quá ngắn để tạo câu điền.";
             if (!line.contains(answer) || answer.codePoints().noneMatch(Character::isLetter))
                 return "Đáp án điền không xuất hiện nguyên văn trong phụ đề.";
             if ("EASY".equals(candidate.level())
-                    && (gapChars >= chars || gapChars > Math.max(4, (int) Math.ceil(chars * .45))))
-                return "Mức Dễ che quá nhiều nội dung của câu.";
+                    && (gapChars >= chars || gapChars > QuestionQuality.easyGapMaxChars(chars)))
+                return "Mức Dễ che quá nhiều nội dung của câu (tối đa "
+                        + Math.min(chars - 1, QuestionQuality.easyGapMaxChars(chars)) + " ký tự).";
             if ("MEDIUM".equals(candidate.level())
                     && (gapChars < 5 || gapChars >= chars || gapChars < chars * .3
                     || gapChars > chars * .65))
                 return "Mức Vừa cần một cụm đủ dài nhưng vẫn để lại ngữ cảnh nghe.";
-            if ("HARD".equals(candidate.level()) && !QuestionTranscript.sentenceKey(line)
-                    .equals(QuestionTranscript.sentenceKey(answer)))
-                return "Mức Khó cần chép chính xác cả câu phụ đề.";
+            if ("HARD".equals(candidate.level())) {
+                if (chars < 12) return "Dòng quá ngắn cho mức Khó (cần ít nhất 12 ký tự).";
+                if (chars > 90 || evidence.get(0).getEndTime() - evidence.get(0).getStartTime() > 18)
+                    return "Dòng quá dài cho mức Khó.";
+                if (!QuestionTranscript.sentenceKey(line).equals(QuestionTranscript.sentenceKey(answer)))
+                    return "Mức Khó cần chép chính xác cả câu phụ đề.";
+            } else {
+                int start = line.indexOf(answer);
+                String visible = line.substring(0, start) + line.substring(start + answer.length());
+                if (japaneseCount(visible) < 4)
+                    return "Chỗ trống che gần hết câu, không còn ngữ cảnh để nghe.";
+            }
             String untypeable = untypeableGapReason(candidate.level(),
                     "HARD".equals(candidate.level()) ? line : answer, 1, evidence.get(0));
             if (untypeable != null) return untypeable;
@@ -1015,9 +1078,38 @@ public class ShadowingQuestionPreparationService {
                 && ("GAP".equals(question.kind()) || isJapaneseQuestion(question.prompt()));
     }
 
+    static String pickBalancedGapLevel(Subtitle line, List<String> orderedJobLevels,
+                                       Map<String, Integer> usage) {
+        if (line == null || orderedJobLevels == null || orderedJobLevels.isEmpty()) return null;
+        List<String> feasible = QuestionQuality.gapLevels(line);
+        String best = null;
+        int bestCount = Integer.MAX_VALUE;
+        for (String level : orderedJobLevels) {
+            if (!feasible.contains(level)) continue;
+            int count = usage.getOrDefault(level, 0);
+            if (count < bestCount) {
+                bestCount = count;
+                best = level;
+            }
+        }
+        return best;
+    }
+
     static String missingKindIssueReason(int missingCount, int skippedCount, String skipReason) {
+        return missingKindIssueReason(missingCount, skippedCount, skipReason, 0, List.of(), null);
+    }
+
+    static String missingKindIssueReason(int missingCount, int skippedCount, String skipReason,
+                                         int feasibleCount, List<String> levels, String kind) {
         if (skippedCount > 0 && skipReason != null && !skipReason.isBlank()) {
-            return skipReason + " Đã bỏ qua " + skippedCount
+            String prefix = "";
+            if ("GAP".equals(kind) && levels != null && levels.size() == 1) {
+                String only = levels.get(0);
+                if ("HARD".equals(only)) prefix = "Chỉ còn " + feasibleCount + " dòng đủ dài cho mức Khó. ";
+                else if ("MEDIUM".equals(only)) prefix = "Chỉ còn " + feasibleCount + " dòng đủ độ dài chỗ trống cho mức Vừa. ";
+                else if ("EASY".equals(only)) prefix = "Chỉ còn " + feasibleCount + " dòng phù hợp cho mức Dễ. ";
+            }
+            return prefix + skipReason + " Đã bỏ qua " + skippedCount
                     + " dẫn chứng trước khi gọi AI (còn thiếu " + missingCount
                     + " câu). Hãy chọn thêm mức nghe phù hợp hoặc đổi mức rồi tạo lại.";
         }

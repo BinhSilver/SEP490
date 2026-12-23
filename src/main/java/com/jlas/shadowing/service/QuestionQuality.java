@@ -129,18 +129,120 @@ final class QuestionQuality {
         if (evidence.size() != plan.sourceIds().size()) return false;
         if ("GAP".equals(plan.kind())) {
             if (evidence.size() != 1) return false;
-            Subtitle prev = previousLine(evidence.get(0), source);
-            return usableGapLine(evidence.get(0), prev);
+            Subtitle line = evidence.get(0);
+            Subtitle prev = previousLine(line, source);
+            return usableGapLine(line, prev) && !gapLevels(line).isEmpty();
         }
         String quote = plan.answerQuote() == null ? "" : plan.answerQuote().strip();
         if (quote.isEmpty() || noise(quote) || startsMidSentence(quote)) return false;
         return !isTailOfCutPreviousLine(quote, evidence, source);
     }
 
-    /** Levels for which this evidence plan satisfies the difficulty rubric (matches planFitsLevels). */
+    static int easyGapMaxChars(int chars) {
+        return Math.max(5, (int) Math.ceil(chars * 0.45));
+    }
+
+    static int mediumGapMinChars(int chars) {
+        return Math.max(5, (int) Math.ceil(chars * 0.30));
+    }
+
+    static int mediumGapMaxChars(int chars) {
+        return (int) Math.floor(chars * 0.65);
+    }
+
+    /** Exact feasible [minGapChars, maxGapChars] for a GAP line and level matching validated(), or null if infeasible. */
+    static int[] gapCharRange(Subtitle line, String level) {
+        if (line == null || level == null) return null;
+        String sentence = QuestionTranscript.spoken(line.getText());
+        int chars = sentence.codePointCount(0, sentence.length());
+        if (chars < 5) return null;
+        if ("HARD".equals(level)) {
+            double duration = line.getEndTime() - line.getStartTime();
+            return chars >= 12 && chars <= 90 && duration <= 18.0 ? new int[]{chars, chars} : null;
+        }
+        int minG;
+        int maxG;
+        if ("EASY".equals(level)) {
+            minG = 1;
+            maxG = Math.min(chars - 1, easyGapMaxChars(chars));
+        } else if ("MEDIUM".equals(level)) {
+            minG = mediumGapMinChars(chars);
+            maxG = Math.min(chars - 1, mediumGapMaxChars(chars));
+        } else {
+            return null;
+        }
+        if (minG > maxG) return null;
+        int totalJp = ShadowingQuestionPreparationService.japaneseCount(sentence);
+        int[] offsets = codePointOffsets(sentence, chars);
+        int feasibleMin = -1;
+        int feasibleMax = -1;
+        for (int g = minG; g <= maxG; g++) {
+            if (hasValidGapSpan(sentence, offsets, chars, totalJp, g)) {
+                if (feasibleMin < 0) feasibleMin = g;
+                feasibleMax = g;
+            }
+        }
+        return feasibleMin < 0 ? null : new int[]{feasibleMin, feasibleMax};
+    }
+
+    static List<String> gapLevels(Subtitle line) {
+        if (line == null) return List.of();
+        List<String> levels = new ArrayList<>();
+        for (String level : ALL_LEVELS) {
+            if (gapCharRange(line, level) != null) levels.add(level);
+        }
+        return levels;
+    }
+
+    static String gapPromptConstraint(Subtitle line, String level) {
+        if (line == null || level == null) return null;
+        String sentence = QuestionTranscript.spoken(line.getText());
+        int chars = sentence.codePointCount(0, sentence.length());
+        int[] range = gapCharRange(line, level);
+        if (range == null) return null;
+        if ("HARD".equals(level)) {
+            return "level=HARD. Dòng dài " + chars + " ký tự. Chép nguyên cả dòng.";
+        }
+        if ("MEDIUM".equals(level)) {
+            return "level=MEDIUM. Dòng dài " + chars + " ký tự. Che " + range[0] + "–" + range[1]
+                    + " ký tự liên tiếp, phải là cụm trọn nghĩa, giữ lại ≥4 chữ Nhật.";
+        }
+        return "level=EASY. Dòng dài " + chars + " ký tự. Che đúng một từ, tối đa " + range[1]
+                + " ký tự, giữ lại ≥4 chữ Nhật.";
+    }
+
+    private static int[] codePointOffsets(String text, int chars) {
+        int[] offsets = new int[chars + 1];
+        int idx = 0;
+        for (int cp = 0; cp < chars; cp++) {
+            offsets[cp] = idx;
+            idx = text.offsetByCodePoints(idx, 1);
+        }
+        offsets[chars] = idx;
+        return offsets;
+    }
+
+    private static boolean hasValidGapSpan(String sentence, int[] offsets, int chars, int totalJp, int gapLen) {
+        for (int start = 0; start + gapLen <= chars; start++) {
+            String sub = sentence.substring(offsets[start], offsets[start + gapLen]);
+            if (sub.codePoints().noneMatch(Character::isLetter)) continue;
+            if (totalJp - ShadowingQuestionPreparationService.japaneseCount(sub) >= 4) return true;
+        }
+        return false;
+    }
+
+    /** Levels for which this evidence plan satisfies the difficulty rubric (uses gapLevels for GAP when source is provided). */
     static List<String> compatibleLevels(QuestionEvidencePlan plan) {
+        return compatibleLevels(plan, List.of());
+    }
+
+    static List<String> compatibleLevels(QuestionEvidencePlan plan, List<Subtitle> source) {
         if (plan == null) return List.of();
-        if ("GAP".equals(plan.kind())) return ALL_LEVELS;
+        if ("GAP".equals(plan.kind())) {
+            if (source == null || source.isEmpty()) return ALL_LEVELS;
+            List<Subtitle> ev = QuestionTranscript.evidence(plan, source);
+            return ev.size() == 1 ? gapLevels(ev.get(0)) : List.of();
+        }
         int lines = plan.sourceIds() == null ? 0 : plan.sourceIds().size();
         String quote = plan.answerQuote() == null ? "" : plan.answerQuote().strip();
         return ALL_LEVELS.stream()
@@ -150,7 +252,18 @@ final class QuestionQuality {
 
     /** True if the plan can satisfy at least one level selected by the user without wasting AI retries. */
     static boolean planFitsLevels(QuestionEvidencePlan plan, Collection<String> levels) {
-        if (plan == null || levels == null || levels.isEmpty() || "GAP".equals(plan.kind())) return true;
+        return planFitsLevels(plan, levels, List.of());
+    }
+
+    static boolean planFitsLevels(QuestionEvidencePlan plan, Collection<String> levels, List<Subtitle> source) {
+        if (plan == null || levels == null || levels.isEmpty()) return true;
+        if ("GAP".equals(plan.kind())) {
+            if (source == null || source.isEmpty()) return true;
+            List<Subtitle> ev = QuestionTranscript.evidence(plan, source);
+            if (ev.size() != 1) return false;
+            List<String> feasible = gapLevels(ev.get(0));
+            return levels.stream().anyMatch(feasible::contains);
+        }
         int lines = plan.sourceIds() == null ? 0 : plan.sourceIds().size();
         String quote = plan.answerQuote() == null ? "" : plan.answerQuote().strip();
         for (String level : levels) {
@@ -161,9 +274,40 @@ final class QuestionQuality {
 
     /** Clear Vietnamese reason when a plan is skipped before calling AI due to selected levels. */
     static String levelMismatchReason(QuestionEvidencePlan plan, Collection<String> levels) {
-        if (plan == null || levels == null || levels.isEmpty() || "GAP".equals(plan.kind())
-                || planFitsLevels(plan, levels)) {
+        return levelMismatchReason(plan, levels, List.of());
+    }
+
+    static String levelMismatchReason(QuestionEvidencePlan plan, Collection<String> levels, List<Subtitle> source) {
+        if (plan == null || levels == null || levels.isEmpty() || planFitsLevels(plan, levels, source)) {
             return null;
+        }
+        if ("GAP".equals(plan.kind())) {
+            List<Subtitle> ev = QuestionTranscript.evidence(plan, source);
+            if (ev.size() == 1 && levels.size() == 1) {
+                Subtitle line = ev.get(0);
+                String sentence = QuestionTranscript.spoken(line.getText());
+                int chars = sentence.codePointCount(0, sentence.length());
+                double duration = line.getEndTime() - line.getStartTime();
+                String only = levels.iterator().next();
+                if ("HARD".equals(only)) {
+                    if (chars < 12) return "Dòng quá ngắn cho mức Khó (cần ít nhất 12 ký tự).";
+                    if (chars > 90 || duration > 18.0) return "Dòng quá dài cho mức Khó.";
+                }
+                if ("MEDIUM".equals(only)) {
+                    return "Dòng quá ngắn hoặc không đủ độ dài chỗ trống cho mức Vừa.";
+                }
+                if ("EASY".equals(only)) {
+                    return "Dòng quá ngắn để che chỗ trống mức Dễ mà vẫn còn đủ ngữ cảnh.";
+                }
+            }
+            List<String> compatible = compatibleLevels(plan, source);
+            if (!compatible.isEmpty()) {
+                String names = compatible.stream()
+                        .map(lvl -> LEVEL_LABELS.getOrDefault(lvl, lvl))
+                        .collect(Collectors.joining(", "));
+                return "Dòng phụ đề không đủ độ dài cho các mức đã chọn (chỉ phù hợp mức " + names + ").";
+            }
+            return "Dòng phụ đề không đủ độ dài để tạo câu Điền nội dung.";
         }
         int lines = plan.sourceIds() == null ? 0 : plan.sourceIds().size();
         if (levels.size() == 1) {
@@ -179,7 +323,7 @@ final class QuestionQuality {
                         : "Dạng " + KIND_LABELS.getOrDefault(plan.kind(), plan.kind()) + " không phù hợp mức Dễ.";
             }
         }
-        List<String> compatible = compatibleLevels(plan);
+        List<String> compatible = compatibleLevels(plan, source);
         if (!compatible.isEmpty()) {
             String names = compatible.stream()
                     .map(lvl -> LEVEL_LABELS.getOrDefault(lvl, lvl))
