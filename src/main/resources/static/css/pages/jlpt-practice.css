@@ -75,6 +75,8 @@
 .jlpt-practice-segment__text p{font-size: var(--text-md);line-height:1.75}
 .jlpt-practice-segment .jlpt-practice-transcript-line{margin-bottom:0}
 @media(max-width:47.5rem){.jlpt-practice-segment{grid-template-columns:2.875rem minmax(0,1fr);gap:0.625rem;padding:0.75rem 0.25rem}}
+/* Untimed scripts have no timestamp button, so the text takes the full row. */
+.jlpt-practice-segment.jlpt-practice-segment--plain{grid-template-columns:minmax(0,1fr)}
 
 /* Furigana is opt-in for each new practice session; source ruby remains intact. */
 .jlpt-practice-runner ruby { ruby-align:center; }
