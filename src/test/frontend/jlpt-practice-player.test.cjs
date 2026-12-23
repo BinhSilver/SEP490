@@ -23,7 +23,7 @@ async function page(settings={}){
   let reviewHtml='',reviewRows=[];
   Object.defineProperty(node('practiceReviewQuestions'),'innerHTML',{get(){return reviewHtml;},set(html){reviewHtml=html;reviewRows=Array.from(html.matchAll(/<article[^>]*data-practice-review-id="([^"]+)" data-review-status="([^"]+)" data-review-marked="([^"]+)"/g),match=>{const button={disabled:false,dataset:{practiceReviewExplain:match[1]}},panel={hidden:true,textContent:''};return{hidden:false,dataset:{practiceReviewId:match[1],reviewStatus:match[2],reviewMarked:match[3]},button,panel,querySelector(selector){return selector==='[data-practice-review-explain]'?button:panel;}};});}});
   node('practiceReviewQuestions').querySelectorAll=selector=>selector==='[data-practice-review-id]'?reviewRows:[];
-  const winListeners={};const win={scrollTo(p){scrolls.push(p);},addEventListener(k,h){winListeners[k]=h;}};
+  const winListeners={};const win={scrollTo(p){scrolls.push(p);},addEventListener(k,h){winListeners[k]=h;},sessionStorage:settings.storage};
   vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../../main/resources/static/js/components/practice-result-ui.js'),'utf8'),{window:win});
   const fetch=(url,options)=>{
     if(url==='/api/jlpt/furigana')return new Promise((resolve,reject)=>furiganaRequests.push({texts:JSON.parse(options.body).texts,resolve,reject}));
@@ -34,11 +34,11 @@ async function page(settings={}){
   win.fetch=fetch;
   vm.runInNewContext(explanationSource,{window:win});
   vm.runInNewContext(furiganaSource,{window:win});
-  vm.runInNewContext(source,{document:{getElementById:node,createElement(){return{innerHTML:'',content:{querySelectorAll(){return[];}}};},querySelector(s){if(s==='#practiceLimit input:checked')return{value:'20'};if(s==='input[name="practiceChoice"]:checked')return selected===null?null:{value:selected};throw Error(s);}},window:win,fetch,sessionStorage:settings.storage});
+  vm.runInNewContext(source,{document:{getElementById:node,createElement(){return{innerHTML:'',content:{querySelectorAll(){return[];}}};},querySelector(s){if(s==='#practiceLimit input:checked')return{value:'20'};if(s.startsWith('#practiceLimit input[value='))return{checked:false};if(s==='input[name="practiceChoice"]:checked')return selected===null?null:{value:selected};throw Error(s);}},window:win,fetch,sessionStorage:settings.storage});
   await flush();if(!settings.noStart){node('practiceStart').listeners.click();await flush();}
   assert.equal(node('practiceRunner').hidden,false);
   scrolls.length=0;
-  return{node,scrolls,pagehide(){winListeners.pagehide();},filters,furiganaRequests,aiRequests,wrongRequests,toggleFurigana(){node('practiceFurigana').listeners.click();},async replyFurigana(index){const r=furiganaRequests[index];r.resolve({ok:true,json:async()=>({success:true,data:{html:r.texts.map(t=>'<ruby>'+t+'<rt>よみ</rt></ruby>')}})});await flush();},select(value){selected=value===null?null:String(value);if(value!==null)node('practiceChoices').listeners.change({target:{value:selected,matches(){return true;}}});},submit(){node('practiceSubmit').listeners.click();if(node('practiceSubmitDialog').open)node('practiceSubmitConfirm').listeners.click();},async replyAi(index,text){aiRequests[index].resolve({ok:true,json:async()=>({success:true,data:{explanation:text,aiGenerated:true}})});await flush();},filter(type){node('practicePaletteFilters').listeners.click({target:{closest(){return{dataset:{practiceFilter:type}};}}});},jump(index){node('practicePalette').listeners.click({target:{closest(){return{dataset:{practiceIndex:String(index)}};}}});}};
+  return{node,scrolls,filters,furiganaRequests,aiRequests,wrongRequests,toggleFurigana(){node('practiceFurigana').listeners.click();},async replyFurigana(index){const r=furiganaRequests[index];r.resolve({ok:true,json:async()=>({success:true,data:{html:r.texts.map(t=>'<ruby>'+t+'<rt>よみ</rt></ruby>')}})});await flush();},select(value){selected=value===null?null:String(value);if(value!==null)node('practiceChoices').listeners.change({target:{value:selected,matches(){return true;}}});},submit(){node('practiceSubmit').listeners.click();if(node('practiceSubmitDialog').open)node('practiceSubmitConfirm').listeners.click();},async replyAi(index,text){aiRequests[index].resolve({ok:true,json:async()=>({success:true,data:{explanation:text,aiGenerated:true}})});await flush();},filter(type){node('practicePaletteFilters').listeners.click({target:{closest(){return{dataset:{practiceFilter:type}};}}});},jump(index){node('practicePalette').listeners.click({target:{closest(){return{dataset:{practiceIndex:String(index)}};}}});}};
 }
 test('palette, next and previous keep one current question and scroll once to the top',async()=>{
   const p=await page();
@@ -249,18 +249,20 @@ test('Furigana preserves markup and hides saved and generated readings for under
   p.toggleFurigana();assert.equal(p.node('practicePrompt').innerHTML,original);
 });
 
-test('a reload reopens the running set at the same question with its answers',async()=>{
+test('a reload reopens the running set at the same question with its answers and furigana',async()=>{
   const data=new Map(),storage={getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
-  const p=await page({storage});p.select(2);p.node('practiceMark').listeners.click();p.jump(1);p.pagehide();
+  const p=await page({storage});p.select(2);p.node('practiceMark').listeners.click();p.jump(1);p.toggleFurigana();
+  assert.equal(data.has('jlpt-type-practice-session'),true);
   const r=await page({storage,noStart:true});
   assert.equal(r.node('practiceSetup').hidden,true);
   assert.equal(r.node('practiceProgress').textContent,'Câu 2 / 3');
+  assert.equal(r.node('practiceRunner').classList.contains('is-furigana-on'),true);
   r.jump(0);assert.match(r.node('practiceChoices').innerHTML,/value="2" checked/);
-  assert.equal(data.size,0);
+  assert.equal(data.has('jlpt-type-practice-session'),true);
 });
 
 test('a corrupt saved set is ignored and the setup screen stays',async()=>{
-  const data=new Map([['jlptPracticeSession','{oops']]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const data=new Map([['jlpt-type-practice-session','{oops']]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
   const p=await page({storage});
   assert.equal(p.node('practiceProgress').textContent,'Câu 1 / 3');
 });
