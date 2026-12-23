@@ -46,13 +46,17 @@ public class ShadowingQuestionPreparationController {
     @PutMapping("/video-level")
     public Map<String, Object> selectVideoLevel(@PathVariable long videoId,
                                                 @RequestBody VideoLevelRequest request) {
-        return service.selectVideoLevel(CurrentUser.requireUserId(), videoId, request.level());
+        return service.selectVideoLevel(CurrentUser.requireUserId(), videoId, request == null ? null : request.level());
     }
 
     @PostMapping
     public Map<String, Object> prepare(@PathVariable long videoId, @RequestBody PrepareRequest request) {
+        if (request == null) {
+            throw new com.jlas.common.exception.ApiException(
+                    com.jlas.common.exception.ErrorCode.BAD_REQUEST, "Dữ liệu tạo câu hỏi không hợp lệ.");
+        }
         return service.queue(CurrentUser.requireUserId(), videoId, request.levels(), request.amounts(),
-                request.clientRequestId(), request.maxCp(), request.autoPay());
+                request.clientRequestId(), request.maxCp(), Boolean.TRUE.equals(request.autoPay()));
     }
 
     @DeleteMapping("/questions/{questionId}")
@@ -81,17 +85,17 @@ public class ShadowingQuestionPreparationController {
     @PostMapping("/approve-selected")
     public Map<String, Object> approveSelected(@PathVariable long videoId,
                                                 @RequestBody QuestionIdsRequest request) {
-        return service.approveSelected(CurrentUser.requireUserId(), videoId, request.ids());
+        return service.approveSelected(CurrentUser.requireUserId(), videoId, request == null ? null : request.ids());
     }
 
     @PostMapping("/reject-selected")
     public Map<String, Object> rejectSelected(@PathVariable long videoId,
                                                @RequestBody QuestionIdsRequest request) {
-        return service.rejectSelected(CurrentUser.requireUserId(), videoId, request.ids());
+        return service.rejectSelected(CurrentUser.requireUserId(), videoId, request == null ? null : request.ids());
     }
 
     public record PrepareRequest(Set<String> levels, Map<String, Integer> amounts,
-                                 java.util.UUID clientRequestId, Integer maxCp, boolean autoPay) {
+                                 java.util.UUID clientRequestId, Integer maxCp, Boolean autoPay) {
     }
 
     public record VideoLevelRequest(String level) {

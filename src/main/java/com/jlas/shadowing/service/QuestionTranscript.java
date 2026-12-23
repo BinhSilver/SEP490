@@ -45,6 +45,7 @@ final class QuestionTranscript {
             line.put("startTime", subtitle.getStartTime());
             line.put("endTime", subtitle.getEndTime());
             line.put("fragment", !text.isEmpty() && !text.matches(".*[。.!！?？]$"));
+            if (QuestionQuality.noise(text)) line.put("noise", true);
             Long duplicate = recent.put(sentenceKey(text), subtitle.getId());
             if (duplicate != null && !text.isBlank()) line.put("repeatOf", duplicate);
             result.add(line);

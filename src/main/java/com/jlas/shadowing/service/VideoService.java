@@ -556,7 +556,8 @@ public class VideoService {
     }
 
     public Video getVideo(Long id) {
-        Video video = videoRepository.findById(NullSafe.longId(id)).orElseThrow();
+        Video video = videoRepository.findById(NullSafe.longId(id))
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy video"));
         requireReadable(video);
         return video;
     }

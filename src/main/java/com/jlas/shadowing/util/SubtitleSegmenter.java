@@ -8,13 +8,13 @@ import java.util.List;
 /** Splits oversized subtitle cues into study-friendly timed segments. */
 public final class SubtitleSegmenter {
 
-    static final int MAX_CODE_POINTS = 42;
+    public static final int MAX_CODE_POINTS = 42;
     private static final int MIN_BALANCED_PART = 8;
     /** Shorter clips cut the speech off when a learner replays one line. */
     static final double MIN_CUE_SECONDS = 1.0;
     /** A short line held on screen through music or silence; beyond this its end is re-estimated. */
     static final double MAX_CUE_SECONDS = 15.0;
-    private static final double MAX_MERGED_SECONDS = 8.0;
+    public static final double MAX_MERGED_SECONDS = 8.0;
     private static final double SECONDS_PER_CODE_POINT = 0.25;
     private static final double SPEECH_TAIL_SECONDS = 1.5;
 

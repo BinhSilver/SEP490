@@ -407,6 +407,32 @@ document.addEventListener('DOMContentLoaded', () => {
         thumbDropzone.classList.add('has-file');
     }
 
+    function uploadWithProgress(url, formData, headers, onProgress) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', url, true);
+            Object.entries(headers || {}).forEach(([key, value]) => xhr.setRequestHeader(key, value));
+            xhr.upload.onprogress = event => {
+                if (event.lengthComputable && typeof onProgress === 'function') {
+                    onProgress(Math.min(100, Math.round((event.loaded * 100) / event.total)));
+                }
+            };
+            xhr.onload = () => {
+                const raw = xhr.responseText || '';
+                resolve({
+                    ok: xhr.status >= 200 && xhr.status < 300,
+                    status: xhr.status,
+                    json: async () => {
+                        try { return JSON.parse(raw); } catch { return {}; }
+                    }
+                });
+            };
+            xhr.onerror = () => reject(new Error('network'));
+            xhr.onabort = () => reject(new Error('abort'));
+            xhr.send(formData);
+        });
+    }
+
     uploadBtn.addEventListener('click', async () => {
         if (!selectedFile) return;
         if (!titleInput.value.trim()) { showAlert('Vui lòng nhập tiêu đề'); return; }
@@ -438,7 +464,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 formData.set('useCredit', useCredit ? 'true' : 'false');
                 if (maxCp != null) formData.set('maxCp', String(maxCp));
                 if (autoPay != null) formData.set('autoPay', String(autoPay));
-                return fetch('/api/videos/upload', { method: 'POST', headers, body: formData });
+                return uploadWithProgress('/api/videos/upload', formData, headers, pct => {
+                    fileStatus.textContent = pct < 100
+                        ? `Đang tải file lên (${pct}%)...`
+                        : 'Đã tải xong — đang chuyển sang trang tạo phụ đề...';
+                });
             }, billableMinutes(fileDurationSec, wantAi, true));
             if (!sent) {
                 fileStatus.textContent = '';
@@ -660,7 +690,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : window.confirm('Tạo bài Shadowing với thiết lập hiện tại?');
         if (!confirmed) return;
 
-        youtubeStatus.textContent = 'Đang bắt đầu tạo shadowing...';
+        youtubeStatus.textContent = 'Đang tạo bài và chuyển sang trang tạo phụ đề...';
         importBtn.disabled = true;
         analyzeBtn.disabled = true;
 

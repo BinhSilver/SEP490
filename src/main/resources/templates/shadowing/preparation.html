@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/css/base.css?v=20261125-largescreen">
     <link rel="stylesheet" href="/shadowing/css/styles.css">
     <link rel="stylesheet" href="/css/pages/shadowing.css?v=20261105-plum">
-    <link rel="stylesheet" href="/css/pages/shadowing-preparation.css?v=20261105-plum">
+    <link rel="stylesheet" href="/css/pages/shadowing-preparation.css?v=20261223-prep4">
     <link rel="stylesheet" href="/css/jlab-base-shell.css?v=20261125-largescreen">
     <link rel="icon" href="/images/jlab.png" type="image/png">
     <link rel="stylesheet" href="/css/owned-mobile.css?v=20261009-compact-2">
@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/shadowing/css/age-gate.css?v=20261116-no-age-picker">
     <link rel="stylesheet" href="/css/components/select.css?v=20261125-largescreen">
     <script defer src="/js/components/select.js?v=20261125-icons-vi"></script>
-    <link rel="stylesheet" href="/shadowing/css/study-standard.css?v=20261124-question-cards">
+    <link rel="stylesheet" href="/shadowing/css/study-standard.css?v=20261223-prep3">
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold">
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
     <link rel="stylesheet" href="/css/components/cp-confirm.css?v=20261203-aibar">
@@ -33,34 +33,44 @@
         <a id="prepare-back-link" th:href="@{/shadowing/editor/{id}(id=${videoId})}" hidden><i class="fa-solid fa-closed-captioning" aria-hidden="true"></i> Sửa phụ đề</a>
         <span aria-current="page"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Câu hỏi</span>
         <a id="prepare-practice-link" th:href="@{/shadowing/practice/{id}(id=${videoId})}"><i class="fa-solid fa-play" aria-hidden="true"></i> Trang học</a>
+        <span id="prepare-exercises-progress" class="preparation-status-pill" role="status" aria-live="polite">Chưa tạo</span>
     </nav>
 
     <header class="preparation-header">
-        <div>
+        <div class="preparation-header-title">
             <h1>Chuẩn bị bài tập nghe</h1>
+            <p id="prepare-video-title" class="preparation-video-title">Đang tải video…</p>
         </div>
-        <div class="preparation-job-state">
-            <span id="prepare-exercises-progress" role="status" aria-live="polite">Chưa tạo</span>
-            <progress id="prepare-progress-bar" max="100" value="0" aria-label="Tiến độ tạo câu hỏi" hidden></progress>
+        <div class="preparation-video-level" aria-labelledby="prepare-video-level-heading" hidden>
+            <label id="prepare-video-level-heading" for="prepare-video-jlpt-level">Cấp độ video</label>
+            <div class="preparation-video-level-controls">
+                <select id="prepare-video-jlpt-level" data-jl-select data-variant="filter">
+                    <option value="">Chưa đánh giá</option>
+                    <option value="N5">N5</option><option value="N4">N4</option>
+                    <option value="N3">N3</option><option value="N2">N2</option>
+                    <option value="N1">N1</option>
+                </select>
+                <button id="prepare-video-level-save" type="button" class="button-secondary preparation-btn-sm">Lưu</button>
+            </div>
+            <p id="prepare-video-level-status" role="status" aria-live="polite"></p>
         </div>
     </header>
 
-    <div class="preparation-layout">
-        <section class="preparation-main-column" aria-label="Tạo và duyệt câu hỏi">
-            <p id="prepare-video-title" class="preparation-video-title">Đang tải video…</p>
+    <section class="preparation-toolbar" aria-label="Cấu hình tạo câu hỏi">
+        <div class="preparation-toolbar-row">
             <div class="preparation-selectors">
                 <details class="preparation-dropdown" id="prepare-level-dropdown">
-                    <summary>Mức nghe <span id="prepare-level-summary">Dễ, Vừa, Khó</span></summary>
-                    <div id="prepare-levels" class="preparation-dropdown-panel">
-                        <label><input type="checkbox" value="EASY" checked> Dễ</label>
-                        <label><input type="checkbox" value="MEDIUM" checked> Vừa</label>
-                        <label><input type="checkbox" value="HARD" checked> Khó</label>
+                    <summary><span class="preparation-dropdown-label">Mức nghe</span> <span id="prepare-level-summary" class="preparation-dropdown-value">Dễ, Vừa, Khó</span></summary>
+                    <div id="prepare-levels" class="preparation-dropdown-panel preparation-level-panel">
+                        <label><input type="checkbox" value="EASY" checked><span class="preparation-level-copy"><strong>Dễ</strong><small>nghe được một chi tiết nói thẳng / che một từ</small></span></label>
+                        <label><input type="checkbox" value="MEDIUM" checked><span class="preparation-level-copy"><strong>Vừa</strong><small>nối 2–4 câu / che một cụm</small></span></label>
+                        <label><input type="checkbox" value="HARD" checked><span class="preparation-level-copy"><strong>Khó</strong><small>suy ra quyết định, thái độ, ý chính / chép cả câu</small></span></label>
                     </div>
                 </details>
                 <details class="preparation-dropdown" id="prepare-kind-dropdown">
-                    <summary>Dạng câu hỏi <span id="prepare-kind-summary">Điền nội dung nghe được</span></summary>
-                    <div id="prepare-kinds" class="preparation-dropdown-panel">
-                        <div class="preparation-kind-row" data-kind="GAP"><label><input type="checkbox" value="GAP" checked> Điền nội dung nghe được</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="5" aria-label="Số câu điền nội dung nghe được"></label></div>
+                    <summary><span class="preparation-dropdown-label">Dạng câu hỏi</span> <span id="prepare-kind-summary" class="preparation-dropdown-value">Chưa chọn</span></summary>
+                    <div id="prepare-kinds" class="preparation-dropdown-panel preparation-kind-panel">
+                        <div class="preparation-kind-row" data-kind="GAP"><label><input type="checkbox" value="GAP"> Điền nội dung nghe được</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="5" aria-label="Số câu điền nội dung nghe được"></label></div>
                         <div class="preparation-kind-row" data-kind="ACTION_SEQUENCE"><label><input type="checkbox" value="ACTION_SEQUENCE"> Hành động và thứ tự</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu hành động và thứ tự"></label></div>
                         <div class="preparation-kind-row" data-kind="DETAIL"><label><input type="checkbox" value="DETAIL"> Thông tin cụ thể</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="3" aria-label="Số câu thông tin cụ thể"></label></div>
                         <div class="preparation-kind-row" data-kind="REASON_PURPOSE"><label><input type="checkbox" value="REASON_PURPOSE"> Lý do và mục đích</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu lý do và mục đích"></label></div>
@@ -70,67 +80,76 @@
                     </div>
                 </details>
             </div>
-            <p id="prepare-exercises-suggestions" class="preparation-notice" role="status" aria-live="polite" hidden></p>
             <div class="preparation-create-row">
-                <button id="prepare-exercises-start" type="button" class="button-primary" disabled>Tạo câu hỏi</button>
-                <button id="prepare-analyze" type="button" class="button-secondary" disabled>Phân tích bằng AI</button>
-                <button id="prepare-preflight-open" type="button" class="button-secondary" hidden>Xem tiến trình chuẩn bị</button>
+                <button id="prepare-manual-toggle" type="button" class="button-secondary preparation-btn-compact" hidden><i class="fa-solid fa-pen" aria-hidden="true"></i> Nhập tay</button>
+                <button id="prepare-preflight-open" type="button" class="button-secondary preparation-btn-compact" hidden>Tiến trình</button>
+                <button id="prepare-analyze" type="button" class="button-secondary preparation-btn-compact" disabled>Phân tích AI</button>
+                <button id="prepare-exercises-start" type="button" class="button-primary preparation-btn-compact" disabled>Tạo câu hỏi</button>
             </div>
+        </div>
+        <div id="prepare-progress-wrap" class="preparation-job-state" hidden>
+            <progress id="prepare-progress-bar" max="100" value="0" aria-label="Tiến độ tạo câu hỏi"></progress>
+            <span id="prepare-progress-text">0%</span>
+        </div>
+        <div id="prepare-action-error" class="preparation-error-banner" role="alert" hidden>
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            <span id="prepare-action-error-text"></span>
+            <button id="prepare-error-dismiss" type="button" aria-label="Đóng thông báo lỗi"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <p id="prepare-exercises-suggestions" class="preparation-notice" role="status" aria-live="polite" hidden></p>
+        <p id="prepare-contribute-note" class="preparation-contribute-note" hidden></p>
+        <details id="prepare-manual" class="preparation-manual" hidden>
+            <summary><i class="fa-solid fa-pen" aria-hidden="true"></i> Nhập câu hỏi thủ công</summary>
+            <p>Tự biên soạn từ phụ đề gốc. Câu hỏi được lưu nháp để bạn kiểm tra và duyệt.</p>
+            <form id="manual-question-form">
+                <fieldset id="manual-fields">
+                    <div class="manual-pair">
+                        <label for="manual-kind">Dạng câu hỏi<select id="manual-kind" data-jl-select>
+                            <option value="GAP">Điền nội dung nghe được</option>
+                            <option value="DETAIL">Thông tin cụ thể</option>
+                            <option value="ACTION_SEQUENCE">Hành động và thứ tự</option>
+                            <option value="REASON_PURPOSE">Lý do và mục đích</option>
+                            <option value="MAIN_IDEA">Ý chính và kết luận</option>
+                            <option value="PROBLEM_SOLUTION">Vấn đề và giải pháp</option>
+                            <option value="ATTITUDE_DECISION">Thái độ và quyết định</option>
+                        </select></label>
+                        <label for="manual-level">Mức nghe<select id="manual-level" data-jl-select>
+                            <option value="EASY">Dễ</option><option value="MEDIUM">Vừa</option><option value="HARD">Khó</option>
+                        </select></label>
+                    </div>
+                    <div class="manual-pair">
+                        <label for="manual-source-start">Phụ đề bắt đầu<select id="manual-source-start" data-jl-select required></select></label>
+                        <label for="manual-source-end">Phụ đề kết thúc<select id="manual-source-end" data-jl-select required></select></label>
+                    </div>
+                    <p class="manual-hint">Chọn tối đa 6 dòng liên tiếp. Câu điền chỉ dùng 1 dòng; thời gian nghe được lấy từ phụ đề.</p>
+                    <div id="manual-evidence" class="manual-evidence" lang="ja"></div>
+                    <button id="manual-listen" class="button-secondary preparation-btn-sm" type="button" disabled><i class="fa-solid fa-play" aria-hidden="true"></i> Nghe dẫn chứng</button>
+                    <div id="manual-gap-fields">
+                        <label for="manual-answer">Đáp án nguyên văn<textarea id="manual-answer" rows="2" maxlength="500" lang="ja" aria-describedby="manual-gap-hint"></textarea></label>
+                        <p id="manual-gap-hint" class="manual-hint"></p>
+                        <p id="manual-gap-preview" class="manual-evidence" lang="ja"></p>
+                    </div>
+                    <div id="manual-comprehension-fields" hidden>
+                        <label for="manual-prompt">Câu hỏi bằng tiếng Nhật<textarea id="manual-prompt" rows="2" maxlength="2000" lang="ja"></textarea></label>
+                        <fieldset class="manual-choices">
+                            <legend>Bốn lựa chọn · tích vào đáp án đúng</legend>
+                            <label><input type="radio" name="manual-correct" value="0" checked aria-label="Lựa chọn 1 là đáp án đúng"><span>1</span><input id="manual-choice-0" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 1"></label>
+                            <label><input type="radio" name="manual-correct" value="1" aria-label="Lựa chọn 2 là đáp án đúng"><span>2</span><input id="manual-choice-1" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 2"></label>
+                            <label><input type="radio" name="manual-correct" value="2" aria-label="Lựa chọn 3 là đáp án đúng"><span>3</span><input id="manual-choice-2" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 3"></label>
+                            <label><input type="radio" name="manual-correct" value="3" aria-label="Lựa chọn 4 là đáp án đúng"><span>4</span><input id="manual-choice-3" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 4"></label>
+                        </fieldset>
+                        <p class="manual-hint">Đáp án đúng phải có nguyên văn trong dẫn chứng. Các lựa chọn dùng tiếng Nhật; câu hỏi cần kết thúc bằng dấu hỏi.</p>
+                    </div>
+                    <label for="manual-explanation">Giải thích đáp án<textarea id="manual-explanation" rows="2" maxlength="4000" required placeholder="Giải thích bằng tiếng Việt và chỉ rõ chi tiết trong đoạn nghe."></textarea></label>
+                    <div class="manual-actions"><button id="manual-save" class="button-primary preparation-btn-compact" type="submit">Lưu bản nháp</button></div>
+                </fieldset>
+                <p id="manual-status" role="status" aria-live="polite" aria-atomic="true"></p>
+            </form>
+        </details>
+    </section>
 
-            <details id="prepare-manual" class="preparation-manual" hidden>
-                <summary><i class="fa-solid fa-pen" aria-hidden="true"></i> Nhập câu hỏi</summary>
-                <p>Tự biên soạn từ phụ đề gốc. Câu hỏi được lưu nháp để bạn kiểm tra và duyệt.</p>
-                <form id="manual-question-form">
-                    <fieldset id="manual-fields">
-                        <div class="manual-pair">
-                            <label for="manual-kind">Dạng câu hỏi<select id="manual-kind" data-jl-select>
-                                <option value="GAP">Điền nội dung nghe được</option>
-                                <option value="DETAIL">Thông tin cụ thể</option>
-                                <option value="ACTION_SEQUENCE">Hành động và thứ tự</option>
-                                <option value="REASON_PURPOSE">Lý do và mục đích</option>
-                                <option value="MAIN_IDEA">Ý chính và kết luận</option>
-                                <option value="PROBLEM_SOLUTION">Vấn đề và giải pháp</option>
-                                <option value="ATTITUDE_DECISION">Thái độ và quyết định</option>
-                            </select></label>
-                            <label for="manual-level">Mức nghe<select id="manual-level" data-jl-select>
-                                <option value="EASY">Dễ</option><option value="MEDIUM">Vừa</option><option value="HARD">Khó</option>
-                            </select></label>
-                        </div>
-                        <div class="manual-pair">
-                            <label for="manual-source-start">Phụ đề bắt đầu<select id="manual-source-start" data-jl-select required></select></label>
-                            <label for="manual-source-end">Phụ đề kết thúc<select id="manual-source-end" data-jl-select required></select></label>
-                        </div>
-                        <p class="manual-hint">Chọn tối đa 6 dòng liên tiếp. Câu điền chỉ dùng 1 dòng; thời gian nghe được lấy từ phụ đề.</p>
-                        <div id="manual-evidence" class="manual-evidence" lang="ja"></div>
-                        <button id="manual-listen" class="button-secondary" type="button" disabled><i class="fa-solid fa-play" aria-hidden="true"></i> Nghe dẫn chứng</button>
-                        <div id="manual-gap-fields">
-                            <label for="manual-answer">Đáp án nguyên văn<textarea id="manual-answer" rows="2" maxlength="500" lang="ja" aria-describedby="manual-gap-hint"></textarea></label>
-                            <p id="manual-gap-hint" class="manual-hint"></p>
-                            <p id="manual-gap-preview" class="manual-evidence" lang="ja"></p>
-                        </div>
-                        <div id="manual-comprehension-fields" hidden>
-                            <label for="manual-prompt">Câu hỏi bằng tiếng Nhật<textarea id="manual-prompt" rows="2" maxlength="2000" lang="ja"></textarea></label>
-                            <fieldset class="manual-choices">
-                                <legend>Bốn lựa chọn · tích vào đáp án đúng</legend>
-                                <label><input type="radio" name="manual-correct" value="0" checked aria-label="Lựa chọn 1 là đáp án đúng"><span>1</span><input id="manual-choice-0" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 1"></label>
-                                <label><input type="radio" name="manual-correct" value="1" aria-label="Lựa chọn 2 là đáp án đúng"><span>2</span><input id="manual-choice-1" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 2"></label>
-                                <label><input type="radio" name="manual-correct" value="2" aria-label="Lựa chọn 3 là đáp án đúng"><span>3</span><input id="manual-choice-2" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 3"></label>
-                                <label><input type="radio" name="manual-correct" value="3" aria-label="Lựa chọn 4 là đáp án đúng"><span>4</span><input id="manual-choice-3" type="text" maxlength="500" lang="ja" aria-label="Nội dung lựa chọn 4"></label>
-                            </fieldset>
-                            <p class="manual-hint">Đáp án đúng phải có nguyên văn trong dẫn chứng. Các lựa chọn dùng tiếng Nhật; câu hỏi cần kết thúc bằng dấu hỏi.</p>
-                        </div>
-                        <label for="manual-explanation">Giải thích đáp án<textarea id="manual-explanation" rows="2" maxlength="4000" required placeholder="Giải thích bằng tiếng Việt và chỉ rõ chi tiết trong đoạn nghe."></textarea></label>
-                        <div class="manual-actions"><button id="manual-save" class="button-primary" type="submit">Lưu bản nháp</button></div>
-                    </fieldset>
-                    <p id="manual-status" role="status" aria-live="polite" aria-atomic="true"></p>
-                </form>
-            </details>
-
-            <section class="preparation-contribute" aria-labelledby="prepare-contribute-heading">
-                <i class="fa-solid fa-heart" aria-hidden="true"></i>
-                <div><h2 id="prepare-contribute-heading">Đóng góp câu hỏi</h2><p>Chủ video duyệt các câu hỏi được đóng góp</p></div>
-            </section>
-
+    <div class="preparation-layout">
+        <section class="preparation-main-column" aria-label="Danh sách và duyệt câu hỏi">
             <section class="preparation-review" aria-labelledby="prepare-review-heading">
                 <div class="preparation-review-head">
                     <h2 id="prepare-review-heading">Danh sách câu hỏi</h2>
@@ -165,31 +184,20 @@
                 </div>
                 <div id="prepare-selection-bar" class="preparation-selection-bar" hidden>
                     <label><input id="prepare-select-page" type="checkbox"><span id="prepare-select-scope">Chọn tất cả câu đang lọc</span></label>
-                    <button id="prepare-approve-selected" type="button" class="button-primary" disabled>Duyệt đã chọn</button>
-                    <button id="prepare-reject-selected" type="button" class="button-secondary" disabled>Xóa đã chọn</button>
+                    <button id="prepare-approve-selected" type="button" class="button-primary preparation-btn-sm" disabled>Duyệt đã chọn</button>
+                    <button id="prepare-reject-selected" type="button" class="button-secondary preparation-btn-sm" disabled>Xóa đã chọn</button>
                 </div>
                 <div id="prepare-exercises-preview" class="preparation-questions"></div>
                 <button id="prepare-show-more" type="button" class="preparation-more" hidden>Xem thêm câu hỏi</button>
             </section>
         </section>
 
-        <aside class="preparation-side-column" aria-label="Thông tin và đoạn nghe">
-            <section class="preparation-video-level" aria-labelledby="prepare-video-level-heading">
-                <h2 id="prepare-video-level-heading">Cấp độ video</h2>
-                <div class="preparation-video-level-controls">
-                    <label class="preparation-visually-hidden" for="prepare-video-jlpt-level">Cấp độ video</label>
-                    <select id="prepare-video-jlpt-level" data-jl-select>
-                        <option value="">Chưa đánh giá</option>
-                        <option value="N5">N5</option><option value="N4">N4</option>
-                        <option value="N3">N3</option><option value="N2">N2</option>
-                        <option value="N1">N1</option>
-                    </select>
-                    <button id="prepare-video-level-save" type="button" class="button-secondary">Lưu cấp độ</button>
-                </div>
-                <p id="prepare-video-level-status" role="status" aria-live="polite"></p>
-            </section>
+        <aside class="preparation-side-column" aria-label="Đoạn nghe gốc">
             <section class="preparation-listen" aria-labelledby="prepare-listen-heading">
-                <h2 id="prepare-listen-heading">Nghe lại đoạn gốc</h2>
+                <div class="preparation-listen-head">
+                    <h2 id="prepare-listen-heading">Nghe lại đoạn gốc</h2>
+                    <span id="prepare-video-meta" class="preparation-video-meta"></span>
+                </div>
                 <video id="preparation-video" controls preload="metadata" playsinline></video>
             </section>
         </aside>
@@ -233,10 +241,10 @@
 <script src="/js/components/date-wheel.js?v=20261105-age-range"></script>
 <script src="/shadowing/js/age-gate.js?v=20261105-age-range"></script>
 <script src="/shadowing/js/confirm-modal.js?v=20261116-bin-cycle"></script>
-<script src="/shadowing/js/preparation-preflight.js?v=20261009-preflight-dialog"></script>
-<script src="/shadowing/js/manual-questions.js?v=20261012"></script>
+<script src="/shadowing/js/preparation-preflight.js?v=20261223-prep2"></script>
+<script src="/shadowing/js/manual-questions.js?v=20261223-prep2"></script>
 <script src="/shadowing/js/youtube-media.js?v=20261109-file-first"></script>
 <script src="/js/components/cp-confirm.js?v=20261204-aibar05"></script>
-<script src="/shadowing/js/preparation-editor.js?v=20261203-aibar"></script>
+<script src="/shadowing/js/preparation-editor.js?v=20261223-prep5"></script>
 </body>
 </html>

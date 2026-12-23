@@ -179,16 +179,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (complete || stopped) return;
         try {
             const headers = authHeaders();
-            const [ytRes, videoRes] = await Promise.all([
-                fetch(`/api/youtube/import/${videoId}`, { headers }),
-                fetch(`/api/videos/${videoId}/status`, { headers })
-            ]);
-            if (ytRes.status === 401 || ytRes.status === 403 || videoRes.status === 401 || videoRes.status === 403) {
+            const videoRes = await fetch(`/api/videos/${videoId}/status`, { headers });
+            let ytRes = null;
+            if (!videoRes.ok && videoRes.status !== 401 && videoRes.status !== 403) {
+                ytRes = await fetch(`/api/youtube/import/${videoId}`, { headers });
+            }
+            if ((ytRes && (ytRes.status === 401 || ytRes.status === 403)) || videoRes.status === 401 || videoRes.status === 403) {
                 stepStatus.textContent = 'Phiên đăng nhập đã hết hạn. Đang đưa bạn về trang đăng nhập...';
                 redirectToLogin();
                 return;
             }
-            const ytData = ytRes.ok ? await ytRes.json() : null;
+            const ytData = ytRes && ytRes.ok ? await ytRes.json() : null;
             if (!videoRes.ok) {
                 // Prefer YouTube job status when video status is unavailable
                 if (ytData) {
@@ -238,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.status === 'PROCESSING' || (data.status === 'DRAFT' && step !== 'DONE' && pct < 100)) {
                 const stepLabels = {
                     UPLOADED: 'Đang bắt đầu...',
-                    YOUTUBE_DOWNLOAD: 'Đang hoàn tất...',
+                    YOUTUBE_DOWNLOAD: 'Đang lưu thông tin video...',
                     SUBTITLE_DOWNLOAD: 'Đang tải phụ đề...',
                     EXTRACTING_AUDIO: 'Đang tách audio...',
                     TRANSCRIBING: 'Đang nhận dạng giọng nói...',
