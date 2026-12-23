@@ -8,6 +8,7 @@ import com.jlas.common.exception.ErrorCode;
 import com.jlas.dictionary.dto.*;
 import com.jlas.dictionary.entity.*;
 import com.jlas.dictionary.handwriting.KanjiStrokeIndex;
+import com.jlas.dictionary.handwriting.DaKanjiRecognizer;
 import com.jlas.dictionary.handwriting.StrokeMatcher;
 import com.jlas.dictionary.mapper.DictionaryMapper;
 import com.jlas.dictionary.repository.*;
@@ -104,6 +105,7 @@ public class DictionaryServiceImpl implements DictionaryService {
     private final SenseDomainRepository senseDomainRepository;
     private final UserRepository userRepository;
     private final KanjiStrokeIndex kanjiStrokeIndex;
+    private final DaKanjiRecognizer daKanjiRecognizer;
     private final KanjiComponentRepository kanjiComponentRepository;
     private final DictionaryMapper mapper;
     private final TextbookRepository textbookRepository;
@@ -288,11 +290,16 @@ public class DictionaryServiceImpl implements DictionaryService {
             strokes.add(scaled);
         }
 
-        List<String> ranked = StrokeMatcher.rank(kanjiStrokeIndex.refs(), strokes, HANDWRITING_CANDIDATE_LIMIT);
-        if (ranked.isEmpty()) return List.of();
+        List<String> cnn = daKanjiRecognizer.recognize(strokes, 30).stream()
+                .map(DaKanjiRecognizer.Prediction::character).toList();
+        List<String> strokeRanked = StrokeMatcher.rank(kanjiStrokeIndex.refs(), strokes, HANDWRITING_CANDIDATE_LIMIT);
+        List<String> lookup = new ArrayList<>(new LinkedHashSet<>(cnn));
+        for (String character : strokeRanked) if (!lookup.contains(character)) lookup.add(character);
+        if (lookup.isEmpty()) return List.of();
 
         Map<String, Kanji> byCharacter = new HashMap<>();
-        for (Kanji kanji : kanjiRepository.findByCharacterIn(ranked)) byCharacter.put(kanji.getCharacter(), kanji);
+        for (Kanji kanji : kanjiRepository.findByCharacterIn(lookup)) byCharacter.put(kanji.getCharacter(), kanji);
+        List<String> ranked = mergeHandwritingCandidates(cnn, strokeRanked, byCharacter.keySet());
         Map<Long, List<KanjiReadingResponse>> readings = groupReadings(
                 byCharacter.values().stream().map(Kanji::getId).toList());
 
@@ -304,6 +311,20 @@ public class DictionaryServiceImpl implements DictionaryService {
             }
         }
         return candidates;
+    }
+
+    static List<String> mergeHandwritingCandidates(List<String> cnn, List<String> strokeRanked,
+                                                    Set<String> available) {
+        LinkedHashSet<String> ranked = new LinkedHashSet<>();
+        for (String character : cnn) {
+            if (available.contains(character)) ranked.add(character);
+            if (ranked.size() == HANDWRITING_CANDIDATE_LIMIT) return List.copyOf(ranked);
+        }
+        for (String character : strokeRanked) {
+            if (available.contains(character)) ranked.add(character);
+            if (ranked.size() == HANDWRITING_CANDIDATE_LIMIT) break;
+        }
+        return List.copyOf(ranked);
     }
 
     @Override
@@ -824,13 +845,13 @@ public class DictionaryServiceImpl implements DictionaryService {
         for (Object[] row : textbookRepository.countSituationTaggedLessonsByTextbookIds(textbookIds, TAG_TYPE_TOPIC)) {
             situationLessonsByTextbook.put((Long) row[0], (Long) row[1]);
         }
-        // Vẫn hiện mọi sách; sách không học được mang cờ locked (FE hiện ổ khóa + hộp thoại nâng cấp).
+        // Mọi sách mở cho người đã đăng nhập (TextbookAccessPolicy), nên cờ locked luôn false.
         return textbooks.stream()
                 .map(t -> {
                     boolean topicBook = TextbookAccessPolicy.isTopicBook(t, situationLessonsByTextbook.getOrDefault(t.getId(), 0L));
                     TextbookResponse response = mapper.toTextbookResponse(t,
                             unitCountByTextbook.getOrDefault(t.getId(), 0L), topicBook);
-                    response.setLocked(!TextbookAccessPolicy.canStudy(viewer, t, topicBook));
+                    response.setLocked(!TextbookAccessPolicy.canStudy(viewer, t));
                     return response;
                 })
                 .toList();
@@ -851,7 +872,7 @@ public class DictionaryServiceImpl implements DictionaryService {
         if (textbookRepository.countOnyomiLessonsByTextbookId(textbookId) > 0) {
             throw new ApiException(ErrorCode.NOT_FOUND, "Textbook not found: " + textbookId);
         }
-        accessPolicy.requireApiAccess(viewer, textbook);   // sách bị khóa → 403 PREMIUM_REQUIRED (trừ sách nguồn lộ trình)
+        accessPolicy.requireApiAccess(viewer, textbook);   // khách → 401; mọi sách mở cho người đã đăng nhập
 
         List<Unit> units = unitRepository.findByTextbookIdOrderByOrderIndexAscIdAsc(textbookId);
         List<Lesson> lessons = viewDraft || openDraft
@@ -905,23 +926,12 @@ public class DictionaryServiceImpl implements DictionaryService {
         List<Lesson> lessons = canViewDraft()
                 ? lessonRepository.findByTagCodeAndStatusNot(code, STATUS_ARCHIVED)
                 : lessonRepository.findByTagCodeAndStatus(code, STATUS_PUBLISHED);
-        // Không trả 403: mỗi bài mang cờ locked theo sách chứa nó (nội dung bài vẫn chặn ở /content).
-        List<Long> textbookIds = lessons.stream().map(l -> l.getUnit().getTextbook().getId()).distinct().toList();
-        Map<Long, Long> topicLessonsByTextbook = new HashMap<>();
-        if (!textbookIds.isEmpty()) {
-            for (Object[] row : textbookRepository.countSituationTaggedLessonsByTextbookIds(textbookIds, TAG_TYPE_TOPIC)) {
-                topicLessonsByTextbook.put((Long) row[0], (Long) row[1]);
-            }
-        }
-        Map<Long, Boolean> lockedByTextbook = new HashMap<>();
+        // Mỗi bài mang cờ locked theo sách chứa nó (TextbookAccessPolicy: mọi sách mở nên luôn false).
         return TopicLessonsResponse.builder()
                 .topic(mapper.toTopicResponse(tag, (long) lessons.size()))
                 .lessons(lessons.stream().map(l -> {
-                    Textbook t = l.getUnit().getTextbook();
-                    boolean locked = lockedByTextbook.computeIfAbsent(t.getId(), id -> !TextbookAccessPolicy.canStudy(viewer, t,
-                            TextbookAccessPolicy.isTopicBook(t, topicLessonsByTextbook.getOrDefault(id, 0L))));
                     TopicLessonResponse response = mapper.toTopicLessonResponse(l);
-                    response.setLocked(locked);
+                    response.setLocked(!TextbookAccessPolicy.canStudy(viewer, l.getUnit().getTextbook()));
                     return response;
                 }).toList())
                 .build();
@@ -946,8 +956,8 @@ public class DictionaryServiceImpl implements DictionaryService {
         if (STATUS_PUBLISHED.equals(status) && !STATUS_PUBLISHED.equals(textbook.getStatus())) {
             // Bài PUBLISHED trong giáo trình chưa công bố = bài mồ côi, learner không vào được → chặn.
             throw new ApiException(ErrorCode.CONFLICT,
-                    "Giáo trình \"" + textbook.getTitle() + "\" đang ở trạng thái " + textbook.getStatus()
-                            + ". Hãy công bố giáo trình trước rồi mới công bố bài học.");
+                    "Sách điện tử \"" + textbook.getTitle() + "\" đang ở trạng thái " + textbook.getStatus()
+                            + ". Hãy công bố sách điện tử trước rồi mới công bố bài học.");
         }
         lesson.setStatus(status);
         LessonSummaryResponse response = mapper.toLessonSummaryResponse(lessonRepository.save(lesson));
@@ -992,9 +1002,9 @@ public class DictionaryServiceImpl implements DictionaryService {
         if ("TEXTBOOK".equals(kind)) {
             Map<Long, Textbook> found = textbookRepository.findAllById(unique).stream()
                     .collect(Collectors.toMap(Textbook::getId, t -> t));
-            requireAllFound(unique, found.keySet(), "giáo trình");
+            requireAllFound(unique, found.keySet(), "sách điện tử");
             requireNoneArchived(unique.stream().map(found::get).filter(t -> STATUS_ARCHIVED.equals(t.getStatus()))
-                    .map(Textbook::getId).toList(), "giáo trình");
+                    .map(Textbook::getId).toList(), "sách điện tử");
             for (Long id : unique) {
                 Textbook textbook = found.get(id);
                 if (target.equals(textbook.getStatus())) continue;
@@ -1015,8 +1025,8 @@ public class DictionaryServiceImpl implements DictionaryService {
                 if (!orphan.isEmpty()) {
                     Set<String> books = orphan.stream().map(id -> found.get(id).getUnit().getTextbook().getTitle())
                             .collect(Collectors.toCollection(LinkedHashSet::new));
-                    throw new ApiException(ErrorCode.CONFLICT, orphan.size() + " bài thuộc giáo trình chưa công bố ("
-                            + String.join(", ", books) + "). Hãy công bố giáo trình trước rồi mới công bố bài học."
+                    throw new ApiException(ErrorCode.CONFLICT, orphan.size() + " bài thuộc sách điện tử chưa công bố ("
+                            + String.join(", ", books) + "). Hãy công bố sách điện tử trước rồi mới công bố bài học."
                             + " Không bài nào bị thay đổi.");
                 }
             }
@@ -1075,7 +1085,7 @@ public class DictionaryServiceImpl implements DictionaryService {
                 .filter(l -> !("AMON".equals(l.getLessonType()) && "ONYOMI".equals(l.getSkill())))
                 .filter(l -> canViewDraft() || isPublished(l) || isOpenDraftLessonForLearner(l))
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Lesson not found: " + lessonId));
-        // Sách bị khóa → 403 PREMIUM_REQUIRED; sách nguồn lộ trình không chặn (trang /learning/lesson/{id} dùng chung API).
+        // Khách → 401; mọi sách mở cho người đã đăng nhập (trang /learning/lesson/{id} dùng chung API).
         accessPolicy.requireApiAccess(viewer, lesson.getUnit().getTextbook());
 
         LessonContentResponse response = mapper.toLessonContentResponse(lesson);

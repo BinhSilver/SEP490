@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html class="home-html" lang="vi" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head :: standard('KotsuKotsu', 'home')}"></head>
+<head th:replace="~{fragments/head :: publicPage('KotsuKotsu - Học tiếng Nhật online và luyện thi JLPT N5–N1', 'home', '/',
+    'Học tiếng Nhật theo lộ trình riêng. Tra Kanji, ôn từ vựng bằng flashcard, học ngữ pháp, luyện nghe qua video, nói chuyện với AI và thi thử JLPT N5–N1.')}"></head>
 
 <body data-mobile-adapt="owned" id="jlabBasePage" class="app-body app-body--marketing page-home">
 
@@ -37,6 +38,7 @@
             </div>
             <div class="home-hero__content">
                 <h1 id="home-hero-title" class="home-hero__title">
+                    <span class="home-hero__topic">Học tiếng Nhật cùng KotsuKotsu</span>
                     <span class="home-hero__line">Học thêm <span class="home-hero__accent">1</span> ngôn ngữ,</span>
                     <span class="home-hero__line">sống thêm <span class="home-hero__accent">1</span> đời.</span>
                 </h1>
@@ -59,11 +61,10 @@
     <!-- [JLAS-W0108] F25 word cards beside the hero (own module, can be hidden by the learner) -->
     <link rel="stylesheet" th:href="@{/css/pages/home-word-deck.css?v=20261110}">
     <link rel="stylesheet" th:href="@{/css/pages/home-mascot.css?v=20261115-f169}">
-    <link rel="stylesheet" th:href="@{/css/pages/landing.css?v=20261115-f167}">
     <script th:src="@{/js/pages/home-mascot.js?v=20261115-f129}"></script>
     <script th:src="@{/js/pages/home-word-deck.js?v=20261115-f168}"></script>
     <script th:src="@{/js/pages/home-theme-scene.js?v=20261009-setting-arc}"></script>
-    <script th:src="@{/js/pages/landing.js?v=20261111-path-state}"></script>
+    <script th:src="@{/js/pages/landing.js?v=20261215}"></script>
     <script th:src="@{/js/jlab-base-shell.js?v=20261125-icons-vi}"></script>
 
 </body>

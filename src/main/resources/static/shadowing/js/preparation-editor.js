@@ -804,9 +804,28 @@
       return;
     }
     start.disabled = true;
+    const previousProgress = progress.textContent;
     progress.textContent = 'Đang đưa vào hàng chờ…';
     try {
-      await request(base, { method: 'POST', body: JSON.stringify({ levels, amounts }) });
+      const clientRequestId = window.crypto?.randomUUID?.();
+      const send = async function (maxCp, autoPay) {
+        const res = await fetch(base, {
+          headers: headers(), method: 'POST', body: JSON.stringify({ levels, amounts, clientRequestId, maxCp, autoPay })
+        });
+        return { res, data: await res.json().catch(() => ({})) };
+      };
+      let result = await send();
+      if (window.JlasCpConfirm?.isAllowance(result)) {
+        result = await window.JlasCpConfirm.retryAllowance(result, send, {
+          title: 'Dung lượng không đủ để tạo bộ câu hỏi này', verb: 'tạo'
+        });
+      }
+      if (!result) {
+        progress.textContent = previousProgress;
+        start.disabled = false;
+        return;
+      }
+      if (!result.res.ok) throw new Error(result.data.message || result.data.error || 'Không tạo được câu hỏi.');
       await loadStatus();
     } catch (error) {
       progress.textContent = error.message;

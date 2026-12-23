@@ -11,9 +11,6 @@
 <main id="jlabBaseContent" class="jp-page jp-side" data-inline-dictionary>
 <div class="jp-ws jp-ws--norail">
     <th:block th:replace="~{jlptpath/fragments/jpath :: crumbs('Lịch sử học')}"></th:block>
-    <aside class="jp-ws__side" aria-label="Điều hướng lộ trình">
-        <th:block th:replace="~{jlptpath/fragments/jpath :: sidenav('/learning/jlpt/history')}"></th:block>
-    </aside>
     <div class="jp-ws__main">
         <header class="jp-page-head"><h1 class="jp-page-head__title jp-side__title">Lịch sử học</h1></header>
         <!-- owner 22/11 (F224): the old "Kho đã biết" page is the "Đã biết trước" view here (?filter=known);
@@ -22,8 +19,11 @@
             <button type="button" class="jp-side-btn" data-history-view="overview" aria-pressed="true">Tổng quan</button>
             <button type="button" class="jp-side-btn" data-history-view="days" aria-pressed="false">Ngày đã học</button>
             <button type="button" class="jp-side-btn" data-history-view="known" aria-pressed="false">Đã biết trước</button>
+            <button type="button" class="jp-side-btn" data-history-view="badges" aria-pressed="false">Huy hiệu</button>
         </div>
-        <div class="jp-history-overview" data-jpath-stats data-history-panel="overview">
+        <div class="jp-history-overview" data-jpath-stats>
+            <!-- owner 10/12 (mockup trang-13): badges are their own tab -->
+            <div data-history-panel="badges" hidden>
             <!-- owner 22/11 (F224): badges first, stat cards, then the calendar beside the progress of each part -->
             <section class="jp-side-card jp-stat-badges" aria-labelledby="jpsBadgeTitle">
                 <!-- owner 23/11: earned/total, a small progress ring and the square chevron button on the title row -->
@@ -36,6 +36,8 @@
                 </div>
                 <ul class="jp-side-badges" data-role="badges"></ul>
             </section>
+            </div>
+            <div data-history-panel="overview">
             <div class="jp-stat-range">
                 <div class="jp-side__range" role="group" aria-label="Khoảng thời gian">
                     <button type="button" class="jp-side-btn" data-range="7" aria-pressed="true">7 ngày</button>
@@ -55,7 +57,7 @@
                         </div>
                     </div>
                     <div class="jp-side-heat" data-role="heatmap"></div>
-                    <p class="jp-side__note">Ngày nghỉ và ngày kỹ năng được đánh dấu. Chọn một ngày để xem lịch sử.</p>
+                    <p class="jp-side__note">Chọn ngày để xem chi tiết.</p>
                 </section>
                 <section class="jp-side-card" aria-labelledby="jpsSkillTitle">
                     <h2 id="jpsSkillTitle">Tiến độ từng phần</h2>
@@ -77,13 +79,14 @@
                 <div data-role="bars"></div>
             </section>
         </div>
+            </div>
         <div data-jpath-history data-history-panel="days" hidden>
         <p class="jp-side-summary" data-role="summary" aria-live="polite"></p>
         <div class="jp-side__range" role="group" aria-label="Khoảng thời gian">
             <button type="button" class="jp-side-btn" data-range="14" aria-pressed="true">14 ngày</button>
             <button type="button" class="jp-side-btn" data-range="30" aria-pressed="false">30 ngày</button>
         </div>
-        <label class="jp-side__note">Tìm ngày hoặc loại ngày <input type="search" data-role="search" autocomplete="off"></label>
+        <label class="jp-side__note jp-side__find"><span class="jp-side__find-label">Tìm ngày hoặc loại ngày</span><input type="search" data-role="search" autocomplete="off" placeholder="Tìm ngày hoặc loại ngày"></label>
         <p class="jp-side__status jp-skel jp-skel--list" role="status" data-role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--line"></i><i class="jp-skel__b jp-skel__b--short"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
         <section class="jp-side-card" data-role="detail" hidden aria-live="polite"></section>
         <ul class="jp-side-days" data-role="days"></ul>
@@ -94,7 +97,7 @@
         </nav>
         </div>
         <div data-jpath-wordbank="KNOWN" data-history-panel="known" hidden>
-            <p class="jp-side__note">Mục bạn báo đã biết hoặc qua bài kiểm tra bỏ qua. Không cần học lại, vẫn được tính tiến độ.</p>
+            <p class="jp-side__note">Mục đã biết vẫn được tính vào tiến độ.</p>
             <div class="jp-side__range" role="group" aria-label="Loại mục">
                 <button type="button" class="jp-side-btn" data-tab="VOCAB" aria-pressed="true">Từ vựng</button>
                 <button type="button" class="jp-side-btn" data-tab="KANJI" aria-pressed="false">Kanji</button>

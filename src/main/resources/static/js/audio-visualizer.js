@@ -51,15 +51,7 @@
   };
 
   document.addEventListener('DOMContentLoaded', function () {
-    var mic = $('btnMic');
-    if (mic) {
-      // Khi user click mic  show user speaking (sẽ dừng khi STT về text xong)
-      mic.addEventListener('click', function () {
-        // simple: hiện trong 2.5s rồi ẩn — đợi STT implementation sau
-        window.LiveAudioVis.showUserSpeaking();
-        setTimeout(window.LiveAudioVis.stop, 2500);
-      });
-    }
+    // The mic shows its own live bar with what is heard (conversation.js), so it no longer flashes this one.
     // Hook vào TTS audio nếu có: dùng event 'play' trên audio
     document.addEventListener('play', function (e) {
       if (e.target && e.target.tagName === 'AUDIO') {

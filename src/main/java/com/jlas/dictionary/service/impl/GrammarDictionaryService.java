@@ -18,6 +18,7 @@ import com.jlas.jlptpath.util.JpathAudio;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +75,12 @@ public class GrammarDictionaryService {
     }
 
     private record Ranked(JpathGrammar grammar, int rank) {}
+
+    /** Read only the public pattern for the initial page, without loading examples or related lessons. */
+    @Transactional(readOnly = true)
+    public Optional<Summary> findSummary(String code) {
+        return grammars.findById(code).filter(GrammarDictionaryService::visible).map(GrammarDictionaryService::summary);
+    }
 
     private static PageResponse<Summary> page(List<Summary> content, int page, int size, long total) {
         int totalPages = (int) ((total + size - 1) / size);

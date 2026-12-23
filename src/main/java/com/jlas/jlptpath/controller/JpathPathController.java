@@ -39,6 +39,20 @@ public class JpathPathController {
 
     private final JpathPathService pathService;
     private final org.springframework.beans.factory.ObjectProvider<com.jlas.mypaths.MyPathsService> myPaths;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.jlptpath.service.impl.JpathAddDraftService addDrafts;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.jlptpath.service.impl.JpathEntryConsentService entryConsents;
+
+    public record EntryConsentRequest(@jakarta.validation.constraints.NotNull Long assessmentAttemptId,
+            Boolean reinforcement, Boolean extraSkillDay) { }
+
+    @PutMapping("/entry-consent")
+    public ResponseEntity<ApiResponse<com.jlas.jlptpath.entity.JpathEntryConsent>> entryConsent(
+            @AuthenticationPrincipal UserPrincipal user, @Valid @RequestBody EntryConsentRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã lưu lựa chọn.", entryConsents.save(user.userId(),
+                request.assessmentAttemptId(), request.reinforcement(), request.extraSkillDay())));
+    }
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.jlas.learning.pace.LearningPaceService learningPace;
 
@@ -51,9 +65,17 @@ public class JpathPathController {
     @GetMapping("/confirmation")
     public ResponseEntity<ApiResponse<JpathConfirmationView>> confirmation(
             @AuthenticationPrincipal UserPrincipal user, @RequestParam JpathEntrySource source,
-            @RequestParam(required = false) Long assessmentAttemptId) {
+            @RequestParam(required = false) Long assessmentAttemptId,
+            @RequestParam(required = false) String targetLevel) {
         return ResponseEntity.ok(ApiResponse.ok("OK",
-                pathService.confirmation(user.userId(), source, assessmentAttemptId)));
+                pathService.confirmation(user.userId(), source, assessmentAttemptId, targetLevel)));
+    }
+
+    @PostMapping("/add-draft")
+    public ResponseEntity<ApiResponse<com.jlas.assessment.dto.SmartTestStartRequest>> saveAddDraft(
+            @AuthenticationPrincipal UserPrincipal user,
+            @Valid @RequestBody com.jlas.jlptpath.dto.JpathAddDraftRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã lưu bản nháp.", addDrafts.save(user.userId(), request)));
     }
 
     @PostMapping("/estimate")

@@ -14,8 +14,8 @@ import java.util.Map;
  */
 public record JpathPathView(Long pathId, String displayName, String openLevel, String targetLevel, LocalDate examDate,
         boolean onTrack, JpathStage stage, List<JpathLevelCell> levels, List<JpathTabInfo> tabs,
-        List<JpathCalendarDayView> week, Map<JpathTab, LocalDate> estimates, LocalDate levelFinish,
+        List<JpathCalendarDayView> week, Map<JpathTab, LocalDate> estimates, LocalDate levelFinish, LocalDate targetFinish,
         JpathSliderView sliders, JpathStudyMode mode, JpathStudyMode suggestedMode, String suggestionReason,
         boolean kanaTab, boolean kanaCompleted, List<String> skillDays, List<String> restDays, boolean tourDone,
-        JpathDisplaySettings display, List<JpathWarningView> warnings) {
+        JpathDisplaySettings display, List<JpathWarningView> warnings, String mockExamUrl) {
 }

@@ -1,5 +1,7 @@
 package com.jlas.jlptpath.service.impl;
 
+import com.jlas.jlptpath.enums.JpathStage;
+import com.jlas.jlptpath.entity.JpathUserLevelId;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
 import com.jlas.jlptpath.dto.JpathSliderValues;
@@ -78,6 +80,9 @@ public class JpathDailyPlanInserter {
     // F237: today's words raised after missed study days; optional so unit wiring stays as it was
     @Autowired(required = false)
     private ObjectProvider<JpathAutoPaceService> autoPace;
+    // owner 28/11: fewer new items per day while Smart Test warm-ups are pending
+    @Autowired(required = false)
+    private ObjectProvider<JpathWarmupService> warmups;
 
     public JpathDailyPlanInserter(JpathUserPathRepository paths, JpathUserLevelRepository levels,
             JpathDailyPlanRepository plans, JpathDailyTabRepository dailyTabs, JpathStudySessionRepository sessions,
@@ -161,6 +166,14 @@ public class JpathDailyPlanInserter {
     boolean kanaFinished(Long userId, JpathUserPath path) {
         return path.isKanaTab() && (path.getKanaCompletedAt() != null
                 || kanaRows.countCompletedRows(userId) >= JpathTabCountsReader.KANA_ROWS);
+    }
+
+    /** True when the learner's active path has passed its target level. */
+    @Transactional(readOnly = true)
+    public boolean pathComplete(Long userId) {
+        return pathService.findActive(userId).map(p -> p.getOpenLevel().equals(p.getTargetLevel())
+                && levels.findById(new JpathUserLevelId(p.getId(), p.getOpenLevel()))
+                        .map(l -> l.getStage() == JpathStage.PASSED).orElse(false)).orElse(false);
     }
 
     /** {@link #kanaFinished} for the learner's active path (false without one). */
@@ -258,7 +271,11 @@ public class JpathDailyPlanInserter {
     /** F237: the sliders of the plan's tabs (raised after missed study days when due); the raise is kept on it. */
     JpathSliderValues autoSliders(JpathDailyPlan plan, JpathUserPath path, JpathUserLevel level) {
         JpathAutoPaceService auto = autoPace == null ? null : autoPace.getIfAvailable();
-        return auto == null ? JpathAutoPaceService.chosen(level) : auto.applyTo(plan, path, level);
+        JpathSliderValues base = auto == null ? JpathAutoPaceService.chosen(level) : auto.applyTo(plan, path, level);
+        JpathWarmupService warm = warmups == null ? null : warmups.getIfAvailable();
+        int pct = warm == null ? 100 : warm.pacePct(path);
+        return pct >= 100 ? base : new JpathSliderValues(JpathWarmupRules.scale(base.vocab(), pct),
+                JpathWarmupRules.scale(base.kanji(), pct), JpathWarmupRules.scale(base.grammar(), pct));
     }
 
     /** True when a skill session (open or done) runs on the plan; false without the skill module. */
@@ -302,6 +319,40 @@ public class JpathDailyPlanInserter {
             days.settleWithoutReward(path.getUserId(), plan, saved);
         }
         return true;
+    }
+
+    /**
+     * Today's plan moves to the level that just opened (#79; the caller holds the path → level → plan → tabs locks).
+     * The rows keep what was already done today (reviews, extra cards); only their targets are the new level's.
+     */
+    void moveToLevel(JpathUserPath path, JpathUserLevel level, JpathDailyPlan plan, List<JpathDailyTab> tabs) {
+        JpathDayRules.DayPlan dayPlan = JpathDayRules.dayPlan(content, calendar, plans, path, level, plan.getStudyDay());
+        plan.setLevel(level.getLevel());
+        plan.setDayKind(dayPlan.kind());
+        plan.setSkillMakeup(dayPlan.skillMakeup());
+        plan.setKanaPhase(dayPlan.kanaPhase());
+        plan.setAllDoneAt(null);
+        LocalDateTime now = clock.now();
+        java.util.Map<JpathTab, JpathDailyTab> byTab = new java.util.EnumMap<>(JpathTab.class);
+        tabs.forEach(t -> byTab.put(t.getTab(), t));
+        List<JpathDailyTab> out = new java.util.ArrayList<>();
+        for (JpathDailyTab fresh : freshTabs(plan, dayPlan, path, autoSliders(plan, path, level), now)) {
+            JpathDailyTab row = byTab.remove(fresh.getTab());
+            if (row == null) {
+                out.add(dailyTabs.save(fresh));
+                continue;
+            }
+            row.setNewTarget(fresh.getNewTarget());
+            row.setReviewCap(fresh.getReviewCap());
+            row.setDoneAt(fresh.getDoneAt() == null ? null : now);
+            out.add(row);
+        }
+        dailyTabs.deleteAll(byTab.values());
+        dailyTabs.flush();
+        JpathDayCompletion days = completion.getIfAvailable();
+        if (days != null) {
+            days.settleWithoutReward(path.getUserId(), plan, out);
+        }
     }
 
     private JpathUserLevel lockLevel(JpathUserPath path) {

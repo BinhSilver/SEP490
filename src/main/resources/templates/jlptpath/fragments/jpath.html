@@ -10,16 +10,25 @@
     <link rel="stylesheet" th:href="@{/css/pages/jpath-extras.css(v=${jpathAssetVersion})}" />
     <!-- Workspace layout + navigation kit (back link, stepper, progress, flow buttons, pager, accordion, toc). -->
     <link rel="stylesheet" th:href="@{/css/pages/jpath-nav.css(v=${jpathAssetVersion})}" />
+    <!-- [JLAS-W0108] 09/12: Shinkansen look (ticket, stations, stamp, petals) shared by the path pages -->
+    <link rel="stylesheet" th:href="@{/css/pages/jpath-shinkansen.css(v=${jpathAssetVersion})}" />
     <!-- owner 24/11: "Lộ trình của tôi" link + switcher bar on every path page -->
     <link rel="stylesheet" th:href="@{/css/pages/my-paths.css(v=${jpathAssetVersion})}" />
     <link th:if="${pageCss != null and !#strings.isEmpty(pageCss)}" rel="stylesheet"
           th:href="@{${'/css/pages/' + pageCss + '.css'}(v=${jpathAssetVersion})}" />
+    <!-- owner 27/11: paper-notebook look shared by every Learning page; loaded after the page CSS. -->
+    <link rel="stylesheet" th:href="@{/css/pages/learning-notebook.css(v=${jpathAssetVersion + '-' + #dates.format(#dates.createNow(), 'ddHHmm')})}" />
+    <!-- owner 10/12: shared Shinkansen look of the side pages (mockup trang-phu.css), only under .jp-sk-sub -->
+    <link rel="stylesheet" th:href="@{/css/pages/jpath-sk-sub.css(v=${jpathAssetVersion})}" />
+    <script defer th:src="@{/js/jlptpath/learning-notebook.js(v=${jpathAssetVersion})}"></script>
 </th:block>
 
 <th:block th:fragment="scripts">
     <!-- fragments/head does not load confirm-dialog.js; path pages use window.JlasConfirm. -->
     <script th:src="@{/js/pages/confirm-dialog.js(v=${jpathAssetVersion})}"></script>
     <script th:src="@{/js/jlptpath/jpath-api.js(v=${jpathAssetVersion})}"></script>
+    <script th:src="@{/js/jlptpath/jpath-shinkansen.js(v=${jpathAssetVersion})}"></script>
+    <script th:src="@{/js/jlptpath/jpath-sakura.js(v=${jpathAssetVersion})}"></script>
     <!-- F72: recordings become WAV 16 kHz mono in the browser before scoring (no ffmpeg needed on the server). -->
     <script th:src="@{/js/jlptpath/jpath-wav.js(v=${jpathAssetVersion})}"></script>
     <script th:src="@{/js/jlptpath/jpath-nav.js(v=${jpathAssetVersion})}"></script>
@@ -41,6 +50,7 @@
     <!-- [JLAS-W0108] F36/F37: AI giải thích & hỏi đáp câu hỏi đã trả lời trong Lộ trình JLPT + Giao tiếp. -->
     <script th:src="@{/js/jlptpath/jpath-ai-explain.js(v=${jpathAssetVersion})}"></script>
     <!-- owner 24/11: "Lộ trình của tôi" — side-menu link and switcher between the paths being studied -->
+    <script th:src="@{/js/learning/learning-back.js(v=${jpathAssetVersion})}"></script>
     <script th:src="@{/js/learning/my-paths-core.js(v=${jpathAssetVersion})}"></script>
     <script th:src="@{/js/learning/my-paths-nav.js(v=${jpathAssetVersion})}"></script>
 </th:block>
@@ -78,6 +88,8 @@
 <!-- [JLAS-W0108] F86 (owner 12/11): no breadcrumb trail (home is on the nav bar); a "Quay về" link to the parent page. -->
 <th:block th:fragment="back(label, href)">
     <a class="jp-back jp-ws__crumbs" th:href="${href}" href="/learning"><svg class="jp-back__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quay về <span th:text="${label}">Lộ trình JLPT</span></span></a>
+    <script src="/js/learning/learning-back.js" defer></script>
+    <script src="/js/learning/learning-run.js" defer></script>
 </th:block>
 
 <!-- Older pages: crumbsIn(parent) and crumbs(here) now render the same "Quay về" link. -->

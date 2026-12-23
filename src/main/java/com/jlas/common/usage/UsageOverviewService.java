@@ -1,5 +1,9 @@
 package com.jlas.common.usage;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.jlas.allowance.dto.AllowanceStatus;
+import com.jlas.allowance.service.AiAllowanceService;
+import com.jlas.auth.enums.PlanTier;
 import com.jlas.auth.security.UserPrincipal;
 import com.jlas.auth.service.PremiumAccess;
 import com.jlas.dictionary.service.QuickLookupAllowance;
@@ -18,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class UsageOverviewService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiAllowanceService allowance;
     private final PremiumAccess premium;
     private final AiCallQuotaService aiCall;
     private final PronunciationQuotaService pronunciation;
@@ -44,13 +50,23 @@ public class UsageOverviewService {
     public record ShadowingCreate(boolean unlimited, int usedMinutes, int weeklyMinutes, int creditPerMinute) {
     }
 
-    public record UsageOverview(boolean pro, long creditBalance, AiCall aiCall, Pronunciation pronunciation,
-                                QuickLookup quickLookup, ShadowingCreate shadowingCreate) {
+    public record UsageOverview(boolean pro, PlanTier tier, long creditBalance, AiCall aiCall, Pronunciation pronunciation,
+                                QuickLookup quickLookup, ShadowingCreate shadowingCreate,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) AllowanceStatus allowance) {
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public UsageOverview overview(UserPrincipal user) {
         Long userId = user.userId();
+        if (allowance != null && allowance.enabled()) {
+            AllowanceStatus shared = allowance.status(userId);
+            if (!shared.legacy()) {
+                QuickLookupAllowance.Status lookups = quickLookups.status(userId);
+                return new UsageOverview(shared.pro(), shared.tier(), credits.balance(userId), null, null,
+                        new QuickLookup(lookups.unlimited(), lookups.remaining(), lookups.packLookups(), lookups.packPrice()),
+                        null, shared);
+            }
+        }
         AiCallQuotaService.UsageSnapshot calls = aiCall.snapshot(user);
         boolean callsUnlimited = calls.dailyLimitMin() == Double.MAX_VALUE;
         AiCall aiCallUsage = new AiCall(calls.dailyMinutes(), callsUnlimited ? 0 : calls.dailyLimitMin(),
@@ -59,9 +75,10 @@ public class UsageOverviewService {
         PronunciationQuotaService.Status checks = pronunciation.status(userId);
         QuickLookupAllowance.Status lookups = quickLookups.status(userId);
         ShadowingCreateQuotaService.Status videos = shadowingCreate.status(userId);
-        return new UsageOverview(premium.isActive(userId), credits.balance(userId), aiCallUsage,
+        PlanTier tier = premium.tier(userId);
+        return new UsageOverview(tier.isPaid(), tier, credits.balance(userId), aiCallUsage,
                 new Pronunciation(checks.usedToday(), checks.dailyLimit(), checks.creditPrice()),
                 new QuickLookup(lookups.unlimited(), lookups.remaining(), lookups.packLookups(), lookups.packPrice()),
-                new ShadowingCreate(videos.unlimited(), videos.usedMinutes(), videos.weeklyMinutes(), videos.creditPerMinute()));
+                new ShadowingCreate(videos.unlimited(), videos.usedMinutes(), videos.weeklyMinutes(), videos.creditPerMinute()), null);
     }
 }

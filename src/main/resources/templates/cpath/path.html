@@ -4,25 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lộ trình Giao tiếp - KotsuKotsu</title>
-    <link rel="stylesheet" href="../../static/css/tokens.css?v=20261125-largescreen" />
+    <link rel="stylesheet" href="../../static/css/tokens.css?v=20261128-vi-font2" />
     <link rel="stylesheet" href="../../static/css/base.css?v=20261125-largescreen" />
     <link rel="stylesheet" href="../../static/css/layout.css" />
     <link rel="stylesheet" href="../../static/css/learning-v2-tokens.css" />
-    <link rel="stylesheet" href="../../static/css/pages/jpath-base.css" />
-    <link rel="stylesheet" href="../../static/css/pages/jpath-extras.css" />
-    <link rel="stylesheet" href="../../static/css/pages/jpath-nav.css" />
-    <link rel="stylesheet" href="../../static/css/pages/jpath-path.css" />
-    <link rel="stylesheet" href="../../static/css/pages/cpath.css" />
+    <link rel="stylesheet" href="../../static/css/pages/jpath-base.css?v=20261126-rem" />
+    <link rel="stylesheet" href="../../static/css/pages/jpath-extras.css?v=20261126-rem" />
+    <link rel="stylesheet" href="../../static/css/pages/jpath-nav.css?v=20261126-rem" />
+    <link rel="stylesheet" href="../../static/css/pages/jpath-path.css?v=20261126-rem" />
+    <link rel="stylesheet" href="../../static/css/pages/cpath.css?v=20261126-rem" />
 </head>
 <th:block th:replace="~{jlptpath/fragments/jpath :: assets('jpath-path')}"></th:block>
 <link rel="stylesheet" href="../../static/css/pages/cpath.css" th:href="@{/css/pages/cpath.css(v=${jpathAssetVersion})}" />
+<link rel="stylesheet" th:href="@{/css/pages/jpath-sk-map.css(v=${jpathAssetVersion})}" />
 <body id="jlabBasePage" class="app-body jp-body">
 <div id="jlabBaseShellMount"></div>
-<main id="jlabBaseContent" class="jp-page jp-path cp-page" data-inline-dictionary>
+<main id="jlabBaseContent" class="jp-page jp-path cp-page jp-skm-boot" data-inline-dictionary>
     <!-- L19: /learning sends a learner whose main goal is communication here; say so instead of a silent loop -->
     <p class="jp-band" role="note" th:if="${param.from != null and param.from[0] == 'jlpt'}">
         Mục tiêu chính của bạn đang là Giao tiếp, nên liên kết tới Lộ trình JLPT mở trang này.
-        Muốn học theo JLPT, bấm <strong>Lộ trình JLPT</strong> ở cột bên trái để chuyển mục tiêu chính.
+        Muốn học theo JLPT, bấm <strong>JLPT</strong> ở góc trên bản đồ.
     </p>
     <div id="cpathPathRoot" class="jp-ws jp-ws--norail jp-path__grid" aria-busy="true">
         <aside class="jp-ws__side jp-path__side" aria-label="Điều hướng lộ trình giao tiếp">
@@ -32,14 +33,14 @@
                 <a class="jp-sidenav__link" href="/learning/comm/path" th:href="@{/learning/comm/path}" aria-current="page">
                     <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-route"/></svg> Bản đồ tuần
                 </a>
+                <a class="jp-sidenav__link" href="/learning/comm/notebook">
+                    <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-notebook"/></svg> Sổ tay
+                </a>
                 <a class="jp-sidenav__link" href="/learning/comm/settings" th:href="@{/learning/comm/settings}">
                     <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-settings"/></svg> Cài đặt lộ trình
                 </a>
                 <a class="jp-sidenav__link" href="/learning/comm/path?tour=1" th:href="@{/learning/comm/path(tour=1)}">
                     <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-lightbulb"/></svg> Xem hướng dẫn
-                </a>
-                <a class="jp-sidenav__link" href="/learning/comm/notebook">
-                    <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-notebook"/></svg> Sổ tay
                 </a>
                 <button type="button" class="jp-sidenav__link" data-cp-to-jlpt aria-haspopup="dialog">
                     <svg class="jp-i" aria-hidden="true"><use href="/images/icons/jpath-icons.svg#i-check"/></svg> Lộ trình JLPT
@@ -54,7 +55,7 @@
                 <p class="jp-path__loading jp-skel jp-skel--map" role="status" aria-busy="true"><span class="jp-skel__sr">Đang tải lộ trình giao tiếp…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
             </section>
             <div class="jp-path__tabpart" data-mode-part="free">
-                <section class="jp-path__parts" data-slot="parts" aria-live="polite"></section>
+                <section class="jp-path__parts" data-slot="parts" aria-live="polite"><p class="jp-status" role="status">Đang tải bản đồ tình huống…</p></section>
             </div>
         </div>
     </div>
@@ -71,6 +72,8 @@
 <script src="../../static/js/jlptpath/jpath-mode.js" th:src="@{/js/jlptpath/jpath-mode.js(v=${jpathAssetVersion})}"></script>
 <script src="../../static/js/cpath/cpath-path.js" th:src="@{/js/cpath/cpath-path.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/learning/learning-pace-card.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/jlptpath/jpath-sk-map.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/cpath/cpath-sk-map.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 <th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>
 </body>

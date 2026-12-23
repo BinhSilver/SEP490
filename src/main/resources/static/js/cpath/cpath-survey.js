@@ -289,7 +289,7 @@
         kitsu: STEP_META.goal.kitsu,
         title: 'Thêm mục tiêu phụ để học tự do',
         sub: 'Lộ trình chính (' + (state.mainNameVi || state.mainGoal || 'Giao tiếp') + ') vẫn giữ nguyên lịch học hằng ngày. '
-          + 'Mục tiêu phụ không giao bài theo ngày, bạn học khi muốn; chọn mục tiêu phụ mới sẽ thay mục tiêu phụ cũ.'
+          + 'Mục tiêu phụ không giao bài theo ngày, bạn học khi muốn; mỗi lúc học tối đa 2 lộ trình.'
       };
     }
     var pct = Math.round((step / total) * 100);
@@ -448,7 +448,8 @@
       + '</div>'
       + '</header>'
       + bodyHtml
-      + (state.errorMsg ? '<p class="jp-alert" role="alert">' + esc(state.errorMsg) + '</p>' : '')
+      + (state.errorMsg ? '<p class="jp-alert" role="alert">' + esc(state.errorMsg)
+        + (state.pathsFull ? ' <a href="/learning/my">Mở Lộ trình của tôi</a>' : '') + '</p>' : '')
       + '<footer class="cp-survey__foot">' + prevBtn + nextBtn + '</footer>'
       + '</section>';
   }
@@ -643,14 +644,19 @@
         if (state.submitting) return;
         state.submitting = true;
         state.errorMsg = '';
+        state.pathsFull = false;
         render();
         var payload = buildPayload(state);
         root.JpathApi.send('POST', '/api/learning/comm/path', payload).then(function () {
           if (root.location) root.location.href = '/learning/comm/path';
         }, function (err) {
           state.submitting = false;
+          state.pathsFull = !!err && err.code === 'MY_PATHS_FULL';
           state.errorMsg = (err && (err.code || err.status) && err.message) ? err.message : 'Chưa tạo được lộ trình. Vui lòng thử lại.';
           render();
+          // 11/12: on a phone the message sits under the fold; bring it into view
+          var alertEl = el.querySelector ? el.querySelector('.jp-alert') : null;
+          if (alertEl && alertEl.scrollIntoView) alertEl.scrollIntoView({ block: 'center' });
         });
       }
     });

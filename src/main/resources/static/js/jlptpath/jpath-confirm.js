@@ -38,7 +38,7 @@
   'use strict';
 
   var END_TEST_TEXT = 'Nếu kết thúc, bạn sẽ được tính ở cấp thấp nhất (N5), như chưa học gì';
-  var SOURCES = ['SMART_TEST', 'FROM_ZERO', 'ABANDONED_TEST'];
+  var SOURCES = ['SMART_TEST', 'FROM_ZERO', 'ABANDONED_TEST', 'ADD_PATH'];
   var SLIDERS = [
     { key: 'vocab', tab: 'VOCAB', label: 'Từ vựng', unit: 'từ' },
     { key: 'kanji', tab: 'KANJI', label: 'Kanji', unit: 'chữ' },
@@ -135,7 +135,10 @@
       var suggested = state.view.sliders && state.view.sliders.vocab;
       if (suggested !== baseline) parts.push('Nhịp gợi ý từ kết quả Smart Test');
     }
-    var skill = list(state.skillDays).map(function (d) { return DAY_VI[d] || d; });
+    var skillCodes = list(state.skillDays).slice();
+    var third = state.view && state.view.extraSkillDayConsent === true ? state.view.proposedThirdSkillDay : null;
+    if (third && skillCodes.indexOf(third) < 0 && list(state.restDays).indexOf(third) < 0) skillCodes.push(third);
+    var skill = skillCodes.map(function (d) { return DAY_VI[d] || d; });
     if (skill.length) parts.push('Kỹ năng ' + skill.join(', '));
     var rest = list(state.restDays).map(function (d) { return DAY_VI[d] || d; });
     if (rest.length) parts.push('Nghỉ ' + rest.join(', '));
@@ -242,6 +245,7 @@
 
   function estimateBody(state) {
     return {
+      source: state.source, assessmentAttemptId: state.assessmentAttemptId,
       openLevel: state.openLevel, targetLevel: state.targetLevel, examDate: state.examDate || null,
       dailyMinutes: state.dailyMinutes, skillDays: list(state.skillDays), restDays: list(state.restDays),
       sliders: sliderBody(state), kanaTab: !!state.kanaTab, mode: state.mode
@@ -258,14 +262,23 @@
 
   function canCreate(state) {
     if (!state || !state.view || !state.pace) return false;
+    if (entryLock(state.view)) return false;
+    if (state.view.premiumNeeded) return false;
+    if (state.view.pathSlotsFull) return false;
     if (state.view.smartTestInProgress || state.pace.blocked) return false;
     if (state.pending || state.saving || state.estimateFailed || examPassed(state)) return false;
     return Array.isArray(state.skillDays) && state.skillDays.length === 2;
   }
 
+  // owner 29/11: every path that starts at N4–N1 needs Cao cấp; said before "Tạo lộ trình", not after
+  var MSG_PREMIUM = 'Lộ trình bắt đầu từ N4 trở lên cần gói Cao cấp. Nâng cấp để tạo lộ trình.';
+
   /** Why "Tạo lộ trình" is locked, or '' when it is not. */
   function lockReason(state) {
     if (!state || !state.view) return '';
+    if (state.view.premiumNeeded) return MSG_PREMIUM;
+    if (state.view.pathSlotsFull) return 'Bạn đang học đủ 2 lộ trình. Tạm dừng một lộ trình trong Lộ trình của tôi trước khi tạo mới.';
+    if (entryLock(state.view)) return entryLock(state.view);
     if (state.view.smartTestInProgress) return 'Hãy làm tiếp hoặc kết thúc bài Smart Test trước khi tạo lộ trình.';
     if (!Array.isArray(state.skillDays) || state.skillDays.length !== 2) return 'Chọn đủ 2 ngày kỹ năng.';
     if (state.pending) return 'Đang tính lại ngày xong dự kiến…';
@@ -276,10 +289,22 @@
     return '';
   }
 
-  function confirmationUrl(source, attemptId) {
+  function entryLock(view) {
+    var d = view.entryDecision;
+    if (!d) return '';
+    if (d.requiresCompletion) return 'Hãy hoàn thành Smart Test đủ năm kỹ năng để xác định cấp bắt đầu.';
+    if (d.keepTargetOffered && view.reinforcementConsent == null)
+      return 'Hãy chọn học cấp thấp hơn trước hoặc vẫn học cấp mục tiêu.';
+    if ((view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50)
+      && view.extraSkillDayConsent == null) return 'Hãy đồng ý hoặc từ chối đề xuất ngày kỹ năng thứ ba.';
+    return '';
+  }
+
+  function confirmationUrl(source, attemptId, targetLevel) {
     var s = SOURCES.indexOf(source) >= 0 ? source : 'FROM_ZERO';
     var url = '/api/learning/jlpt/confirmation?source=' + s;
     if (attemptId != null && attemptId !== '') url += '&assessmentAttemptId=' + encodeURIComponent(attemptId);
+    if (targetLevel) url += '&targetLevel=' + encodeURIComponent(targetLevel);
     return url;
   }
 
@@ -342,6 +367,76 @@
       part('smart-notebook').textContent = st.notebookCount + ' mục vào sổ tay điểm yếu';
     }
 
+    var entryOpen = false;
+    function drawEntry(view) {
+      var box = part('entry-proposals');
+      if (!box) return;
+      box.textContent = '';
+      var d = view.entryDecision;
+      box.hidden = !d;
+      if (!d) return;
+      // owner 01/12 (1-1-1): one title, one line, one button; an unfinished test says it once (its own card)
+      if (d.requiresCompletion) {
+        if (view.smartTestInProgress) { box.hidden = true; return; }
+        box.appendChild(make('h2', 'jp-confirm-card__title', 'Cần làm Smart Test'));
+        box.appendChild(make('p', '', 'Smart Test tìm cấp bắt đầu của bạn.'));
+        var resume = make('a', 'jp-confirm-btn jp-confirm-btn--primary', 'Làm Smart Test');
+        resume.href = '/assessment/smart-test'; box.appendChild(resume); return;
+      }
+      box.appendChild(make('h2', 'jp-confirm-card__title', 'Đề xuất'));
+      box.appendChild(make('p', '', 'Kết quả ' + d.assessedLevel + ' · học từ ' + view.openLevel + ' · đích ' + d.targetLevel + '.'));
+      // owner 02/12: chosen in the Smart Test dialog → one line here, the full choices only after "Đổi"
+      var rlWeak = view.readingScore != null && view.readingScore < 50 || view.listeningScore != null && view.listeningScore < 50;
+      var answered = (!d.keepTargetOffered || view.reinforcementConsent != null) && (!rlWeak || view.extraSkillDayConsent != null);
+      if (answered && (d.keepTargetOffered || rlWeak) && !entryOpen) {
+        var bits = [];
+        if (d.keepTargetOffered) bits.push(view.reinforcementConsent ? 'Bắt đầu ở ' + view.openLevel : 'Học ' + d.reinforcementLevel + ' trước');
+        if (rlWeak) bits.push(view.extraSkillDayConsent ? 'thêm 1 buổi Đọc·Nghe' : 'không thêm buổi Đọc·Nghe');
+        var line = make('p', '', 'Bạn đã chọn: ' + bits.join(' · ') + '. ');
+        var edit = make('button', 'jp-link-btn', 'Đổi');
+        edit.type = 'button';
+        edit.addEventListener('click', function () { entryOpen = true; drawEntry(view); });
+        line.appendChild(edit);
+        box.appendChild(line);
+      }
+      var labels = {VOCAB:'Từ vựng', KANJI:'Kanji', GRAMMAR:'Ngữ pháp'};
+      var weak = d.weakSkills || [];
+      var warm = d.warmupSkills || [];
+      var names = function (xs) { return xs.map(function(k){return labels[k] || k;}).join(', '); };
+      // owner 28/11 warm-up library: one plain line for what the learner will do
+      if (d.keepTargetOffered && (!answered || entryOpen)) box.appendChild(make('p', '', 'Nền ' + d.reinforcementLevel + ' còn yếu' + (weak.length ? ' (' + names(weak) + ')' : '')
+        + '. Nên học ' + d.reinforcementLevel + ' trước. Nếu bắt đầu ở ' + d.nextLevel
+        + ', làm Khởi động cả 3 kỹ năng nền ' + d.reinforcementLevel + ' trong tuần đầu.'));
+      if (warm.length && view.openLevel === d.nextLevel) box.appendChild(make('p', '', 'Khởi động ' + names(warm) + ' của ' + d.reinforcementLevel
+        + ': mỗi kỹ năng 20 câu, cần đúng 16, mỗi ngày 1 lượt trong tuần đầu. Thi thử ' + view.openLevel + ' mở khi đạt hết.'));
+      function choice(label, key, current, yesText, noText) {
+        var row = make('div', 'jp-confirm-actions');
+        box.appendChild(make('p', '', label + (current == null ? ' · Chưa chọn'
+          : yesText ? ' · Đã chọn: ' + (current ? yesText : noText) : current ? ' · Đã đồng ý' : ' · Đã từ chối')));
+        [true, false].forEach(function(value) {
+          var button = make('button', 'jp-confirm-btn', value ? (yesText || 'Đồng ý') : (noText || 'Từ chối đề xuất'));
+          button.type = 'button'; button.setAttribute('aria-pressed', String(current === value));
+          button.addEventListener('click', function() {
+            if (state.pending || state.saving) return;
+            state = with_(state, {pending:true}); update();
+            var body = {assessmentAttemptId:state.assessmentAttemptId}; body[key] = value;
+            api.send('PUT', '/api/learning/jlpt/entry-consent', body).then(function(c) {
+              if (key === 'reinforcement') return refreshTarget(state.targetLevel);
+              var v = with_(state.view, {reinforcementConsent:c.reinforcement, extraSkillDayConsent:c.extraSkillDay});
+              state = with_(state, {view:v}); drawEntry(v); change(state);
+            }, function(e) {state = with_(state,{pending:false}); update(); showError(e.message || MSG_LOAD_FAILED);});
+          }); row.appendChild(button);
+        }); box.appendChild(row);
+      }
+      if (d.keepTargetOffered && (!answered || entryOpen)) choice('Chọn cấp bắt đầu', 'reinforcement', view.reinforcementConsent == null ? null
+        : view.reinforcementConsent, 'Bắt đầu ở ' + d.nextLevel, 'Học ' + d.reinforcementLevel + ' trước');
+      if (rlWeak && (!answered || entryOpen))
+        choice('Đọc ' + (view.readingScore == null ? '—' : view.readingScore + '%') + ' · Nghe '
+          + (view.listeningScore == null ? '—' : view.listeningScore + '%') + ': 2 → 3 ngày kỹ năng/tuần, thêm '
+          + (DAY_VI[view.proposedThirdSkillDay] || view.proposedThirdSkillDay || 'ngày còn trống')
+          + ', không đổi phút/ngày và ngày nghỉ; ngày xong dự kiến tính lại bên dưới', 'extraSkillDay', view.extraSkillDayConsent);
+    }
+
     function drawUnfinished(view) {
       var box = part('unfinished');
       box.hidden = !view.smartTestInProgress;
@@ -370,7 +465,10 @@
         option.value = level;
         target.appendChild(option);
       });
-      target.addEventListener('change', function () { change(with_(state, { targetLevel: target.value })); });
+      target.addEventListener('change', function () {
+        if (state.source === 'SMART_TEST') refreshTarget(target.value);
+        else change(with_(state, { targetLevel: target.value }));
+      });
 
       var exam = part('exam');
       var now = new Date();
@@ -389,13 +487,8 @@
         });
       }
 
+      drawWords(view, state.sliders.vocab);
       var words = part('words');
-      words.textContent = '';
-      wordOptions(view.bounds, state.sliders.vocab).forEach(function (w) {
-        var option = make('option', null, w + ' từ');
-        option.value = String(w);
-        words.appendChild(option);
-      });
       words.addEventListener('change', function () { change(setWords(state, words.value)); });
 
       if (dayPicker) {
@@ -405,33 +498,39 @@
       }
     }
 
-    function drawModes(view) {
-      var box = part('modes');
-      box.textContent = '';
-      var suggested = view.suggestion && view.suggestion.mode;
-      [
-        { mode: 'COMBINED', title: 'Học hôm nay (Gộp)',
-          text: 'Một lượt học liền mạch: ôn thẻ đến hạn → từ mới → Kanji mới → ngữ pháp mới. Xong là hoàn thành cả ngày.' },
-        { mode: 'SPLIT', title: 'Học riêng từng phần (Tách)',
-          text: 'Vào từng tab Từ vựng / Kanji / Ngữ pháp, học phần nào trước cũng được, chia ra nhiều lúc trong ngày. Tiến độ vẫn cộng như nhau.' }
-      ].forEach(function (m) {
-        var label = make('label', 'jp-confirm-mode' + (m.mode === suggested ? ' jp-confirm-mode--suggested' : ''));
-        var input = make('input', 'jp-confirm-mode__input');
-        input.type = 'radio';
-        input.name = 'jp-confirm-mode';
-        input.value = m.mode;
-        input.addEventListener('change', function () { if (input.checked) change(with_(state, { mode: m.mode })); });
-        var body = make('span', 'jp-confirm-mode__body');
-        var title = make('span', 'jp-confirm-mode__title', m.title);
-        if (m.mode === suggested) title.appendChild(make('span', 'jp-confirm-mode__badge', 'Gợi ý cho bạn'));
-        body.appendChild(title);
-        body.appendChild(make('span', 'jp-confirm-mode__text', m.text));
-        if (m.mode === suggested && view.suggestion.reasonVi) {
-          body.appendChild(make('span', 'jp-confirm-mode__reason', 'Vì sao gợi ý: ' + view.suggestion.reasonVi));
+    function drawWords(view, vocab) {
+      var words = part('words');
+      words.textContent = '';
+      wordOptions(view.bounds, vocab).forEach(function (w) {
+        var option = make('option', null, w + ' từ');
+        option.value = String(w);
+        words.appendChild(option);
+      });
+    }
+
+    function refreshTarget(targetLevel) {
+      if (timer) cancel(timer);
+      timer = null;
+      seq++;
+      state = with_(state, { pending: true, refreshingTarget: true });
+      update();
+      return api.get(confirmationUrl(state.source, state.assessmentAttemptId, targetLevel)).then(function (view) {
+        var next = with_(state, { view: view, openLevel: view.openLevel, targetLevel: view.targetLevel,
+          refreshingTarget: false });
+        if (state.openLevel !== view.openLevel) {
+          next.sliders = initialState(view).sliders;
+          drawWords(view, next.sliders.vocab);
         }
-        label.appendChild(input);
-        label.appendChild(body);
-        box.appendChild(label);
+        part('open-level').textContent = view.openLevel || '';
+        part('level-note').textContent = view.levelNoteVi || '';
+        part('level-note').hidden = !view.levelNoteVi;
+        entryOpen = false;
+        drawEntry(view);
+        change(next);
+      }, function (e) {
+        state = with_(state, { pending: false, refreshingTarget: false, estimateFailed: true });
+        update();
+        showError(e.message || MSG_LOAD_FAILED);
       });
     }
 
@@ -446,6 +545,7 @@
         target.appendChild(extra);
       }
       target.value = state.targetLevel || '';
+      target.disabled = !!state.refreshingTarget;
       part('exam').value = state.examDate || '';
       part('exam-clear').hidden = !state.examDate;
       part('words').value = String(state.sliders.vocab);
@@ -459,12 +559,21 @@
         if (editBtn) { editBtn.setAttribute('aria-expanded', 'true'); editBtn.textContent = 'Thu gọn'; }
       }
 
+      var ticket = el.querySelector('[data-role="ticket"]');
+      if (ticket && root.JpathShinkansen) {
+        var now = new Date();
+        ticket.innerHTML = root.JpathShinkansen.ticketHtml(ticketData(state,
+          now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())))
+          .replace('class="jp-sk-ticket"', 'class="jp-sk-ticket jp-sk-ticket--big"');
+        if (root.document && root.document.body) root.JpathShinkansen.petals(root.document.body);
+      }
+
       var pace = state.pace;
       part('day-load').textContent = state.pending ? 'Đang tính…' : dayLoad(state);
       var minutesLine = part('minutes-line');
       var done = pace && pace.levelFinish ? formatDate(pace.levelFinish) : '';
       minutesLine.textContent = pace && !state.pending
-        ? 'Khoảng ' + pace.estimatedMinutes + ' phút mỗi ngày' + (done ? ' · cả 3 phần ' + (state.openLevel || '') + ' xong ngày ' + done : '')
+        ? 'Khoảng ' + pace.estimatedMinutes + ' phút mỗi ngày' + (done ? ' · học hết 3 phần ' + (state.openLevel || '') + ' ngày ' + done : '')
         : '';
 
       var line = paceLine(pace);
@@ -494,10 +603,6 @@
         });
       part('suggestions-box').hidden = !suggestions.firstChild;
 
-      el.querySelectorAll('input[name="jp-confirm-mode"]').forEach(function (input) {
-        input.checked = input.value === state.mode;
-      });
-
       var create = part('create');
       var allowed = canCreate(state);
       create.disabled = !allowed;
@@ -505,11 +610,20 @@
       var reason = lockReason(state);
       var hint = part('create-hint');
       hint.textContent = reason;
+      if (reason && reason === MSG_PREMIUM && doc && doc.createElement) {
+        var up = doc.createElement('a');
+        up.className = 'jp-btn jp-btn--primary jp-confirm-submit__upgrade';
+        up.href = '/premium';
+        up.textContent = 'Nâng cấp gói Cao cấp';
+        hint.appendChild(doc.createTextNode(' '));
+        hint.appendChild(up);
+      }
       hint.hidden = !reason;
     }
 
     function change(next) {
       state = next;
+      if (state.refreshingTarget) return;
       showError('');
       if (state.skillDays.length !== 2) {
         if (timer) cancel(timer);
@@ -544,10 +658,12 @@
       if (!canCreate(state)) return;
       state = with_(state, { saving: true });
       update();
-      api.send('POST', '/api/learning/jlpt/paths', createBody(state)).then(function () {
-        go('/learning?view=jlpt');
+      api.send('POST', '/api/learning/jlpt/paths', createBody(state)).then(function (made) {
+        go('/learning?view=jlpt' + (made && made.pathId ? '&pathId=' + encodeURIComponent(made.pathId) : ''));
       }, function (error) {
-        if (error && error.code === 'JPATH_ACTIVE_PATH_EXISTS') { go('/learning?view=jlpt'); return; }
+        if (error && error.code === 'JPATH_ACTIVE_PATH_EXISTS' && state.source !== 'ADD_PATH') {
+          go('/learning?view=jlpt'); return;
+        }
         var message = error && (error.code || error.status) && error.message ? error.message : MSG_LOAD_FAILED;
         state = with_(state, { saving: false });
         if (error && error.code === 'JPATH_TARGET_TOO_SOON') change(state); // re-estimate: pace and lock catch up
@@ -559,9 +675,9 @@
     function start(view) {
       state = initialState(view);
       drawSmart(view);
+      drawEntry(view);
       drawUnfinished(view);
       drawPlan(view);
-      drawModes(view);
       part('create').addEventListener('click', submit);
       part('loading').hidden = true;
       part('content').hidden = false;
@@ -576,8 +692,29 @@
     });
   }
 
+  /** [JLAS-W0108] 09/12 Shinkansen design: what the 特急券 ticket on the left shows (JpathShinkansen.ticketHtml). */
+  function ticketData(state, todayIso) {
+    var sk = (root && root.JpathShinkansen) || (typeof globalThis !== 'undefined' && globalThis.JpathShinkansen);
+    var station = function (lv) { return sk ? sk.stationJa(lv) : ''; };
+    var open = state.openLevel || '';
+    var target = state.targetLevel || open;
+    var pace = state.pace || null;
+    return {
+      brand: 'のぞみ · Mục tiêu ' + target,
+      fromJa: station(open),
+      fromSub: open + (state.view && state.view.source === 'SMART_TEST' ? ' · Smart Test' : ''),
+      toJa: station(target),
+      toSub: target,
+      mid: state.sliders && state.sliders.vocab ? state.sliders.vocab + ' từ mỗi ngày' : '',
+      depart: formatDate(todayIso),
+      exam: state.examDate ? formatDate(state.examDate) : '',
+      arrive: pace && pace.targetFinish ? formatDate(pace.targetFinish) : '…'
+    };
+  }
+
   return {
     END_TEST_TEXT: END_TEST_TEXT,
+    ticketData: ticketData,
     paceLine: paceLine,
     suggestionLabel: suggestionLabel,
     formatDate: formatDate,

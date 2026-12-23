@@ -11,6 +11,11 @@
   border: 1px solid var(--jp-line); border-radius: var(--jp-radius-interactive);
   background: var(--jp-surface); color: var(--jp-ink); font: inherit; }
 .jp-side__note input[type="search"]:focus-visible { outline: 3px solid var(--jp-primary); outline-offset: 2px; }
+/* 15/12: the search label sat on the 14/30-day button row and the field below it was an empty box; the field now carries its own hint and a search icon */
+.jp-side__find { display: block; margin-top: 12px; }
+.jp-side__find-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.jp-side__find input[type="search"] { padding-left: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236b6673' stroke-width='1.8'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13.2 13.2 3.8 3.8' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 14px center; background-size: 18px; }
+.jp-side__find input[type="search"]::placeholder { color: #6b6673; opacity: 1; }
 
 .jp-side-btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--jp-line); border-radius: var(--jp-radius-interactive);
   background: var(--jp-surface); color: var(--jp-ink); font: inherit; cursor: pointer; }
@@ -97,34 +102,107 @@
    The page sits in .jp-ws (side navigation | main). Sections are flat: a heading and space, no frame.
    Rows of a list are separated by a hairline instead of each being a box. */
 .jp-side { max-width: 1440px; }
+.jp-side .jp-ws__main { display: grid; gap: 16px; align-content: start; }
 .jp-side .jp-page-head { margin-bottom: 4px; }
 .jp-side .jp-side__title { font-size: 2em; flex: none; }
-.jp-side-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; display: grid; gap: 14px; }
+.jp-side .jp-skills__ready { margin: 0 0 8px; font-size: .95rem; color: var(--jp-muted); line-height: 1.5; }
+.jp-side-card { margin: 0; padding: 0 0 18px; border: 0; border-radius: 0; background: none; display: grid; gap: 14px; }
 .jp-side-card h2 { margin: 0; font-size: 1.15em; }
 .jp-ws__main > .jp-side-card + .jp-side-card { padding-top: 8px; }
 /* segmented switch (range / item type) reads like tabs */
-.jp-side__range { gap: 0; margin: 0; border-bottom: 1px solid var(--jp-line); }
-.jp-side__range .jp-side-btn {
-  min-height: 44px; padding: 8px 18px; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent;
-  color: var(--jp-muted); font-weight: 600;
+.jp-side__range, .jp-side__views { display: flex; flex-wrap: wrap; gap: 0; margin: 0; border-bottom: 1px solid var(--jp-line); }
+.jp-side__range .jp-side-btn, .jp-side__views .jp-side-btn {
+  min-height: 44px; padding: 8px 18px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+  color: var(--jp-muted); font-weight: 500;
 }
-.jp-side__range .jp-side-btn[aria-pressed="true"] { border-bottom-color: var(--jp-primary); background: transparent; color: var(--jp-primary); }
+.jp-side__range .jp-side-btn[aria-pressed="true"], .jp-side__views .jp-side-btn[aria-pressed="true"] { border-bottom-color: var(--jp-primary); background: transparent; color: var(--jp-primary); font-weight: 600; }
+/* action button rows that reuse .jp-side__range (e.g. level-summary.html, confusables.html start row) */
+.jp-side__range:has(.jp-btn),
+.jp-side__range:has([data-role="start"]) {
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 0;
+}
+.jp-side__range:has([data-role="start"]) .jp-side-btn--primary {
+  padding: 8px 18px;
+  border: 1px solid var(--jp-primary);
+  border-radius: var(--jp-radius-interactive, 8px);
+  background: var(--jp-primary);
+  color: var(--jp-surface, #fff);
+  font-weight: 500;
+}
 /* list rows */
 .jp-bank, .jp-pairs, .jp-side-days { gap: 0; }
 .jp-bank-row, .jp-pair { border: 0; border-bottom: 1px solid var(--jp-line); border-radius: 0; background: none; padding: 14px 4px; }
 .jp-side-day__btn { border: 0; border-bottom: 1px solid var(--jp-line); border-radius: 0; background: none; padding: 14px 4px; }
 .jp-side-day__btn:hover, .jp-bank-row:hover { background: color-mix(in srgb, var(--jp-primary-soft) 55%, transparent); }
-.jp-side-tile { background: var(--jp-primary-soft); padding: 14px 16px; }
+.jp-side-tile { background: var(--jp-primary-soft); padding: 16px 18px; border-radius: 12px; }
 .jp-side-tile strong { font-size: 1.6em; }
 .jp-side-bars { min-height: 160px; }
 .jp-side__pager { gap: 8px; }
-.jp-side__pager [data-role="page"] { min-width: 6em; text-align: center; font-weight: 600; }
-.jp-side-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; max-width: 900px; }
+.jp-side__pager [data-role="page"] { min-width: 6em; text-align: center; font-weight: 500; }
+.jp-side-tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; max-width: 900px; }
 .jp-side-tile { gap: 4px; }
+/* "Luyện thêm" block on side pages (/summary, /done) */
+.jp-side .jp-extra, .jp-done .jp-extra {
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid var(--jp-line);
+  border-radius: 12px;
+  background: var(--jp-surface);
+  overflow: hidden;
+}
+.jp-side .jp-extra__fold > summary, .jp-done .jp-extra__fold > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: .95rem;
+  font-weight: 500;
+  color: var(--jp-ink);
+  cursor: pointer;
+}
+.jp-side .jp-extra__fold > summary::-webkit-details-marker, .jp-done .jp-extra__fold > summary::-webkit-details-marker { display: none; }
+.jp-side .jp-extra__fold > summary::after, .jp-done .jp-extra__fold > summary::after {
+  content: "▾";
+  color: var(--jp-muted);
+  transition: transform .2s ease;
+}
+.jp-side .jp-extra__fold[open] > summary::after, .jp-done .jp-extra__fold[open] > summary::after {
+  transform: rotate(180deg);
+}
+.jp-side .jp-extra__list, .jp-done .jp-extra__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 16px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.jp-side .jp-extra__list--pages { display: none; }
+.jp-side .jp-extra__list li, .jp-done .jp-extra__list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--jp-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--jp-primary-soft) 28%, var(--jp-surface));
+}
+.jp-side .jp-extra__link, .jp-done .jp-extra__link {
+  color: var(--jp-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+.jp-side .jp-extra__link:hover, .jp-done .jp-extra__link:hover { text-decoration: underline; }
+.jp-side .jp-extra__list small, .jp-done .jp-extra__list small { color: var(--jp-muted); font-size: .8rem; }
 
 /* Stats: four headline figures and one month of history. */
 .jp-side-tiles--summary { max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0 28px; }
-.jp-side-tiles--summary .jp-side-tile { border-bottom: 1px solid var(--jp-line); border-radius: 0; background: none; padding: 8px 0 12px; }
+.jp-side-tiles--summary .jp-side-tile { border: 1px solid var(--jp-line); border-radius: 12px; background: var(--jp-surface); padding: 16px 18px; }
 .jp-side-month-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .jp-side-month-controls { display: flex; align-items: center; gap: 8px; }
 .jp-side-month-controls [data-role="month-label"] { min-width: 7em; text-align: center; font-weight: 600; }
@@ -152,19 +230,20 @@
 
 /* 04/11 polish round 4: thống kê, lịch sử và sổ tay */
 .jp-side-summary { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--jp-line); font-size: 1.45em; font-weight: 500; color: var(--jp-ink); }
-.jp-side-card { border: 0; border-bottom: 1px solid var(--jp-line); border-radius: 0; box-shadow: none; }
+.jp-side-card { margin: 0; padding: 0 0 18px; border: 0; border-radius: 0; background: none; display: grid; gap: 14px; }
 .jp-bank-row, .jp-side-day__btn { min-height: 56px; }
-.jp-side__range { flex-wrap: wrap; }
+.jp-side__range:not(:has(.jp-btn)):not(:has([data-role="start"])) { flex-wrap: wrap; }
 .jp-side__range .jp-side-btn { min-height: 44px; }
 .jp-side-tiles--summary { max-width: none; }
+.jp-side__range:has(.jp-btn), .jp-side__range:has([data-role="start"]) { justify-content: flex-start; gap: 12px; padding: 6px 0; border-bottom: 0; }
 @media (max-width: 640px) { .jp-side-summary { font-size: 1.2em; } }
 
 /* 06/11 day detail page (jpath-day.js) — Lượt 5: Phối màu hài hòa với tím (--jp-c-*) + Tối giản */
 :root,
 .jp-page {
-  --jp-c-purple-900: #260b5c;
-  --jp-c-purple-500: #5521b5;
-  --jp-c-purple-100: #e3d6ff;
+  --jp-c-purple-900: #3f283e;
+  --jp-c-purple-500: #9d399a;
+  --jp-c-purple-100: #fbdaf8;
   --jp-c-peach-900: #78350f;
   --jp-c-peach-500: #d97706;
   --jp-c-peach-100: #fffbeb;
@@ -211,19 +290,19 @@ html[data-theme="dark"],
 html.dark,
 html[data-theme="dark"] .jp-page,
 html.dark .jp-page {
-  --jp-c-purple-900: #e9d5ff;
-  --jp-c-purple-500: #a78bfa;
-  --jp-c-purple-100: #2e1d59;
+  --jp-c-purple-900: #f8dcf4;
+  --jp-c-purple-500: #e99cdf;
+  --jp-c-purple-100: #443242;
   --jp-c-peach-900: #fef3c7;
   --jp-c-peach-500: #fbbf24;
   --jp-c-peach-100: #3d2c19;
-  --jp-c-coral-900: #fee2e2;
-  --jp-c-coral-500: #f87171;
-  --jp-c-coral-100: #3f1d28;
+  --jp-c-coral-900: #fae6f7;
+  --jp-c-coral-500: #e485d7;
+  --jp-c-coral-100: #372534;
   --jp-c-slate-900: #f1f5f9;
   --jp-c-slate-500: #94a3b8;
   --jp-c-slate-100: #1e293b;
-  --jp-white: #181528;
+  --jp-white: #231a22;
 
   --jp-dayd-banner-bg: var(--jp-c-slate-100);
   --jp-dayd-surface: var(--jp-c-slate-100);
@@ -236,19 +315,19 @@ html.dark .jp-page {
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]):not(.light),
   html:not([data-theme="light"]):not(.light) .jp-page {
-    --jp-c-purple-900: #e9d5ff;
-    --jp-c-purple-500: #a78bfa;
-    --jp-c-purple-100: #2e1d59;
+    --jp-c-purple-900: #fbd9f8;
+    --jp-c-purple-500: #ef96ec;
+    --jp-c-purple-100: #482e47;
     --jp-c-peach-900: #fef3c7;
     --jp-c-peach-500: #fbbf24;
     --jp-c-peach-100: #3d2c19;
     --jp-c-coral-900: #fee2e2;
     --jp-c-coral-500: #f87171;
-    --jp-c-coral-100: #3f1d28;
+    --jp-c-coral-100: #3a2239;
     --jp-c-slate-900: #f1f5f9;
     --jp-c-slate-500: #94a3b8;
     --jp-c-slate-100: #1e293b;
-    --jp-white: #181528;
+    --jp-white: #251825;
 
     --jp-dayd-banner-bg: var(--jp-c-slate-100);
     --jp-dayd-surface: var(--jp-c-slate-100);
@@ -620,23 +699,23 @@ button.jp-dayd__item:hover { border-color: var(--jp-c-purple-500); }
 .jp-check,
 .jp-check-page,
 .cp-page {
-  --jp-c-purple-900: #260b5c !important;
-  --jp-c-purple-500: #5521b5 !important;
-  --jp-c-purple-100: #e3d6ff !important;
+  --jp-c-purple-900: #3f283e !important;
+  --jp-c-purple-500: #9d399a !important;
+  --jp-c-purple-100: #fbdaf8 !important;
 
-  --jp-c-indigo-900: #1d145c !important;
-  --jp-c-indigo-500: #3f30b8 !important;
+  --jp-c-indigo-900: #442c43 !important;
+  --jp-c-indigo-500: #a345a0 !important;
   --jp-c-indigo-100: #dcdafa !important;
 
-  --jp-c-mauve-900: #3d0d66 !important;
-  --jp-c-mauve-500: #7222b8 !important;
-  --jp-c-mauve-100: #ebd6ff !important;
+  --jp-c-mauve-900: #462d45 !important;
+  --jp-c-mauve-500: #a03a9d !important;
+  --jp-c-mauve-100: #fbdaf8 !important;
 
-  --jp-primary: #5521b5 !important;
-  --jp-primary-soft: #e3d6ff !important;
-  --cp-done: #5521b5 !important;
-  --cp-done-soft: #d9c7ff !important;
-  --cp-done-ring: rgba(85, 33, 181, 0.42) !important;
+  --jp-primary: #9d399a !important;
+  --jp-primary-soft: #fbdaf8 !important;
+  --cp-done: #9d399a !important;
+  --cp-done-soft: #faccf8 !important;
+  --cp-done-ring: rgba(157, 57, 154, 0.42) !important;
 }
 
 html[data-theme="dark"],
@@ -651,33 +730,33 @@ html[data-theme="dark"] .jp-check,
 html.dark .jp-check,
 html[data-theme="dark"] .cp-page,
 html.dark .cp-page {
-  --jp-c-slate-900: var(--text, #f5eef8) !important;
-  --jp-c-slate-500: var(--muted, #d9c9df) !important;
-  --jp-c-slate-100: var(--surface, #2e2035) !important;
-  --jp-white: var(--surface, #2e2035) !important;
+  --jp-c-slate-900: var(--text, #f7eff6) !important;
+  --jp-c-slate-500: var(--muted, #dbccda) !important;
+  --jp-c-slate-100: var(--surface, #30252e) !important;
+  --jp-white: var(--surface, #30252e) !important;
 
-  --jp-side-surface: var(--surface, #2e2035) !important;
-  --jp-dayd-surface: var(--surface, #2e2035) !important;
-  --jp-dayd-ink: var(--text, #f5eef8) !important;
-  --jp-dayd-muted: var(--muted, #d9c9df) !important;
-  --jp-dayd-line: var(--border, #563a5e) !important;
+  --jp-side-surface: var(--surface, #30252e) !important;
+  --jp-dayd-surface: var(--surface, #30252e) !important;
+  --jp-dayd-ink: var(--text, #f7eff6) !important;
+  --jp-dayd-muted: var(--muted, #dbccda) !important;
+  --jp-dayd-line: var(--border, #554353) !important;
 
-  --jp-c-purple-900: var(--text, #f5eef8) !important;
-  --jp-c-purple-500: #b37cf5 !important;
-  --jp-c-purple-100: var(--surface-2, #382840) !important;
+  --jp-c-purple-900: var(--text, #f7eff6) !important;
+  --jp-c-purple-500: #ba50ac !important;
+  --jp-c-purple-100: var(--surface-2, #3a2e38) !important;
 
-  --jp-c-indigo-900: #e9d8fd !important;
-  --jp-c-indigo-500: #9f7aea !important;
-  --jp-c-indigo-100: #332348 !important;
+  --jp-c-indigo-900: #f8ddf4 !important;
+  --jp-c-indigo-500: #d27ec7 !important;
+  --jp-c-indigo-100: #3e2d3c !important;
 
-  --jp-c-mauve-900: #fae8ff !important;
-  --jp-c-mauve-500: #d69ef8 !important;
-  --jp-c-mauve-100: #3d2449 !important;
+  --jp-c-mauve-900: #fbecf9 !important;
+  --jp-c-mauve-500: #e397d9 !important;
+  --jp-c-mauve-100: #3f2e3d !important;
 
-  --jp-primary: #b37cf5 !important;
-  --jp-primary-soft: var(--surface-2, #382840) !important;
-  --cp-done: #b37cf5 !important;
-  --cp-done-soft: rgba(179, 124, 245, 0.24) !important;
+  --jp-primary: #ba50ac !important;
+  --jp-primary-soft: var(--surface-2, #3a2e38) !important;
+  --cp-done: #ba50ac !important;
+  --cp-done-soft: rgba(196, 86, 181, 0.24) !important;
 }
 /* [JLAS-W0108] AI 1 #16: the "Báo sai" flag sits at the right edge of a bank row; keep room so it never covers
    "Luyện viết" / "Bỏ khỏi sổ tay", and centre it on the row */
@@ -689,7 +768,7 @@ html.dark .cp-page {
 .jp-dayd__banner {
   border-radius: 16px;
   border: 1px solid var(--jp-dayd-banner-border);
-  box-shadow: 0 2px 8px rgb(85 33 181 / 7%);
+  box-shadow: 0 2px 8px rgb(157 57 154 / 7%);
   margin-bottom: 16px;
 }
 
@@ -868,7 +947,7 @@ html.dark .cp-page {
   transform: translateY(-1px);
   border-color: var(--jp-c-purple-500) !important;
   background: color-mix(in srgb, var(--jp-c-purple-100) 42%, var(--jp-dayd-surface)) !important;
-  box-shadow: 0 3px 8px rgb(85 33 181 / 10%);
+  box-shadow: 0 3px 8px rgb(157 57 154 / 10%);
 }
 .jp-dayd__list .jp-dayd__item.is-wrong {
   background: var(--jp-c-coral-100) !important;
@@ -927,3 +1006,200 @@ html.dark .cp-page {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
   }
 }
+
+/* [JLAS-W0108] 12/01 Redesign: /learning/jlpt/confusables aligned with JLPT Path UI */
+[data-jpath-confusables] .jp-conf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+[data-jpath-confusables] .jp-conf-bar {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--jp-line);
+  border-radius: 16px;
+  background: var(--jp-surface);
+}
+[data-jpath-confusables] .jp-conf-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+[data-jpath-confusables] .jp-conf-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--jp-canvas);
+  border: 1px solid var(--jp-line);
+}
+[data-jpath-confusables] .jp-conf-tab {
+  min-height: 38px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--jp-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+[data-jpath-confusables] .jp-conf-tab[aria-pressed="true"] {
+  background: var(--jp-primary);
+  color: var(--jp-surface);
+}
+[data-jpath-confusables] .jp-conf-tab:focus-visible {
+  outline: 3px solid var(--jp-primary);
+  outline-offset: 2px;
+}
+[data-jpath-confusables] .jp-conf-mode.jp-seg {
+  display: inline-flex;
+  border: 1px solid var(--jp-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--jp-canvas);
+}
+[data-jpath-confusables] .jp-conf-mode .jp-seg__btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--jp-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-jpath-confusables] .jp-conf-mode .jp-seg__btn[aria-pressed="true"] {
+  background: var(--jp-primary-soft);
+  color: var(--jp-primary);
+}
+[data-jpath-confusables] .jp-conf-bar__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+[data-jpath-confusables] .jp-conf-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--jp-line);
+  border-radius: 10px;
+  background: var(--jp-canvas);
+  color: var(--jp-ink);
+  font: inherit;
+}
+[data-jpath-confusables] .jp-conf-search:focus-visible {
+  outline: 3px solid var(--jp-primary);
+  outline-offset: 2px;
+}
+[data-jpath-confusables] .jp-conf-status {
+  margin: 0;
+  color: var(--jp-muted);
+  font-size: .92rem;
+  font-weight: 500;
+}
+[data-jpath-confusables] .jp-pairs {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+[data-jpath-confusables] .jp-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--jp-line);
+  border-radius: 16px;
+  background: var(--jp-surface);
+}
+[data-jpath-confusables] .jp-pair__vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+[data-jpath-confusables] .jp-pair__side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--jp-line);
+  border-radius: 12px;
+  background: var(--jp-canvas);
+}
+[data-jpath-confusables] .jp-pair__side strong {
+  font-size: 1.35rem;
+  line-height: 1.35;
+}
+[data-jpath-confusables] .jp-pair__side > span[lang="ja"] {
+  color: var(--jp-primary);
+  font-size: .95rem;
+}
+[data-jpath-confusables] .jp-pair__side > span:last-child {
+  color: var(--jp-muted);
+  font-size: .92rem;
+}
+[data-jpath-confusables] .jp-pair__vs {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--jp-primary-soft);
+  color: var(--jp-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+[data-jpath-confusables] .jp-pair__wrong {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jp-danger) 12%, var(--jp-surface));
+  color: var(--jp-danger);
+  font-size: .85rem;
+  font-weight: 600;
+}
+[data-jpath-confusables] .jp-pair__diff {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--jp-primary-soft);
+  color: var(--jp-ink);
+  font-size: .94rem;
+}
+[data-jpath-confusables] .jp-pair__examples {
+  gap: 6px;
+  padding-top: 2px;
+}
+[data-jpath-confusables] .jp-pair__examples li {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--jp-canvas);
+}
+[data-jpath-confusables] .jp-pair__quiz {
+  padding-top: 10px;
+  border-top: 1px solid var(--jp-line);
+}
+@media (max-width: 640px) {
+  [data-jpath-confusables] .jp-pair__vs-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-jpath-confusables] .jp-pair__vs {
+    justify-self: center;
+  }
+}
+/* 15/12: on the dark surface the hint and icon take a light grey (8:1) */
+html.dark .jp-side__find input[type="search"]::placeholder,html[data-theme="dark"] .jp-side__find input[type="search"]::placeholder { color: #cbbfc8; }
+html.dark .jp-side__find input[type="search"],html[data-theme="dark"] .jp-side__find input[type="search"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23cbbfc8' stroke-width='1.8'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13.2 13.2 3.8 3.8' stroke-linecap='round'/%3E%3C/svg%3E"); }

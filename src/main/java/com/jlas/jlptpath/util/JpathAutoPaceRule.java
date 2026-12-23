@@ -82,6 +82,6 @@ public final class JpathAutoPaceRule {
         JpathSliderValues s = in.sliders();
         return new JpathPaceInput(in.today(), in.levels(), new JpathSliderValues(words, s.kanji(), s.grammar()),
                 in.skillDays(), in.restDays(), in.thirdSkillDay(), in.examDate(), in.kanaRowsLeft(), in.mode(),
-                in.dailyMinutes(), false);
+                in.dailyMinutes(), false, in.extraSkillDay());
     }
 }

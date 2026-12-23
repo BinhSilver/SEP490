@@ -23,7 +23,7 @@
   var TAB = { KANA: 'Chữ cái', VOCAB: 'Từ vựng', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp', SKILL: 'Đọc · Nghe' };
   var CHECK = {
     MICRO_CHECK: 'Micro-check', GROUP_EXERCISE: 'Bài tập nhóm', SKIP_ONE: 'Kiểm 1 câu', TOPIC_KNOWN: 'Kiểm chủ đề',
-    FREE_QUIZ: 'Quiz tự do', CONFUSABLE: 'Phân biệt dễ nhầm', KANA_ROW: 'Kiểm hàng chữ', GRAMMAR_PRACTICE: 'Luyện ngay',
+    FREE_QUIZ: 'Quiz ôn', CONFUSABLE: 'Phân biệt dễ nhầm', KANA_ROW: 'Kiểm hàng chữ', GRAMMAR_PRACTICE: 'Luyện ngay',
     GRAMMAR_EXTRA: 'Luyện thêm', GRAMMAR_REVIEW: 'Ôn ngữ pháp', SKILL_LESSON: 'Bài chiến thuật',
     SKILL_PRACTICE: 'Luyện kỹ năng', SKILL_DICTATION: 'Chép chính tả', SKILL_SECTION: 'Luyện phần thi',
     WEEK_KNOWN: 'Kiểm bỏ qua tuần'
@@ -70,7 +70,7 @@
       + '<span class="jp-side-day__date">' + esc(dayLabel(d.day)) + '</span>'
       + '<span class="jp-side-day__kind">' + mark + esc(DAY_KIND[d.kind] || 'Ngoài lộ trình') + (d.done ? ' ' + icon('circle-check') : '')
       + '</span><span class="jp-side-day__nums">' + esc(Number(d.newLearned) || 0) + ' mới · '
-      + esc(Number(d.reviewed) || 0) + ' ôn' + (checks.length ? ' · ' + checks.length + ' bài kiểm' : '') + '</span>'
+      + esc(Number(d.reviewed) || 0) + ' ôn' + (checks.length ? ' · ' + checks.length + ' bài kiểm tra' : '') + '</span>'
       + '</button></li>';
   }
 
@@ -125,6 +125,7 @@
           var url = new root.URL(root.location.href);
           url.searchParams.delete('filter');
           url.searchParams.delete('view');
+          if (view !== 'days') url.searchParams.delete('day');
           if (view === 'known') url.searchParams.set('filter', 'known');
           else if (view === 'days') url.searchParams.set('view', 'days');
           root.history.replaceState(null, '', url.pathname + url.search);
@@ -167,6 +168,7 @@
       var summary = main.querySelector('[data-role="summary"]');
       if (summary) summary.textContent = filtered.length + ' ngày trong danh sách';
       page = Math.min(page, pages - 1);
+      if (openDay && !detail.hidden && !filtered.some(function (d) { return String(d.day) === String(openDay); })) detail.hidden = true;
       list.innerHTML = filtered.slice(page * 20, page * 20 + 20).map(rowMarkup).join('');
       pager.hidden = pages <= 1;
       pager.querySelector('[data-page="prev"]').disabled = page === 0;
@@ -175,7 +177,11 @@
       status.textContent = filtered.length ? '' : (days.length ? 'Không tìm thấy ngày phù hợp.' : 'Chưa có ngày học nào trong khoảng này.');
     }
 
+    var openDay = null;
+    var loadSeq = 0;
+
     function show(d) {
+      openDay = d && d.day;
       detail.innerHTML = detailMarkup(d);
       detail.hidden = false;
       if (typeof detail.scrollIntoView === 'function') detail.scrollIntoView({ block: 'nearest' });
@@ -184,6 +190,7 @@
     var serverToday = null;
 
     function load(range) {
+      var seq = ++loadSeq;
       main.querySelectorAll('[data-range]').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.getAttribute('data-range') === String(range)));
       });
@@ -198,6 +205,7 @@
         query = '?from=' + isoDay(from) + '&to=' + isoDay(to);
       }
       return api.get(BASE + '/history' + query).then(function (h) {
+        if (seq !== loadSeq) return null;
         if (!query && h && h.today) {
           serverToday = String(h.today);
           return load(range);
@@ -205,7 +213,7 @@
         days = (h && Array.isArray(h.days)) ? h.days : [];
         page = 0;
         draw();
-      }, function (err) { status.textContent = (err && (err.code || err.status) && err.message) || 'Không tải được lịch sử.'; });
+      }, function (err) { if (seq === loadSeq) status.textContent = (err && (err.code || err.status) && err.message) || 'Không tải được lịch sử.'; });
     }
 
     main.addEventListener('click', function (e) {

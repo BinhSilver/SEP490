@@ -29,6 +29,23 @@
     });
   }
 
+  function selectedGoal(search) {
+    var s = search != null ? search : String(root && root.location && root.location.search || '');
+    var m = /(?:^|[?&])goal=([A-Z_]+)/.exec(s);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  function goalApiUrl(url, search) {
+    var g = selectedGoal(search);
+    if (!g || /(?:^|[?&])goal=/.test(url)) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'goal=' + encodeURIComponent(g);
+  }
+
+  function pathHref(search) {
+    var g = selectedGoal(search);
+    return '/learning/comm/path' + (g ? '?goal=' + encodeURIComponent(g) : '');
+  }
+
   /** "私(わたし)は" → ruby when furigana is on, plain text otherwise. */
   function ruby(text, on) {
     var s = String(text == null ? '' : text);
@@ -111,7 +128,9 @@
     (items || []).forEach(function (x) { byCode[x.code] = x; });
     var wrong = (res.results || []).filter(function (r) { return !r.correct; });
     var head;
-    if (isCheck) {
+    if (res.practice) {
+      head = '<h2>Ôn lại: đúng ' + res.correct + '/' + res.total + '</h2><p>Chỉ để nhớ lại, tiến độ đã học vẫn giữ nguyên.</p>';
+    } else if (isCheck) {
       head = res.passed
         ? '<h2>Đạt ' + res.score + '% — phần đã biết được tính là đã thuộc</h2><p>Bạn không cần học lại các mục này trong bài nền.</p>'
         : '<h2>' + res.score + '% — chưa đạt ' + res.pass + '%</h2><p>Các mục này sẽ được xếp vào bài nền hằng ngày để ôn lại.</p>';
@@ -140,8 +159,9 @@
           + '<span class="cp-core-wrong__vi">' + esc(r.answer) + '</span></div>' + aiSlot + '</li>';
       }).join('') + '</ul>' : '')
       + '<div class="cp-settings__actions cp-core-result__actions">'
+      + (res.practice ? '<button type="button" class="cp-btn-primary" data-core-review>Xem lại thẻ</button>' : '')
       + (!isCheck && !res.lessonDone ? '<button type="button" class="cp-btn-primary" data-core-again>Học lại phần sai</button>' : '')
-      + '<a class="' + (isCheck || res.lessonDone ? 'cp-btn-primary' : 'cp-btn-ghost') + '" href="/learning/comm/path">Về lộ trình — học tình huống hôm nay</a>'
+      + '<a class="' + (!res.practice && (isCheck || res.lessonDone) ? 'cp-btn-primary' : 'cp-btn-ghost') + '" href="' + esc(pathHref()) + '">Về lộ trình — học tình huống hôm nay</a>'
       + '</div></section>';
   }
 
@@ -169,28 +189,82 @@
     var d = deps || {};
     var search = d.search != null ? d.search : String(root.location && root.location.search || '');
     var isCheck = /[?&]check=1/.test(search);
-    var data = null, phase = 'learn', qi = 0, answers = {}, result = null, busy = false, quiz = null;
+    var backHref = pathHref(search);
+    if (root.document && typeof root.document.querySelector === 'function' && selectedGoal(search)) {
+      var backEl = root.document.querySelector('.jp-back[href^="/learning/comm/path"]');
+      if (backEl && backEl.setAttribute) backEl.setAttribute('href', backHref);
+    }
+    var data = null, phase = 'learn', qi = 0, answers = {}, result = null, busy = false, quiz = null, learned = null;
     var A = root.CpathAudio;
+
+    function stateHtml(kind, title, text) {
+      var fox = kind === 'rest' ? 'resting' : 'celebrate';
+      return '<section class="sk-state sk-state--' + kind + '" role="status">'
+        + '<img class="sk-state__fox" src="/images/mascots/fox/kitsu-' + fox + '-30-128.webp" alt="" width="128" height="128">'
+        + '<h2 class="sk-state__title">' + title + '</h2><p class="sk-state__text">' + text + '</p>'
+        + '<a class="cp-btn-primary sk-state__btn" href="' + esc(backHref) + '">Về lộ trình</a>'
+        + (isCheck ? '' : '<button type="button" class="sk-state__alt" data-core-review>Ôn lại bài đã học</button>')
+        + '</section>';
+    }
+
+    /** Owner 15/12: the learned items, ten a page, with an optional quiz that saves nothing. */
+    function reviewHtml() {
+      var head = '<header class="jp-page-head"><h1 class="jp-page-head__title">Ôn lại bài đã học</h1>'
+        + '<p class="jp-page-head__lede">' + (learned.total ? learned.total + ' mục đã thuộc, mục mới nhất ở trước.' : 'Chưa có mục nào đã thuộc.') + '</p></header>';
+      var display = learned.display || {};
+      var pager = learned.pages > 1
+        ? '<nav class="sk-pager" aria-label="Trang ôn lại"><button type="button" class="cp-btn-ghost" data-core-page="' + (learned.page - 1) + '"' + (learned.page ? '' : ' disabled') + '>Trước</button>'
+          + '<span>' + (learned.page + 1) + '/' + learned.pages + '</span>'
+          + '<button type="button" class="cp-btn-ghost" data-core-page="' + (learned.page + 1) + '"' + (learned.page + 1 < learned.pages ? '' : ' disabled') + '>Sau</button></nav>'
+        : '';
+      return head + '<ul class="cp-core-cards">' + (learned.items || []).map(function (x) { return cardHtml(x, display); }).join('') + '</ul>' + pager
+        + '<div class="cp-settings__actions">'
+        + ((learned.items || []).length ? '<button type="button" class="cp-btn-primary" data-core-practice>Kiểm tra lại ' + learned.items.length + ' mục này</button>' : '')
+        + '<a class="cp-btn-ghost" href="' + esc(backHref) + '">Về lộ trình</a></div>';
+    }
+
+    function loadLearned(page) {
+      var url = goalApiUrl('/api/learning/comm/core/learned?page=' + page, search);
+      root.JpathApi.get(url).then(function (x) {
+        learned = x || { items: [], pages: 1, page: 0, total: 0 };
+        quiz = null; phase = 'review';
+        if (A) A.fromDisplay(learned.display);
+        render();
+        if (el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+      }).catch(function (e) {
+        el.insertAdjacentHTML('beforeend', '<p class="jp-alert" role="alert">' + esc(e && (e.code || e.status) && e.message || 'Chưa tải được bài đã học.') + '</p>');
+      });
+    }
 
     function header() {
       var title = isCheck ? 'Đã biết – ôn nhanh' : 'Bài nền hôm nay';
       var lede = isCheck
         ? 'Các mục dưới trình độ ' + esc(data.level || '') + ' của bạn. Đạt ' + esc(data.pass) + '% thì không phải học lại.'
-        : 'Học ' + (data.items || []).length + ' mục trước, rồi vào tình huống hôm nay dùng đúng các mục này.'
+        : ((data.items || []).length ? 'Học ' + data.items.length + ' mục trước, rồi vào tình huống hôm nay dùng đúng các mục này.' : '')
           + (data.depthLabel ? ' Độ sâu: ' + esc(data.depthLabel) + '.' : '');
       return '<header class="jp-page-head"><h1 class="jp-page-head__title">' + title + '</h1>'
-        + '<p class="jp-page-head__lede">' + lede + '</p></header>'
-        + (A ? A.sliderHtml({ compact: true }) : '');
+        + '<p class="jp-page-head__lede">' + lede + '</p></header>'; // owner 10/12: speed lives in Cài đặt (mockup trang-26)
     }
 
     function render() {
       if (!data) return;
+      if (phase === 'review') { el.innerHTML = reviewHtml(); return; }
       var display = data.display || {};
+      if (learned && quiz && phase === 'quiz') {
+        el.innerHTML = quizHtml(quiz[qi], qi, quiz.length, answers[quiz[qi].code], display) + '<div class="cp-settings__actions">'
+          + (qi > 0 ? '<button type="button" class="cp-btn-ghost" data-core-prev>Câu trước</button>' : '')
+          + '<button type="button" class="cp-btn-ghost" data-core-review>Xem lại thẻ</button>'
+          + '<button type="button" class="cp-btn-primary" data-core-next' + (answers[quiz[qi].code] == null ? ' disabled' : '') + '>'
+          + (qi + 1 < quiz.length ? 'Câu tiếp' : 'Xem kết quả') + '</button></div>';
+        return;
+      }
+      if (learned && result && result.practice && phase === 'result') { el.innerHTML = resultHtml(result, quiz, false, answers); return; }
       var items = isCheck ? (data.questions || []) : (data.items || []);
       if (!items.length) {
-        el.innerHTML = header() + '<section class="jp-card"><p>' + (isCheck ? 'Không còn mục nào cần kiểm tra.'
-          : (data.restDay ? 'Hôm nay là ngày nghỉ, không có bài nền.' : 'Bạn đã học hết bài nền ở độ sâu này. Đổi độ sâu trong Cài đặt nếu muốn học thêm.'))
-          + '</p><a class="cp-btn-primary" href="/learning/comm/path">Về lộ trình</a></section>';
+        el.innerHTML = header() + (isCheck
+          ? stateHtml('done', 'Không còn gì cần ôn', 'Không còn mục nào cần kiểm tra.')
+          : data.restDay ? stateHtml('rest', 'Hôm nay nghỉ', 'Hôm nay là ngày nghỉ, không có bài nền.')
+          : stateHtml('done', 'Học hết rồi!', 'Bạn đã học hết bài nền ở độ sâu này. Đổi độ sâu trong Cài đặt nếu muốn học thêm.'));
         return;
       }
       if (phase === 'result' && result) {
@@ -199,15 +273,14 @@
       }
       var todo = phase === 'quiz' && quiz ? quiz : (isCheck ? items : pending(items));
       if (!isCheck && data.done) {
-        el.innerHTML = header() + '<section class="jp-card cp-core-result" role="status"><h2>Bài nền hôm nay đã xong</h2>'
-          + '<p>Bạn có thể xem lại thẻ bên dưới hoặc vào tình huống hôm nay.</p>'
-          + '<a class="cp-btn-primary" href="/learning/comm/path">Về lộ trình</a></section>'
+        el.innerHTML = header() + stateHtml('done', 'Bài nền hôm nay đã xong', 'Bạn có thể xem lại thẻ bên dưới hoặc vào tình huống hôm nay.')
           + '<ul class="cp-core-cards">' + items.map(function (x) { return cardHtml(x, display); }).join('') + '</ul>';
         return;
       }
       if (phase === 'learn' && !isCheck) {
         el.innerHTML = header() + '<ul class="cp-core-cards">' + todo.map(function (x) { return cardHtml(x, display); }).join('') + '</ul>'
-          + '<div class="cp-settings__actions"><button type="button" class="cp-btn-primary" data-core-quiz>Kiểm tra nhanh (' + todo.length + ' câu)</button></div>';
+          + '<div class="cp-settings__actions"><button type="button" class="cp-btn-primary jp-btn--check" data-core-quiz>Kiểm tra nhanh (' + todo.length + ' câu)</button>'
+          + '<button type="button" class="sk-state__alt" data-core-review>Ôn lại bài đã học</button></div>';
         return;
       }
       var q = todo[qi];
@@ -221,7 +294,7 @@
 
     function submit() {
       busy = true; render();
-      var url = isCheck ? '/api/learning/comm/core/check' : '/api/learning/comm/core/lesson';
+      var url = goalApiUrl(isCheck ? '/api/learning/comm/core/check' : '/api/learning/comm/core/lesson', search);
       Promise.resolve(root.JpathApi.send('POST', url, { answers: answers })).then(function (r) {
         busy = false; result = r || {}; phase = 'result'; render();
       }).catch(function (e) {
@@ -234,11 +307,11 @@
     // bug 108 (I4): today's plan is made by one POST; the GETs below only read. A failed plan never blocks the page.
     function planToday() {
       if (!root.JpathApi || !root.JpathApi.send) return Promise.resolve(null);
-      return Promise.resolve(root.JpathApi.send('POST', '/api/learning/comm/today/plan', {})).catch(function () { return null; });
+      return Promise.resolve(root.JpathApi.send('POST', goalApiUrl('/api/learning/comm/today/plan', search), {})).catch(function () { return null; });
     }
 
     function load() {
-      var url = isCheck ? '/api/learning/comm/core/check' : '/api/learning/comm/core/lesson';
+      var url = goalApiUrl(isCheck ? '/api/learning/comm/core/check' : '/api/learning/comm/core/lesson', search);
       (isCheck ? Promise.resolve(null) : planToday()).then(function () { return root.JpathApi.get(url); }).then(function (x) {
         data = x || {}; phase = isCheck ? 'quiz' : 'learn'; qi = 0; answers = {}; result = null;
         quiz = isCheck ? quizOrder(data.questions) : null;
@@ -246,7 +319,7 @@
         render();
       }).catch(function (e) {
         el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc(e && (e.code || e.status) && e.message || 'Chưa tải được bài nền.')
-          + ' <a class="cp-btn-ghost" href="/learning/comm/path">Về lộ trình</a></p>';
+          + ' <a class="cp-btn-ghost" href="' + esc(backHref) + '">Về lộ trình</a></p>';
       });
     }
 
@@ -259,6 +332,10 @@
         return;
       }
       var items = quiz || (isCheck ? (data && data.questions || []) : pending(data && data.items));
+      var pageBtn = t.closest('[data-core-page]');
+      if (pageBtn) { loadLearned(Number(pageBtn.getAttribute('data-core-page'))); return; }
+      if (t.closest('[data-core-review]')) { loadLearned(learned ? learned.page : 0); return; }
+      if (t.closest('[data-core-practice]')) { phase = 'quiz'; qi = 0; answers = {}; result = null; quiz = quizOrder(learned.items); render(); return; }
       if (t.closest('[data-core-quiz]')) { phase = 'quiz'; qi = 0; answers = {}; quiz = quizOrder(pending(data && data.items)); render(); return; }
       if (t.closest('[data-core-back]')) { phase = 'learn'; render(); return; }
       if (t.closest('[data-core-prev]')) { qi = Math.max(0, qi - 1); render(); return; }
@@ -270,7 +347,11 @@
         return;
       }
       if (t.closest('[data-core-next]')) {
-        if (qi + 1 < items.length) { qi++; render(); } else submit();
+        if (qi + 1 < items.length) { qi++; render(); return; }
+        if (!learned || phase !== 'quiz') { submit(); return; }
+        var graded = items.map(function (x) { return { code: x.code, correct: answers[x.code] === x.meaningVi, answer: x.meaningVi }; });
+        result = { practice: true, lessonDone: true, total: graded.length, correct: graded.filter(function (g) { return g.correct; }).length, results: graded };
+        phase = 'result'; render();
         return;
       }
       if (t.closest('[data-core-again]')) load();

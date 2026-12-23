@@ -21,12 +21,6 @@ public class JpathPartsController {
 
     private final JpathPartsService partsService;
 
-    /** Owner 06/11: whether to offer the short warm-up on the level below the newly opened one. */
-    @GetMapping("/warmup")
-    public ResponseEntity<ApiResponse<JpathPartsService.Warmup>> warmup(@AuthenticationPrincipal UserPrincipal user) {
-        return ResponseEntity.ok(ApiResponse.ok("OK", partsService.warmup(user.userId())));
-    }
-
     /** Owner 06/11: the Smart Test result the active path was made from ("Đầu vào" on the Stats page). */
     @GetMapping("/entry-result")
     public ResponseEntity<ApiResponse<JpathPartsService.EntryResult>> entryResult(@AuthenticationPrincipal UserPrincipal user) {
@@ -95,12 +89,13 @@ public class JpathPartsController {
 
     @GetMapping("/parts")
     public ResponseEntity<ApiResponse<JpathPartsService.Parts>> parts(@AuthenticationPrincipal UserPrincipal user,
-            @RequestParam String tab) {
+            @RequestParam(required = false) String tab) {
+        // 15/12: a missing or unknown tab answers 400 in the shared envelope, not an empty body
         JpathTab t;
         try {
-            t = JpathTab.valueOf(tab.trim().toUpperCase(Locale.ROOT));
+            t = JpathTab.valueOf(tab == null ? "" : tab.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            t = null;
+            throw new com.jlas.common.exception.ApiException(com.jlas.common.exception.ErrorCode.JPATH_TAB_INVALID);
         }
         return ResponseEntity.ok(ApiResponse.ok("OK", partsService.parts(user.userId(), t)));
     }

@@ -39,6 +39,7 @@
    * credits - held, and every coin that lands releases its share, so the number climbs with the coins.
    */
   var chipState = { credits: null, streak: null, shown: null, held: 0, streakHeld: null };
+  var creditRevision = 0;
   var pendingCheck = null;
 
   // ---------- small helpers ----------
@@ -257,6 +258,7 @@
     if (!values) return;
     if (values.credits !== undefined && values.credits !== null) {
       chipState.credits = Number(values.credits);
+      creditRevision++;
       if (renderCredits(animate ? 900 : 0)) bump('credits');
     }
     if (values.streak !== undefined && values.streak !== null) {
@@ -272,9 +274,12 @@
 
   async function refreshChip(animate) {
     if (!loggedIn()) return null;
+    var revision = creditRevision;
     try {
       var summary = await api('/api/mission/summary');
-      setChip({ credits: summary.creditBalance, streak: summary.currentStreak }, animate);
+      // A summary requested before a balance update may arrive after it.
+      setChip({ credits: revision === creditRevision ? summary.creditBalance : undefined,
+        streak: summary.currentStreak }, animate);
       return summary;
     } catch (e) {
       return null;

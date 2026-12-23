@@ -92,9 +92,11 @@
       action = '<button type="button" class="jp-btn jp-btn--primary" data-skill-start="' + esc(card.skill) + '">Bắt đầu '
         + esc(s.name) + '</button>';
     } else {
-      action = '<p class="jp-muted">Buổi chính mở vào ngày kỹ năng. Hôm nay bạn vẫn học lại được từng dạng bên dưới.</p>';
+      action = '<p class="jp-muted">Mở vào ngày kỹ năng.</p>';
     }
     var activeToday = Boolean((o && o.skillDay) || card.doneToday || card.openSessionId != null);
+    // a passed level has no skill day left to wait for: the list of types below is for reviewing
+    if (o && o.stage === 'PASSED' && !activeToday) return '';
     return '<div class="jp-skill-card' + (card.doneToday ? ' is-done' : '') + '">'
       + '<p class="jp-skill-card__kicker">' + (activeToday ? 'Buổi hôm nay' : 'Buổi ngày kỹ năng') + '</p>'
       + '<p class="jp-skill-card__type"><strong>' + esc(name) + '</strong>' + ja + '</p>'
@@ -151,8 +153,7 @@
     return '<div class="jp-skills__readiness"><h3 class="jp-skills__sub">Sẵn sàng thi</h3><ul>'
       + '<li>Dạng câu đã làm: ' + esc(num(r.typesDone)) + '/' + esc(num(r.typesTotal)) + '</li>'
       + '<li>Luyện thi phần Đọc (2 lần gần nhất): ' + reading + '</li>'
-      + '<li>Luyện thi phần Nghe (2 lần gần nhất): ' + listening + '</li></ul>'
-      + '<p class="jp-muted">Cần làm mỗi dạng ít nhất một lần và đạt 2 lần luyện thi gần nhất của mỗi phần.</p></div>';
+      + '<li>Luyện thi phần Nghe (2 lần gần nhất): ' + listening + '</li></ul></div>';
   }
 
   function comingSoonHtml() {
@@ -163,10 +164,8 @@
   function tabHtml(o) {
     if (!hasContent(o)) return comingSoonHtml();
     return '<h2 class="jp-section-title">Đọc · Nghe ' + esc(o.level || '') + '</h2>' + bannerHtml(o)
-      + '<p class="jp-muted jp-skills__how">Mỗi ngày kỹ năng, hệ thống chọn dạng tiếp theo theo thứ tự đề thi; dạng còn yếu'
-      + ' sẽ được ôn lại. Bấm Học lại ở bất kỳ dạng nào để xem lại lý thuyết và luyện từ đầu.</p>'
       + '<div class="jp-skill-groups">' + groupHtml('READING', o.reading, o) + groupHtml('LISTENING', o.listening, o) + '</div>'
-      + '<details class="jp-skills__more"><summary>Luyện thi theo phần và mức sẵn sàng thi</summary>'
+      + '<details class="jp-skills__more"><summary>Luyện thi theo phần' + (o.readiness ? ' và mức sẵn sàng thi' : '') + '</summary>'
       + actionsHtml(o) + readinessHtml(o.readiness) + '</details>'
       + '<div data-jpath-mock-card></div><p class="jp-skills__msg" role="alert" data-skill-msg hidden></p>';
   }
@@ -247,6 +246,15 @@
       el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc((e && (e.code || e.status) && e.message) || 'Không tải được phần Đọc · Nghe.') + '</p>';
       return null;
     });
+  }
+
+  if (root.document && typeof root.document.addEventListener === 'function' && typeof module === 'undefined') {
+    var start = function () {
+      var el = root.document.querySelector('[data-jpath-skills-page]');
+      if (el) mount(el, {});
+    };
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
+    else start();
   }
 
   return { bannerHtml: bannerHtml, cardHtml: cardHtml, typesHtml: typesHtml, groupHtml: groupHtml, actionsHtml: actionsHtml,

@@ -44,6 +44,10 @@
     var card = document.createElement('article');
     card.className = 'jlpt-history-entry';
 
+    var answered = Number(entry.answeredQuestions || 0);
+    var totalQuestions = Number(entry.totalQuestions || 0);
+    var status = entry.passed ? 'ĐẠT' : 'CHƯA ĐẠT';
+
     var head = document.createElement('div');
     head.className = 'jlpt-history-entry__head';
     var title = document.createElement('div');
@@ -55,9 +59,8 @@
     name.textContent = entry.examTitle || entry.examCode;
     title.append(level, name);
     var result = document.createElement('strong');
-    var hasEstimatedScore = entry.totalScore != null;
-    result.className = 'jlpt-history-entry__result' + (!hasEstimatedScore || !entry.fullAttempt ? ' is-partial' : (entry.passed ? ' is-pass' : ' is-fail'));
-    result.textContent = !hasEstimatedScore ? 'KẾT QUẢ CŨ' : (!entry.fullAttempt ? 'LUYỆN PHẦN' : (entry.passed ? 'ĐẠT' : 'TRƯỢT'));
+    result.className = 'jlpt-history-entry__result ' + (entry.passed ? 'is-pass' : 'is-fail');
+    result.textContent = status;
     head.append(title, result);
 
     var meta = document.createElement('div');
@@ -71,19 +74,21 @@
     var score = document.createElement('div');
     score.className = 'jlpt-history-entry__score';
     var correct = document.createElement('strong');
-    correct.textContent = entry.totalScore == null
-      ? entry.correctAnswers + ' / ' + entry.totalQuestions + ' câu'
-      : entry.totalScore + (entry.fullAttempt ? ' / 180 điểm ước tính' : ' / 60 điểm phần');
+    var scoreMaximum = entry.fullAttempt ? 180 : 60;
+    correct.textContent = entry.totalScore != null
+      ? entry.totalScore + ' / ' + scoreMaximum + ' điểm ước tính'
+      : entry.correctAnswers + ' / ' + entry.totalQuestions + ' câu';
     var detail = document.createElement('span');
-    detail.textContent = ' · đúng ' + entry.correctAnswers + ' câu · đã trả lời ' + entry.answeredQuestions + '/' + entry.totalQuestions;
-    var percent = document.createElement('b');
-    percent.textContent = Number(entry.scorePercent || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + '%';
-    score.append(correct, detail, percent);
+    detail.textContent = 'Đúng ' + (entry.correctAnswers || 0) + ' câu · đã trả lời ' + answered + '/' + totalQuestions;
+    score.append(correct, detail);
     var review = document.createElement(entry.reviewAvailable ? 'a' : 'span');
     review.className = 'jlpt-history-entry__review' + (entry.reviewAvailable ? '' : ' is-unavailable');
-    review.textContent = entry.reviewAvailable ? 'Xem chi tiết bài làm' : 'Lần làm này chưa lưu dữ liệu chi tiết';
+    review.textContent = entry.reviewAvailable ? 'Xem chi tiết bài làm →' : 'Lần làm này chưa lưu dữ liệu chi tiết';
     if (entry.reviewAvailable) review.href = '/jlpt/exam?code=' + encodeURIComponent(entry.examCode) + '&history=' + encodeURIComponent(entry.id);
-    card.append(head, meta, score, review);
+    var action = document.createElement('div');
+    action.className = 'jlpt-history-entry__action';
+    action.append(review);
+    card.append(head, meta, score, action);
     return card;
   }
 

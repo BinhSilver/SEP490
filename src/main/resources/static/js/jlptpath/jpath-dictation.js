@@ -74,15 +74,14 @@
         + encodeURIComponent(line.audioSlot)) + '">' + icon('play') + ' Nghe</button> ' : '';
     return '<div class="jp-dict-line" data-dict-line="' + esc(line.questionId) + '">' + audio
       + (line.locked ? resultHtml(line)
-        : maskHtml(line.mask, line.questionId) + ' <button type="button" class="jp-btn jp-btn--primary" data-dict-check="'
+        : maskHtml(line.mask, line.questionId) + ' <button type="button" class="jp-btn jp-btn--primary jp-btn--check" data-dict-check="'
           + esc(line.questionId) + '">Kiểm tra</button>') + '</div>';
   }
 
   function viewHtml(view) {
     var lines = list(view && view.skill && view.skill.dictation);
     var all = lines.length > 0 && lines.every(function (l) { return l.locked; });
-    return '<section class="jp-skill-block"><h2>Chép chính tả</h2><p class="jp-muted">Nghe rồi điền chữ còn thiếu. Gõ kana '
-      + 'hoặc chữ Hán đều được; sai nhẹ (ん, っ, trường âm) vẫn tính đúng.</p>'
+    return '<section class="jp-skill-block"><h2>Chép chính tả</h2><p class="jp-muted">Nghe và điền chỗ trống (kana hoặc chữ Hán).</p>'
       + lines.map(function (l) { return lineHtml(l, view.token); }).join('')
       + (view.status === 'ISSUED' ? '<button type="button" class="jp-btn jp-btn--primary" data-dict-submit'
         + (all ? '' : ' disabled') + '>Nộp phần chép</button>' : '')

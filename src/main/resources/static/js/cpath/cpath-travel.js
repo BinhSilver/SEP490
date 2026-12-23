@@ -90,7 +90,7 @@
     }).join('');
     return '<header class="jp-page-head"><h1 class="jp-page-head__title">Sổ câu cấp tốc</h1>'
       + '<p class="jp-page-head__lede">Câu cứu cánh theo từng nơi trong chuyến đi. Bấm vào câu để nghe; mở ngay khi cần nói.</p></header>'
-      + (root.CpathAudio ? root.CpathAudio.sliderHtml({ compact: true }) : '')
+      // owner 10/12: the speed lives in Cài đặt (mockup trang-29 has no slider)
       + '<div class="cp-pb__tools">' + chips
       + '<button type="button" class="cp-btn-ghost" data-pb-romaji aria-pressed="' + (romaji ? 'true' : 'false') + '">Romaji</button></div>'
       + (total ? body : '<p class="jp-side__note">Chưa có câu nào.</p>')
@@ -153,7 +153,7 @@
   function gameStartHtml(data, view) {
     var n = (data.questions || []).length;
     return '<header class="jp-page-head cp-game__head"><h1 class="jp-page-head__title">Trò chơi nghe nhanh</h1>'
-      + '<p class="jp-page-head__lede">Nghe từ hoặc câu du lịch rồi chọn nghĩa đúng. Đúng liên tiếp được cộng điểm chuỗi; sai thì chuỗi về 0.</p></header>'
+      + '<p class="jp-page-head__lede">Nghe từ hoặc câu đã học rồi chọn nghĩa đúng. Đúng liên tiếp được cộng điểm chuỗi; sai thì chuỗi về 0.</p></header>'
       + '<section class="jp-card cp-game cp-game__start">'
       + '<ul class="cp-game__tiles">'
       + '<li><strong>' + esc(data.seconds || 60) + ' giây</strong><span>mỗi lượt chơi</span></li>'
@@ -296,6 +296,11 @@
         if (root.CpathAudio) root.CpathAudio.fromDisplay(data.display);
         render();
       }).catch(function (e) {
+        // QA 27/11 G1: a Free account got 403 and the skeleton stayed; say it is a Premium part
+        if (e && (e.status === 403 || e.code === 'CPATH_PREMIUM_REQUIRED')) { el.innerHTML = '<section class="jp-premium-box" role="note"><img src="/images/mascots/kitsu/kitsu-announcing.webp" alt="" width="56" height="56">'
+          + '<div><p class="jp-premium-box__title">Phần này dành cho tài khoản Premium</p>'
+          + '<p class="jp-premium-box__text">Nâng cấp Premium để luyện phần này, hoặc quay về lộ trình để học tiếp.</p></div>'
+          + '<a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a> <a class="jp-btn" href="/learning?view=comm">Về lộ trình</a></section>'; return; }
         el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc(e && (e.code || e.status) && e.message || 'Chưa tải được trò chơi.') + '</p>';
       });
     }

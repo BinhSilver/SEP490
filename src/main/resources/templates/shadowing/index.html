@@ -7,7 +7,7 @@
     <title>Thư viện luyện nghe | KotsuKotsu</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="/css/tokens.css?v=20261125-largescreen"/>
+    <link rel="stylesheet" href="/css/tokens.css?v=20261128-vi-font2"/>
     <link rel="stylesheet" href="/css/theme-bridge.css"/>
     <link rel="stylesheet" href="/css/base.css?v=20261125-largescreen"/>
     <link rel="stylesheet" href="/shadowing/css/styles.css?v=20261116-bin">
@@ -20,102 +20,105 @@
     <link rel="stylesheet" href="/shadowing/css/library-mobile.css?v=20261030-history">
     <link rel="stylesheet" href="/css/components/select.css?v=20261125-largescreen">
     <script defer src="/js/components/select.js?v=20261125-icons-vi"></script>
-    <link rel="stylesheet" href="/shadowing/css/library-standard.css?v=20261123-ghost-favorite">
+    <link rel="stylesheet" href="/shadowing/css/library-standard.css?v=20261219-bookmark">
 </head>
-<body data-mobile-adapt="owned" id="jlabBasePage" class="shadowing-ui-standard jl-ui-kit page-shadowing page-shadowing-library">
+<body data-mobile-adapt="owned" id="jlabBasePage" class="shadowing-ui-standard jl-ui-kit page-shadowing page-shadowing-library" th:attr="data-ai-allowance-enabled=${aiAllowanceEnabled}">
     <div id="jlabBaseShellMount"></div>
 
     <main id="jlabBaseContent" class="container">
         <section>
-            <div class="search-bar">
-                <input type="search" id="search-input" autocomplete="off" class="search-input" aria-label="Tìm video hoặc câu thoại" placeholder="Tìm theo chủ đề, tiêu đề, câu thoại...">
-                <select id="category-filter" autocomplete="off" class="form-input form-select" style="width:auto; border-radius:9999px;" aria-label="Lọc theo hình thức">
-                    <option value="">Mọi hình thức</option>
-                    <option value="Podcast">Podcast</option>
-                    <option value="Anime">Anime</option>
-                    <option value="Drama">Phim kịch</option>
-                    <option value="News">Tin tức</option>
-                    <option value="Speech">Bài phát biểu</option>
-                    <option value="Daily">Hàng ngày</option>
-                    <option value="Story">Truyện</option>
-                    <option value="JLPT">JLPT</option>
-                </select>
-                <select id="genre-filter" autocomplete="off" class="form-input form-select" style="width:auto; border-radius:9999px;" aria-label="Lọc theo thể loại">
-                    <option value="">Mọi thể loại</option>
-                    <option th:each="genre : ${shadowingGenres}" th:value="${genre.code()}" th:text="${genre.label()}">Hành động</option>
-                </select>
-                <select id="level-filter" autocomplete="off" class="form-input form-select" style="width:auto; border-radius:9999px;" aria-label="Lọc theo cấp độ JLPT">
-                    <option value="">Mọi cấp độ</option>
-                    <option value="N5">N5</option>
-                    <option value="N4">N4</option>
-                    <option value="N3">N3</option>
-                    <option value="N2">N2</option>
-                    <option value="N1">N1</option>
-                </select>
-                <select id="sort-select" autocomplete="off" aria-label="Sắp xếp thư viện" class="form-input form-select" style="width:auto; border-radius:9999px;">
-                    <option value="popular" selected>Phổ biến</option>
-                    <option value="newest">Mới nhất</option>
-                    <option value="title">Tên A-Z</option>
-                    <option value="rating">Đánh giá cao nhất</option>
-                    <option value="views">Lượt xem nhiều nhất</option>
-                    <option value="duration-asc">Ngắn nhất</option>
-                    <option value="duration-desc">Dài nhất</option>
-                </select>
-                <button type="button" id="library-filter-toggle" class="library-filter-toggle" aria-label="Bộ lọc" aria-expanded="false" aria-controls="library-filter-panel" title="Bộ lọc">
-                    <i class="fa-solid fa-sliders" aria-hidden="true"></i><span class="library-filter-label" aria-hidden="true">Bộ lọc</span><span id="library-filter-count" hidden></span>
-                </button>
-                <div id="library-filter-panel" class="library-filter-panel" role="region" aria-label="Lọc thư viện" hidden>
-                    <div class="library-filter-header"><strong>Bộ lọc</strong><button id="library-filter-reset" type="button">Đặt lại</button><button id="library-filter-close" type="button" aria-label="Đóng bộ lọc"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+            <div class="library-toolbar">
+                <div class="search-bar">
+                    <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+                    <input type="search" id="search-input" autocomplete="off" class="search-input" aria-label="Tìm video hoặc câu thoại" placeholder="Tìm theo chủ đề, tiêu đề, câu thoại...">
+                    <select id="category-filter" autocomplete="off" class="form-input form-select" style="width:auto; border-radius:9999px;" aria-label="Lọc theo hình thức">
+                        <option value="">Mọi hình thức</option>
+                        <option value="Podcast">Podcast</option>
+                        <option value="Anime">Anime</option>
+                        <option value="Drama">Phim kịch</option>
+                        <option value="News">Tin tức</option>
+                        <option value="Speech">Bài phát biểu</option>
+                        <option value="Daily">Hàng ngày</option>
+                        <option value="Story">Truyện</option>
+                        <option value="JLPT">JLPT</option>
+                    </select>
+                    <select id="genre-filter" autocomplete="off" class="form-input form-select" style="width:auto; border-radius:9999px;" aria-label="Lọc theo thể loại">
+                        <option value="">Mọi thể loại</option>
+                        <option th:each="genre : ${shadowingGenres}" th:value="${genre.code()}" th:text="${genre.label()}">Hành động</option>
+                    </select>
+                    <select id="level-filter" autocomplete="off" class="form-input form-select" style="width:auto; border-radius:9999px;" aria-label="Lọc theo cấp độ JLPT">
+                        <option value="">Mọi cấp độ</option>
+                        <option value="N5">N5</option>
+                        <option value="N4">N4</option>
+                        <option value="N3">N3</option>
+                        <option value="N2">N2</option>
+                        <option value="N1">N1</option>
+                    </select>
+                    <select id="sort-select" autocomplete="off" aria-label="Sắp xếp thư viện" class="form-input form-select" style="width:auto; border-radius:9999px;">
+                        <option value="popular" selected>Phổ biến</option>
+                        <option value="newest">Mới nhất</option>
+                        <option value="title">Tên A-Z</option>
+                        <option value="rating">Đánh giá cao nhất</option>
+                        <option value="views">Lượt xem nhiều nhất</option>
+                        <option value="duration-asc">Ngắn nhất</option>
+                        <option value="duration-desc">Dài nhất</option>
+                    </select>
+                    <button type="button" id="library-filter-toggle" class="library-filter-toggle" aria-label="Bộ lọc" aria-expanded="false" aria-controls="library-filter-panel" title="Bộ lọc">
+                        <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span class="library-filter-label" aria-hidden="true">Bộ lọc</span><span id="library-filter-count" hidden></span>
+                    </button>
+                    <div id="library-filter-panel" class="library-filter-panel" role="region" aria-label="Lọc thư viện" hidden>
+                        <div class="library-filter-header"><strong>Bộ lọc</strong><button id="library-filter-reset" type="button">Đặt lại</button><button id="library-filter-close" type="button" aria-label="Đóng bộ lọc"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+                    </div>
+                </div>
+
+                <div class="library-navigation">
+                    <!-- Giống Flashcard: Công khai / Của tôi -->
+                    <div class="library-tabs library-tabs-scope" role="tablist">
+                        <button type="button" class="tab-btn active" data-scope="public" role="tab">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></svg> Công khai
+                        </button>
+                        <button type="button" class="tab-btn" data-scope="my" role="tab">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1.3c0-3.2 3.1-5.2 7.5-5.2s7.5 2 7.5 5.2V21"/></svg> Của tôi
+                        </button>
+                        <button type="button" class="tab-btn" data-scope="favorites" role="tab">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C9 18.2 2.5 13.6 2.5 8.7A5.2 5.2 0 0 1 12 5.8a5.2 5.2 0 0 1 9.5 2.9c0 4.9-6.5 9.5-9.5 11.8Z"/></svg> Yêu thích
+                        </button>
+                        <button type="button" class="tab-btn" data-scope="history" role="tab">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v5h5M3.4 9a9 9 0 1 1 .6 7M12 7v5l3.5 2"/></svg> Lịch sử
+                        </button>
+                        <button type="button" class="tab-btn" id="series-tab" role="tab">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h15M3 11h10M3 17h7"/><path d="m16 13 6 4-6 4z" fill="currentColor" stroke-width="1.2"/></svg> Danh sách
+                        </button>
+                    </div>
+
+                    <!-- Lọc trạng thái — chủ yếu cho tab Của tôi -->
+                    <div class="library-tabs library-tabs-status" id="status-tabs" hidden>
+                        <button type="button" class="tab-btn active" data-status="">Tất cả</button>
+                        <button type="button" class="tab-btn" data-status="READY">Sẵn sàng</button>
+                        <button type="button" class="tab-btn" data-status="DRAFT">Bản nháp</button>
+                        <button type="button" class="tab-btn" data-status="PROCESSING">Đang xử lý</button>
+                        <button type="button" class="tab-btn" data-status="FAILED">Đã dừng / lỗi</button>
+                    </div>
+
+                    <button type="button" class="history-clear-btn" id="history-clear" hidden>
+                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Xoá toàn bộ lịch sử
+                    </button>
+
+                    <div class="library-tabs__actions">
+                        <a href="/shadowing/progress" class="button-icon-circular" title="Tiến độ của tôi" aria-label="Tiến độ của tôi">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9" rx="1.3"/><rect x="10" y="7" width="4" height="14" rx="1.3"/><rect x="17" y="3" width="4" height="18" rx="1.3"/></svg>
+                        </a>
+                        <button type="button" id="create-series-btn" class="button-icon-circular" title="Tạo series từ video của tôi" aria-label="Tạo series">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="3"/><path d="M6 5h12M9 2h6m-8 12.5h10M12 12v5"/></svg>
+                        </button>
+                        <button type="button" class="library-upload button-icon-circular" onclick="window.location.href='/shadowing/upload'" title="Tạo mới" aria-label="Tạo mới">
+                            <svg class="library-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="library-navigation">
-                <!-- Giống Flashcard: Công khai / Của tôi -->
-                <div class="library-tabs library-tabs-scope" role="tablist">
-                    <button type="button" class="tab-btn active" data-scope="public" role="tab">
-                        <i class="fa-solid fa-globe"></i> Công khai
-                    </button>
-                    <button type="button" class="tab-btn" data-scope="my" role="tab">
-                        <i class="fa-solid fa-user"></i> Của tôi
-                    </button>
-                    <button type="button" class="tab-btn" data-scope="favorites" role="tab">
-                        <i class="fa-solid fa-star"></i> Yêu thích
-                    </button>
-                    <button type="button" class="tab-btn" data-scope="history" role="tab">
-                        <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử
-                    </button>
-                    <button type="button" class="tab-btn" id="series-tab" role="tab">
-                        <i class="fa-solid fa-list"></i> Danh sách
-                    </button>
-                </div>
-
-                <!-- Lọc trạng thái — chủ yếu cho tab Của tôi -->
-                <div class="library-tabs library-tabs-status" id="status-tabs" hidden>
-                    <button type="button" class="tab-btn active" data-status="">Tất cả</button>
-                    <button type="button" class="tab-btn" data-status="READY">Sẵn sàng</button>
-                    <button type="button" class="tab-btn" data-status="DRAFT">Bản nháp</button>
-                    <button type="button" class="tab-btn" data-status="PROCESSING">Đang xử lý</button>
-                    <button type="button" class="tab-btn" data-status="FAILED">Đã dừng / lỗi</button>
-                </div>
-
-                <button type="button" class="history-clear-btn" id="history-clear" hidden>
-                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Xoá toàn bộ lịch sử
-                </button>
-
-                <div class="library-tabs__actions">
-                    <a href="/shadowing/progress" class="button-icon-circular" title="Tiến độ của tôi" aria-label="Tiến độ của tôi">
-                        <i class="fa-solid fa-chart-column"></i>
-                    </a>
-                    <button type="button" id="create-series-btn" class="button-icon-circular" title="Tạo series từ video của tôi" aria-label="Tạo series">
-                        <i class="fa-solid fa-list-check"></i>
-                    </button>
-                    <button type="button" onclick="window.location.href='/shadowing/upload'" class="button-icon-circular" title="Tạo mới" aria-label="Tạo mới">
-                        <i class="fa-solid fa-plus"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div id="video-grid" class="video-grid"></div>
+            <div id="video-grid" class="video-grid" aria-busy="true"><span class="shd-sk-sr">Thư viện đang tải</span><div class="shd-sk-card" aria-hidden="true"><i class="shd-sk shd-sk--media"></i><i class="shd-sk shd-sk--l1"></i><i class="shd-sk shd-sk--l2"></i><i class="shd-sk shd-sk--l3"></i></div><div class="shd-sk-card" aria-hidden="true"><i class="shd-sk shd-sk--media"></i><i class="shd-sk shd-sk--l1"></i><i class="shd-sk shd-sk--l2"></i><i class="shd-sk shd-sk--l3"></i></div><div class="shd-sk-card" aria-hidden="true"><i class="shd-sk shd-sk--media"></i><i class="shd-sk shd-sk--l1"></i><i class="shd-sk shd-sk--l2"></i><i class="shd-sk shd-sk--l3"></i></div><div class="shd-sk-card" aria-hidden="true"><i class="shd-sk shd-sk--media"></i><i class="shd-sk shd-sk--l1"></i><i class="shd-sk shd-sk--l2"></i><i class="shd-sk shd-sk--l3"></i></div><div class="shd-sk-card" aria-hidden="true"><i class="shd-sk shd-sk--media"></i><i class="shd-sk shd-sk--l1"></i><i class="shd-sk shd-sk--l2"></i><i class="shd-sk shd-sk--l3"></i></div><div class="shd-sk-card" aria-hidden="true"><i class="shd-sk shd-sk--media"></i><i class="shd-sk shd-sk--l1"></i><i class="shd-sk shd-sk--l2"></i><i class="shd-sk shd-sk--l3"></i></div></div>
             <nav id="video-pagination" class="library-pagination" aria-label="Phân trang video" hidden></nav>
             <div id="series-grid" class="video-grid" hidden></div>
             <nav id="series-pagination" class="library-pagination" aria-label="Phân trang danh sách" hidden></nav>
@@ -157,7 +160,7 @@
     <script src="/shadowing/js/client.js?v=20261109-kotsu"></script>
     <script src="/shadowing/js/confirm-modal.js?v=20261116-bin-cycle"></script>
     <script src="/shadowing/js/library-controls.js?v=20261123-text-nav"></script>
-    <script src="/shadowing/js/library.js?v=20261116-bin-reload"></script>
+    <script src="/shadowing/js/library.js?v=20261218-facts"></script>
     <script src="/shadowing/js/series-library.js?v=20261017-genres"></script>
 </body>
 </html>

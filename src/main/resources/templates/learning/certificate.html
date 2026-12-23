@@ -1,59 +1,48 @@
 <!DOCTYPE html>
 <html id="jlabBaseDocument" lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: standard('Chứng chỉ thành tựu - KotsuKotsu', 'certificate')}"></head>
-<body id="jlabBasePage" class="app-body certificate-body journey-ui">
+<head th:replace="~{fragments/head :: standard('Chứng nhận lộ trình JLPT - KotsuKotsu', null)}"></head>
+<body id="jlabBasePage" class="app-body certificate-body journey-ui"><link rel="stylesheet" th:href="@{/css/pages/jpath-shinkansen.css(v=20261210-sk)}" />
 <div id="jlabBaseShellMount"></div>
 
-<main id="jlabBaseContent" class="certificate-page">
-    <section class="cert-card">
-        <div class="cert-frame">
-            <p class="cert-eyebrow">KotsuKotsu · Chứng nhận thành tựu nội bộ</p>
-            <p class="cert-kanji" aria-hidden="true" th:text="${targetLevel}">N4</p>
-            <h1>Chứng chỉ hoàn thành lộ trình</h1>
-            <div class="cert-ribbon" aria-hidden="true"><span>修了 · HOÀN THÀNH · 修了 · HOÀN THÀNH · 修了 · HOÀN THÀNH ·&nbsp;</span><span>修了 · HOÀN THÀNH · 修了 · HOÀN THÀNH · 修了 · HOÀN THÀNH ·&nbsp;</span></div>
-            <p class="cert-level">Cấp độ đạt được: <strong th:text="${targetLevel}">N4</strong></p>
-            <p class="cert-date">
-                Ngày hoàn thành:
-                <strong th:text="${#temporals.format(completedAt, 'dd/MM/yyyy')}">01/01/2026</strong>
-            </p>
-            <span class="cert-seal" aria-hidden="true">合格</span>
-            <p class="cert-disclaimer">
-                Đây là chứng nhận thành tựu học tập nội bộ của KotsuKotsu, không phải điểm số hay chứng chỉ
-                JLPT chính thức.
-            </p>
+<main id="jlabBaseContent" class="certificate-page cert-sk jp-sk-sub">
+    <!-- owner 10/12 (mockup trang-9): one paper, 修了証, name line, foot with the 合格 hanko; data/links unchanged -->
+    <article class="cert-paper" th:aria-label="${'Chứng nhận hoàn thành chặng ' + targetLevel}">
+        <span class="cert-washi" aria-hidden="true"></span>
+        <div class="cert-title" lang="ja">修了証</div>
+        <div class="cert-title-vi"><span th:text="${'Lộ trình JLPT · ' + targetLevel + ' · Thành tựu học tập KotsuKotsu'}">Lộ trình JLPT · N5 · Thành tựu học tập KotsuKotsu</span><br><b>Chứng chỉ hoàn thành lộ trình</b></div>
+        <div class="cert-to">Trao cho người học</div>
+        <div class="cert-name" th:text="${learnerName != null ? learnerName : 'Người học'}">Người học</div>
+        <p class="cert-body">đã hoàn thành lộ trình và vượt qua bài Thi thử JLPT</p>
+        <div class="cert-foot">
+            <span>Cấp độ đạt được:<b><span th:text="${'JLPT ' + targetLevel}">JLPT N5</span><span th:if="${mockScore != null}" th:text="${' · Điểm thi thử ' + mockScore + '%'}"></span></b></span>
+            <span class="cert-hanko" aria-label="Con dấu KotsuKotsu"><svg viewBox="0 0 120 120" width="124" height="124" lang="ja">
+<defs><filter id="certInk"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter>
+<path id="certRing" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>
+<g filter="url(#certInk)" fill="#b347af" stroke="#b347af">
+<circle cx="60" cy="60" r="56" fill="none" stroke-width="4"/><circle cx="60" cy="60" r="50" fill="none" stroke-width="1.2"/>
+<text font-size="9.5" letter-spacing="2.2" stroke="none" font-weight="600"><textPath href="#certRing" startOffset="2%" th:text="${'KOTSUKOTSU ・ 模擬試験 ・ ' + #temporals.format(completedAt, 'yyyy') + ' ・ '}">KOTSUKOTSU ・ 模擬試験 ・ 2026 ・ </textPath></text>
+<circle cx="60" cy="60" r="34" stroke="none"/>
+<text x="60" y="65" text-anchor="middle" font-size="22" font-weight="700" fill="#fff8f8" stroke="none">合格</text>
+<text x="60" y="81" text-anchor="middle" font-size="8" font-weight="700" fill="#fff8f8" stroke="none" letter-spacing="1" th:text="${targetLevel}">N5</text>
+</g></svg></span>
+            <span class="r">Ngày hoàn thành<b th:text="${#temporals.format(completedAt, 'dd/MM/yyyy')}">01/01/2026</b></span>
         </div>
-        <button class="cert-print-button" type="button" onclick="window.print()">In / Lưu PDF</button>
-    </section>
+        <div class="cert-code">Thành tựu học tập nội bộ của KotsuKotsu — không phải chứng chỉ JLPT chính thức.</div>
+    </article>
+    <div class="cert-acts">
+        <button class="tkbtn" type="button" onclick="window.print()"><span class="tkbtn__l"><small lang="ja">印刷</small>In / Lưu PDF</span><span class="tkbtn__r">In</span></button>
+        <a class="cert-chip" th:if="${examUrl != null}" th:href="${examUrl}">Xem bài thi đạt</a>
+        <a class="cert-chip" th:href="@{/learning(view='jlpt',pathId=${pathId})}" th:text="${nextLevel != null ? 'Học tiếp cấp ' + nextLevel : 'Về lộ trình JLPT'}">Về lộ trình JLPT</a>
+        <details class="cert-more"><summary>Chi tiết &amp; bước tiếp theo</summary>
+            <p><a th:href="@{/learning/jlpt/levels/{lvl}/summary(lvl=${targetLevel},pathId=${pathId})}">Xem tổng kết cấp</a> · <a th:href="@{/learning/jlpt/settings(pathId=${pathId})}">Đổi cấp mục tiêu</a> · <a th:href="@{/learning/comm/survey}">Khám phá lộ trình Giao tiếp</a></p>
+        </details>
+    </div>
 </main>
 <!-- F220: the team's shared site footer -->
 <th:block th:replace="~{fragments/site-footer :: footer}"></th:block>
 
-<style>
-    @media print {
-        #jlabBaseShellMount, .certificate-page nav, .cert-print-button { display: none !important; }
-        .cert-card, .cert-ribbon span { animation: none !important; }
-    }
-    .certificate-page { display: flex; justify-content: center; padding: 48px 16px; }
-    .cert-card { max-width: 680px; width: 100%; text-align: center; animation: certRise .7s ease-out both; }
-    .cert-frame { position: relative; padding: 44px 32px 36px; border: 2px solid var(--color-primary);
-        border-radius: 12px; outline: 1px solid var(--color-primary); outline-offset: -10px; overflow: hidden; }
-    .cert-eyebrow { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.8rem; color: var(--color-on-surface-variant); }
-    .cert-kanji { margin: 8px 0 0; font-size: clamp(4rem, 14vw, 7rem); line-height: 1; font-weight: 800;
-        color: var(--color-primary); letter-spacing: 0.04em; }
-    .cert-frame h1 { margin: 12px 0 18px; letter-spacing: 0.06em; text-transform: uppercase; font-size: clamp(1.1rem, 3.5vw, 1.5rem); }
-    .cert-ribbon { display: flex; width: max-content; margin: 0 -32px 20px; padding: 6px 0; white-space: nowrap;
-        background: var(--color-primary); color: var(--color-on-primary); font-size: .8rem; letter-spacing: .1em; }
-    .cert-ribbon span { animation: certMarquee 18s linear infinite; }
-    .cert-seal { position: absolute; right: 24px; bottom: 64px; width: 64px; height: 64px; display: grid; place-items: center;
-        border: 2px solid var(--color-primary); border-radius: 50%; color: var(--color-primary); font-weight: 700;
-        transform: rotate(-12deg); opacity: .85; }
-    .cert-disclaimer { margin-top: 24px; font-size: 0.85rem; color: var(--color-on-surface-variant); }
-    .cert-print-button { margin-top: 24px; padding: 12px 24px; border-radius: 999px; border: none;
-        background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; cursor: pointer; }
-    @keyframes certMarquee { to { transform: translateX(-100%); } }
-    @keyframes certRise { from { opacity: 0; transform: translateY(16px); } }
-    @media (prefers-reduced-motion: reduce) { .cert-card, .cert-ribbon span { animation: none; } }
-    @media (max-width: 480px) { .cert-seal { position: static; margin: 12px auto 0; } }
-</style>
+<link rel="stylesheet" th:href="@{/css/pages/jpath-sk-sub.css(v=20261210)}" /><link rel="stylesheet" th:href="@{/css/pages/cert-sk.css(v=20261210)}" />
+<script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
+<script th:src="@{/js/jlptpath/jpath-sakura.js(v=20261215)}"></script>
 </body>
 </html>

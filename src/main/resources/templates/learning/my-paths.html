@@ -4,21 +4,30 @@
      total minutes per day and pause / resume per path. my-paths-page.js draws it from GET /api/learning/my-paths. -->
 <head th:replace="~{fragments/head :: standard('Lộ trình của tôi - KotsuKotsu', null)}"></head>
 <th:block th:replace="~{jlptpath/fragments/jpath :: assets('')}"></th:block>
+<link rel="stylesheet" th:href="@{/css/pages/jpath-sk-mypaths.css(v=${jpathAssetVersion})}">
 <body id="jlabBasePage" class="app-body jp-body">
 <div id="jlabBaseShellMount"></div>
 <main id="jlabBaseContent" class="jp-page mp-page" data-inline-dictionary>
-    <header class="mp-page__head">
-        <h1>Lộ trình của tôi</h1>
-    </header>
-    <div class="mp-root" data-mp-root aria-busy="true" aria-live="polite">
-        <p class="jp-skel jp-skel--map" role="status"><span class="jp-skel__sr">Đang tải lộ trình của bạn…</span><i class="jp-skel__b jp-skel__b--title"></i><i class="jp-skel__b jp-skel__b--bar"></i><i class="jp-skel__grid"><i class="jp-skel__b jp-skel__b--card"></i><i class="jp-skel__b jp-skel__b--card"></i></i></p>
+    <div class="jp-ws jp-ws--norail mp-workspace skp-workspace">
+        <!-- Shinkansen redesign (owner 10/12): mockup trang-2 has no side menu; tools live on the path map -->
+        <div class="jp-ws__main">
+            <header class="mp-page__head">
+                <h1>Lộ trình của tôi</h1>
+            </header>
+            <div class="mp-root" data-mp-root aria-busy="true" aria-live="polite">
+                <div class="jp-skel skp-layout skp-skel" role="status"><span class="jp-skel__sr">Đang tải lộ trình của bạn…</span><i class="jp-skel__b skp-skel__map"></i><div class="skp-skel__side"><i class="jp-skel__b skp-skel__today"></i><i class="jp-skel__b jp-skel__b--short"></i><i class="jp-skel__b skp-skel__line"></i><i class="jp-skel__b skp-skel__line"></i></div></div>
+            </div>
+            <p class="jp-skel__sr" data-mp-status role="status" aria-live="polite"></p>
+        </div>
     </div>
-    <p class="jp-skel__sr" data-mp-status role="status" aria-live="polite"></p>
 </main>
 <!-- F220: the team's shared site footer -->
 <th:block th:replace="~{fragments/site-footer :: footer}"></th:block>
 <th:block th:replace="~{jlptpath/fragments/jpath :: scripts}"></th:block>
 <script th:src="@{/js/learning/path-io-core.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/learning/learning-run.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/learning/jpath-japan-land.js(v=${jpathAssetVersion})}"></script>
+<script th:src="@{/js/learning/jpath-sk-mypaths.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/learning/my-paths-page.js(v=${jpathAssetVersion})}"></script>
 <script th:src="@{/js/jlab-base-shell.js(v=20261125-icons-vi)}"></script>
 <th:block th:replace="~{fragments/learning-fox :: fox}"></th:block>

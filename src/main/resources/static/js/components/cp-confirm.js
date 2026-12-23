@@ -29,6 +29,7 @@
   }
 
   function markup(options) {
+    if (options.allowance) return allowanceMarkup(options);
     var numbers = summary(options.cost, options.balance);
     var enough = numbers.shortBy === 0;
     var rows = '<div><dt>Tốn</dt><dd>' + numbers.cost + ' CP</dd></div>' +
@@ -46,7 +47,28 @@
       (enough ? '' : '<p class="cp-confirm__short">Bạn còn thiếu <strong>' + numbers.shortBy + ' CP</strong>.</p>') +
       option +
       '<div class="cp-confirm__actions"><button type="button" data-cp-cancel>Huỷ</button>' +
-      '<a href="' + UPGRADE_URL + '">Nâng cấp Pro</a>' + primary + '</div></div>';
+      '<a href="' + UPGRADE_URL + '">Nâng cấp gói Cao cấp</a>' + primary + '</div></div>';
+  }
+
+  function allowanceMarkup(options) {
+    var data = options.allowance;
+    var numbers = summary(data.cpNeeded, data.creditBalance);
+    var short = Math.max(numbers.shortBy, Number(data.cpShort) || 0);
+    var left = data.lowerThanOne ? 'Bạn còn dưới 1%. ' : data.percentLeft > 0 ? 'Bạn còn ' + Number(data.percentLeft) + '%. ' : '';
+    var balance = numbers.balance + ' CP' + (!short ? ' → ' + numbers.after + ' CP' : '');
+    var cap = data.earnedCapReached ? '<p>CP học được đã đổi đủ cho kỳ này, cần CP nạp.</p>' : '';
+    var option = !short && options.option
+      ? '<label class="cp-confirm__option"><input type="checkbox" data-cp-option><span>' + escapeHtml(options.option) + '</span></label>' : '';
+    var action = short
+      ? '<a class="cp-confirm__primary" href="' + TOP_UP_URL + '">Nạp CP</a>'
+      : '<button type="button" class="cp-confirm__primary" data-cp-ok>Dùng ' + numbers.cost + ' CP</button>';
+    return '<div class="cp-confirm__dialog" role="dialog" aria-modal="true" aria-labelledby="cpConfirmTitle">' +
+      '<h2 id="cpConfirmTitle">' + escapeHtml(options.title || 'Dung lượng AI không đủ') + '</h2>' +
+      '<p>' + left + 'Cần thêm <strong>' + numbers.cost + ' CP</strong>' +
+      (options.verb ? ' để ' + escapeHtml(options.verb) : '') + '. Số dư: ' + balance + '.</p>' +
+      (short ? '<p class="cp-confirm__short">Bạn còn thiếu <strong>' + short + ' CP</strong>.</p>' : '') +
+      cap + option + '<div class="cp-confirm__actions"><button type="button" data-cp-cancel>Để sau</button>' +
+      (short && !data.pro ? '<a href="' + UPGRADE_URL + '">Nâng cấp gói Cao cấp</a>' : '') + action + '</div></div>';
   }
 
   function open(options) {
@@ -58,21 +80,63 @@
       var previous = document.activeElement;
       function finish(confirmed) {
         var box = overlay.querySelector('[data-cp-option]');
-        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('keydown', onKey, true);
         overlay.remove();
         if (previous && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
         resolve({ confirmed: confirmed, option: !!(box && box.checked) });
       }
-      function onKey(event) { if (event.key === 'Escape') finish(false); }
+      function onKey(event) {
+        if (event.key === 'Escape') {
+          if (options && options.allowance) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+          finish(false);
+        } else if (event.key === 'Tab') {
+          var controls = Array.from(overlay.querySelectorAll('button, a[href], input'));
+          var first = controls[0], last = controls[controls.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      }
       overlay.addEventListener('click', function (event) {
         if (event.target === overlay || event.target.closest('[data-cp-cancel]')) finish(false);
         else if (event.target.closest('[data-cp-ok]')) finish(true);
       });
-      document.addEventListener('keydown', onKey);
+      document.addEventListener('keydown', onKey, true);
       var focus = overlay.querySelector('[data-cp-ok]') || overlay.querySelector('[data-cp-cancel]');
       if (focus) focus.focus();
     });
   }
 
-  return { summary: summary, markup: markup, open: open };
+  function isAllowance(result) {
+    return result.res.status === 402 && result.data.code === 'AI_ALLOWANCE_EXCEEDED' && !!result.data.data;
+  }
+
+  async function retryAllowance(result, send, presentation) {
+    var auto = typeof window !== 'undefined' ? window.JlasCpAutoPay : null;
+    var key = 'aiAllowance';
+    var attemptedAuto = false;
+    if (auto) await auto.sync();
+    while (isAllowance(result)) {
+      var quote = result.data.data;
+      if (!attemptedAuto && !quote.cpShort && auto && auto.covers(key, quote.cpNeeded)) {
+        attemptedAuto = true;
+        result = await send(quote.cpNeeded, true);
+      } else {
+        var choice = await open(Object.assign({}, presentation, {
+          allowance: quote,
+          option: auto && !auto.capReached(key, quote.cpNeeded) && quote.cpNeeded <= auto.DAILY_CAP
+            ? 'Không hỏi lại hôm nay (tự dùng tối đa ' + auto.DAILY_CAP + ' CP/ngày)' : ''
+        }));
+        if (!choice.confirmed) return null;
+        if (auto && choice.option && !auto.state(key).on) await auto.enable(key, quote.cpNeeded);
+        result = await send(quote.cpNeeded, false);
+      }
+    }
+    if (auto && result.res.ok && result.data.creditCharged > 0) auto.add(key, result.data.creditCharged);
+    return result;
+  }
+
+  return { summary: summary, markup: markup, open: open, isAllowance: isAllowance, retryAllowance: retryAllowance };
 });

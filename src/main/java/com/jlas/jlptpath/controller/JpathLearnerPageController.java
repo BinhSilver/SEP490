@@ -29,7 +29,7 @@ public class JpathLearnerPageController {
 
     private final JpathPathService paths;
 
-    /** Grammar lesson page; jpath-lists.js draws it from {@code GET /api/learning/jlpt/grammar/{code}}. */
+    /** Grammar lesson page; jpath-grammar-lesson.js draws it from {@code GET /api/learning/jlpt/grammar/{code}}. */
     @GetMapping("/learning/jlpt/grammar/{code}")
     public String grammar(@AuthenticationPrincipal UserPrincipal user, @PathVariable String code, Model model) {
         String blocked = guard(user);
@@ -37,11 +37,22 @@ public class JpathLearnerPageController {
             return blocked;
         }
         if (code == null || !GRAMMAR_CODE.matcher(code).matches()) {
-            return "redirect:/learning?tab=grammar";
+            return "redirect:/learning?view=jlpt";
         }
         model.addAttribute("layoutMode", "app");
         model.addAttribute("grammarCode", code);
         return "jlptpath/grammar-lesson";
+    }
+
+    /** Kana stage page; jpath-kana-stage.js draws it from {@code GET /api/learning/jlpt/kana-stage}. */
+    @GetMapping("/learning/jlpt/kana")
+    public String kana(@AuthenticationPrincipal UserPrincipal user, Model model) {
+        String blocked = guard(user);
+        if (blocked != null) {
+            return blocked;
+        }
+        model.addAttribute("layoutMode", "app");
+        return "jlptpath/kana";
     }
 
     /** Micro-check page; jpath-check.js draws it from {@code GET /api/learning/jlpt/checks/{token}}. */
@@ -80,9 +91,13 @@ public class JpathLearnerPageController {
      * {@code /learning?saved=1}, so an old link or bookmark to /done goes there too.
      */
     @GetMapping("/learning/jlpt/done")
-    public String done(@AuthenticationPrincipal UserPrincipal user) {
+    public String done(@AuthenticationPrincipal UserPrincipal user, Model model) {
+        // owner 10/12: the "Xong hôm nay" page is back (mockup trang-11), opened when the whole day is done;
+        // jpath-done.js shows "Phần hôm nay chưa xong" + a way back when the day is not finished yet
         String blocked = guard(user);
-        return blocked != null ? blocked : "redirect:/learning?saved=1";
+        if (blocked != null) return blocked;
+        model.addAttribute("layoutMode", "app");
+        return "jlptpath/done";
     }
 
     /**

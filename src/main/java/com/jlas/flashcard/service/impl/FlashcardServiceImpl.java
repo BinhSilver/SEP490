@@ -2,6 +2,8 @@ package com.jlas.flashcard.service.impl;
 
 import com.jlas.flashcard.util.KanaWords;
 
+import com.jlas.allowance.service.AiAllowanceService;
+import com.jlas.allowance.service.AllowanceFeature;
 import com.jlas.auth.entity.User;
 import com.jlas.auth.repository.UserRepository;
 import com.jlas.flashcard.ai.HanVietAiService;
@@ -41,7 +43,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -51,6 +56,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @Transactional
 public class FlashcardServiceImpl implements FlashcardService {
+    private static final int MAX_CARDS_PER_SET = 1_000;
+    public static final int MAX_AI_CARDS_PER_REQUEST = 50;
+    private static final String AI_REFERENCE_TYPE = "FLASHCARD_AI";
     private static final String TARGET = "FLASHCARD_SET";
     private final FlashcardSetRepository sets; private final FlashcardCardRepository cards; private final FlashcardFolderRepository folders;
     private final FlashcardCardProgressRepository progress; private final FlashcardUserSetStateRepository states;
@@ -67,6 +75,9 @@ public class FlashcardServiceImpl implements FlashcardService {
     private final com.jlas.game.service.AvatarFrameService frames;
     private final com.jlas.common.history.ViewHistoryRepository history;
     private final FlashcardSetStatsRepository setStats;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final PlatformTransactionManager transactionManager;
+    private final AiAllowanceService allowance;
     @Value("${upload.path.flashcard:uploads/flashcard}") private String uploadPath;
 
     @Override @Transactional(readOnly = true)
@@ -128,8 +139,9 @@ public class FlashcardServiceImpl implements FlashcardService {
         replaceCards(set, request.getCards()); moderateSetIfPublic(set, userId); return detail(set, userId);
     }
     @Override public SetDetailDto update(Long id, SetRequest request, Long userId) {
+        FlashcardSet set = ownerForCardUpdate(id, userId);
         if ("PUBLIC".equals(visibility(request.getVisibility()))) actionPolicy.assertCanAct(login(userId));
-        FlashcardSet set = owner(id, userId); validateComplete(request, set); set.setTitle(required(request.getTitle(), "Tên bộ thẻ"));
+        validateComplete(request, set); set.setTitle(required(request.getTitle(), "Tên bộ thẻ"));
         set.setDescription(blank(request.getDescription())); set.setThumbnailUrl(blank(request.getThumbnail())); set.setVisibility(visibility(request.getVisibility()));
         set.setFolder(folderOrNull(request.getFolderId(), userId));
         set.setDraft(false); sets.save(set); if (request.getCards() != null) replaceCards(set, request.getCards()); moderateSetIfPublic(set, userId); return detail(set, userId);
@@ -148,7 +160,7 @@ public class FlashcardServiceImpl implements FlashcardService {
     @Override public SetDetailDto updateDraft(Long id, DraftRequest request, Long userId) {
         DraftRequest value = request == null ? new DraftRequest() : request;
         validateDraft(value);
-        FlashcardSet set = owner(id, userId);
+        FlashcardSet set = ownerForCardUpdate(id, userId);
         set.setTitle(draftTitle(value.getTitle()));
         set.setDescription(blank(value.getDescription()));
         set.setThumbnailUrl(blank(value.getThumbnail()));
@@ -182,19 +194,26 @@ public class FlashcardServiceImpl implements FlashcardService {
         return detail(sets.save(set), userId);
     }
     @Override public SetDetailDto cloneSet(Long id, Long userId) {
-        FlashcardSet source = readable(id, userId); FlashcardSet copy = sets.save(FlashcardSet.builder().owner(user(userId)).title(source.getTitle()+" (copy)")
+        FlashcardSet source = readable(id, userId);
+        List<FlashcardCard> sourceCards = cards.findBySetIdOrderByPositionAscIdAsc(source.getId());
+        validateCardCount(sourceCards.size());
+        FlashcardSet copy = sets.save(FlashcardSet.builder().owner(user(userId)).title(source.getTitle()+" (copy)")
                 .description(source.getDescription()).thumbnailUrl(source.getThumbnailUrl()).visibility("PRIVATE").sourceSet(source).clonedAt(LocalDateTime.now()).build());
-        List<CardInput> inputs = cards.findBySetIdOrderByPositionAscIdAsc(source.getId()).stream().map(this::input).toList(); replaceCards(copy, inputs); return detail(copy, userId);
+        List<CardInput> inputs = sourceCards.stream().map(this::input).toList(); replaceCards(copy, inputs); return detail(copy, userId);
     }
     @Override @Transactional(readOnly = true) public SyncPreviewResponse syncPreview(Long id, Long userId) {
         FlashcardSet copy=owner(id,userId); FlashcardSet source=copy.getSourceSet(); if(source==null) throw bad("Bộ thẻ này không phải bản sao");
         source = readable(source.getId(), userId);
-        return SyncPreviewResponse.builder().newCardCount(missingSourceCards(copy,source).size()).originalTitle(source.getTitle()).build();
+        List<FlashcardCard> current = cards.findBySetIdOrderByPositionAscIdAsc(copy.getId());
+        return SyncPreviewResponse.builder().newCardCount(missingSourceCards(current,source).size()).originalTitle(source.getTitle()).build();
     }
     @Override public SyncResponse sync(Long id, Long userId) {
-        FlashcardSet copy=owner(id,userId); FlashcardSet source=copy.getSourceSet(); if(source==null) throw bad("Bộ thẻ này không phải bản sao");
+        FlashcardSet copy=ownerForCardUpdate(id,userId); FlashcardSet source=copy.getSourceSet(); if(source==null) throw bad("Bộ thẻ này không phải bản sao");
         source = readable(source.getId(), userId);
-        List<FlashcardCard> additions=missingSourceCards(copy,source); int position=cards.findBySetIdOrderByPositionAscIdAsc(copy.getId()).size();
+        List<FlashcardCard> current = cards.findBySetIdOrderByPositionAscIdAsc(copy.getId());
+        List<FlashcardCard> additions = missingSourceCards(current, source);
+        if (!additions.isEmpty()) validateCardCount((long) current.size() + additions.size());
+        int position = current.size();
         for(FlashcardCard card:additions){CardInput input=input(card); input.setPosition(position++); addCard(copy,input);}
         copy.setLastSyncedAt(LocalDateTime.now()); sets.save(copy); return SyncResponse.builder().addedCount(additions.size()).build();
     }
@@ -224,57 +243,260 @@ public class FlashcardServiceImpl implements FlashcardService {
         try { String text = fileCodec.toImportText(file.getOriginalFilename(), file.getBytes()); return ImportFileResponse.builder().text(text).lineCount(text.isEmpty() ? 0 : (int) text.lines().count()).build(); }
         catch (IOException exception) { throw bad("Không đọc được file"); }
     }
-    @Override
-    public List<EnrichResponse> generateImportCards(String text) {
-        return hanVietAiService.generateImportCards(text).stream()
-                .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
-                        .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
-                .toList();
-    }
-    @Override @Transactional(readOnly = true)
-    public ImportHanVietResponse enrichImport(String text) {
-        String value = hanVietAiService.enrichImportText(text);
-        return ImportHanVietResponse.builder().text(value).lines(parse(value)).build();
-    }
-    @Override @Transactional(readOnly = true)
-    public EnrichResponse enrich(String term) {
-        CardEnrichResult result = hanVietAiService.enrichFromKanji(required(term, "Từ vựng"));
-        return EnrichResponse.builder().front(result.kanji()).reading(result.reading()).meaning(result.meaning())
-                .back(result.back()).hanViet(result.hanViet()).build();
-    }
-    @Override @Transactional(readOnly = true)
-    public List<EnrichResponse> enrichBatch(List<String> terms) {
-        if (terms == null || terms.isEmpty()) return List.of();
-        return hanVietAiService.enrichBatchFromKanji(terms).stream()
-                .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
-                        .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
-                .toList();
-    }
-    @Override public CardDto enrichCard(Long cardId, Long userId) {
-        FlashcardCard card=cards.findById(cardId).orElseThrow(()->missing("Không tìm thấy thẻ"));
-        owner(card.getSet().getId(),userId);
-        CardEnrichResult data=hanVietAiService.enrichFromKanji(required(card.getFront(), "Kanji"));
-        if(StringUtils.hasText(data.reading())) card.setReading(data.reading());
-        if(StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
-        if(StringUtils.hasText(data.back())) card.setBack(data.back());
-        if(StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
-        return dto(cards.save(card),null);
-    }
-    @Override public List<CardDto> enrichCards(BatchHanVietRequest request, Long userId) {
-        if(request==null||request.getCardIds()==null||request.getCardIds().isEmpty()) return List.of();
-        List<FlashcardCard> selected=cards.findAllById(request.getCardIds());
-        for(FlashcardCard card:selected) owner(card.getSet().getId(),userId);
-        List<CardDto> result=new ArrayList<>();
-        for(FlashcardCard card:selected){
-            if(!StringUtils.hasText(card.getFront())){result.add(dto(card,null));continue;}
-            CardEnrichResult data=hanVietAiService.enrichFromKanji(card.getFront().trim());
-            if(StringUtils.hasText(data.back())&&(!StringUtils.hasText(card.getBack())||card.getBack().trim().equals(card.getFront().trim()))) card.setBack(data.back());
-            if(StringUtils.hasText(data.reading())) card.setReading(data.reading());
-            if(StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
-            if(StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
-            result.add(dto(cards.save(card),null));
+    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public AiActionResult<List<EnrichResponse>> generateImportCards(ImportCardsRequest request, Long userId) {
+        login(userId);
+        String text = request == null ? null : request.getText();
+        if (!StringUtils.hasText(text)) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "Nhập dữ liệu để AI tạo thẻ.");
         }
-        return result;
+        int lineCount = (int) text.lines().filter(StringUtils::hasText).count();
+        validateAiBatchLimit(lineCount);
+        return executeWithAllowance(
+                userId, lineCount, request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
+                () -> {
+                    var outcome = hanVietAiService.generateImportCardsTracked(text);
+                    List<EnrichResponse> list = outcome.result() == null ? List.of() : outcome.result().stream()
+                            .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
+                                    .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
+                            .toList();
+                    return new HanVietAiService.AiCallOutcome<>(list, outcome.aiUsed() && !list.isEmpty());
+                });
+    }
+
+    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public AiActionResult<ImportHanVietResponse> enrichImport(ImportHanVietRequest request, Long userId) {
+        login(userId);
+        String text = request == null ? null : request.getText();
+        int targetCount = countImportEnrichmentTargets(text);
+        if (targetCount == 0) {
+            String value = hanVietAiService.enrichImportText(text);
+            return new AiActionResult<>(ImportHanVietResponse.builder().text(value).lines(parse(value)).creditCharged(0).build(), 0);
+        }
+        validateAiBatchLimit(targetCount);
+        AiActionResult<String> res = executeWithAllowance(
+                userId, targetCount, request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
+                () -> hanVietAiService.enrichImportTextTracked(text));
+        ImportHanVietResponse body = ImportHanVietResponse.builder()
+                .text(res.data()).lines(parse(res.data())).creditCharged(res.creditCharged()).build();
+        return new AiActionResult<>(body, res.creditCharged());
+    }
+
+    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public AiActionResult<EnrichResponse> enrich(EnrichRequest request, Long userId) {
+        login(userId);
+        String term = required(request == null ? null : request.getKanji(), "Từ vựng");
+        AiActionResult<CardEnrichResult> res = executeWithAllowance(
+                userId, 1, request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
+                () -> hanVietAiService.enrichFromKanjiTracked(term));
+        CardEnrichResult result = res.data();
+        EnrichResponse body = EnrichResponse.builder()
+                .front(result.kanji()).reading(result.reading()).meaning(result.meaning())
+                .back(result.back()).hanViet(result.hanViet()).creditCharged(res.creditCharged()).build();
+        return new AiActionResult<>(body, res.creditCharged());
+    }
+
+    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public AiActionResult<List<EnrichResponse>> enrichBatch(EnrichBatchRequest request, Long userId) {
+        login(userId);
+        List<String> terms = request == null ? null : request.getKanjis();
+        if (terms == null || terms.isEmpty()) return new AiActionResult<>(List.of(), 0);
+        validateAiBatchLimit(terms.size());
+        List<String> nonBlank = terms.stream().filter(StringUtils::hasText).map(String::trim).toList();
+        if (nonBlank.isEmpty()) return new AiActionResult<>(List.of(), 0);
+        return executeWithAllowance(
+                userId, nonBlank.size(), request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
+                () -> {
+                    var outcome = hanVietAiService.enrichBatchFromKanjiTracked(nonBlank);
+                    List<EnrichResponse> list = outcome.result() == null ? List.of() : outcome.result().stream()
+                            .map(result -> EnrichResponse.builder().front(result.kanji()).reading(result.reading())
+                                    .meaning(result.meaning()).back(result.back()).hanViet(result.hanViet()).build())
+                            .toList();
+                    return new HanVietAiService.AiCallOutcome<>(list, outcome.aiUsed() && !list.isEmpty());
+                });
+    }
+
+    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public AiActionResult<CardDto> enrichCard(Long cardId, CardAiRequest request, Long userId) {
+        login(userId);
+        String front = inTx(() -> {
+            FlashcardCard card = cards.findById(cardId).orElseThrow(() -> missing("Không tìm thấy thẻ"));
+            owner(card.getSet().getId(), userId);
+            return required(card.getFront(), "Kanji");
+        });
+        Integer maxCp = request == null ? null : request.getMaxCp();
+        boolean autoPay = request != null && request.isAutoPay();
+        String clientRequestId = request == null ? null : request.getClientRequestId();
+        AiActionResult<CardEnrichResult> ai = executeWithAllowance(
+                userId, 1, maxCp, autoPay, clientRequestId,
+                () -> hanVietAiService.enrichFromKanjiTracked(front));
+        CardEnrichResult data = ai.data();
+        CardDto updated = inTx(() -> {
+            FlashcardCard card = cards.findById(cardId).orElseThrow(() -> missing("Không tìm thấy thẻ"));
+            owner(card.getSet().getId(), userId);
+            // Nếu thẻ đã bị sửa từ khác trong lúc chờ AI thì không ghi đè dữ liệu của từ cũ.
+            if (!front.equals(blank(card.getFront())) || data == null) {
+                return dto(card, null);
+            }
+            if (StringUtils.hasText(data.reading())) card.setReading(data.reading());
+            if (StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
+            if (StringUtils.hasText(data.back())) card.setBack(data.back());
+            if (StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
+            return dto(cards.save(card), null);
+        });
+        updated.setCreditCharged(ai.creditCharged());
+        return new AiActionResult<>(updated, ai.creditCharged());
+    }
+
+    @Override @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public AiActionResult<List<CardDto>> enrichCards(BatchHanVietRequest request, Long userId) {
+        login(userId);
+        if (request == null || request.getCardIds() == null || request.getCardIds().isEmpty()) {
+            return new AiActionResult<>(List.of(), 0);
+        }
+        validateAiBatchLimit(request.getCardIds().size());
+        Map<Long, String> frontById = inTx(() -> {
+            List<FlashcardCard> selected = cards.findAllById(request.getCardIds());
+            Map<Long, String> snapshots = new LinkedHashMap<>();
+            for (FlashcardCard card : selected) {
+                owner(card.getSet().getId(), userId);
+                snapshots.put(card.getId(), blank(card.getFront()));
+            }
+            return snapshots;
+        });
+        if (frontById.isEmpty()) return new AiActionResult<>(List.of(), 0);
+
+        List<String> nonBlankFronts = frontById.values().stream()
+                .filter(StringUtils::hasText)
+                .toList();
+        if (nonBlankFronts.isEmpty()) {
+            List<CardDto> unchanged = inTx(() -> cards.findAllById(request.getCardIds()).stream()
+                    .map(c -> dto(c, null)).toList());
+            return new AiActionResult<>(unchanged, 0);
+        }
+
+        // Gọi AI một lần cho cả lô các từ không rỗng (thay vì gọi từng thẻ trong vòng lặp giữ transaction).
+        List<String> distinctTerms = nonBlankFronts.stream().distinct().toList();
+        AiActionResult<Map<String, CardEnrichResult>> ai = executeWithAllowance(
+                userId, nonBlankFronts.size(), request.getMaxCp(), request.isAutoPay(), request.getClientRequestId(),
+                () -> {
+                    var outcome = hanVietAiService.enrichBatchFromKanjiTracked(distinctTerms);
+                    Map<String, CardEnrichResult> map = new HashMap<>();
+                    List<CardEnrichResult> batchResults = outcome.result();
+                    if (batchResults != null) {
+                        for (int i = 0; i < distinctTerms.size() && i < batchResults.size(); i++) {
+                            CardEnrichResult item = batchResults.get(i);
+                            if (item != null) map.put(distinctTerms.get(i), item);
+                        }
+                    }
+                    return new HanVietAiService.AiCallOutcome<>(map, outcome.aiUsed() && !map.isEmpty());
+                });
+
+        Map<String, CardEnrichResult> enrichedByTerm = ai.data();
+        List<CardDto> saved = inTx(() -> {
+            List<FlashcardCard> selected = cards.findAllById(request.getCardIds());
+            List<CardDto> result = new ArrayList<>();
+            for (FlashcardCard card : selected) {
+                owner(card.getSet().getId(), userId);
+                String expectedFront = frontById.get(card.getId());
+                if (!StringUtils.hasText(expectedFront) || !expectedFront.equals(blank(card.getFront()))) {
+                    result.add(dto(card, null));
+                    continue;
+                }
+                CardEnrichResult data = enrichedByTerm.get(expectedFront);
+                if (data == null) {
+                    result.add(dto(card, null));
+                    continue;
+                }
+                if (StringUtils.hasText(data.back()) && (!StringUtils.hasText(card.getBack())
+                        || card.getBack().trim().equals(expectedFront))) {
+                    card.setBack(data.back());
+                }
+                if (StringUtils.hasText(data.reading())) card.setReading(data.reading());
+                if (StringUtils.hasText(data.meaning())) card.setMeaning(data.meaning());
+                if (StringUtils.hasText(data.hanViet())) card.setHanViet(data.hanViet());
+                result.add(dto(cards.save(card), null));
+            }
+            return result;
+        });
+        return new AiActionResult<>(saved, ai.creditCharged());
+    }
+
+    static int chargeUnitsForCards(int cardCount) {
+        return cardCount <= 0 ? 0 : (cardCount + 4) / 5;
+    }
+
+    private static void validateAiBatchLimit(int count) {
+        if (count > MAX_AI_CARDS_PER_REQUEST) {
+            throw new ApiException(ErrorCode.FLASHCARD_AI_BATCH_LIMIT);
+        }
+    }
+
+    private static int countImportEnrichmentTargets(String text) {
+        if (!StringUtils.hasText(text)) return 0;
+        int count = 0;
+        for (String raw : text.split("\\R")) {
+            if (raw.isBlank()) continue;
+            Optional<KanaWords.ImportLine> line = KanaWords.parseImportLine(raw);
+            if (line.isEmpty() || !KanaWords.hasKanji(line.get().front())) continue;
+            String hv = line.get().hanViet();
+            boolean hasHv = hv != null && !hv.isBlank() && !hv.startsWith("AI-");
+            if (line.get().reading().isBlank() || !hasHv) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static AiAllowanceService.Reference buildAiReference(String clientRequestId) {
+        if (!StringUtils.hasText(clientRequestId)) {
+            return AiAllowanceService.Reference.operation(AI_REFERENCE_TYPE, null);
+        }
+        String trimmed = clientRequestId.trim();
+        if (trimmed.length() > 80 || !trimmed.chars().allMatch(c -> c >= 0x20 && c <= 0x7E)) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "clientRequestId không hợp lệ.");
+        }
+        return new AiAllowanceService.Reference(AI_REFERENCE_TYPE, trimmed);
+    }
+
+    private <T> AiActionResult<T> executeWithAllowance(
+            Long userId,
+            int cardCount,
+            Integer maxCp,
+            boolean autoPay,
+            String clientRequestId,
+            java.util.function.Supplier<HanVietAiService.AiCallOutcome<T>> aiCall) {
+        int units = chargeUnitsForCards(cardCount);
+        AiAllowanceService.Reference reference = buildAiReference(clientRequestId);
+        AiAllowanceService.Charge charge = (units > 0 && allowance != null && allowance.enabled())
+                ? allowance.chargeAllowingRetryAfterRefund(
+                        userId, AllowanceFeature.FLASHCARD_HAN_VIET_5, units, reference, maxCp, autoPay)
+                : null;
+        if (charge != null) {
+            charge.requireNew();
+        }
+        try {
+            HanVietAiService.AiCallOutcome<T> outcome = aiCall.get();
+            boolean usedAi = outcome != null && outcome.aiUsed();
+            if (!usedAi) {
+                if (charge != null && allowance != null && allowance.enabled()) {
+                    allowance.refund(userId, AllowanceFeature.FLASHCARD_HAN_VIET_5, reference);
+                }
+                return new AiActionResult<>(outcome != null ? outcome.result() : null, 0);
+            }
+            int paid = charge != null ? charge.cpPaid() : 0;
+            return new AiActionResult<>(outcome.result(), paid);
+        } catch (RuntimeException failure) {
+            if (charge != null && allowance != null && allowance.enabled()) {
+                allowance.refund(userId, AllowanceFeature.FLASHCARD_HAN_VIET_5, reference);
+            }
+            throw failure;
+        }
+    }
+
+    private <T> T inTx(java.util.function.Supplier<T> work) {
+        if (transactionManager == null) return work.get();
+        return new TransactionTemplate(transactionManager).execute(status -> work.get());
     }
     @Override @Transactional(readOnly = true)
     public StudySessionDto study(Long setId,String mode,Long userId) {
@@ -290,7 +512,23 @@ public class FlashcardServiceImpl implements FlashcardService {
         studyable(setId,userId); login(userId); List<FlashcardCard> all=cards.findBySetIdOrderByPositionAscIdAsc(setId); Map<Long,FlashcardCardProgress> map=progressMap(userId,setId); List<CardDto> learning=all.stream().filter(card->"LEARNING".equals(Optional.ofNullable(map.get(card.getId())).map(FlashcardCardProgress::getStatus).orElse("NEW"))).map(card->dto(card,map.get(card.getId()))).toList();
         return StudySummaryDto.builder().total(all.size()).remembered((int)map.values().stream().filter(p->"MASTERED".equals(p.getStatus())).count()).notRemembered(learning.size()).starred((int)map.values().stream().filter(p->Boolean.TRUE.equals(p.getIsStarred())).count()).notRememberedCards(learning).build();
     }
-    @Override public StudySummaryDto complete(Long setId,Long userId) { FlashcardSet set=studyable(setId,userId); sessions.save(FlashcardStudySession.builder().user(user(userId)).set(set).sessionType("FLASHCARD").mode("ALL").status("COMPLETED").finishedAt(LocalDateTime.now()).build()); FlashcardUserSetState state=state(userId,set); if(state.getFirstCompletedAt()==null)state.setFirstCompletedAt(LocalDateTime.now()); state.setLastAccessedAt(LocalDateTime.now()); states.save(state); return summary(setId,userId); }
+    @Override public StudySummaryDto complete(Long setId,Long userId) { return complete(setId,"RECALL",userId); }
+    @Override public StudySummaryDto complete(Long setId,String mode,Long userId) {
+        login(userId);
+        FlashcardSet set=studyable(setId,userId);
+        boolean pathGenerated = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM learning_path_flashcard_set WHERE set_id = ?", Integer.class, setId) > 0;
+        String completedMode = mode == null ? "RECALL" : mode.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("RECALL", "BROWSE").contains(completedMode)) throw bad("Chế độ học flashcard không hợp lệ.");
+        long total = cards.countBySetId(setId);
+        Long graded = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM flashcard_card c JOIN flashcard_card_progress p"
+                + " ON p.card_id = c.id AND p.user_id = ? WHERE c.set_id = ? AND p.last_reviewed_at IS NOT NULL AND p.last_quality IS NOT NULL",
+                Long.class, userId, setId);
+        if (total == 0 || graded == null || graded < total)
+            throw bad(pathGenerated ? "Hãy chấm mức độ nhớ cho tất cả thẻ trước khi hoàn tất lộ trình."
+                    : "Hãy học và chấm đủ các thẻ trước khi kết thúc lượt học.");
+        sessions.save(FlashcardStudySession.builder().user(user(userId)).set(set).sessionType("FLASHCARD").mode(completedMode).status("COMPLETED").finishedAt(LocalDateTime.now()).build());
+        FlashcardUserSetState state=state(userId,set); if(state.getFirstCompletedAt()==null)state.setFirstCompletedAt(LocalDateTime.now()); state.setLastAccessedAt(LocalDateTime.now()); states.save(state); return summary(setId,userId);
+    }
     @Override public StudySummaryDto reset(Long setId,Long userId) { studyable(setId,userId); login(userId); for(FlashcardCardProgress p:progress.findByUserIdAndCardSetId(userId,setId)){p.setStatus("NEW");p.setReviewCount(0);p.setRepetitionCount(0);p.setIntervalDays(0);p.setEasinessFactor(com.jlas.flashcard.util.SrsUtil.DEFAULT_EASINESS);p.setLastReviewedAt(null);p.setNextReviewAt(LocalDateTime.now());} progress.flush(); return summary(setId,userId); }
     @Override public Long startQuiz(StartQuizRequest request,Long userId) {
         if(request==null||request.getSetId()==null)throw bad("Cần setId");
@@ -412,7 +650,15 @@ public class FlashcardServiceImpl implements FlashcardService {
     private FlashcardSet active(Long id){FlashcardSet set=sets.findById(id).orElseThrow(()->missing("Không tìm thấy bộ thẻ"));if(set.getDeletedAt()!=null)throw missing("Không tìm thấy bộ thẻ");return set;}
     private FlashcardSet readable(Long id,Long userId){return studyAccess.readable(id,userId);}
     private FlashcardSet studyable(Long id,Long userId){return studyAccess.studyable(id,userId);}
-    private FlashcardSet owner(Long id,Long userId){FlashcardSet set=active(id);if(set.getOwner().getId().equals(login(userId)))return set;throw forbidden("Chỉ chủ sở hữu được thay đổi");}
+    private FlashcardSet owner(Long id, Long userId) { return requireOwner(active(id), userId); }
+    private FlashcardSet ownerForCardUpdate(Long id, Long userId) {
+        FlashcardSet set = sets.findActiveForCardUpdate(id).orElseThrow(() -> missing("Không tìm thấy bộ thẻ"));
+        return requireOwner(set, userId);
+    }
+    private FlashcardSet requireOwner(FlashcardSet set, Long userId) {
+        if (set.getOwner().getId().equals(login(userId))) return set;
+        throw forbidden("Chỉ chủ sở hữu được thay đổi");
+    }
     private FlashcardFolder folder(Long id,Long userId){return folders.findByIdAndOwnerId(id,login(userId)).orElseThrow(()->missing("Không tìm thấy thư mục"));}
     private FlashcardFolder folderOrNull(Long id,Long userId){return id==null||id==0?null:folder(id,userId);}
     private FlashcardStudySession quiz(Long id,Long userId){FlashcardStudySession session=sessions.findById(id).orElseThrow(()->missing("Không tìm thấy phiên quiz"));if(!"QUIZ".equals(session.getSessionType())||!session.getUser().getId().equals(login(userId)))throw forbidden("Không có quyền truy cập");return session;}
@@ -422,12 +668,23 @@ public class FlashcardServiceImpl implements FlashcardService {
     private String draftTitle(String value){String title=blank(value);return title==null?"":title;}
     private void validateDraft(DraftRequest request){
         length(request.getTitle(),100,"Tên bộ thẻ"); length(request.getDescription(),500,"Mô tả"); length(request.getThumbnail(),500,"Ảnh đại diện");
-        if(request.getCards()==null)return;int row=1;for(CardInput input:request.getCards()){if(input!=null){length(input.getFront(),500,"Từ vựng thẻ "+row);length(input.getBack(),500,"Mặt sau thẻ "+row);length(input.getReading(),255,"Cách đọc thẻ "+row);length(input.getMeaning(),500,"Nghĩa thẻ "+row);length(input.getHanViet(),255,"Hán Việt thẻ "+row);length(input.getImage(),500,"Ảnh thẻ "+row);}row++;}
+        if (request.getCards() == null) return;
+        validateCardCount(request.getCards().stream().filter(Objects::nonNull).count());
+        int row=1;for(CardInput input:request.getCards()){if(input!=null){length(input.getFront(),500,"Từ vựng thẻ "+row);length(input.getBack(),500,"Mặt sau thẻ "+row);length(input.getReading(),255,"Cách đọc thẻ "+row);length(input.getMeaning(),500,"Nghĩa thẻ "+row);length(input.getHanViet(),255,"Hán Việt thẻ "+row);length(input.getImage(),500,"Ảnh thẻ "+row);}row++;}
+    }
+    private void validateCardCount(long count) {
+        if (count > MAX_CARDS_PER_SET) throw new ApiException(ErrorCode.FLASHCARD_SET_CARD_LIMIT);
     }
     private void length(String value,int max,String label){if(value!=null&&value.length()>max)throw bad(label+" không được vượt quá "+max+" ký tự");}
     private void validateComplete(SetRequest request,FlashcardSet current){
         if(request==null)throw bad("Thiếu dữ liệu bộ thẻ");required(request.getTitle(),"Tên bộ thẻ");
-        if(request.getCards()!=null){if(request.getCards().isEmpty())throw bad("Bộ thẻ phải có ít nhất 1 thẻ");int row=1;for(CardInput input:request.getCards()){validateCompleteCard(input,row++);}return;}
+        if (request.getCards() != null) {
+            validateCardCount(request.getCards().size());
+            if (request.getCards().isEmpty()) throw bad("Bộ thẻ phải có ít nhất 1 thẻ");
+            int row = 1;
+            for (CardInput input : request.getCards()) validateCompleteCard(input, row++);
+            return;
+        }
         if(current==null)throw bad("Bộ thẻ phải có ít nhất 1 thẻ");List<FlashcardCard> existing=cards.findBySetIdOrderByPositionAscIdAsc(current.getId());if(existing.isEmpty())throw bad("Bộ thẻ phải có ít nhất 1 thẻ");int row=1;for(FlashcardCard card:existing){if(!StringUtils.hasText(card.getFront())||!StringUtils.hasText(card.getMeaning()))throw bad("Thẻ "+row+" còn thiếu từ vựng hoặc nghĩa");row++;}
     }
     /** Only the word and its meaning are required; reading, Hán Việt and image are optional. */
@@ -462,10 +719,11 @@ public class FlashcardServiceImpl implements FlashcardService {
                     set.getTitle(), result.getSummary());
         }
     }
-    private PageResponse<SetSummaryDto> page(Page<FlashcardSet> source,Long userId){List<Long> ids=source.getContent().stream().map(FlashcardSet::getId).toList();Map<Long,FlashcardSetStatsRepository.Stats> stats=setStats.forSets(ids);Map<Long,FlashcardUserSetState> mine=new HashMap<>();if(userId!=null&&!ids.isEmpty())states.findByUserIdAndSetIdIn(userId,ids).forEach(row->mine.put(row.getId().getSetId(),row));return PageResponse.<SetSummaryDto>builder().content(source.getContent().stream().map(set->{FlashcardSetStatsRepository.Stats row=stats.getOrDefault(set.getId(),FlashcardSetStatsRepository.Stats.NONE);return toSummary(set,userId,row.cards(),row.studies(),row.averageRating(),row.ratings(),row.comments(),mine.get(set.getId()));}).toList()).page(source.getNumber()).size(source.getSize()).totalElements(source.getTotalElements()).totalPages(source.getTotalPages()).first(source.isFirst()).last(source.isLast()).build();}
-    private SetSummaryDto summary(FlashcardSet set,Long userId){List<ContentComment> commentList=comments.findByTargetIdOrderByCreatedAtDesc(set.getId()).stream().filter(c->TARGET.equals(c.getTargetType())&&!Boolean.TRUE.equals(c.getIsHidden())).toList();List<FlashcardUserSetState> ratingStates=states.findBySetIdAndRatingIsNotNull(set.getId());Double average=ratingStates.isEmpty()?null:ratingStates.stream().mapToInt(row->row.getRating()).average().orElse(0);FlashcardUserSetState mine=userId==null?null:states.findByUserIdAndSetId(userId,set.getId()).orElse(null);return toSummary(set,userId,cards.countBySetId(set.getId()),sessions.countBySetIdAndStatus(set.getId(),"COMPLETED"),average,ratingStates.size(),commentList.size(),mine);}
-    private SetSummaryDto toSummary(FlashcardSet set,Long userId,long cardCount,long studyCount,Double average,int ratingCount,int commentCount,FlashcardUserSetState mine){boolean favorite=mine!=null&&Boolean.TRUE.equals(mine.getIsFavorite());String name=StringUtils.hasText(set.getOwner().getFullName())?set.getOwner().getFullName():set.getOwner().getUsername();return SetSummaryDto.builder().id(set.getId()).title(set.getTitle()).name(set.getTitle()).description(set.getDescription()).thumbnail(set.getThumbnailUrl()).visibility(set.getVisibility()).moderationStatus(set.getModerationStatus()).ownerId(set.getOwner().getId()).ownerName(name).folderId(set.getFolder()==null?null:set.getFolder().getId()).folderName(set.getFolder()==null?null:set.getFolder().getName()).draft(set.isDraft()).totalCards(cardCount).cardCount(cardCount).studyCount(studyCount).avgRating(average).ratingCount(ratingCount).commentCount(commentCount).ownedByMe(userId!=null&&userId.equals(set.getOwner().getId())).favorited(favorite).myRating(mine==null||mine.getRating()==null?null:(int)mine.getRating()).createdAt(set.getCreatedAt()).updatedAt(set.getUpdatedAt()).build();}
-    private SetDetailDto detail(FlashcardSet set,Long userId){SetSummaryDto base=summary(set,userId);SetDetailDto dto=new SetDetailDto();dto.setId(base.getId());dto.setTitle(base.getTitle());dto.setName(base.getName());dto.setDescription(base.getDescription());dto.setThumbnail(base.getThumbnail());dto.setVisibility(base.getVisibility());dto.setModerationStatus(base.getModerationStatus());dto.setOwnerId(base.getOwnerId());dto.setOwnerName(base.getOwnerName());dto.setFolderId(base.getFolderId());dto.setFolderName(base.getFolderName());dto.setDraft(base.isDraft());dto.setTotalCards(base.getTotalCards());dto.setCardCount(base.getCardCount());dto.setStudyCount(base.getStudyCount());dto.setAvgRating(base.getAvgRating());dto.setRatingCount(base.getRatingCount());dto.setCommentCount(base.getCommentCount());dto.setOwnedByMe(base.isOwnedByMe());dto.setFavorited(base.isFavorited());dto.setMyRating(base.getMyRating());dto.setCreatedAt(base.getCreatedAt());dto.setUpdatedAt(base.getUpdatedAt());Map<Long,FlashcardCardProgress> map=progressMap(userId,set.getId());dto.setCards(cards.findBySetIdOrderByPositionAscIdAsc(set.getId()).stream().map(card->dto(card,map.get(card.getId()))).toList());return dto;}
+    private PageResponse<SetSummaryDto> page(Page<FlashcardSet> source,Long userId){List<Long> ids=source.getContent().stream().map(FlashcardSet::getId).toList();Map<Long,FlashcardSetStatsRepository.Stats> stats=setStats.forSets(ids);Map<Long,FlashcardUserSetState> mine=new HashMap<>();if(userId!=null&&!ids.isEmpty())states.findByUserIdAndSetIdIn(userId,ids).forEach(row->mine.put(row.getId().getSetId(),row));Set<Long> pathIds=ids.isEmpty()?Set.of():new HashSet<>(jdbcTemplate.queryForList("SELECT set_id FROM learning_path_flashcard_set WHERE set_id IN ("+ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","))+")",Long.class));return PageResponse.<SetSummaryDto>builder().content(source.getContent().stream().map(set->{FlashcardSetStatsRepository.Stats row=stats.getOrDefault(set.getId(),FlashcardSetStatsRepository.Stats.NONE);return toSummary(set,userId,row.cards(),row.studies(),row.averageRating(),row.ratings(),row.comments(),mine.get(set.getId()),pathIds.contains(set.getId()));}).toList()).page(source.getNumber()).size(source.getSize()).totalElements(source.getTotalElements()).totalPages(source.getTotalPages()).first(source.isFirst()).last(source.isLast()).build();}
+    private SetSummaryDto summary(FlashcardSet set,Long userId){List<ContentComment> commentList=comments.findByTargetIdOrderByCreatedAtDesc(set.getId()).stream().filter(c->TARGET.equals(c.getTargetType())&&!Boolean.TRUE.equals(c.getIsHidden())).toList();List<FlashcardUserSetState> ratingStates=states.findBySetIdAndRatingIsNotNull(set.getId());Double average=ratingStates.isEmpty()?null:ratingStates.stream().mapToInt(row->row.getRating()).average().orElse(0);FlashcardUserSetState mine=userId==null?null:states.findByUserIdAndSetId(userId,set.getId()).orElse(null);boolean pathGenerated=jdbcTemplate.queryForObject("SELECT COUNT(*) FROM learning_path_flashcard_set WHERE set_id = ?",Integer.class,set.getId())>0;return toSummary(set,userId,cards.countBySetId(set.getId()),sessions.countBySetIdAndStatus(set.getId(),"COMPLETED"),average,ratingStates.size(),commentList.size(),mine,pathGenerated);}
+    private SetSummaryDto toSummary(FlashcardSet set,Long userId,long cardCount,long studyCount,Double average,int ratingCount,int commentCount,FlashcardUserSetState mine){return toSummary(set,userId,cardCount,studyCount,average,ratingCount,commentCount,mine,false);}
+    private SetSummaryDto toSummary(FlashcardSet set,Long userId,long cardCount,long studyCount,Double average,int ratingCount,int commentCount,FlashcardUserSetState mine,boolean pathGenerated){boolean favorite=mine!=null&&Boolean.TRUE.equals(mine.getIsFavorite());String name=StringUtils.hasText(set.getOwner().getFullName())?set.getOwner().getFullName():set.getOwner().getUsername();return SetSummaryDto.builder().id(set.getId()).title(set.getTitle()).name(set.getTitle()).description(set.getDescription()).thumbnail(set.getThumbnailUrl()).visibility(set.getVisibility()).moderationStatus(set.getModerationStatus()).ownerId(set.getOwner().getId()).ownerName(name).folderId(set.getFolder()==null?null:set.getFolder().getId()).folderName(set.getFolder()==null?null:set.getFolder().getName()).draft(set.isDraft()).totalCards(cardCount).cardCount(cardCount).studyCount(pathGenerated?0:studyCount).avgRating(pathGenerated?null:average).ratingCount(pathGenerated?0:ratingCount).commentCount(commentCount).ownedByMe(userId!=null&&userId.equals(set.getOwner().getId())).favorited(pathGenerated?false:favorite).myRating(pathGenerated?null:(mine==null||mine.getRating()==null?null:(int)mine.getRating())).learningPathGenerated(pathGenerated).createdAt(set.getCreatedAt()).updatedAt(set.getUpdatedAt()).build();}
+    private SetDetailDto detail(FlashcardSet set,Long userId){SetSummaryDto base=summary(set,userId);SetDetailDto dto=new SetDetailDto();dto.setId(base.getId());dto.setTitle(base.getTitle());dto.setName(base.getName());dto.setDescription(base.getDescription());dto.setThumbnail(base.getThumbnail());dto.setVisibility(base.getVisibility());dto.setModerationStatus(base.getModerationStatus());dto.setOwnerId(base.getOwnerId());dto.setOwnerName(base.getOwnerName());dto.setFolderId(base.getFolderId());dto.setFolderName(base.getFolderName());dto.setDraft(base.isDraft());dto.setTotalCards(base.getTotalCards());dto.setCardCount(base.getCardCount());dto.setStudyCount(base.getStudyCount());dto.setAvgRating(base.getAvgRating());dto.setRatingCount(base.getRatingCount());dto.setCommentCount(base.getCommentCount());dto.setOwnedByMe(base.isOwnedByMe());dto.setFavorited(base.isFavorited());dto.setMyRating(base.getMyRating());dto.setLearningPathGenerated(base.isLearningPathGenerated());dto.setCreatedAt(base.getCreatedAt());dto.setUpdatedAt(base.getUpdatedAt());Map<Long,FlashcardCardProgress> map=progressMap(userId,set.getId());dto.setCards(cards.findBySetIdOrderByPositionAscIdAsc(set.getId()).stream().map(card->dto(card,map.get(card.getId()))).toList());return dto;}
     private FolderDto folderDto(FlashcardFolder folder){return FolderDto.builder().id(folder.getId()).name(folder.getName()).setCount(sets.countByFolderIdAndDeletedAtIsNull(folder.getId())).build();}
     private CardDto dto(FlashcardCard card,FlashcardCardProgress state){return com.jlas.flashcard.mapper.FlashcardMapper.card(card,state);}
     private CardInput input(FlashcardCard card){CardInput input=new CardInput();input.setId(card.getId());input.setFront(card.getFront());input.setBack(card.getBack());input.setReading(card.getReading());input.setMeaning(card.getMeaning());input.setHanViet(card.getHanViet());input.setImage(card.getImageUrl());input.setJlptLevel(card.getJlptLevel());input.setWordType(card.getWordType());input.setExampleJa(card.getExampleJa());input.setExampleVi(card.getExampleVi());input.setPosition(card.getPosition());return input;}
@@ -477,7 +735,11 @@ public class FlashcardServiceImpl implements FlashcardService {
     }
     private void applyCard(FlashcardCard card,CardInput input,int position,boolean allowIncomplete){String front=blank(input.getFront()),reading=blank(input.getReading()),meaning=blank(input.getMeaning()),value=blank(input.getBack());if(value==null)value=back(reading,meaning);if(!allowIncomplete&&value==null)value=front;card.setFront(front);card.setBack(value);card.setReading(reading);card.setMeaning(meaning);card.setHanViet(blank(input.getHanViet()));card.setImageUrl(blank(input.getImage()));card.setJlptLevel(blank(input.getJlptLevel()));card.setWordType(blank(input.getWordType()));card.setExampleJa(blank(input.getExampleJa()));card.setExampleVi(blank(input.getExampleVi()));card.setPosition(position);}
     private void addCard(FlashcardSet set,CardInput input){FlashcardCard card=FlashcardCard.builder().set(set).build();applyCard(card,input,input.getPosition()==null?0:input.getPosition(),false);cards.save(card);}
-    private List<FlashcardCard> missingSourceCards(FlashcardSet copy,FlashcardSet source){Set<String> existing=cards.findBySetIdOrderByPositionAscIdAsc(copy.getId()).stream().map(this::cardKey).collect(java.util.stream.Collectors.toSet());return cards.findBySetIdOrderByPositionAscIdAsc(source.getId()).stream().filter(card->!existing.contains(cardKey(card))).toList();}
+    private List<FlashcardCard> missingSourceCards(List<FlashcardCard> current, FlashcardSet source) {
+        Set<String> existing = current.stream().map(this::cardKey).collect(java.util.stream.Collectors.toSet());
+        return cards.findBySetIdOrderByPositionAscIdAsc(source.getId()).stream()
+                .filter(card -> !existing.contains(cardKey(card))).toList();
+    }
     private String cardKey(FlashcardCard card){return card.getFront()+"\u0000"+Optional.ofNullable(card.getReading()).orElse("")+"\u0000"+card.getBack();}
     private String back(String reading,String meaning){if(!StringUtils.hasText(reading))return meaning;if(!StringUtils.hasText(meaning))return reading;return reading+" — "+meaning;}private String display(FlashcardCard card){return StringUtils.hasText(card.getMeaning())?card.getMeaning():card.getBack();}
     private static final Set<String> QUIZ_FIELDS = Set.of("KANJI", "HIRAGANA", "MEANING", "HAN_VIET");

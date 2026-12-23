@@ -23,13 +23,17 @@ public enum AiFeature {
     PRONUNCIATION_CHECK("Chấm phát âm"),
     SHADOWING_SUBTITLES("Shadowing: furigana và dịch phụ đề"),
     SHADOWING_QUESTIONS("Shadowing: câu hỏi theo video"),
+    SHADOWING_QUESTION_SUGGESTIONS("Shadowing: phân tích phụ đề để gợi ý câu hỏi"),
+    SHADOWING_STT("Shadowing: chép lời video"),
+    JPATH_SPEAK("Lộ trình JLPT: luyện nói theo"),
+    TUTOR_REPLY("Gia sư AI: trả lời"),
     SHADOWING_EXERCISES("Shadowing: bài tập theo video"),
     JLPT_EXPLAIN("Đề JLPT: giải thích đáp án"),
     LEARNING_AI_EXPLAIN("Lộ trình: AI giải thích câu hỏi"),
     FLASHCARD_HAN_VIET("Flashcard: âm Hán Việt"),
     FLASHCARD_AI_LOOKUP("Flashcard: tra từ bằng AI"),
     MODERATION_IMAGE("Kiểm duyệt ảnh"),
-    TUTOR_SEARCH("Gia sư AI: tìm nội dung giáo trình");
+    TUTOR_SEARCH("Gia sư AI: tìm nội dung sách điện tử");
 
     private final String label;
 

@@ -156,21 +156,6 @@
 .memory-card.has-mismatch-feedback { animation: memory-wrong-shake .46s ease-in-out; }
 .memory-card.has-mismatch-feedback .memory-card__front { border-color: #ff8a8a; animation: memory-wrong-flash .62s ease; box-shadow: 0 0 0 4px rgba(239,83,80,.18), 0 0 22px rgba(239,83,80,.5); }
 
-.memory-round-feedback { position: absolute; z-index: 20; top: 50%; left: 50%; display: flex; min-width: 148px; align-items: center; justify-content: center; gap: 8px; transform: translate(-50%, -50%); padding: 10px 16px; border: 3px solid #fff; border-radius: 999px; color: #fff; box-shadow: 0 12px 30px rgba(0,0,0,.3); pointer-events: none; }
-.memory-round-feedback > span { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 50%; background: rgba(255,255,255,.2); font-size: 1.15rem; font-weight: 950; }
-.memory-round-feedback strong { font-size: .68rem; font-weight: 950; letter-spacing: .08em; }
-.memory-round-feedback__copy { display: flex !important; width: auto !important; height: auto !important; align-items: flex-start !important; flex-direction: column; border-radius: 0 !important; background: transparent !important; }
-.memory-round-feedback__copy em { margin-top: 1px; color: #e7ff91; font-size: .5rem; font-style: normal; font-weight: 950; letter-spacing: .16em; }
-.memory-round-feedback.is-match { background: linear-gradient(180deg, #58bd69, #2f8f43); }
-.memory-round-feedback.is-mismatch { background: linear-gradient(180deg, #ef6868, #b92e38); }
-.memory-round-feedback i { position: absolute; top: 50%; left: 50%; width: 9px; height: 9px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 9px rgba(255,215,106,.8); animation: memory-burst .7s ease-out forwards; }
-.memory-round-feedback i:nth-of-type(2) { --burst-x: 78px; --burst-y: -42px; background: #82cfff; }
-.memory-round-feedback i:nth-of-type(3) { --burst-x: 88px; --burst-y: 30px; }
-.memory-round-feedback i:nth-of-type(4) { --burst-x: -80px; --burst-y: -38px; background: #82cfff; }
-.memory-round-feedback i:nth-of-type(5) { --burst-x: -92px; --burst-y: 24px; }
-.memory-round-feedback i:nth-of-type(6) { --burst-x: 3px; --burst-y: -68px; background: #fff; }
-.memory-round-feedback i:first-of-type { --burst-x: 0px; --burst-y: 67px; }
-
 .memory-sidebar { display: grid; gap: 18px; }
 .memory-panel { position: relative; overflow: hidden; padding: 20px; border: 2px solid rgba(255,255,255,.3); border-radius: 18px; background: rgba(245,250,253,.13); box-shadow: 0 17px 34px rgba(0,7,23,.23); backdrop-filter: blur(18px); }
 .memory-panel::before { content: ''; position: absolute; top: -52px; right: -45px; width: 130px; height: 130px; border-radius: 50%; background: rgba(254,156,45,.17); filter: blur(35px); pointer-events: none; }
@@ -279,8 +264,7 @@
 @media (prefers-reduced-motion: reduce) {
   .memory-loader, .memory-progress__paw, .memory-head-metrics strong.is-urgent,
   .memory-card__front::after, .memory-card.has-match-feedback .memory-card__front,
-  .memory-card.has-mismatch-feedback, .memory-card.has-mismatch-feedback .memory-card__front,
-  .memory-round-feedback i { animation: none; }
+  .memory-card.has-mismatch-feedback, .memory-card.has-mismatch-feedback .memory-card__front { animation: none; }
 }
 
 /* V2 sample: side-by-side players and light Snowball Cats board */
@@ -349,9 +333,6 @@
 .memory-volume-control__toggle { display: none; }
 .memory-volume-popover { top: auto; bottom: calc(100% + 10px); right: -55px; }
 .memory-volume-popover::before { top: auto; bottom: -6px; border-top: 0; border-left: 0; border-right: 1px solid rgba(255,255,255,.35); border-bottom: 1px solid rgba(255,255,255,.35); }
-.memory-round-feedback { border: 3px solid #c31a1f; border-radius: 24px; background: rgba(255,255,255,.92); color: #c31a1f; box-shadow: 0 18px 40px rgba(121,40,40,.2); }
-.memory-round-feedback.is-match { border-color: #37a651; color: #278d3d; background: rgba(245,255,246,.95); }
-.memory-round-feedback.is-mismatch { background: rgba(255,255,255,.94); }
 @media (max-width: 1050px) { .memory-layout { grid-template-columns: minmax(170px,220px) minmax(380px,1fr) minmax(170px,220px); gap: 12px; } .memory-player-panel { min-height: 420px; padding-inline: 13px; } .memory-player-panel__avatar { width: 112px; height: 112px; } .memory-player-panel h2 { font-size: 20px; } }
 @media (max-width: 1050px) { .memory-layout.is-solo { grid-template-columns: minmax(170px,220px) minmax(380px,1fr); } }
 @media (max-width: 760px) { .memory-shell { padding: 15px 10px 28px; } .memory-layout { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; gap: 13px; } .memory-player-panel--sakura, .memory-player-panel--kaito, .memory-play-area, .memory-play-toolbar { grid-column: 1; } .memory-player-panel--sakura { grid-row: 1; } .memory-play-area { grid-row: 2; } .memory-player-panel--kaito { grid-row: 3; } .memory-play-toolbar { grid-row: 4; } .memory-player-panel { min-height: 0; display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 7px 12px; padding: 16px 14px; } .memory-player-panel__turn { position: absolute; top: -12px; right: 12px; margin: 0; padding: 5px 9px; font-size: 8px; } .memory-player-panel__avatar { grid-row: 1 / 3; width: 70px; height: 70px; border-width: 4px; } .memory-player-panel h2 { margin: 0; text-align: left; font-size: 19px; } .memory-player-panel__status { margin: 0; font-size: 10px; } .memory-player-panel__score { grid-column: 3; grid-row: 1 / 3; width: 72px; padding: 8px 4px; border-radius: 12px; } .memory-player-panel__score strong { font-size: 25px; } .memory-player-panel__pairs { display: none; } .memory-board-wrap { padding: 14px 9px 17px; border-radius: 20px; } .memory-turn--sample span { font-size: 12px; } .memory-card { height: auto; aspect-ratio: 3 / 4; } .memory-card__crest { width: 36px; height: 36px; font-size: 22px; } .memory-head-metrics--sidebar { min-height: 52px; } .memory-head-metrics--sidebar strong { font-size: 1rem; } .memory-sidebar-controls .memory-icon-btn { width: 45px; height: 45px; } }
@@ -747,35 +728,6 @@ html[data-theme="dark"] .memory-card.has-mismatch-feedback .memory-card__front {
     border-color: var(--dm-memory-danger-line);
     box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.30), 0 0 22px rgba(0, 0, 0, 0.50)
 }
-html[data-theme="dark"] .memory-round-feedback {
-    border: 3px solid var(--dm-memory-line);
-    color: var(--dm-memory-ink);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42)
-}
-html[data-theme="dark"] .memory-round-feedback > span {
-    background: var(--dm-memory-surface)
-}
-html[data-theme="dark"] .memory-round-feedback__copy em {
-    color: var(--dm-memory-accent)
-}
-html[data-theme="dark"] .memory-round-feedback.is-match {
-    background: linear-gradient(180deg, var(--dm-memory-action), var(--dm-memory-raised))
-}
-html[data-theme="dark"] .memory-round-feedback.is-mismatch {
-    background: linear-gradient(180deg, var(--dm-memory-danger-bg), var(--dm-memory-danger-bg))
-}
-html[data-theme="dark"] .memory-round-feedback i {
-    background: var(--dm-memory-warning-bg)
-}
-html[data-theme="dark"] .memory-round-feedback i:nth-of-type(2) {
-    background: var(--dm-memory-action)
-}
-html[data-theme="dark"] .memory-round-feedback i:nth-of-type(4) {
-    background: var(--dm-memory-action)
-}
-html[data-theme="dark"] .memory-round-feedback i:nth-of-type(6) {
-    background: var(--dm-memory-surface)
-}
 html[data-theme="dark"] .memory-panel {
     border: 2px solid var(--dm-memory-line);
     background: var(--dm-memory-accent-soft);
@@ -1050,20 +1002,6 @@ html[data-theme="dark"] .memory-sidebar-controls .memory-icon-btn--exit {
 html[data-theme="dark"] .memory-volume-popover::before {
     border-right: 1px solid var(--dm-memory-line);
     border-bottom: 1px solid var(--dm-memory-line)
-}
-html[data-theme="dark"] .memory-round-feedback {
-    border: 3px solid var(--dm-memory-danger-line);
-    background: var(--dm-memory-surface);
-    color: var(--dm-memory-danger);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32)
-}
-html[data-theme="dark"] .memory-round-feedback.is-match {
-    border-color: var(--dm-memory-line);
-    color: var(--dm-memory-accent);
-    background: var(--dm-memory-accent-soft)
-}
-html[data-theme="dark"] .memory-round-feedback.is-mismatch {
-    background: var(--dm-memory-surface)
 }
 html[data-theme="dark"] .memory-page {
     background: var(--dm-memory-surface)
@@ -1544,4 +1482,40 @@ html[data-theme="dark"] .memory-card.is-revealed .memory-card__front .memory-car
 }
 html[data-theme="dark"] .memory-card.is-matched .memory-card__front .memory-card__content {
     color: #0f2a1f
+}
+
+html[data-theme="dark"] :is(
+    .memory-player-panel h2,
+    .memory-player-panel--kaito.is-active .memory-player-panel__avatar::after,
+    .memory-player-panel--kaito.is-active .memory-player-panel__status,
+    .memory-player-panel__score strong,
+    .memory-player-panel__pairs strong,
+    .memory-turn--sample span,
+    .memory-turn--sample span.is-mine,
+    .memory-head-metrics--sidebar strong,
+    .memory-sidebar-controls .memory-icon-btn,
+    .memory-sidebar-controls .memory-icon-btn:hover:not(:disabled),
+    .memory-countdown strong,
+    .memory-countdown span,
+    .memory-setup,
+    .memory-setup__head h1,
+    .memory-setup__head .memory-kicker,
+    .memory-setup__back,
+    .memory-setup__options button,
+    .memory-setup__cards-head button,
+    .memory-setup__cards strong,
+    .memory-setup__cards .memory-setup__card-missing,
+    .memory-setup__tag,
+    .memory-setup__dialog-box p,
+    .memory-dd__trigger,
+    .memory-dd__caret,
+    .memory-dd__list li,
+    .memory-setup__count strong,
+    .memory-color-choice select
+) {
+    color: var(--dm-memory-ink);
+}
+html[data-theme="dark"] .memory-card__crest {
+    color: var(--dm-memory-ink);
+    filter: grayscale(1) brightness(1.4);
 }

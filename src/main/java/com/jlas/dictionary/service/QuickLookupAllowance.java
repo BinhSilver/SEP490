@@ -70,8 +70,11 @@ public class QuickLookupAllowance {
         ensureWallet(userId);
         credits.spend(userId, PACK_PRICE, CreditReason.QUICK_LOOKUP_PACK, null, null,
                 "Mua " + PACK_LOOKUPS + " lượt tra từ nhanh");
-        jdbc.update("UPDATE quick_lookup_wallet SET remaining = remaining + ?, updated_at = CURRENT_TIMESTAMP(6) "
-                + "WHERE user_id = ?", userId, PACK_LOOKUPS);
+        int updated = jdbc.update("UPDATE quick_lookup_wallet SET remaining = remaining + ?, updated_at = CURRENT_TIMESTAMP(6) "
+                + "WHERE user_id = ?", PACK_LOOKUPS, userId);
+        if (updated != 1) {
+            throw new ApiException(ErrorCode.INTERNAL_ERROR, "Chưa thể cộng lượt tra từ nhanh. Vui lòng thử lại.");
+        }
         return status(userId);
     }
 

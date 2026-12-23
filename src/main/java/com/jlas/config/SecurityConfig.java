@@ -71,8 +71,6 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .requestMatchers("/admin/avatar-frames", "/api/admin/avatar-frames", "/api/admin/avatar-frames/**")
                         .hasRole("ADMIN")
-                        .requestMatchers("/games/sphinx/**", "/games/picture-rebus/**", "/games/draw-guess/**",
-                                "/api/games/puzzles/**").hasRole("ADMIN")
                         // [JLAS2-270] Learners submit; only content creators/admins review learning error reports.
                         .requestMatchers("/admin/learning-content-reports", "/api/admin/learning-content-reports", "/api/admin/learning-content-reports/**")
                         .hasAnyRole("CONTENT_CREATOR", "ADMIN")
@@ -93,8 +91,10 @@ public class SecurityConfig {
                         .hasAnyRole("MODERATOR", "ADMIN", "CONTENT_CREATOR")
                         .requestMatchers("/", "/premium", "/credits", "/login", "/register", "/forgot-password", "/verify-email",
                                 "/profile", "/profile/security/**", "/goals", "/learning/goals", "/streak", "/kana-connect", "/credit-history", "/retention-demo", "/practice/verbs", "/error", "/about", "/policy").permitAll()
+                        .requestMatchers("/robots.txt", "/sitemap.xml").permitAll()
                         .requestMatchers("/dictionary/kanji-map", "/dictionary/kanji-map.html").permitAll()
-                        .requestMatchers("/search", "/search/**", "/dictionary/index.html",
+                        .requestMatchers("/api/kanji-map/heartbeat", "/api/kanji-map/kanji/**").permitAll()
+                        .requestMatchers("/search", "/search/**", "/dictionary", "/dictionary/", "/dictionary/index.html",
                                 "/dictionary/css/**", "/dictionary/js/**").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/assets/**", "/fonts/**",
                                 "/arena/js/**", "/arena/images/**", "/arena/app/**", "/arena/audio/memory/**",
@@ -106,6 +106,7 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password", "/api/auth/verify-reset-otp", "/api/auth/reset-password", "/api/auth/google").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/dictionary/handwriting/recognize").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/learning/lessons/*/quiz").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/premium/plans/*/quote").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/premium/plans", "/api/credits/packages", "/api/dictionary/**", "/api/assessment/**",
                                 "/api/learning/curriculum", "/api/learning/lessons/**",
                                 "/api/flashcards/public", "/api/flashcards/*", "/api/flashcards/*/comments").permitAll()

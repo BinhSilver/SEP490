@@ -168,8 +168,21 @@ public class CpathCoreService {
     }
 
     private Map<String, Object> mainPath(Long userId) {
-        List<Map<String, Object>> rows = db.queryForList("SELECT * FROM cpath_user_path WHERE user_id = ? AND role = 'MAIN' "
-                + "AND status = 'ACTIVE' ORDER BY id DESC LIMIT 1", userId);
+        String goal = com.jlas.mypaths.MyPathsGoalFilter.currentGoal();
+        if (goal != null) {
+            List<Map<String, Object>> own = db.queryForList("SELECT * FROM cpath_user_path WHERE user_id = ? AND goal_code = ? "
+                    + "AND status = 'ACTIVE' ORDER BY role = 'MAIN' DESC, id DESC LIMIT 1", userId, goal);
+            if (!own.isEmpty()) return own.get(0);
+        }
+        List<Map<String, Object>> rows;
+        try {
+            rows = db.queryForList("SELECT * FROM cpath_user_path WHERE user_id = ? AND status = 'ACTIVE' "
+                    + "ORDER BY EXISTS (SELECT 1 FROM cpath_user_goal_test gt WHERE gt.path_id = cpath_user_path.id AND gt.passed = TRUE) ASC, "
+                    + "role = 'MAIN' DESC, id DESC LIMIT 1", userId);
+        } catch (DataAccessException e) {
+            rows = db.queryForList("SELECT * FROM cpath_user_path WHERE user_id = ? AND role = 'MAIN' "
+                    + "AND status = 'ACTIVE' ORDER BY id DESC LIMIT 1", userId);
+        }
         if (rows.isEmpty()) throw new ApiException(ErrorCode.NOT_FOUND, "Bạn chưa có lộ trình giao tiếp.");
         return rows.get(0);
     }
@@ -380,6 +393,43 @@ public class CpathCoreService {
         m.put("items", items);
         m.put("done", !items.isEmpty() && doneCodes.size() == items.size());
         m.put("restDay", isRest(path, clock.today(userId)));
+        return m;
+    }
+
+    /** Owner 15/12: learned base items can be opened again (newest first), one lesson per page; reads only. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> learned(Long userId, int page) {
+        Map<String, Object> path = mainPath(userId);
+        String goal = (String) path.get("goal_code");
+        if (!hasCore(goal)) throw new ApiException(ErrorCode.NOT_FOUND, "Lộ trình này không có bài nền.");
+        List<Item> all;
+        Map<String, Map<String, Object>> prog;
+        try {
+            all = items(goal, 3); // a lower depth keeps what was already learned
+            prog = progress(((Number) path.get("id")).longValue());
+        } catch (DataAccessException e) {
+            throw new ApiException(ErrorCode.CPATH_CORE_UNAVAILABLE);
+        }
+        List<Item> done = new ArrayList<>(all.stream().filter(i -> isDone(prog.get(i.code()))).toList());
+        done.sort((a, b) -> String.valueOf(prog.get(b.code()).get("done_at"))
+                .compareTo(String.valueOf(prog.get(a.code()).get("done_at"))));
+        int pages = Math.max(1, (done.size() + LESSON_SIZE - 1) / LESSON_SIZE);
+        int p = Math.max(0, Math.min(page, pages - 1));
+        Random rnd = new Random(userId * 13L + clock.today(userId).toEpochDay() + p);
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Item it : done.subList(p * LESSON_SIZE, Math.min(done.size(), (p + 1) * LESSON_SIZE))) {
+            Map<String, Object> x = itemView(it);
+            x.put("done", true);
+            x.put("example", example(it));
+            x.put("options", options(it, all, rnd));
+            items.add(x);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("page", p);
+        m.put("pages", pages);
+        m.put("total", done.size());
+        m.put("display", CpathService.displayOf(path));
+        m.put("items", items);
         return m;
     }
 

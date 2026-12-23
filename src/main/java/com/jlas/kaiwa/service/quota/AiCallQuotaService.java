@@ -1,9 +1,11 @@
 package com.jlas.kaiwa.service.quota;
 
-import com.jlas.auth.entity.PremiumPlan;
+import com.jlas.allowance.dto.AllowanceStatus;
+import com.jlas.allowance.service.AiAllowanceService;
 import com.jlas.auth.entity.User;
 import com.jlas.auth.repository.UserRepository;
 import com.jlas.auth.security.UserPrincipal;
+import com.jlas.auth.service.PremiumAccess;
 import com.jlas.kaiwa.config.AiCallQuotaProperties;
 import com.jlas.kaiwa.repository.AiCallUsageRepository;
 import com.jlas.moderation.entity.AiUsageDaily;
@@ -31,12 +33,17 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class AiCallQuotaService {
-
-    private static final String FREE_PLAN = "FREE";
-
     private final AiCallUsageRepository usageRepository;
     private final UserRepository userRepository;
     private final AiCallQuotaProperties properties;
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiAllowanceService allowance;
+
+    public AllowanceStatus sharedStatus(long userId) {
+        if (allowance == null || !allowance.enabled()) return null;
+        var status = allowance.status(userId);
+        return status.legacy() ? null : status;
+    }
 
     public double minutesPerTurn() {
         return properties.minutesPerTurn();
@@ -142,12 +149,8 @@ public class AiCallQuotaService {
     }
 
     private boolean isPremium(Long userId) {
-        return userRepository.findById(userId).map(user -> {
-            PremiumPlan plan = user.getPremiumPlan();
-            return plan != null && !FREE_PLAN.equalsIgnoreCase(plan.getName())
-                    && user.getPremiumExpiredAt() != null
-                    && user.getPremiumExpiredAt().isAfter(LocalDateTime.now());
-        }).orElse(false);
+        LocalDateTime now = LocalDateTime.now();
+        return userRepository.findById(userId).map(user -> PremiumAccess.isActive(user, now)).orElse(false);
     }
 
     /**

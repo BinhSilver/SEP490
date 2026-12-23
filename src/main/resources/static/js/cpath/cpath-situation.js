@@ -58,7 +58,9 @@
         if (params[k] != null && params[k] !== '') q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
       });
     }
-    return q.length ? (base + '?' + q.join('&')) : base;
+    var href = q.length ? (base + '?' + q.join('&')) : base;
+    // Preserve the selected path even when opening the summary in another tab.
+    return root.JpathApi && root.JpathApi.withLinkGoal ? root.JpathApi.withLinkGoal(href) : href;
   }
 
   /* Hỗ trợ cả định dạng {漢字|かんじ} lẫn 漢字(かんじ) sang thẻ <ruby> */
@@ -129,12 +131,6 @@
     return '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">'
       + '<path d="M9.5 4.5L5.8 7.5H3.2v5h2.6l3.7 3v-11z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'
       + '<path d="M12.8 7.2a4 4 0 0 1 0 5.6M15 5.2a7 7 0 0 1 0 9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
-      + '</svg>';
-  }
-
-  function svgCheckSmall() {
-    return '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">'
-      + '<path d="M3.5 8.2l3 3 6-6.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
       + '</svg>';
   }
 
@@ -244,6 +240,16 @@
     return /[㐀-鿿々]/.test(out) ? '' : out;
   }
 
+  /** 15/12: the "Ẩn chữ để tự nhớ" mask, one empty square per character, punctuation left in place. */
+  function speakMaskHtml(text) {
+    var chars = Array.from(String(text || '').replace(/\s+/g, ''));
+    var count = chars.filter(function (ch) { return !/[。、，．？！?!,.「」『』（）()〜～…・]/.test(ch); }).length;
+    return '<div class="cp-speak-mask" role="img" aria-label="Câu đã ẩn, ' + count + ' chữ">'
+      + chars.map(function (ch) {
+        return /[。、，．？！?!,.「」『』（）()〜～…・]/.test(ch) ? '<i class="is-mark">' + esc(ch) + '</i>' : '<i></i>';
+      }).join('') + '</div>';
+  }
+
   function romajiHtml(text, state) {
     if (!state || !state.display || !state.display.romaji || !text) return '';
     var r = toRomaji(text);
@@ -333,7 +339,8 @@
         + '</div>'
       : '<p class="cp-survey__sub">Bấm nghe rồi chọn nghĩa đúng. Chữ Nhật hiện sau khi bạn chọn.</p>';
     var foot = '<button type="button" class="cp-btn-ghost" data-cp-meaning-prev' + (idx <= 0 ? ' disabled' : '') + '>Câu trước</button>'
-      + (!answered ? '<span class="cp-survey__sub">Chọn một nghĩa để tiếp tục</span>'
+      // 15/12 (owner "râu ria thừa"): no "Chọn một nghĩa để tiếp tục" note, the stage already says to pick a meaning
+      + (!answered ? ''
         : (idx + 1 < items.length ? '<button type="button" class="cp-btn-primary" data-cp-meaning-next>Câu tiếp</button>'
           : '<button type="button" class="cp-btn-primary" data-cp-finish-step="WORDS"' + (saving ? ' disabled' : '') + '>' + nextLabel + '</button>'));
     return '<div class="cp-sit-stage cp-sit-stage--meaning">'
@@ -483,17 +490,16 @@
         + romajiHtml(furiSource, state)
         + '<div class="cp-line__vi">' + esc(ln.vi) + '</div>'
         + '</div>'
-        + '<button type="button" class="cp-audio-btn" data-cp-listen-line="' + idx + '" aria-label="Nghe câu ' + (idx + 1) + '">'
+        + '<button type="button" class="cp-audio-btn' + (isPlaying ? ' is-playing' : '') + '" data-cp-listen-line="' + idx + '" aria-label="' + (isPlaying ? 'Đang phát câu ' : 'Nghe câu ') + (idx + 1) + '" aria-pressed="' + (isPlaying ? 'true' : 'false') + '">'
         + svgSpeaker()
         + '</button>'
         + '</li>';
     }).join('');
 
-    return '<div class="cp-sit-stage">'
+    return '<div class="cp-sit-stage cp-sit-stage--conversation">'
       + '<div class="cp-listen-bar">'
-      + '<div><strong>Bối cảnh:</strong> ' + esc(sit.situationVi || sit.titleVi)
-      + (showTrans ? '' : ' <span class="cp-survey__sub">(Bản dịch đang ẩn; bấm nút Bản dịch ở đầu trang để hiện.)</span>') + '</div>'
-      + '<button type="button" class="cp-btn-primary" data-cp-play-all>'
+      + '<div><strong>Bối cảnh:</strong> ' + esc(sit.situationVi || sit.titleVi) + '</div>'
+      + '<button type="button" class="cp-btn-ghost' + (state.playingAll ? ' is-playing' : '') + '" data-cp-play-all aria-pressed="' + (state.playingAll ? 'true' : 'false') + '">'
       + svgSpeaker()
       + '<span>' + (state.playingAll ? 'Đang phát lần lượt…' : 'Phát lần lượt cả hội thoại') + '</span>'
       + '</button>'
@@ -546,12 +552,14 @@
 
     var promptHtml = prevLine
       ? '<div class="cp-roleplay-context">'
-        + '<span class="cp-survey__sub">Lời của <strong>' + esc(prevLine.speaker) + '</strong>:</span>'
+        + '<span class="cp-roleplay-context__label">Người đối thoại vừa nói</span>'
+        + '<span class="cp-survey__sub">' + esc(prevLine.speaker) + '</span>'
         + '<div class="cp-line__ja" lang="ja">' + toRubyHtml(prevLine.furigana || prevLine.ja, state.display.furigana) + '</div>'
         + romajiHtml(prevLine.furigana || prevLine.ja, state)
         + (state.display.translation ? '<div class="cp-line__vi">' + esc(prevLine.vi) + '</div>' : '')
         + '</div>'
-      : '<div class="cp-roleplay-context"><span class="cp-survey__sub">Mở đầu cuộc hội thoại — Đến lượt <strong>' + esc(learnerName) + '</strong> nói câu đầu tiên:</span></div>';
+      : '<div class="cp-roleplay-context"><span class="cp-roleplay-context__label">Bắt đầu cuộc hội thoại</span>'
+        + '<span class="cp-survey__sub">Đến lượt <strong>' + esc(learnerName) + '</strong> nói câu đầu tiên.</span></div>';
 
     var optsHtml = list(turn.options).map(function (opt, oIdx) {
       var cls = 'cp-option';
@@ -565,7 +573,7 @@
         + '<div class="cp-line__content">'
         + '<div class="cp-line__ja" lang="ja">' + toRubyHtml(optSrc, state.display.furigana) + '</div>'
         + romajiHtml(optSrc, state)
-        + (isAnswered || sit.selfLevel === 'BEGINNER' ? '<div class="cp-line__vi">' + esc(opt.vi) + '</div>' : '')
+        + (state.display.translation && (isAnswered || sit.selfLevel === 'BEGINNER') ? '<div class="cp-line__vi">' + esc(opt.vi) + '</div>' : '')
         + '</div>'
         + '</button>';
     }).join('');
@@ -601,9 +609,11 @@
     return '<div class="cp-sit-stage cp-sit-stage--roleplay">'
       + '<div class="cp-deck-switch">'
       + '<strong>Nhập vai ' + esc(learnerName) + ' · Lượt ' + (tIdx + 1) + '/' + turns.length + '</strong>'
-      + '<span class="cp-survey__sub">Chọn 1 trong 3 câu trả lời phù hợp nhất</span>'
+      + '<span class="cp-survey__sub">Hãy chọn câu bạn sẽ nói để đáp lại.</span>'
       + '</div>'
       + promptHtml
+      // 15/12 (owner "râu ria thừa"): the label keeps its title only; "Hãy chọn câu bạn sẽ nói" above already asks
+      + '<div class="cp-roleplay-choice-label"><strong>Câu trả lời của bạn</strong></div>'
       + (isAnswered && !ansCorrect
         ? '<div class="jp-review__rows cp-roleplay-review">'
           + '<div class="jp-review__row jp-review__row--picked jp-bad"><span class="jp-review__tag">Bạn chọn</span><span class="jp-review__val" lang="ja">' + pickedReviewHtml + '</span></div>'
@@ -618,11 +628,11 @@
       + (tIdx + 1 < turns.length
         ? (ansCorrect ? '<button type="button" class="cp-btn-primary" data-cp-roleplay-next>Lượt tiếp theo</button>'
           : isAnswered ? '<button type="button" class="cp-btn-primary" data-cp-roleplay-retry>Chọn lại</button>'
-          : '<span class="cp-survey__sub">Chọn một câu để tiếp tục</span>')
+          : '')
         : (ansCorrect ? '<button type="button" class="cp-btn-primary" data-cp-finish-step="ROLEPLAY"' + (saving ? ' disabled' : '') + '>'
           + (saving ? 'Đang lưu…' : 'Hoàn thành Bước 3 · Sang Luyện nói') + '</button>'
           : isAnswered ? '<button type="button" class="cp-btn-primary" data-cp-roleplay-retry>Chọn lại</button>'
-          : '<span class="cp-survey__sub">Chọn một câu để tiếp tục</span>'))
+          : ''))
       + '</footer>';
   }
 
@@ -675,26 +685,51 @@
     }
     var sIdx = Math.max(0, Math.min(lLines.length - 1, state.speakIdx || 0));
     var targetLine = lLines[sIdx];
-    var partnerLine = findLineByOrder(sit, Number(targetLine.order) - 1);
     var scoreObj = state.speakScores[sIdx];
     var isLow = scoreObj && Number(scoreObj.score) < 70;
     var isPass = scoreObj && Number(scoreObj.score) >= 70;
+    var replyLine = isPass ? findLineByOrder(sit, Number(targetLine.order) + 1) : null;
+    if (replyLine && learnerLines({ lines: [replyLine] }).length) replyLine = null;
     var noMicSupport = !hasMicrophone(root);
     var micBlocked = noMicSupport || !!state.micUnavailable;
     var outOfAttempts = state.attemptsLeft === 0;
     var saving = !!(state && state.savingStep);
-    var recordLocked = outOfAttempts || !!state.scoring || saving;
+    var recordLocked = outOfAttempts || !!state.scoring || saving || !!state.playingSpeakPartnerAuto;
 
-    var partnerHtml = partnerLine
-      ? '<div class="cp-roleplay-context">'
-        + '<div class="cp-deck-switch">'
-        + '<span class="cp-survey__sub">Nhân vật đối thoại (<strong>' + esc(partnerLine.speaker) + '</strong>) nói trước:</span>'
-        + '<button type="button" class="cp-btn-ghost" data-cp-play-audio="' + esc(partnerLine.audioUrl) + '" data-cp-play-text="' + esc(partnerLine.ja) + '">'
-        + svgSpeaker() + '<span>Phát lời bên kia</span></button>'
+    var historyLines = list(sit && sit.lines).filter(function (line) {
+      return line && Number(line.order) < Number(targetLine.order);
+    }).sort(function (a, b) { return Number(a.order) - Number(b.order); });
+    var historyHtml = historyLines.map(function (line) {
+      var learnerIdx = lLines.findIndex(function (learnerLine) { return Number(learnerLine.order) === Number(line.order); });
+      var learnerTurn = learnerIdx >= 0;
+      var turnScore = learnerTurn ? state.speakScores[learnerIdx] : null;
+      var skippedTurn = learnerTurn && !!state.speakSkipped[learnerIdx];
+      if (learnerTurn && !(turnScore && Number(turnScore.score) >= 70) && !skippedTurn) return '';
+      var lineClass = learnerTurn ? 'cp-line cp-speak-history cp-speak-history--learner' : 'cp-line cp-speak-history cp-speak-history--partner';
+      var label = learnerTurn
+        ? (skippedTurn ? 'Bạn · đã bỏ qua lượt nói' : 'Bạn · đạt ' + esc(turnScore.score) + '/100')
+        : 'Người đối thoại · ' + esc(line.speaker);
+      return '<div class="' + lineClass + '">'
+        + '<span class="cp-line__avatar" aria-hidden="true">' + (learnerTurn ? '私' : '相') + '</span>'
+        + '<span class="cp-line__speaker">' + label + '</span>'
+        + '<div class="cp-line__content">'
+        + '<div class="cp-line__ja" lang="ja">' + toRubyHtml(line.furigana || line.ja, state.display.furigana) + '</div>'
+        + romajiHtml(line.furigana || line.ja, state)
+        + (state.display.translation ? '<div class="cp-line__vi">' + esc(line.vi) + '</div>' : '')
         + '</div>'
-        + '<div class="cp-line__ja" lang="ja">' + toRubyHtml(partnerLine.furigana || partnerLine.ja, state.display.furigana) + '</div>'
-        + romajiHtml(partnerLine.furigana || partnerLine.ja, state)
-        + '<div class="cp-line__vi">' + esc(partnerLine.vi) + '</div>'
+        + (!learnerTurn ? '<button type="button" class="cp-audio-btn" data-cp-play-audio="' + esc(line.audioUrl || '') + '" data-cp-play-text="' + esc(line.ja) + '" aria-label="Phát lời người đối thoại">' + svgSpeaker() + '</button>' : '')
+        + '</div>';
+    }).join('');
+
+    var replyHtml = replyLine
+      ? '<div class="cp-line cp-speak-reply' + (state.playingSpeakReply ? ' is-playing' : '') + '">'
+        + '<span class="cp-line__avatar" aria-hidden="true">相</span>'
+        + '<span class="cp-line__speaker">Người đối thoại · ' + esc(replyLine.speaker) + '</span>'
+        + '<div class="cp-line__content"><span class="cp-roleplay-context__label">Bên kia đáp lại</span>'
+        + '<div class="cp-line__ja" lang="ja">' + toRubyHtml(replyLine.furigana || replyLine.ja, state.display.furigana) + '</div>'
+        + romajiHtml(replyLine.furigana || replyLine.ja, state)
+        + (state.display.translation ? '<div class="cp-line__vi">' + esc(replyLine.vi) + '</div>' : '') + '</div>'
+        + '<button type="button" class="cp-audio-btn' + (state.playingSpeakReply ? ' is-playing' : '') + '" data-cp-speak-reply-audio aria-label="' + (state.playingSpeakReply ? 'Đang phát lời đáp' : 'Nghe lời đáp') + '" aria-pressed="' + (state.playingSpeakReply ? 'true' : 'false') + '">' + svgSpeaker() + '</button>'
         + '</div>'
       : '';
 
@@ -752,13 +787,15 @@
         + '</div>'
       : '';
 
-    var recLabel = state.scoring
-      ? 'Đang chấm điểm phát âm…'
-      : (state.recording
-        ? '■ Dừng ghi âm & Chấm điểm (tự dừng sau 10s)'
-        : (outOfAttempts ? 'Đã hết lượt ghi âm hôm nay' : '● Bấm ghi âm câu của ' + esc(learnerName) + ''));
+    var recLabel = state.playingSpeakPartnerAuto
+      ? 'Đang phát lời người đối thoại…'
+      : (state.scoring
+        ? 'Đang chấm điểm phát âm…'
+        : (state.recording
+          ? '■ Dừng ghi âm & Chấm điểm (tự dừng sau 10s)'
+          : (outOfAttempts ? 'Đã hết lượt ghi âm hôm nay' : '● Bấm ghi âm câu của ' + esc(learnerName) + '')));
 
-    return '<div class="cp-sit-stage">'
+    return '<div class="cp-sit-stage cp-sit-stage--speak">'
       + '<div class="cp-deck-switch">'
       + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">'
       + '<strong>Đóng vai ' + esc(learnerName) + ' · Câu ' + (sIdx + 1) + '/' + lLines.length + '</strong>'
@@ -768,13 +805,16 @@
       + (state.hideSpeakText ? 'Hiện chữ câu của ' + esc(learnerName) + '' : 'Ẩn chữ để tự nhớ')
       + '</button>'
       + '</div>'
-      + partnerHtml
-      + '<div class="cp-speak-box">'
+      + '<div class="cp-speak-transcript" aria-label="Hội thoại đã luyện">' + historyHtml + '</div>'
+      + '<div class="cp-speak-box cp-speak-box--learner">'
       + '<div class="cp-speak-target' + (state.hideSpeakText ? ' is-hidden-text' : '') + '">'
       + '<span class="cp-survey__sub">Câu của <strong>' + esc(learnerName) + '</strong>:</span>'
-      + '<div class="cp-line__ja cp-speak-target__ja" lang="ja">' + toRubyHtml(targetLine.furigana || targetLine.ja, state.display.furigana) + '</div>'
-      + romajiHtml(targetLine.furigana || targetLine.ja, state)
-      + '<div class="cp-line__vi">' + esc(targetLine.vi) + '</div>'
+      // 15/12 (owner "làm hiệu ứng ẩn chữ khác"): a hidden sentence is drawn as empty manuscript squares, one per
+      // character (punctuation kept), instead of blurred text; its romaji is hidden with it
+      + (state.hideSpeakText ? speakMaskHtml(targetLine.ja)
+        : '<div class="cp-line__ja cp-speak-target__ja" lang="ja">' + toRubyHtml(targetLine.furigana || targetLine.ja, state.display.furigana) + '</div>'
+          + romajiHtml(targetLine.furigana || targetLine.ja, state))
+      + (state.display.translation ? '<div class="cp-line__vi">' + esc(targetLine.vi) + '</div>' : '')
       + '</div>'
       + '<div class="cp-speak-controls">'
       + '<button type="button" class="cp-rec-btn' + (state.recording ? ' is-recording' : '') + '" data-cp-record' + (recordLocked ? ' disabled' : '') + '>'
@@ -787,11 +827,12 @@
       + noticeHtml
       + '</div>'
       + scoreHtml
+      + replyHtml
       + '</div>'
       + '<footer class="cp-sit-foot">'
       + '<button type="button" class="cp-btn-ghost" data-cp-goto-step="ROLEPLAY">Quay lại Nhập vai</button>'
       + (sIdx + 1 < lLines.length
-        ? '<button type="button" class="cp-btn-primary" data-cp-speak-next' + (!isPass && !state.speakSkipped[sIdx] ? ' disabled' : '') + '>Câu tiếp theo</button>'
+        ? '<span class="cp-survey__sub cp-speak-auto-note">Hoàn tất lượt này, hội thoại sẽ tự nối tiếp.</span>'
         : '<button type="button" class="cp-btn-primary" data-cp-finish-step="SPEAK"' + ((!isPass && !state.speakSkipped[sIdx]) || saving ? ' disabled' : '') + '>'
           + (saving ? 'Đang lưu…' : 'Hoàn thành 4 bước') + '</button>')
       + '</footer>';
@@ -802,25 +843,27 @@
     var aiHref = sit && sit.aiCallUrl;
     var pathHref = pageUrl('path');
     var speechSkipped = !!(state.lastSpeakBody && state.lastSpeakBody.skippedMic);
-    var skippedNote = speechSkipped
-      ? '<p class="cp-survey__sub">Đã bỏ qua phần nói. Tình huống vẫn tính xong, chủ đề cần điểm nói để đạt; bạn luyện nói lại lúc nào cũng được.</p>'
-      : (state.lastSpeakBody && typeof state.lastSpeakBody.speakBest === 'number'
-        ? '<p class="cp-survey__sub">Điểm nói trung bình các câu đã chấm: <strong>' + esc(state.lastSpeakBody.speakBest) + '/100</strong>.</p>'
-        : '');
-    var stepsSummary = speechSkipped
-      ? ('Bạn đã hoàn thành 3 bước (' + esc(stepTitle('WORDS', sit)) + ' · Nghe · Nhập vai), tạm bỏ qua phần Nói')
-      : ('Bạn đã hoàn thành trọn vẹn 4 bước (' + esc(stepTitle('WORDS', sit)) + ' · Nghe · Nhập vai · Nói)');
+    var summaryParts = [speechSkipped ? 'Xong 3/4 bước (tạm bỏ qua nói)' : 'Xong 4/4 bước'];
+    if (state.lastSpeakBody && typeof state.lastSpeakBody.speakBest === 'number' && !speechSkipped) {
+      summaryParts.push('Nói ' + esc(state.lastSpeakBody.speakBest) + '/100');
+    }
+    if (state.awardedCp) summaryParts.push('<strong>+' + esc(state.awardedCp) + ' CP</strong>');
     return '<div class="cp-sit-stage" style="align-items:center;justify-content:center;text-align:center;">'
       + '<img src="' + esc(kitsuSrc('kitsu-celebrate-30.webp')) + '" width="78" height="78" alt="Kitsu chúc mừng" />'
-      + '<h2 class="cp-survey__title">Hoàn thành tình huống: ' + esc(sit.titleVi) + '!</h2>'
-      + '<p class="cp-survey__sub">' + stepsSummary
-      + (state.awardedCp ? (' và nhận được <strong>+' + esc(state.awardedCp) + ' CP</strong>') : '') + '.</p>'
-      + skippedNote
-      + (aiHref && isTravel(sit) ? '<p class="cp-survey__sub">Gọi AI là luyện thêm, <strong>không bắt buộc</strong>: tình huống đã tính xong.</p>' : '')
+      + '<h2 class="cp-survey__title">Hoàn thành: ' + esc(sit.titleVi) + '</h2>'
+      + '<p class="cp-survey__sub">' + summaryParts.join(' · ') + '</p>'
       + '<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;">'
-      + (aiHref ? '<a class="cp-btn-primary" href="' + esc(aiHref) + '">' + (isTravel(sit) ? 'Luyện gọi AI theo tình huống' : 'Nói chuyện tự do với AI') + '</a>' : '')
+      + (state.nextPart
+        ? '<a class="cp-btn-primary" href="' + esc(pageUrl('situation', { id: state.nextPart.id })) + '">Học tiếp: ' + esc(state.nextPart.titleVi || '') + '</a>'
+          + '<a class="cp-btn-ghost" href="' + esc(pathHref) + '">Về lộ trình</a>'
+        : '<a class="cp-btn-primary" href="' + esc(pathHref) + '">Về lộ trình</a>')
+      + (aiHref ? '<a class="cp-btn-ghost" href="' + esc(aiHref) + '">' + (isTravel(sit) ? 'Gọi AI (thêm)' : 'Nói tự do với AI') + '</a>' : '')
       + '<a class="cp-btn-ghost" href="/learning/comm/weekly?mode=quick&amp;code=' + encodeURIComponent(sit.id) + '">Luyện nhanh</a>'
-      + '<a class="cp-btn-ghost" href="' + esc(pathHref) + '">Về lộ trình</a>'
+      + '</div>'
+      // owner 18/12 (same as JLPT): learn it again from the first step, or read the day's summary
+      + '<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;">'
+      + '<button type="button" class="cp-btn-ghost" data-cp-goto-step="WORDS">Học lại</button>'
+      + '<a class="cp-btn-ghost" href="' + esc(pageUrl('day')) + '">Xem tóm tắt</a>'
       + '</div>'
       + '</div>';
   }
@@ -935,6 +978,8 @@
     var mainBody = '';
     if (state.showDoneScreen) {
       mainBody = renderDoneScreen(s, state);
+      // owner 01/12: inside "Học hết hôm nay" a finished situation goes on to the next part by itself
+      if (!state.runNoticed && root.LearningRun) { state.runNoticed = true; root.setTimeout(function () { root.LearningRun.stepDone(root.document); }, 0); }
     } else if (state.activeStep === 'WORDS') {
       mainBody = isTravel(s) ? renderStepMeaning(s, state) : renderStepWords(s, state);
       mainBody = flashcardBarHtml(state) + mainBody;
@@ -952,17 +997,19 @@
     return '<div class="cp-sit-shell">'
       + '<header class="cp-sit-topbar">'
       + '<div class="cp-sit-head-info">'
-      + '<span class="cp-sit-topic-badge">' + esc((s.topic && s.topic.nameVi) || 'Giao tiếp') + '</span>'
+      // owner 10/12 (mockup trang-23): title, then the topic line with "Tôi biết", the display toggles as one pill group
       + '<h1 class="cp-sit-title">' + esc(s.titleVi || 'Tình huống giao tiếp') + '</h1>'
+      + '<p class="cp-sit-meta"><span class="cp-sit-topic-badge">' + esc((s.topic && s.topic.nameVi) || 'Giao tiếp') + '</span>'
+      + (canKnow(s, state) ? ' <button type="button" class="cp-btn-ghost cp-sit-know" data-cp-known-open>Tôi biết tình huống này</button>' : '') + '</p>'
       + '</div>'
-      + '<div style="display:flex;align-items:center;gap:8px;">'
-      + (canKnow(s, state) ? '<button type="button" class="cp-btn-ghost" data-cp-known-open>Tôi biết tình huống này</button>' : '')
+      + '<div class="cp-sit-seg" role="group" aria-label="Hiển thị">'
       + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="furigana" aria-pressed="' + (state.display.furigana ? 'true' : 'false') + '">Furigana</button>'
       + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="translation" aria-pressed="' + (state.display.translation ? 'true' : 'false') + '">Bản dịch</button>'
-      + (isTravel(s) || state.display.fullRomaji || state.display.romaji || state.romajiOffered ? '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="romaji" title="Romaji gần đúng theo cách đọc của câu" aria-pressed="' + (state.display.romaji ? 'true' : 'false') + '">Romaji</button>' : '')
+      // 15/12 (owner): Cài đặt no longer has these switches, so Romaji is offered on every situation
+      + '<button type="button" class="cp-btn-ghost" data-cp-disp-toggle="romaji" title="Romaji gần đúng theo cách đọc của câu" aria-pressed="' + (state.display.romaji ? 'true' : 'false') + '">Romaji</button>'
       + '</div>'
       + '</header>'
-      + (root && root.CpathAudio ? root.CpathAudio.sliderHtml({ compact: true }) : '')
+      // owner 10/12: the listening speed lives in Cài đặt (the mockup has no slider here)
       + knownPanelHtml(state.known)
       // F64: while the known-check is open the steps (and their sticky footer) step aside
       + (state.known && state.known.open ? '' : '<nav class="cp-sit-steps" aria-label="4 bước học tình huống">' + stepTabsHtml + '</nav>'
@@ -1003,12 +1050,16 @@
       notesOpen: false,
       playingLineIdx: -1,
       playingAll: false,
+      playingSpeakReply: false,
       turnIdx: 0,
       roleplayAnswers: {},
       roleplayMisses: {},
       speakIdx: 0,
       speakScores: {},
       speakSkipped: {},
+      speakAutoPlayedOrders: {},
+      speakAutoQueue: [],
+      playingSpeakPartnerAuto: false,
       anyMicSkipped: false,
       attemptsLeft: null,
       micUnavailable: !hasMicrophone(root),
@@ -1025,6 +1076,50 @@
     };
 
     var shownStep = null;
+    var shownSpeakIdx = -1;
+    function autoPlayNewSpeakPartnerLines() {
+      if (state.activeStep !== 'SPEAK' || state.showDoneScreen) return false;
+      var speakLines = learnerLines(sitData);
+      var target = speakLines[state.speakIdx];
+      if (!target) return false;
+      var score = state.speakScores[state.speakIdx];
+      var candidates = list(sitData && sitData.lines).filter(function (line) {
+        if (!line || line.learner === true || line.speaker === 'リン') return false;
+        var beforeCurrent = Number(line.order) < Number(target.order);
+        var finalReply = score && Number(score.score) >= 70 && state.speakIdx === speakLines.length - 1
+          && Number(line.order) === Number(target.order) + 1;
+        return beforeCurrent || finalReply;
+      }).sort(function (a, b) { return Number(a.order) - Number(b.order); });
+      var fresh = candidates.filter(function (line) {
+        return !state.speakAutoPlayedOrders[String(line.order)];
+      });
+      if (!fresh.length) return false;
+
+      fresh.forEach(function (line) { state.speakAutoPlayedOrders[String(line.order)] = true; });
+      state.speakAutoQueue = fresh.slice();
+      state.playingSpeakPartnerAuto = true;
+      var recordBtn = el.querySelector('[data-cp-record]');
+      if (recordBtn) {
+        recordBtn.disabled = true;
+        var label = recordBtn.querySelector('span');
+        if (label) label.textContent = 'Đang phát lời người đối thoại…';
+      }
+      var skipBtn = el.querySelector('[data-cp-speak-skip]');
+      if (skipBtn) skipBtn.disabled = true;
+
+      function playNext() {
+        var line = state.speakAutoQueue.shift();
+        if (!line) {
+          state.playingSpeakPartnerAuto = false;
+          render();
+          return;
+        }
+        speakJapanese(line.ja, line.audioUrl, playNext);
+      }
+      playNext();
+      return true;
+    }
+
     function render() {
       el.setAttribute('aria-busy', 'false');
       el.innerHTML = situationHtml(sitData, state);
@@ -1035,7 +1130,21 @@
         var tabs = el.querySelector('.cp-sit-steps');
         if (tabs && typeof tabs.scrollIntoView === 'function') tabs.scrollIntoView({ block: 'start' });
       }
+      var speakIdxNow = stepNow === 'SPEAK' ? Number(state.speakIdx || 0) : -1;
+      var speakTurnChanged = stepNow === 'SPEAK' && (shownStep !== 'SPEAK' || shownSpeakIdx !== speakIdxNow);
+      var newPartnerAudio = autoPlayNewSpeakPartnerLines();
+      if (speakTurnChanged || newPartnerAudio) {
+        var scrollToTurn = function () {
+          var turn = el.querySelector('.cp-speak-box--learner');
+          if (turn && typeof turn.scrollIntoView === 'function') {
+            turn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+        };
+        if (root.requestAnimationFrame) root.requestAnimationFrame(scrollToTurn);
+        else setTimeout(scrollToTurn, 0);
+      }
       shownStep = stepNow;
+      shownSpeakIdx = speakIdxNow;
     }
 
     function clearRecordTimer() {
@@ -1117,11 +1226,22 @@
             state.awardedCp = res.cp;
             if (res.cp > 0) refreshRewardHeader(res.cp);
           }
-          if (stepKey === 'SPEAK' && res) state.lastSpeakBody = { skippedMic: res.speakBest == null, speakBest: res.speakBest };
+          if (stepKey === 'SPEAK' && res) {
+            sitData.speakBest = res.speakBest;
+            state.anyMicSkipped = res.speakBest == null;
+            state.lastSpeakBody = { skippedMic: res.speakBest == null, speakBest: res.speakBest };
+          }
           var missing = STEPS_ORDER.filter(function (k) { return !(sitData.steps || {})[k.toLowerCase()]; });
           if (missing.length === 0 && (stepKey === 'SPEAK' || (res && res.situationDone))) {
             state.missingNote = '';
             state.showDoneScreen = true;
+            // owner 02/12: the main button goes to the next situation of today, else back to the path
+            Promise.resolve(root.JpathApi.get('/api/learning/comm/day')).then(function (d) {
+              state.nextPart = ((d && d.situations) || []).filter(function (x) {
+                return x && x.id !== sitId && x.status !== 'DONE';
+              })[0] || null;
+              if (state.nextPart && state.showDoneScreen) render();
+            }).catch(function () { /* the path link stays */ });
           } else if (stepKey === 'SPEAK') {
             // a step was left out: go back to it instead of a "done" screen
             state.missingNote = 'Còn bước chưa xong. Làm nốt bước này để hoàn thành tình huống.';
@@ -1164,6 +1284,9 @@
           state.attemptsLeft = normalized.attemptsLeft;
         }
         state.speakScores[state.speakIdx] = normalized;
+        if (Number(normalized.score) >= 70 && state.speakIdx + 1 < lLines.length) {
+          state.speakIdx += 1;
+        }
         render();
       }, function (err) {
         state.scoring = false;
@@ -1347,6 +1470,21 @@
         return;
       }
 
+      if (t.closest('[data-cp-speak-reply-audio]')) {
+        var speakLines = learnerLines(sitData);
+        var speakTarget = speakLines[state.speakIdx];
+        var speakReply = speakTarget && findLineByOrder(sitData, Number(speakTarget.order) + 1);
+        if (speakReply) {
+          state.playingSpeakReply = true;
+          render();
+          speakJapanese(speakReply.ja, speakReply.audioUrl, function () {
+            state.playingSpeakReply = false;
+            render();
+          });
+        }
+        return;
+      }
+
       if (t.closest('[data-cp-flip-card]') || t.closest('[data-cp-flip-btn]')) {
         state.cardFlipped = !state.cardFlipped;
         render();
@@ -1380,6 +1518,12 @@
       if (stepTab) {
         cancelRecordingSilently();
         var targetStep = stepTab.getAttribute('data-cp-goto-step') || 'WORDS';
+        if (state.showDoneScreen && targetStep === 'WORDS') {
+          state.cardIdx = 0;
+          state.cardFlipped = false;
+          state.meaningIdx = 0;
+          state.meaningAnswers = {};
+        }
         if (state.showDoneScreen && targetStep === 'SPEAK') {
           state.speakIdx = 0;
           state.speakSkipped = {};
@@ -1409,6 +1553,13 @@
         if (dk === 'romaji') state.romajiOffered = true;
         state.display[dk] = !state.display[dk];
         render();
+        // 15/12 (owner): the switches left Cài đặt; a click here is the learner's saved choice for every situation
+        var patch = {};
+        patch[dk] = state.display[dk];
+        try {
+          var saving = root.JpathApi && root.JpathApi.send('PUT', '/api/learning/comm/path/display', patch);
+          if (saving && typeof saving.catch === 'function') saving.catch(function () { /* the page keeps the choice */ });
+        } catch (e) { /* the page keeps the choice */ }
         return;
       }
 
@@ -1509,13 +1660,6 @@
         return;
       }
 
-      if (t.closest('[data-cp-speak-next]')) {
-        cancelRecordingSilently();
-        state.speakIdx += 1;
-        render();
-        return;
-      }
-
       var finishBtn = t.closest('[data-cp-finish-step]');
       if (finishBtn) {
         if (state.savingStep || finishBtn.disabled) return;
@@ -1584,12 +1728,18 @@
         if (error && error.code === 'CPATH_PREMIUM_REQUIRED') {
           // owner 11/11: the communication path is Premium
           el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc(error.message)
-            + ' <a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp Premium</a></p>';
+            + ' <a class="jp-btn jp-btn--primary" href="/premium">Nâng cấp gói Cao cấp</a></p>';
           return;
         }
+        // 15/12: a situation that does not exist will not load on a retry either; offer the way back instead,
+        // and only when the page has no "Quay về" link of its own (same as the JLPT study page)
+        var missing = error && error.status === 404;
+        var hasBack = !!(root.document && root.document.querySelector('.jp-ws__crumbs'));
         el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc(error && (error.code || error.status) && error.message || 'Không tải được tình huống.')
-          + ' <button type="button" class="jp-btn" data-cp-retry>Thử lại</button></p>';
-        el.querySelector('[data-cp-retry]').addEventListener('click', load);
+          + (!missing ? ' <button type="button" class="jp-btn" data-cp-retry>Thử lại</button>'
+            : hasBack ? '' : ' <a class="jp-btn" href="/learning/comm">Về lộ trình giao tiếp</a>') + '</p>';
+        var retry = el.querySelector('[data-cp-retry]');
+        if (retry) retry.addEventListener('click', load);
       });
     }
     load();

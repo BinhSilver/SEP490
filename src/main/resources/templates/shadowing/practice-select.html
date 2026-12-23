@@ -7,18 +7,18 @@
     <title>Chọn cách học | KotsuKotsu</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/tokens.css?v=20261125-largescreen">
+    <link rel="stylesheet" href="/css/tokens.css?v=20261128-vi-font2">
     <link rel="stylesheet" href="/css/theme-bridge.css">
     <link rel="stylesheet" href="/css/base.css?v=20261125-largescreen">
-    <link rel="stylesheet" href="/css/pages/shadowing-practice.css?v=20261117-guide2">
+    <link rel="stylesheet" href="/css/pages/shadowing-practice.css?v=20261126-rem">
     <link rel="stylesheet" href="/css/jlab-base-shell.css?v=20261125-largescreen">
-    <link rel="stylesheet" href="/shadowing/css/empty-exercises.css?v=20261009-crying-30frames">
+    <link rel="stylesheet" href="/shadowing/css/empty-exercises.css?v=20261126-rem">
     <link rel="icon" href="/images/jlab.png" type="image/png">
     <link rel="stylesheet" href="/css/owned-mobile.css?v=20261009-compact-2">
-    <link rel="stylesheet" href="/shadowing/css/responsive-player.css?v=20261012-mic-tools">
+    <link rel="stylesheet" href="/shadowing/css/responsive-player.css?v=20261126-rem">
     <link rel="stylesheet" href="/css/components/date-wheel.css?v=20261102-wheel2">
     <link rel="stylesheet" href="/shadowing/css/age-gate.css?v=20261116-no-age-picker">
-    <link rel="stylesheet" href="/shadowing/css/study-standard.css?v=20261124-study">
+    <link rel="stylesheet" href="/shadowing/css/study-standard.css?v=20261219-practice">
     <link rel="stylesheet" href="/css/components/cp-unit.css?v=20261123-gold">
     <script defer src="/js/components/cp-unit.js?v=20261123-gold"></script>
 </head>
@@ -39,19 +39,19 @@
                     <h2 id="practice-mode-heading">Chọn chế độ</h2>
                     <div id="practice-mode-grid">
                         <button type="button" class="practice-mode-card is-selected" data-mode="SHADOWING" aria-pressed="true">
-                            <i class="fa-solid fa-microphone-lines"></i>
+                            <i aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></svg></i>
                             <span><strong>Shadowing</strong></span>
                             <em>Hiện có</em>
                         </button>
                         <button type="button" class="practice-mode-card" data-mode="LISTENING" aria-pressed="false">
-                            <i class="fa-solid fa-pen-to-square"></i>
+                            <i aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg></i>
                             <span><strong>Luyện nghe</strong></span>
-                            <em>Dễ · Vừa · Khó</em>
+                            <em>Câu ngẫu nhiên</em>
                         </button>
                     </div>
                 </section>
             </div>
-            <div class="ps-hero__text">
+            <div class="ps-hero__text is-loading">
                 <h1 id="practice-video-title">Đang tải bài học…</h1>
                 <ul id="practice-facts" class="ps-facts" aria-label="Thông tin bài học">
                     <li><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span id="practice-subtitle-count">-- câu</span></li>

@@ -18,6 +18,7 @@
     return first ? (first.glosses || []).map(function (g) { return g.text; }).join('; ') : '';
   }
   function routePath(tab, query) {
+    if (tab === 'word' && !query) return '/search';
     return '/search/' + tab + (query ? '/' + encodeURIComponent(query) : '');
   }
   function parseRoute() {
@@ -54,11 +55,66 @@
     els.layout.classList.toggle('is-grammar-direct', state.tab === 'grammar' && !!state.detailCode);
     els.other.hidden = true;
     els.clear.hidden = !els.input.value;
-    Array.prototype.forEach.call(els.tabs.querySelectorAll('[data-tab]'), function (button) {
-      var active = button.dataset.tab === state.tab;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-selected', String(active));
+    Array.prototype.forEach.call(els.tabs.querySelectorAll('[data-tab]'), function (link) {
+      var active = link.dataset.tab === state.tab;
+      link.classList.toggle('is-active', active);
+      link.href = routePath(link.dataset.tab, state.query);
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+        // Keep the server decision on initial load. Later searches start unverified.
+        if (state.token > 1) updatePageInfo();
+      } else link.removeAttribute('aria-current');
     });
+  }
+  function updatePageInfo(entry) {
+    var tab = els.tabs.querySelector('[aria-current="page"]').dataset;
+    var heading = tab.heading, description = tab.description, title;
+    var path = !state.query && !state.detailCode ? routePath(state.tab, '') : null;
+    if (entry && state.detailCode && entry.code === state.detailCode && entry.pattern) {
+      heading = 'Ngữ pháp ' + entry.pattern + (entry.level ? ' (' + entry.level + ')' : '');
+      var meaning = (entry.meaningVi || '').split(/[\r\n]/, 1)[0].trim();
+      var label = heading + (meaning ? ' – ' + meaning : '');
+      title = label + ' – Cấu trúc và ví dụ | KotsuKotsu';
+      description = label + '. Xem cấu trúc, cách dùng và ví dụ tiếng Nhật có bản dịch tiếng Việt.';
+      path = '/search/grammar_details/' + encodeURIComponent(entry.code);
+    } else if (entry && state.query) {
+      var term = state.tab === 'word' ? entry.expression : entry.character;
+      if (term === state.query && Array.from(term).length <= 64) {
+        heading = term + ' – ' + heading;
+        description = term + ' – ' + description;
+        path = routePath(state.tab, term);
+      }
+    }
+    els.hero.querySelector('h1').textContent = heading;
+    document.title = title || heading + ' - KotsuKotsu';
+    document.querySelector('meta[property="og:title"]').content = document.title;
+    document.querySelector('meta[name="description"]').content = description;
+    document.querySelector('meta[property="og:description"]').content = description;
+    setIndexing(path);
+  }
+  function setIndexing(path) {
+    var robots = document.querySelector('meta[name="robots"]');
+    var canonical = document.querySelector('link[rel="canonical"]');
+    var ogUrl = document.querySelector('meta[property="og:url"]');
+    if (!path) {
+      if (canonical) canonical.remove();
+      if (ogUrl) ogUrl.remove();
+      if (!robots) document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex' }));
+      return;
+    }
+    if (robots) robots.remove();
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrl);
+    }
+    canonical.href = new URL(path, location.origin).href;
+    ogUrl.content = canonical.href;
   }
   function showEmpty() { els.detail.innerHTML = ui.emptyStateHtml(); }
   function showLoading(value) { els.status.hidden = !value; }
@@ -137,10 +193,6 @@
         }).join('') + '</section>';
     }).join('');
   }
-  function actionButton(label, icon, extraClass) {
-    return '<button type="button" class="dict-action ' + (extraClass || '') + '" data-coming-soon>' +
-      (icon ? '<i class="fa-solid fa-' + icon + '"></i> ' : '') + esc(label) + '</button>';
-  }
   function relatedRowHtml(word) {
     return '<button type="button" class="dict-related-row" data-word="' + esc(word.expression) + '"' +
       (word.id == null ? '' : ' data-vocab-id="' + esc(String(word.id)) + '"') + '>' +
@@ -188,11 +240,27 @@
         if (!box) return;
         window.DictStrokeOrder.mount(box, kanji.strokeSvgUri).then(function (replay) {
           if (token !== state.token || !box.isConnected) return;
-          if (!replay) box.innerHTML = '<img class="dict-stroke-order__fallback" src="' + esc(kanji.strokeSvgUri) + '" alt="Thứ tự nét ' + esc(kanji.character) + '">';
+          if (!replay) strokeFallback(box, kanji);
         });
       });
     }
     renderOtherResults();
+  }
+
+  /** Không phát được hoạt ảnh: hiện ảnh nét tĩnh; ảnh cũng không tải được thì hiện chữ thường thay cho ảnh vỡ. */
+  function strokeFallback(box, kanji) {
+    var img = document.createElement('img');
+    img.className = 'dict-stroke-order__fallback';
+    img.alt = 'Thứ tự nét ' + kanji.character;
+    img.addEventListener('error', function () {
+      var glyph = document.createElement('span');
+      glyph.className = 'dict-stroke-order__glyph';
+      glyph.lang = 'ja';
+      glyph.textContent = kanji.character;
+      img.replaceWith(glyph);
+    });
+    img.src = kanji.strokeSvgUri;
+    box.replaceChildren(img);
   }
 
   function renderWord(word, token) {
@@ -217,7 +285,7 @@
           data.pitchAccentSource === 'KANJIUM' ? 'Trọng âm: Kanjium – Uros O. (CC BY-SA 4.0)' : '') + '</div>') +
       '<div class="dict-actions">' + '<button type="button" class="dict-action dict-action--ai" data-tutor-ask="' +
       esc('Giải thích từ 「' + data.expression + '」: nghĩa, cách đọc và ví dụ.') + '"><i class="fa-solid fa-sparkles"></i> Giải nghĩa AI</button>' +
-      actionButton('Luyện phát âm', 'microphone') + '</div>' + ui.jlptBadgeHtml(data.jlptLevel) +
+      '</div>' + ui.jlptBadgeHtml(data.jlptLevel) +
       sensesHtml(data.senses);
     if (data.exampleJa) html += '<div class="dict-word-section dict-example">' +
       '<p lang="ja">' + esc(data.exampleJa) + ui.speakerButtonHtml(data.exampleJa) + '</p>' +
@@ -682,6 +750,7 @@
   }
 
   function renderKanjiDetail(kanji) {
+    state.kanjiDetail = kanji;
     var relatedVocabulary = kanji.relatedVocabulary || [];
     state.kanjiRelated = relatedVocabulary;
     state.kanjiCharacter = kanji.character;
@@ -752,9 +821,9 @@
         '<footer class="dict-kanji-cta">' +
           '<div><span class="dict-kanji-cta__icon"><i class="fa-solid fa-graduation-cap"></i></span>' +
             '<div><strong>Luyện ghi nhớ ' + escapeHtml(kanji.character) + '</strong>' +
-              '<p>Bài luyện viết đang được phát triển và sẽ sớm ra mắt.</p></div></div>' +
+              '<p>Xem thứ tự nét, tập viết và luyện từng nét.</p></div></div>' +
           '<div class="dict-kanji-cta__actions">' +
-            '<button type="button" class="btn btn--primary" disabled title="Sắp ra mắt">Luyện viết · Sắp ra mắt</button>' +
+            '<button type="button" class="btn btn--primary" data-dict-writing>Luyện viết</button>' +
           '</div>' +
         '</footer>' +
       '</article>';
@@ -768,8 +837,7 @@
         if (!replay) {
           // Animation thất bại (ví dụ mạng lỗi) -> fallback về ảnh tĩnh thay vì để trống.
           if (!container.isConnected) return;
-          container.innerHTML = '<img class="dict-stroke-order__fallback" src="' + escapeHtml(kanji.strokeSvgUri) +
-            '" alt="Thứ tự nét ' + escapeHtml(kanji.character) + '">';
+          strokeFallback(container, kanji);
           // .btn (buttons.css) forces display:inline-flex, which would ignore [hidden];
           // remove the element outright instead of trying to hide it.
           if (replayBtn) replayBtn.remove();
@@ -790,6 +858,7 @@
     try {
       var detail = await window.DictApi.vocabularyDetail(chosen.id);
       if (token !== state.token) return;
+      if (token > 1) updatePageInfo(detail);
       renderWord(detail, token);
     } catch (_err) {
       if (token !== state.token) return;
@@ -803,7 +872,10 @@
     var request = ++state.kanjiDetailToken;
     try {
       var kanji = await window.DictApi.kanjiDetail(character);
-      if (token === state.token && request === state.kanjiDetailToken) renderKanjiDetail(kanji);
+      if (token === state.token && request === state.kanjiDetailToken) {
+        if (token > 1 && !pick) updatePageInfo(kanji);
+        renderKanjiDetail(kanji);
+      }
     } catch (_err) {
       if (token !== state.token || request !== state.kanjiDetailToken) return;
       var mock = window.DictMock.kanji[character];
@@ -860,7 +932,7 @@
       grammarSection('Sắc thái', grammar.nuanceVi) + grammarSection('Lỗi thường gặp', grammar.commonMistakesVi) +
       (exampleHtml ? '<section class="dict-grammar__section"><h2>Ví dụ</h2><ul class="dict-grammar__examples">' + exampleHtml + '</ul></section>' : '') +
       (relatedHtml ? '<section class="dict-grammar__section"><h2>Ngữ pháp liên quan</h2><div class="dict-grammar__related">' + relatedHtml + '</div></section>' : '') +
-      (occurrenceHtml ? '<section class="dict-grammar__section"><h2>Xuất hiện trong giáo trình</h2><ul class="dict-grammar__occurrences">' + occurrenceHtml + '</ul></section>' : '') +
+      (occurrenceHtml ? '<section class="dict-grammar__section"><h2>Xuất hiện trong sách điện tử</h2><ul class="dict-grammar__occurrences">' + occurrenceHtml + '</ul></section>' : '') +
       '</article>';
   }
   function renderGrammarResults(page) {
@@ -895,7 +967,10 @@
     try {
       if (code) {
         var direct = await window.DictApi.grammarDetail(code);
-        if (token === state.token) renderGrammarDetail(direct);
+        if (token === state.token) {
+          if (token > 1) updatePageInfo(direct);
+          renderGrammarDetail(direct);
+        }
         return;
       }
       var page = await window.DictApi.grammarSearch(state.query, 0, state.size);
@@ -1151,10 +1226,25 @@
       els.input.value = ''; els.clear.hidden = true; hideSuggestions(); els.input.focus();
     });
     els.tabs.addEventListener('click', function (event) {
-      var button = event.target.closest('[data-tab]');
-      if (button) navigate(button.dataset.tab, state.query);
+      var link = event.target.closest('a[data-tab]');
+      if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate(link.dataset.tab, state.query);
     });
     document.addEventListener('click', function (event) {
+      var writing = event.target.closest('[data-dict-writing]');
+      if (writing) {
+        if (state.kanjiDetail && window.DictWriting) {
+          var selected = state.kanjiDetail;
+          var routeToken = state.token;
+          var detailToken = state.kanjiDetailToken;
+          window.DictWriting.open(selected, function () {
+            return state.tab === 'kanji' && state.token === routeToken &&
+              state.kanjiDetailToken === detailToken && state.kanjiDetail === selected;
+          }).catch(function () { ui.toast('Chưa mở được bài luyện viết. Thử lại sau.'); });
+        }
+        return;
+      }
       var saveWord = event.target.closest('[data-save-word]');
       if (saveWord) { openNotebookChooser(saveWord); return; }
       if (event.target.closest('[data-contribution-page], [data-contribution-vote], [data-contribution-report], [data-contribution-send]')) {

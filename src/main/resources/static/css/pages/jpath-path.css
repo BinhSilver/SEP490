@@ -115,8 +115,8 @@
 .jp-slider__bounds { display: flex; justify-content: space-between; font-size: .85em; }
 .jp-path .jp-btn[disabled] { opacity: .55; cursor: not-allowed; }
 .jp-link-btn {
-  min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: var(--jp-primary); font: inherit;
-  font-weight: 600; text-decoration: underline; cursor: pointer; justify-self: start;
+  min-height: 36px; padding: 4px 0; border: 0; background: transparent; color: var(--jp-primary); font: inherit;
+  font-weight: 500; text-decoration: underline; cursor: pointer; justify-self: start;
 }
 .jp-link-btn:focus-visible { outline: 3px solid var(--jp-primary); outline-offset: 2px; }
 .jp-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -652,15 +652,19 @@
 .jp-hero__more > summary:focus-visible, .jp-list-more > summary:focus-visible { outline: 3px solid var(--jp-primary); outline-offset: 2px; }
 .jp-hero__stack { justify-items: start; padding: 12px 0 18px; }
 .jp-hero-cards { width: 180px; height: 120px; }
-.jp-path__tabpart { gap: 12px; }
+.jp-path__tabpart { gap: 12px; min-width: 0; max-width: 100%; }
+.jp-path [data-slot="list"],
+.jp-path .jp-path__list,
+.jp-path .jp-list-results,
+.jp-path .jp-list-results > *,
+.jp-path .jp-table-wrap { min-width: 0; max-width: 100%; }
+.jp-path .jp-table-wrap { overflow-x: auto; }
 .jp-path__numbers .jp-stat__sub { display: none; }
 .jp-list-summary { margin: 0; color: var(--jp-muted); font-size: .9em; }
 .jp-list-more { border-top: 1px solid var(--jp-line); }
 .jp-list-more > :not(summary) { margin-block: 8px 16px; }
-.jp-path[data-jpath-tab="skills"] .jp-path__today,
 .jp-path[data-jpath-tab="skills"] .jp-path__stage,
 .jp-path[data-jpath-tab="skills"] .jp-path__pace,
-#jpathPathRoot[data-jpath-tab="skills"] .jp-path__today,
 #jpathPathRoot[data-jpath-tab="skills"] .jp-path__stage,
 #jpathPathRoot[data-jpath-tab="skills"] .jp-path__pace { display: none; }
 @media (max-width: 899px) {
@@ -838,7 +842,10 @@ mark.jp-hl { padding: 0 2px; border-radius: 3px; background: transparent; color:
 }
 .jp-today__foot .jp-day { background: var(--jp-surface); }
 .jp-today__foot .jp-day--rest { background: transparent; }
-.jp-path .jp-level-cell { padding-bottom: 5px; }
+.jp-path .jp-level-cell { padding-bottom: 16px; }
+.jp-path .jp-level-cell .jp-step__body { display: grid; gap: 7px; min-width: 0; }
+.jp-path .jp-level-cell__summary { justify-self: start; margin: 0; }
+.jp-path .jp-level-cell__preview { justify-self: start; line-height: 1.5; }
 .jp-path .jp-path__side .jp-sidenav__link { min-height: 34px; padding-top: 5px; padding-bottom: 5px; }
 
 /* 04/11 today panel: the work (short rows) on the left, the stage stepper on its right; no week strip */
@@ -938,17 +945,17 @@ mark.jp-hl { padding: 0 2px; border-radius: 3px; background: transparent; color:
 .jp-page,
 .jp-path {
   /* 9 Harmonious Color Families (Light Mode — Softened Wisteria & Periwinkle) */
-  --jp-c-purple-900: #260b5c;
-  --jp-c-purple-500: #5521b5;
-  --jp-c-purple-100: #e3d6ff;
+  --jp-c-purple-900: #3f283e;
+  --jp-c-purple-500: #9d399a;
+  --jp-c-purple-100: #fbdaf8;
 
-  --jp-c-indigo-900: #1d145c;
-  --jp-c-indigo-500: #3f30b8;
+  --jp-c-indigo-900: #442c43;
+  --jp-c-indigo-500: #a345a0;
   --jp-c-indigo-100: #dcdafa;
 
-  --jp-c-mauve-900: #3d0d66;
-  --jp-c-mauve-500: #7222b8;
-  --jp-c-mauve-100: #ebd6ff;
+  --jp-c-mauve-900: #462d45;
+  --jp-c-mauve-500: #a03a9d;
+  --jp-c-mauve-100: #fbdaf8;
 
   --jp-c-teal-900: #134e4a;
   --jp-c-teal-500: #0d9488;
@@ -1055,17 +1062,17 @@ html[data-theme="dark"] .jp-page,
 html.dark .jp-page,
 html[data-theme="dark"] .jp-path,
 html.dark .jp-path {
-  --jp-c-purple-900: #e9d5ff;
-  --jp-c-purple-500: #a78bfa;
-  --jp-c-purple-100: #2e1d59;
+  --jp-c-purple-900: #f8dcf4;
+  --jp-c-purple-500: #e99cdf;
+  --jp-c-purple-100: #443242;
 
   --jp-c-indigo-900: #e0e7ff;
   --jp-c-indigo-500: #818cf8;
   --jp-c-indigo-100: #1e224d;
 
-  --jp-c-mauve-900: #f5d0fe;
-  --jp-c-mauve-500: #e879f9;
-  --jp-c-mauve-100: #3b1c47;
+  --jp-c-mauve-900: #f6d8f2;
+  --jp-c-mauve-500: #e58cd9;
+  --jp-c-mauve-100: #392a37;
 
   --jp-c-teal-900: #ccfbf1;
   --jp-c-teal-500: #2dd4bf;
@@ -1079,9 +1086,9 @@ html.dark .jp-path {
   --jp-c-mint-500: #4ade80;
   --jp-c-mint-100: #143524;
 
-  --jp-c-coral-900: #fee2e2;
-  --jp-c-coral-500: #f87171;
-  --jp-c-coral-100: #3f1d28;
+  --jp-c-coral-900: #fae6f7;
+  --jp-c-coral-500: #e485d7;
+  --jp-c-coral-100: #372534;
 
   --jp-c-peach-900: #fef3c7;
   --jp-c-peach-500: #fbbf24;
@@ -1091,7 +1098,7 @@ html.dark .jp-path {
   --jp-c-slate-500: #94a3b8;
   --jp-c-slate-100: #1e293b;
 
-  --jp-white: #181528;
+  --jp-white: #231a22;
   --jp-r4-surface: var(--jp-c-slate-100);
   --jp-r4-surface-elevated: rgb(30 41 59 / 92%);
   --jp-r4-surface-soft: var(--jp-white);
@@ -1110,17 +1117,17 @@ html.dark .jp-path {
   html:not([data-theme="light"]):not(.light),
   html:not([data-theme="light"]):not(.light) .jp-page,
   html:not([data-theme="light"]):not(.light) .jp-path {
-    --jp-c-purple-900: #e9d5ff;
-    --jp-c-purple-500: #a78bfa;
-    --jp-c-purple-100: #2e1d59;
+    --jp-c-purple-900: #fbd9f8;
+    --jp-c-purple-500: #ef96ec;
+    --jp-c-purple-100: #482e47;
 
     --jp-c-indigo-900: #e0e7ff;
     --jp-c-indigo-500: #818cf8;
     --jp-c-indigo-100: #1e224d;
 
-    --jp-c-mauve-900: #f5d0fe;
-    --jp-c-mauve-500: #e879f9;
-    --jp-c-mauve-100: #3b1c47;
+    --jp-c-mauve-900: #fad4f6;
+    --jp-c-mauve-500: #ed85e9;
+    --jp-c-mauve-100: #3c273b;
 
     --jp-c-teal-900: #ccfbf1;
     --jp-c-teal-500: #2dd4bf;
@@ -1136,7 +1143,7 @@ html.dark .jp-path {
 
     --jp-c-coral-900: #fee2e2;
     --jp-c-coral-500: #f87171;
-    --jp-c-coral-100: #3f1d28;
+    --jp-c-coral-100: #3a2239;
 
     --jp-c-peach-900: #fef3c7;
     --jp-c-peach-500: #fbbf24;
@@ -1146,7 +1153,7 @@ html.dark .jp-path {
     --jp-c-slate-500: #94a3b8;
     --jp-c-slate-100: #1e293b;
 
-    --jp-white: #181528;
+    --jp-white: #251825;
     --jp-r4-surface: var(--jp-c-slate-100);
     --jp-r4-surface-elevated: rgb(30 41 59 / 92%);
     --jp-r4-surface-soft: var(--jp-white);
@@ -3005,6 +3012,10 @@ html.dark .jp-path {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Giữ độ dịch ngang để nút khớp với đường nối SVG. */
+  .jp-parts__head {
+    transition: none !important;
+  }
   .jp-parts__popover,
   .jp-parts__orb--today,
   .jp-parts__orb--today-done,
@@ -3025,7 +3036,6 @@ html.dark .jp-path {
   .jp-parts__banner,
   .jp-parts__stage,
   .jp-parts__hill,
-  .jp-parts__head,
   .jp-parts__orb,
   .jp-parts__curve,
   .jp-parts__popover,
@@ -3076,7 +3086,7 @@ html.dark .jp-path {
   left: 0;
   right: 0;
   bottom: 0;
-  background: color-mix(in srgb, var(--jp-c-purple-500, #5521b5) 14%, transparent);
+  background: color-mix(in srgb, var(--jp-c-purple-500, #9d399a) 14%, transparent);
   transition: height .4s ease;
   pointer-events: none;
   z-index: 1;
@@ -3089,7 +3099,7 @@ html.dark .jp-path {
   top: -4px;
   height: 8px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--jp-c-purple-500, #5521b5) 18%, transparent);
+  background: color-mix(in srgb, var(--jp-c-purple-500, #9d399a) 18%, transparent);
   animation: jpCalWave 4.5s ease-in-out infinite alternate;
 }
 
@@ -3225,9 +3235,9 @@ html.dark .jp-today__cal-water {
 :root,
 .jp-page,
 .jp-path {
-  --jp-c-purple-900: #260b5c;
-  --jp-c-purple-500: #5521b5;
-  --jp-c-purple-100: #e3d6ff;
+  --jp-c-purple-900: #3f283e;
+  --jp-c-purple-500: #9d399a;
+  --jp-c-purple-100: #fbdaf8;
   --jp-primary: var(--jp-c-purple-500);
   --jp-primary-soft: var(--jp-c-purple-100);
   --jp-coin-done-bg: color-mix(in srgb, var(--jp-c-purple-500) 92%, var(--jp-r4-surface));
@@ -3243,14 +3253,14 @@ html[data-theme="dark"] .jp-page,
 html.dark .jp-page,
 html[data-theme="dark"] .jp-path,
 html.dark .jp-path {
-  --jp-c-purple-900: #ede9fe;
-  --jp-c-purple-500: #9f7aea;
-  --jp-c-purple-100: #2d1b54;
-  --jp-coin-done-bg: color-mix(in srgb, var(--jp-c-purple-500) 76%, #1e1b38);
-  --jp-coin-done-border: #c4b5fd;
-  --jp-coin-done-pill-bg: color-mix(in srgb, var(--jp-c-purple-500) 28%, #1e1b38);
-  --jp-coin-done-pill-ink: #f3e8ff;
-  --jp-coin-done-pill-border: color-mix(in srgb, var(--jp-c-purple-500) 64%, #1e1b38);
+  --jp-c-purple-900: #fbecf9;
+  --jp-c-purple-500: #d27ec7;
+  --jp-c-purple-100: #402f3e;
+  --jp-coin-done-bg: color-mix(in srgb, var(--jp-c-purple-500) 76%, #30232e);
+  --jp-coin-done-border: #f1c1eb;
+  --jp-coin-done-pill-bg: color-mix(in srgb, var(--jp-c-purple-500) 28%, #30232e);
+  --jp-coin-done-pill-ink: #fbecf9;
+  --jp-coin-done-pill-border: color-mix(in srgb, var(--jp-c-purple-500) 64%, #30232e);
 }
 
 .jp-parts__orb--done {
@@ -3449,23 +3459,23 @@ html.dark .jp-path {
 .jp-check,
 .jp-check-page,
 .cp-page {
-  --jp-c-purple-900: #260b5c !important;
-  --jp-c-purple-500: #5521b5 !important;
-  --jp-c-purple-100: #e3d6ff !important;
+  --jp-c-purple-900: #3f283e !important;
+  --jp-c-purple-500: #9d399a !important;
+  --jp-c-purple-100: #fbdaf8 !important;
 
-  --jp-c-indigo-900: #1d145c !important;
-  --jp-c-indigo-500: #3f30b8 !important;
+  --jp-c-indigo-900: #442c43 !important;
+  --jp-c-indigo-500: #a345a0 !important;
   --jp-c-indigo-100: #dcdafa !important;
 
-  --jp-c-mauve-900: #3d0d66 !important;
-  --jp-c-mauve-500: #7222b8 !important;
-  --jp-c-mauve-100: #ebd6ff !important;
+  --jp-c-mauve-900: #462d45 !important;
+  --jp-c-mauve-500: #a03a9d !important;
+  --jp-c-mauve-100: #fbdaf8 !important;
 
-  --jp-primary: #5521b5 !important;
-  --jp-primary-soft: #e3d6ff !important;
-  --cp-done: #5521b5 !important;
-  --cp-done-soft: #d9c7ff !important;
-  --cp-done-ring: rgba(85, 33, 181, 0.42) !important;
+  --jp-primary: #9d399a !important;
+  --jp-primary-soft: #fbdaf8 !important;
+  --cp-done: #9d399a !important;
+  --cp-done-soft: #faccf8 !important;
+  --cp-done-ring: rgba(157, 57, 154, 0.42) !important;
 }
 
 html[data-theme="dark"],
@@ -3480,35 +3490,35 @@ html[data-theme="dark"] .jp-check,
 html.dark .jp-check,
 html[data-theme="dark"] .cp-page,
 html.dark .cp-page {
-  --jp-c-slate-900: var(--text, #f5eef8) !important;
-  --jp-c-slate-500: var(--muted, #d9c9df) !important;
-  --jp-c-slate-100: var(--surface, #2e2035) !important;
-  --jp-white: var(--surface, #2e2035) !important;
+  --jp-c-slate-900: var(--text, #f7eff6) !important;
+  --jp-c-slate-500: var(--muted, #dbccda) !important;
+  --jp-c-slate-100: var(--surface, #30252e) !important;
+  --jp-white: var(--surface, #30252e) !important;
 
-  --jp-r4-surface: var(--surface, #2e2035) !important;
-  --jp-r4-surface-elevated: color-mix(in srgb, var(--surface, #2e2035) 94%, transparent) !important;
-  --jp-r4-surface-soft: var(--surface-2, #382840) !important;
-  --jp-r4-ink: var(--text, #f5eef8) !important;
-  --jp-r4-muted: var(--muted, #d9c9df) !important;
-  --jp-r4-line: var(--border, #563a5e) !important;
-  --jp-r4-today-bg: var(--surface, #2e2035) !important;
+  --jp-r4-surface: var(--surface, #30252e) !important;
+  --jp-r4-surface-elevated: color-mix(in srgb, var(--surface, #30252e) 94%, transparent) !important;
+  --jp-r4-surface-soft: var(--surface-2, #3a2e38) !important;
+  --jp-r4-ink: var(--text, #f7eff6) !important;
+  --jp-r4-muted: var(--muted, #dbccda) !important;
+  --jp-r4-line: var(--border, #554353) !important;
+  --jp-r4-today-bg: var(--surface, #30252e) !important;
 
-  --jp-c-purple-900: var(--text, #f5eef8) !important;
-  --jp-c-purple-500: #b37cf5 !important;
-  --jp-c-purple-100: var(--surface-2, #382840) !important;
+  --jp-c-purple-900: var(--text, #f7eff6) !important;
+  --jp-c-purple-500: #ba50ac !important;
+  --jp-c-purple-100: var(--surface-2, #3a2e38) !important;
 
-  --jp-c-indigo-900: #e9d8fd !important;
-  --jp-c-indigo-500: #9f7aea !important;
-  --jp-c-indigo-100: #332348 !important;
+  --jp-c-indigo-900: #f8ddf4 !important;
+  --jp-c-indigo-500: #d27ec7 !important;
+  --jp-c-indigo-100: #3e2d3c !important;
 
-  --jp-c-mauve-900: #fae8ff !important;
-  --jp-c-mauve-500: #d69ef8 !important;
-  --jp-c-mauve-100: #3d2449 !important;
+  --jp-c-mauve-900: #fbecf9 !important;
+  --jp-c-mauve-500: #e397d9 !important;
+  --jp-c-mauve-100: #3f2e3d !important;
 
-  --jp-primary: #b37cf5 !important;
-  --jp-primary-soft: var(--surface-2, #382840) !important;
-  --cp-done: #b37cf5 !important;
-  --cp-done-soft: rgba(179, 124, 245, 0.24) !important;
+  --jp-primary: #ba50ac !important;
+  --jp-primary-soft: var(--surface-2, #3a2e38) !important;
+  --cp-done: #ba50ac !important;
+  --cp-done-soft: rgba(196, 86, 181, 0.24) !important;
 }
 
 /* Map & Today purple contrast boost */
@@ -3529,10 +3539,10 @@ html.dark .cp-page {
   fill: color-mix(in srgb, var(--jp-c-purple-500) 28%, transparent) !important;
 }
 .jp-parts__orb--done {
-  background: var(--jp-tab-500, #5521b5) !important;
+  background: var(--jp-tab-500, #9d399a) !important;
   color: #ffffff !important;
-  border: 1.5px solid var(--jp-tab-900, #260b5c) !important;
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--jp-tab-500, #5521b5) 34%, transparent) !important;
+  border: 1.5px solid var(--jp-tab-900, #3f283e) !important;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--jp-tab-500, #9d399a) 34%, transparent) !important;
 }
 .jp-parts__orb--today,
 .jp-parts__orb--today-done {
@@ -3542,7 +3552,7 @@ html.dark .cp-page {
 }
 .jp-parts__curve--done,
 .jp-parts__curve--run {
-  color: var(--jp-tab-500, #5521b5) !important;
+  color: var(--jp-tab-500, #9d399a) !important;
   opacity: 1 !important;
 }
 .jp-today__badge--done,
@@ -3747,12 +3757,12 @@ html.dark .cp-page {
 }
 .jp-path .jp-today .jp-today__top .jp-today__kitsu .jp-today__kitsu-bubble {
   border-radius: 18px 18px 4px 18px !important;
-  background: var(--jp-c-purple-50, #f4f0ff) !important;
+  background: var(--jp-c-purple-50, #fef1fd) !important;
   border: 0 !important;
-  color: var(--jp-c-purple-900, #3b2a7a) !important;
+  color: var(--jp-c-purple-900, #644063) !important;
   font-weight: 600 !important;
   padding: 10px 14px !important;
-  box-shadow: 0 2px 8px rgba(80, 60, 160, .08) !important;
+  box-shadow: 0 2px 8px rgba(144, 76, 142, .08) !important;
 }
 @keyframes jp-kitsu-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -3798,7 +3808,7 @@ html.dark .cp-page {
 .jp-kana-table thead th:first-child { width: 92px; }
 .jp-kana-table td { padding: 0; }
 .jp-kana-table .jp-kana-cell { width: 100%; min-height: 0; padding: 6px 2px; border-radius: 12px;
-  background: var(--jp-surface-2, #f7f5fb); border-color: transparent; transition: transform .12s, border-color .12s; }
+  background: var(--jp-surface-2, #fbf5fa); border-color: transparent; transition: transform .12s, border-color .12s; }
 .jp-kana-table .jp-kana-cell:hover { border-color: var(--jp-primary); transform: translateY(-1px); }
 .jp-kana-table .jp-kana-cell__kana { font-size: 1.35em; }
 .jp-kana-table .jp-kana-cell .jp-romaji { font-size: .72rem; color: var(--jp-muted); }
@@ -3896,7 +3906,7 @@ html.dark .cp-page {
 /* owner 10/11: the stamp is the site's own seal: brand purple, KOTSUKOTSU written round the rim, larger and softer */
 .jp-today__stamp {
   width: 78px; height: 78px; border: 0; background: none; box-shadow: none; display: inline-block;
-  color: var(--jp-primary, #6d4bd8); opacity: .62; transform: rotate(-12deg);
+  color: var(--jp-primary, #c162be); opacity: .62; transform: rotate(-12deg);
   animation: jpStampIn2 .45s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 .jp-today__stamp svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -3917,7 +3927,8 @@ html.dark .cp-page {
 .jp-today__stamp { top: 14px; opacity: .45; }
 @keyframes jpStampIn2 { from { opacity: 0; transform: scale(1.7) rotate(-2deg); } to { opacity: .45; transform: rotate(-12deg); } }
 /* AI 1 #13: link to a passed level's summary under its cell */
-.jp-level-cell__summary { display: inline-block; margin-top: 2px; font-size: .72rem; font-weight: 700; color: var(--jp-primary); text-decoration: underline; text-underline-offset: 2px; }
+.jp-level-cell__summary { display: inline-block; margin-top: 2px; font-size: .76rem; font-weight: 500; color: var(--jp-primary); text-decoration: underline; text-underline-offset: 2px; }
+.jp-path .jp-level-cell__preview { font-weight: 500; }
 /* owner 10/11: the seal sits beside the title without covering anything; the "Xem ngày học hôm nay" button
    (shown once the day is done) is a soft secondary action */
 .jp-today__stamp { top: 0; width: 84px; height: 84px; margin: -8px 0 -8px 18px; mix-blend-mode: normal; }
@@ -3950,22 +3961,22 @@ html.dark .cp-page {
   align-items: center;
   padding: 10px 14px;
   border-radius: 18px 18px 18px 4px;
-  background: var(--jp-c-purple-50, #f4f0ff);
-  color: var(--jp-c-purple-900, #3b2a7a);
+  background: var(--jp-c-purple-50, #fef1fd);
+  color: var(--jp-c-purple-900, #644063);
   border: 0;
   font-size: .82rem;
   font-weight: 600;
   line-height: 1.3;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(80, 60, 160, .08);
+  box-shadow: 0 2px 8px rgba(144, 76, 142, .08);
   transition: background-color .15s ease, transform .15s ease;
 }
 .jp-today__stamp-bubble::before {
   display: none;
 }
 .jp-today__stamp-bubble:hover {
-  background: color-mix(in srgb, var(--jp-primary) 16%, var(--jp-c-purple-50, #f4f0ff));
+  background: color-mix(in srgb, var(--jp-primary) 16%, var(--jp-c-purple-50, #fef1fd));
   transform: translateY(-1px);
 }
 .jp-today__stamp-bubble:focus-visible {
@@ -3974,8 +3985,8 @@ html.dark .cp-page {
 }
 html[data-theme="dark"] .jp-today__stamp-bubble,
 html.dark .jp-today__stamp-bubble {
-  background: var(--surface-2, #382840);
-  color: var(--text, #f5eef8);
+  background: var(--surface-2, #3a2e38);
+  color: var(--text, #f7eff6);
 }
 .jp-today__body:has(.jp-today__main:empty) {
   display: none !important;
@@ -3988,7 +3999,7 @@ html.dark .jp-today__stamp-bubble {
 /* [JLAS-W0108] AI 1 #10: wide screens anchor the tour box beside the lit target; a ring makes the target obvious */
 .jp-tour.jp-tour--anchored { inset: 0; padding: 0; display: block; }
 .jp-tour.jp-tour--anchored .jp-tour__box { position: fixed; box-shadow: 0 12px 32px rgba(0,0,0,.28); transition: top .2s ease, left .2s ease; }
-.jp-tour-scrim__hole { outline: 3px solid var(--jp-accent, #8b5cf6); outline-offset: 2px; }
+.jp-tour-scrim__hole { outline: 3px solid var(--jp-accent, #de74da); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .jp-tour.jp-tour--anchored .jp-tour__box { transition: none; } }
 
 /* [JLAS-W0108] F23: path map backdrop — faint map grid with contour rings and a big kanji watermark (team colours) */
@@ -4012,3 +4023,13 @@ html.dark .jp-today__stamp-bubble {
 @keyframes jpMapDrift { to { background-position: 0 0, 0 0, 0 48px, 48px 0; } }
 @media (max-width: 640px) { .jp-parts__watermark { font-size: 96px; top: 4%; } }
 @media (prefers-reduced-motion: reduce) { .jp-parts__mapgrid { animation: none; } }
+/* 27/11: level status and actions have distinct visual roles. */
+.jp-path .jp-hero__title { font-family: inherit; font-size: clamp(1.35rem, 2.2vw, 1.8rem); font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+.jp-path .jp-level-cell .jp-step__body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.jp-path .jp-level-cell__name { flex: 0 0 100%; font-family: inherit; font-size: 1.05rem; font-weight: 600; }
+.jp-level-cell__badge { flex: 0 0 100%; width: fit-content; font-size: .75rem; color: var(--jp-ok); font-weight: 500; }
+.jp-path .jp-level-cell__preview, .jp-path .jp-level-cell__summary { display: inline-flex; align-items: center; min-height: 32px; padding: 5px 9px; margin: 0; border: 0; border-radius: 7px; background: var(--jp-primary-soft); font-size: .76rem; line-height: 1.4; text-decoration: none; }
+.jp-path .jp-level-cell__summary { background: transparent; color: var(--jp-muted); }
+.jp-path .jp-level-cell__preview:hover, .jp-path .jp-level-cell__summary:hover { background: var(--jp-primary-soft); color: var(--jp-primary); }
+.jp-path .jp-level-cell__state, .jp-path .jp-level-cell__bar, .jp-path .jp-level-cell__note { flex-basis: 100%; }
+.jp-path .jp-level-cell__state { font-weight: 500; }

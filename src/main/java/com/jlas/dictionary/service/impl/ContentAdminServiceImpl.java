@@ -1307,8 +1307,8 @@ public class ContentAdminServiceImpl implements ContentAdminService {
     private void requireNotArchived(Textbook textbook) {
         if (STATUS_ARCHIVED.equals(textbook.getStatus())) {
             throw new ApiException(ErrorCode.CONFLICT,
-                    "Giáo trình \"" + textbook.getTitle() + "\" đã được lưu trữ. "
-                            + "Hãy khôi phục giáo trình trước khi thêm hoặc sửa nội dung bên trong.");
+                    "Sách điện tử \"" + textbook.getTitle() + "\" đã được lưu trữ. "
+                            + "Hãy khôi phục sách điện tử trước khi thêm hoặc sửa nội dung bên trong.");
         }
     }
 

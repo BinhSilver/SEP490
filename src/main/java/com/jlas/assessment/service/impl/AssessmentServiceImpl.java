@@ -347,6 +347,13 @@ public class AssessmentServiceImpl implements AssessmentService {
                 SmartTestAdaptivePolicy.BATCH_SIZE, tags);
         if (candidates.size() < SmartTestAdaptivePolicy.BATCH_SIZE) {
             if (batchNumber == 1) {
+                // QA 27/11 ST1: N2/N1 kanji banks are still thin; start that skill one level lower instead of
+                // refusing the whole test (the adaptive steps can still move it up)
+                int at = java.util.List.of("N1", "N2", "N3", "N4", "N5").indexOf(level);
+                if (at >= 0 && at < 4) {
+                    return appendBatch(session, skill, java.util.List.of("N1", "N2", "N3", "N4", "N5").get(at + 1),
+                            batchNumber, questions);
+                }
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Ngân hàng câu hỏi chưa đủ 5 câu khác từ nhau " + skill + " ở cấp " + level + ".");
             }
@@ -392,24 +399,39 @@ public class AssessmentServiceImpl implements AssessmentService {
 
     private void finishAttempt(SmartTestSession session, List<SmartTestSessionQuestion> questions,
                                List<AssessmentAnswer> answers, List<SmartTestSkillResult> results) {
+        Set<String> evidencedSkills = answers.stream()
+                .filter(answer -> answer.getSelectedOption() != null)
+                .map(answer -> answer.getQuestion().getSkill()).collect(Collectors.toSet());
+        List<SmartTestSkillResult> assessedResults = results.stream()
+                .filter(result -> evidencedSkills.contains(result.getId().getSkill())).toList();
         int totalCorrect = (int) answers.stream().filter(answer -> Boolean.TRUE.equals(answer.getIsCorrect())).count();
         BigDecimal overall = percent(totalCorrect, answers.size());
-        double averageLevel = results.stream()
+        double averageLevel = assessedResults.stream()
                 .mapToInt(result -> SmartTestAdaptivePolicy.LEVELS.indexOf(result.getEstimatedLevel()) + 1)
-                .average().orElse(SmartTestAdaptivePolicy.LEVELS.indexOf(normalizeLevel(session.getSelfReportedLevel())) + 1);
+                .average().orElse(0);
         int overallIndex = Math.max(0, Math.min(SmartTestAdaptivePolicy.LEVELS.size() - 1,
                 (int) Math.round(averageLevel) - 1));
 
-        session.setEstimatedOverallLevel(SmartTestAdaptivePolicy.LEVELS.get(overallIndex));
-        session.setOverallMasteryScore(overall);
-        boolean partial = answers.size() < questions.size() || results.size() < selectedSkills(session.getGoal(), questions).size();
+        // An unanswered test has no assessed level. The survey level is only a starting point for questions.
+        session.setEstimatedOverallLevel(assessedResults.isEmpty() ? null : SmartTestAdaptivePolicy.LEVELS.get(overallIndex));
+        session.setOverallMasteryScore(evidencedSkills.isEmpty() ? null : overall);
+        boolean partial = answers.size() < questions.size() || results.size() < selectedSkills(session.getGoal(), questions).size()
+                || !hasAnswerEvidenceForEverySkill(session.getGoal(), questions, answers);
         session.setReadinessLevel(persistedReadiness(
                 readiness(session.getTargetLevel(), averageLevel - 1, partial)));
-        session.getAttempt().setScorePercent(overall);
+        session.getAttempt().setScorePercent(evidencedSkills.isEmpty() ? null : overall);
         session.getAttempt().setStatus("SUBMITTED");
         session.getAttempt().setSubmittedAt(LocalDateTime.now());
         attemptRepository.save(session.getAttempt());
         sessionRepository.save(session);
+    }
+
+    private static boolean hasAnswerEvidenceForEverySkill(String goal, List<SmartTestSessionQuestion> questions,
+                                                            List<AssessmentAnswer> answers) {
+        return selectedSkills(goal, questions).stream().allMatch(skill -> answers.stream()
+                .filter(answer -> answer.getSelectedOption() != null)
+                .filter(answer -> skill.equals(answer.getQuestion().getSkill()))
+                .count() >= SmartTestAdaptivePolicy.BATCH_SIZE);
     }
 
     private SmartTestSession ownedSession(Long userId, Long attemptId) {
@@ -505,8 +527,11 @@ public class AssessmentServiceImpl implements AssessmentService {
         Map<String, SmartTestSkillResult> saved = skillResultRepository
                 .findBySessionAttemptIdOrderByIdSkillAsc(session.getAttemptId()).stream()
                 .collect(Collectors.toMap(item -> item.getId().getSkill(), Function.identity()));
+        Set<String> evidencedSkills = answers.stream()
+                .filter(answer -> answer.getSelectedOption() != null)
+                .map(answer -> answer.getQuestion().getSkill()).collect(Collectors.toSet());
         List<SkillResultView> skills = skillOrder(session.getGoal()).stream()
-                .filter(saved::containsKey)
+                .filter(skill -> saved.containsKey(skill) && evidencedSkills.contains(skill))
                 .map(skill -> {
                     SmartTestSkillResult value = saved.get(skill);
                     List<AssessmentAnswer> skillAnswers = answers.stream()
@@ -525,7 +550,8 @@ public class AssessmentServiceImpl implements AssessmentService {
                             grammarPointResults(skillAnswers));
                 }).toList();
         int correct = (int) answers.stream().filter(answer -> Boolean.TRUE.equals(answer.getIsCorrect())).count();
-        boolean partial = answers.size() < questions.size() || skills.size() < selectedSkills(session.getGoal(), questions).size();
+        boolean partial = answers.size() < questions.size() || skills.size() < selectedSkills(session.getGoal(), questions).size()
+                || !hasAnswerEvidenceForEverySkill(session.getGoal(), questions, answers);
         String confidence = overallConfidence(skills, partial);
         String band = overallAbilityBand(skills);
         String readiness = readiness(session.getTargetLevel(), overallAbilityPosition(skills), partial);
@@ -533,14 +559,16 @@ public class AssessmentServiceImpl implements AssessmentService {
                 .sorted(Comparator.comparingDouble(AssessmentServiceImpl::abilityPosition))
                 .map(skill -> skillLabel(skill.skill()) + ": " + skill.recommendation())
                 .toList();
-        TargetEligibility eligibility = resultTargetEligibility(
-                session.getGoal(), session.getEstimatedOverallLevel(), session.getTargetLevel());
+        String assessedLevel = evidencedSkills.isEmpty() ? null : session.getEstimatedOverallLevel();
+        TargetEligibility eligibility = assessedLevel == null
+                ? new TargetEligibility(true, null, null, List.of(), null, false)
+                : resultTargetEligibility(session.getGoal(), assessedLevel, session.getTargetLevel());
         List<String> recommendedStages = eligibility.allowed() ? eligibility.stageLevels()
                 : pathPolicy.evaluate(session.getEstimatedOverallLevel(), eligibility.recommendedTarget()).stageLevels();
-        return new ResultView(session.getEstimatedOverallLevel(), band, session.getOverallMasteryScore(),
+        return new ResultView(assessedLevel, band, evidencedSkills.isEmpty() ? null : session.getOverallMasteryScore(),
                 confidence, readiness, session.getTargetLevel(), eligibility.recommendedTarget(),
                 recommendedStages, eligibility.requiresTargetConfirmation(), partial,
-                correct, answers.size(), selectedSkills(session.getGoal(), questions).size(), recommendations, skills,
+                correct, evidencedSkills.isEmpty() ? 0 : answers.size(), selectedSkills(session.getGoal(), questions).size(), recommendations, skills,
                 answerReview(answers), session.getSelfReportedLevel(), eligibility.reasonCode());
     }
 

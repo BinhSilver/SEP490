@@ -13,5 +13,13 @@ import java.util.Set;
  */
 public record JpathPaceInput(LocalDate today, List<JpathPaceLevel> levels, JpathSliderValues sliders,
         Set<DayOfWeek> skillDays, Set<DayOfWeek> restDays, DayOfWeek thirdSkillDay, LocalDate examDate,
-        int kanaRowsLeft, JpathStudyMode mode, int dailyMinutes, boolean enforceTarget) {
+        int kanaRowsLeft, JpathStudyMode mode, int dailyMinutes, boolean enforceTarget, boolean extraSkillDay) {
+
+    /** {@code extraSkillDay} = the learner took the third skill day before skill practice (off here). */
+    public JpathPaceInput(LocalDate today, List<JpathPaceLevel> levels, JpathSliderValues sliders,
+            Set<DayOfWeek> skillDays, Set<DayOfWeek> restDays, DayOfWeek thirdSkillDay, LocalDate examDate,
+            int kanaRowsLeft, JpathStudyMode mode, int dailyMinutes, boolean enforceTarget) {
+        this(today, levels, sliders, skillDays, restDays, thirdSkillDay, examDate, kanaRowsLeft, mode, dailyMinutes,
+                enforceTarget, false);
+    }
 }

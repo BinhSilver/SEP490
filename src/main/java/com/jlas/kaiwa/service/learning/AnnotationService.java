@@ -3,6 +3,7 @@ package com.jlas.kaiwa.service.learning;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jlas.kaiwa.dto.FuriganaTokenDto;
+import com.jlas.kaiwa.model.Scenario;
 import com.jlas.kaiwa.model.ScenarioVocabulary;
 import com.jlas.kaiwa.model.TextAnnotationCache;
 import com.jlas.kaiwa.repository.ScenarioVocabularyRepository;
@@ -16,9 +17,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Offline contextual readings + vocabulary metadata; cache/AI only fill unresolved kanji.
@@ -32,6 +36,8 @@ public class AnnotationService {
     private final ObjectMapper objectMapper;
     private final ScenarioContentService scenarioContent;
     private final JapaneseReadingService readings;
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
 
     public AnnotationService(
             ScenarioVocabularyRepository vocabularyRepository,
@@ -54,76 +60,109 @@ public class AnnotationService {
      * @param allowAi if false (default for chat/sample path), offline readings + DB/cache — no OpenRouter.
      *                if true, fill remaining kanji via AI then cache.
      */
-    @Transactional
     public List<FuriganaTokenDto> annotateFurigana(Long scenarioId, String text) {
         return annotateFurigana(scenarioId, text, false);
     }
 
-    @Transactional
     public List<FuriganaTokenDto> annotateFurigana(Long scenarioId, String text, boolean allowAi) {
         if (text == null || text.isBlank()) return List.of();
-        String hash = sha256(text.trim());
+        String trimmed = text.trim();
+        String hash = sha256(trimmed);
 
-        Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
-        List<ScenarioVocabulary> vocab = lexicon(scenarioId, text.trim());
+        record PreparedFurigana(List<FuriganaTokenDto> tokens, boolean needsAi) {}
+        PreparedFurigana prepared = inTx(() -> {
+            Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
+            List<ScenarioVocabulary> vocab = lexicon(scenarioId, trimmed);
+            List<FuriganaTokenDto> tokens = localFurigana(trimmed, vocab,
+                    cached.map(TextAnnotationCache::getFuriganaJson).orElse(null));
+            boolean needsAi = tokens.stream().anyMatch(t -> !t.isKanjiReadingComplete());
+            if (!(needsAi && allowAi)) {
+                saveCache(hash, trimmed, tokens, null, "local_readings");
+            }
+            return new PreparedFurigana(tokens, needsAi);
+        });
+
+        List<FuriganaTokenDto> tokens = prepared.tokens();
+        // Prefer rich scenario_vocabulary seed — only call AI when explicitly allowed (ngoài transaction)
+        if (prepared.needsAi() && allowAi) {
+            List<FuriganaTokenDto> aiTokens = callAiFurigana(trimmed);
+            if (preservesText(trimmed, aiTokens)) tokens = fillMissing(tokens, aiTokens);
+            List<FuriganaTokenDto> finalTokens = tokens;
+            inTx(() -> {
+                saveCache(hash, trimmed, finalTokens, null, "ai");
+                return null;
+            });
+        }
+        return tokens;
+    }
+
+    /** Display annotations use one scenario vocabulary and share dictionary lookups across lines. */
+    @Transactional(readOnly = true)
+    public Map<String, List<FuriganaTokenDto>> annotateFuriganaBatch(Scenario scenario, List<String> lines) {
+        List<String> unique = lines.stream().filter(text -> text != null && !text.isBlank()).distinct().toList();
+        if (unique.isEmpty()) return Map.of();
+        List<ScenarioVocabulary> seeded = scenarioContent.vocabulary(scenario);
+        if (seeded.isEmpty()) seeded = vocabularyRepository.findByScenarioIdOrderByDisplayOrderAsc(scenario.getId());
+        var dictionary = dictionaryRepository.findPublishedContainedInTexts(unique.stream().map(String::trim).toList());
+        Map<String, List<FuriganaTokenDto>> result = new LinkedHashMap<>();
+        for (String line : unique) {
+            String text = line.trim();
+            List<ScenarioVocabulary> vocab = mergeLexicon(seeded, dictionary.getOrDefault(text, List.of()));
+            result.put(line, localFurigana(text, vocab, cacheRepository.findRuntimeFurigana(sha256(text))));
+        }
+        return result;
+    }
+
+    private List<FuriganaTokenDto> localFurigana(String text, List<ScenarioVocabulary> vocab, String cachedJson) {
         Map<String, ScenarioVocabulary> byWord = vocab.stream()
                 .filter(v -> v.getWordJa() != null && !v.getWordJa().isBlank())
                 .sorted(Comparator.comparingInt((ScenarioVocabulary v) -> v.getWordJa().length()).reversed())
                 .collect(Collectors.toMap(ScenarioVocabulary::getWordJa, v -> v, (a, b) -> a, LinkedHashMap::new));
-
-        List<FuriganaTokenDto> tokens = segmentWithVocab(text.trim(), byWord);
-        if (cached.isPresent() && cached.get().getFuriganaJson() != null) {
+        List<FuriganaTokenDto> tokens = segmentWithVocab(text, byWord);
+        if (cachedJson != null) {
             try {
-                List<FuriganaTokenDto> cachedTokens = objectMapper.readValue(
-                        cached.get().getFuriganaJson(), new TypeReference<>() {});
-                if (preservesText(text.trim(), cachedTokens)) tokens = fillMissing(tokens, cachedTokens);
+                List<FuriganaTokenDto> cachedTokens = objectMapper.readValue(cachedJson, new TypeReference<>() {});
+                if (preservesText(text, cachedTokens)) return fillMissing(tokens, cachedTokens);
             } catch (Exception ignored) {
             }
         }
-        boolean needsAi = tokens.stream().anyMatch(t -> !t.isKanjiReadingComplete());
-
-        // Prefer rich scenario_vocabulary seed — only call AI when explicitly allowed
-        if (needsAi && allowAi) {
-            List<FuriganaTokenDto> aiTokens = callAiFurigana(text.trim());
-            if (preservesText(text.trim(), aiTokens)) tokens = fillMissing(tokens, aiTokens);
-        }
-
-        // Partial caches are never treated as complete annotations on later requests.
-        saveCache(hash, text.trim(), tokens, null, (needsAi && allowAi) ? "ai" : "local_readings");
         return tokens;
     }
 
-    @Transactional
     public String translate(Long scenarioId, String text) {
         if (text == null || text.isBlank()) return "";
-        String hash = sha256(text.trim());
-        Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
-        if (cached.isPresent() && cached.get().getTranslationVi() != null
-                && !cached.get().getTranslationVi().isBlank()) {
-            return cached.get().getTranslationVi();
-        }
+        String trimmed = text.trim();
+        String hash = sha256(trimmed);
 
-        // Exact vocab hit
-        if (scenarioId != null) {
-            Optional<ScenarioVocabulary> v = vocabulary(scenarioId)
-                    .stream().filter(x -> text.trim().equals(x.getWordJa())).findFirst();
-            if (v.isPresent()) {
-                saveCache(hash, text.trim(), null, v.get().getMeaning(), "vocab_merge");
-                return v.get().getMeaning();
+        String cachedOrVocab = inTx(() -> {
+            Optional<TextAnnotationCache> cached = cacheRepository.findByContentHash(hash);
+            if (cached.isPresent() && cached.get().getTranslationVi() != null
+                    && !cached.get().getTranslationVi().isBlank()) {
+                return cached.get().getTranslationVi();
             }
-        }
+            if (scenarioId != null) {
+                Optional<ScenarioVocabulary> v = vocabulary(scenarioId)
+                        .stream().filter(x -> trimmed.equals(x.getWordJa())).findFirst();
+                if (v.isPresent()) {
+                    saveCache(hash, trimmed, null, v.get().getMeaning(), "vocab_merge");
+                    return v.get().getMeaning();
+                }
+            }
+            return null;
+        });
+        if (cachedOrVocab != null) return cachedOrVocab;
 
-        String vi = callAiTranslate(text.trim());
-        TextAnnotationCache row = cacheRepository.findByContentHash(hash).orElseGet(TextAnnotationCache::new);
-        row.setContentHash(hash);
-        row.setContentJa(text.trim());
-        if (row.getFuriganaJson() == null) {
-            // keep existing furigana if any
-        }
-        row.setTranslationVi(vi);
-        row.setSource("ai");
-        cacheRepository.save(row);
+        String vi = callAiTranslate(trimmed);
+        inTx(() -> {
+            saveCache(hash, trimmed, null, vi, "ai");
+            return null;
+        });
         return vi;
+    }
+
+    private <T> T inTx(java.util.function.Supplier<T> work) {
+        if (transactionManager == null) return work.get();
+        return new TransactionTemplate(transactionManager).execute(status -> work.get());
     }
 
     private List<FuriganaTokenDto> segmentWithVocab(String text, Map<String, ScenarioVocabulary> byWord) {
@@ -287,15 +326,18 @@ public class AnnotationService {
     }
 
     private List<ScenarioVocabulary> lexicon(Long scenarioId, String text) {
-        List<ScenarioVocabulary> result = new ArrayList<>();
-        if (scenarioId != null) result.addAll(vocabulary(scenarioId));
+        var seeded = scenarioId == null ? List.<ScenarioVocabulary>of() : vocabulary(scenarioId);
+        return mergeLexicon(seeded, dictionaryRepository.findPublishedContainedIn(text));
+    }
 
+    private static List<ScenarioVocabulary> mergeLexicon(List<ScenarioVocabulary> seeded, List<VocabularyEntry> dictionary) {
+        List<ScenarioVocabulary> result = new ArrayList<>(seeded);
         Set<String> existing = result.stream()
                 .map(ScenarioVocabulary::getWordJa)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         int order = result.size();
-        for (VocabularyEntry entry : dictionaryRepository.findPublishedContainedIn(text)) {
+        for (VocabularyEntry entry : dictionary) {
             if (entry.getExpression() == null || entry.getExpression().isBlank()
                     || !existing.add(entry.getExpression())) continue;
             ScenarioVocabulary item = new ScenarioVocabulary();

@@ -42,3 +42,11 @@ condition = "AND"
 paths = ['''(^|/)docs/HUONG-DAN-CHAY-DU-AN\.md$''', '''(^|/)src/main/resources/application-local\.example\.yaml$''']
 regexTarget = "match"
 regexes = [''''doi-thanh-chuoi-ngau-nhien-it-nhat-32-ky-tu-cho-moi-may'?$''']
+
+[[allowlists]]
+description = "Report 5 regression test uses a made-up UUID as the practice check token of a mocked API, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)src/test/java/com/jlas/jlptpath/service/impl/Report5JpathApiTest\.java$''']
+regexTarget = "match"
+regexes = ['''^CHECK_TOKEN\s*=\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"?$''']

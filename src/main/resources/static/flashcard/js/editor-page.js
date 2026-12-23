@@ -5,6 +5,8 @@
   var params = new URLSearchParams(location.search);
   var setId = params.get('id') ? Number(params.get('id')) : null;
   var viewOnly = params.get('view') === '1';
+  var MAX_CARDS_PER_SET = 1000;
+  var cardLimitLabel = MAX_CARDS_PER_SET.toLocaleString('vi-VN');
   var cards = [];
   var ownedByMe = true;
   var validationTimer = null;
@@ -89,6 +91,8 @@
       document.getElementById('draft-save-status').hidden = true;
       document.getElementById('editor-title').innerHTML =
         '<i class="fa-solid fa-eye"></i> Xem bộ thẻ';
+    } else {
+      refreshAllowance();
     }
     window.addEventListener('beforeunload', function (event) {
       if (!hasUnsavedChanges && !autosavePromise) return;
@@ -244,7 +248,7 @@
     var list = document.getElementById('card-list');
     var ro = viewOnly ? 'readonly' : '';
     var dis = viewOnly ? 'disabled' : '';
-    document.getElementById('card-count').textContent = cards.length + (cards.length === 1 ? ' thẻ' : ' thẻ');
+    document.getElementById('card-count').textContent = cards.length.toLocaleString('vi-VN') + ' / ' + cardLimitLabel + ' thẻ';
     list.innerHTML =
       cards.map(function (c, i) {
           ensureBackFields(c);
@@ -386,6 +390,7 @@
   }
 
   function addCardAndFocus() {
+    if (!checkCardCount(cards.length + 1)) return;
     cards.push({ front: '', back: '', hanViet: '', image: '', _selected: false });
     render();
     scheduleDraftSave();
@@ -394,6 +399,12 @@
       var input = document.querySelector('[data-f="front"][data-i="' + row + '"]');
       if (input) input.focus();
     }, 0);
+  }
+
+  function checkCardCount(count) {
+    if (count <= MAX_CARDS_PER_SET) return true;
+    FlashShell.showToast('Mỗi bộ flashcard có tối đa ' + cardLimitLabel + ' thẻ.', 'err');
+    return false;
   }
 
   async function uploadImg(i, file) {
@@ -409,17 +420,101 @@
     }
   }
 
+  var allowanceRequest = 0;
+
+  function aiHeaders() {
+    if (window.JlasAuth && typeof window.JlasAuth.authHeaders === 'function') {
+      return window.JlasAuth.authHeaders();
+    }
+    var h = { 'Content-Type': 'application/json' };
+    var t = localStorage.getItem('accessToken');
+    if (t) h.Authorization = 'Bearer ' + t;
+    return h;
+  }
+
+  function newClientRequestId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'fc-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
+  }
+
+  async function refreshAllowance() {
+    if (!window.JlasQuotaMeter) return;
+    var element = document.querySelector('[data-flashcard-ai-allowance]');
+    if (!element) return;
+    var hasToken = Boolean((window.JlasAuth && window.JlasAuth.isLoggedIn()) || localStorage.getItem('accessToken'));
+    if (!hasToken) return;
+    var version = ++allowanceRequest;
+    try {
+      var status = await window.JlasQuotaMeter.loadAllowance(aiHeaders());
+      if (version === allowanceRequest) window.JlasQuotaMeter.showAllowance(element, status);
+    } catch (ignored) {}
+  }
+
+  async function postWithAllowance(path, payload, options) {
+    var clientRequestId = newClientRequestId();
+    async function send(maxCp, autoPay) {
+      if (maxCp != null && options && typeof options.onRetrySend === 'function') {
+        options.onRetrySend();
+      }
+      var body = Object.assign({}, payload, { clientRequestId: clientRequestId });
+      if (maxCp != null) {
+        body.maxCp = maxCp;
+        body.autoPay = Boolean(autoPay);
+      }
+      var res = await fetch(path, {
+        method: 'POST',
+        headers: aiHeaders(),
+        body: JSON.stringify(body)
+      });
+      if (res.status === 401) {
+        if (window.JlasAuth && typeof window.JlasAuth.clearSession === 'function') {
+          window.JlasAuth.clearSession();
+        }
+        window.location.replace('/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search));
+      }
+      var data = await res.json().catch(function () { return {}; });
+      var paidHeader = Number(res.headers.get('X-Credit-Charged'));
+      var creditCharged = Number.isFinite(paidHeader) && paidHeader > 0
+        ? paidHeader
+        : Number(data.creditCharged || (data.data && data.data.creditCharged) || 0);
+      if (res.ok && creditCharged > 0) data.creditCharged = creditCharged;
+      return { res: res, data: data };
+    }
+
+    try {
+      var result = await send();
+      var popup = window.JlasCpConfirm;
+      if (popup && popup.isAllowance(result)) {
+        if (options && typeof options.beforeQuote === 'function') options.beforeQuote();
+        result = await popup.retryAllowance(result, send, {
+          title: (options && options.title) || 'Dung lượng AI không đủ',
+          verb: (options && options.verb) || 'tạo bằng AI'
+        });
+      }
+      if (!result) return { cancelled: true, data: null };
+      if (!result.res.ok || result.data.success === false) {
+        var msg = (result.data && (result.data.message || result.data.error)) || 'Tạo bằng AI thất bại';
+        throw new Error(msg);
+      }
+      return { cancelled: false, data: result.data.data !== undefined ? result.data.data : result.data };
+    } finally {
+      refreshAllowance();
+    }
+  }
+
   /**
    * Kanji = key. AI fills missing Back (reading — nghĩa) + Hán Việt.
    * Only meaning or only Hán Việt  rejected.
    */
-  async function enrichCardFromKanji(c) {
+  async function enrichCardFromKanji(c, options) {
     if (!c.front || !c.front.trim()) {
       throw new Error('Cần nhập từ vựng ở mặt trước.');
     }
     // Preview must be non-mutating: saved cards use the same lookup endpoint
     // and are persisted only after the learner accepts the result below.
-    return FlashApi.post('/api/flashcards/cards/enrich', { kanji: c.front.trim() });
+    return postWithAllowance('/api/flashcards/cards/enrich', { kanji: c.front.trim() }, options);
   }
 
   function compactTerm(value) {
@@ -558,25 +653,35 @@
       return; // nothing left for the AI: never send a request
     }
 
-    if (window.JlasUI && JlasUI.showAiProgress) {
-      JlasUI.showAiProgress({
-        title: 'AI điền ô trống 🌸',
-        category: 'FLASHCARD AI',
-        subtitle: 'Đang suy luận và tạo Nghĩa & Hán Việt cho: ' + c.front,
-        total: 1,
-        unit: 'thẻ',
-        current: 0,
-        percent: 25,
-        status: 'Đang gửi yêu cầu đến AI...'
-      });
+    function showSingleProgress() {
+      if (window.JlasUI && JlasUI.showAiProgress) {
+        JlasUI.showAiProgress({
+          title: 'AI điền ô trống 🌸',
+          category: 'FLASHCARD AI',
+          subtitle: 'Đang suy luận và tạo Nghĩa & Hán Việt cho: ' + c.front,
+          total: 1,
+          unit: 'thẻ',
+          current: 0,
+          percent: 25,
+          status: 'Đang gửi yêu cầu đến AI...'
+        });
+      }
     }
+    showSingleProgress();
 
     try {
       if (window.JlasUI && JlasUI.updateAiProgress) {
         JlasUI.updateAiProgress({ percent: 28, status: 'AI đang sinh dữ liệu cho ' + c.front });
       }
 
-      var res = await enrichCardFromKanji(c);
+      var outcome = await enrichCardFromKanji(c, {
+        title: 'Dung lượng không đủ để điền thẻ này',
+        verb: 'điền thẻ này',
+        beforeQuote: function () { if (window.JlasUI && JlasUI.hideAiProgress) JlasUI.hideAiProgress(); },
+        onRetrySend: showSingleProgress
+      });
+      if (outcome.cancelled) return;
+      var res = outcome.data;
       var change = prepareAiChange(c, res);
       if (!change.hasSuggestion) {
         throw new Error('AI không trả dữ liệu mới để điền vào thẻ này.');
@@ -618,18 +723,21 @@
       return;
     }
 
-    if (window.JlasUI && JlasUI.showAiProgress) {
-      JlasUI.showAiProgress({
-        title: 'AI điền ô hàng loạt 🌸',
-        category: 'FLASHCARD BATCH AI',
-        subtitle: 'Đang gửi ' + validTargets.length + ' từ đến AI để xử lý đồng thời...',
-        total: validTargets.length,
-        unit: 'thẻ',
-        current: 0,
-        percent: 25,
-        status: 'AI đang phân tích ' + validTargets.length + ' từ...'
-      });
+    function showBatchProgress() {
+      if (window.JlasUI && JlasUI.showAiProgress) {
+        JlasUI.showAiProgress({
+          title: 'AI điền ô hàng loạt 🌸',
+          category: 'FLASHCARD BATCH AI',
+          subtitle: 'Đang gửi ' + validTargets.length + ' từ đến AI để xử lý đồng thời...',
+          total: validTargets.length,
+          unit: 'thẻ',
+          current: 0,
+          percent: 25,
+          status: 'AI đang phân tích ' + validTargets.length + ' từ...'
+        });
+      }
     }
+    showBatchProgress();
 
     try {
       var kanjiList = validTargets.map(function (c) { return c.front.trim(); });
@@ -637,7 +745,14 @@
         JlasUI.updateAiProgress({ percent: 28, status: 'AI đang sinh dữ liệu cho toàn bộ thẻ...' });
       }
 
-      var batchRes = await FlashApi.post('/api/flashcards/cards/enrich-batch', { kanjis: kanjiList });
+      var batchOutcome = await postWithAllowance('/api/flashcards/cards/enrich-batch', { kanjis: kanjiList }, {
+        title: 'Dung lượng không đủ để điền các thẻ đã chọn',
+        verb: 'điền các thẻ đã chọn',
+        beforeQuote: function () { if (window.JlasUI && JlasUI.hideAiProgress) JlasUI.hideAiProgress(); },
+        onRetrySend: showBatchProgress
+      });
+      if (batchOutcome.cancelled) return;
+      var batchRes = batchOutcome.data;
       var changes = [];
       if (Array.isArray(batchRes)) {
         for (var i = 0; i < validTargets.length; i++) {
@@ -951,7 +1066,15 @@
     setImportAiBusy(true);
     status.textContent = 'AI đang đọc dữ liệu và tạo các thẻ…';
     try {
-      var res = await FlashApi.post('/api/flashcards/import/generate-cards', { text: text });
+      var importOutcome = await postWithAllowance('/api/flashcards/import/generate-cards', { text: text }, {
+        title: 'Dung lượng không đủ để AI tạo thẻ',
+        verb: 'tạo thẻ từ dữ liệu'
+      });
+      if (importOutcome.cancelled) {
+        if (request === importAiRequest) status.textContent = '';
+        return;
+      }
+      var res = importOutcome.data;
       if (request !== importAiRequest) return;
       if (document.getElementById('import-text').value !== text) throw new Error('Dữ liệu nguồn đã thay đổi. Hãy tạo thẻ lại từ dữ liệu mới.');
       if (!Array.isArray(res) || !res.length || res.length > 60) throw new Error('AI chưa trả về thẻ hợp lệ.');
@@ -1000,6 +1123,7 @@
     var nonEmpty = cards.filter(function (c) {
       return (c.front && c.front.trim()) || (c.back && c.back.trim()) || (c.hanViet && c.hanViet.trim());
     });
+    if (!checkCardCount(nonEmpty.length + parsed.length)) return;
     cards = nonEmpty.concat(parsed);
     render();
     scheduleDraftSave();
@@ -1103,6 +1227,7 @@
 
   async function save() {
     if (!FlashShell.requireLogin()) return;
+    if (!checkCardCount(cards.length)) return;
     var title = document.getElementById('set-title').value.trim();
     if (title.length < 3 || title.length > 100) {
       // BR-11 — highlight trước khi báo lỗi

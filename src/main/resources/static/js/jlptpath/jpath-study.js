@@ -49,11 +49,11 @@
     REVIEW: Object.freeze(['FORGOT', 'HARD', 'GOOD', 'EASY']) });
   var RATING_LABEL = Object.freeze({ FORGOT: 'Chưa nhớ', REMEMBERED: 'Nhớ rồi', HARD: 'Khó', GOOD: 'Nhớ tốt',
     EASY: 'Rất dễ' });
-  var STEP_LABEL = Object.freeze({ REVIEW: 'Ôn', VOCAB: 'Từ mới', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp', KANA: 'Chữ cái',
+  var STEP_LABEL = Object.freeze({ REVIEW: 'Ôn', VOCAB: 'Từ vựng', KANJI: 'Kanji', GRAMMAR: 'Ngữ pháp', KANA: 'Chữ cái',
     SKILL_QUIZ: 'Quiz ôn' }); // walkthrough 25/11: the skill day's last step is the 10-question quiz
   var SPLIT_VOCAB_LABEL = 'Từ vựng';
   // owner 23/11: Chữ cái counts kana rows like the path page ("Chữ cái 1/4 hàng"); a row counts once its check passed
-  var STEP_UNIT = Object.freeze({ KANA: ' hàng' });
+  var STEP_UNIT = Object.freeze({ REVIEW: ' bước', VOCAB: ' bước', KANJI: ' bước', GRAMMAR: ' bước', KANA: ' hàng', SKILL_QUIZ: ' bước' });
   var CHECK_KINDS = { MICRO_CHECK: true, GROUP_EXERCISE: true };
   var PAGE_CONTEXT = 'STUDY_CARD';
 
@@ -124,8 +124,8 @@
       html += '<button type="button" class="jp-study-icon" data-jp-audio="' + esc(card.audioUrl)
         + '" aria-label="Nghe phát âm">' + icon('volume-2') + '</button>';
     }
-    // F196 (owner 15/11): save / unsave the card in the notebook from the card corner
-    if (has(card.code) && (card.itemType === 'VOCAB' || card.itemType === 'KANJI' || card.itemType === 'GRAMMAR') && !isCheck(card)) {
+    // F196 (owner 15/11): save / unsave VOCAB & KANJI in the notebook from the card corner (grammar has no notebook)
+    if (has(card.code) && (card.itemType === 'VOCAB' || card.itemType === 'KANJI') && !isCheck(card)) {
       var saved = !!card.notebook;
       html += '<button type="button" class="jp-study-icon jp-save-btn--inline' + (saved ? ' is-saved' : '') + '" data-jp-save'
         + ' aria-pressed="' + (saved ? 'true' : 'false') + '" aria-label="Lưu vào sổ tay điểm yếu"'
@@ -238,14 +238,29 @@
     return '<div class="jp-study-core">' + html + '</div>' + extrasWrap(extras, true);
   }
 
+  var grammarUi = root.JpathGrammarUI || (typeof require === 'function' ? require('./jpath-grammar-ui.js') : null);
   function grammarBody(card) {
     var g = card.grammar || {};
     var html = line('jp-study-word jp-ja', esc(has(g.pattern) ? g.pattern : card.expression));
     html += line('jp-study-meaning', esc(card.meaning));
-    html += chipsHtml(g.formation);
-    html += line('jp-study-usage', esc(g.usage));
-    html += line('jp-study-muted', esc(g.nuance));
-    return '<div class="jp-study-core">' + html + '</div>' + extrasWrap(examplesHtml(card) + mnemonicHtml(card), true);
+    html += grammarUi.grammarChipsHtml(g.formation);
+    var core = '<div class="jp-study-core jp-gr">' + html + grammarUi.usagePoints(g.usage)
+      + grammarUi.noteHtml(g.nuance)
+      + '</div>';
+    var parts = grammarUi.grammarParts(g.formation);
+    var ex = '';
+    list(card.examples).forEach(function (e) {
+      if (!e) return;
+      var body = F().exampleHtml(e);
+      if (!body) return;
+      var report = has(e.code)
+        ? ' data-jpath-report="' + attrJson({ targetType: 'EXAMPLE', targetCode: e.code, pageContext: PAGE_CONTEXT }) + '"' : '';
+      ex += '<div class="jp-ex"' + report + '>' + grammarUi.tintPattern(body, parts) + '</div>';
+    });
+    var aiHtml = isCheck(card) ? '' : grammarUi.aiHtml({ code: card.code, pattern: has(g.pattern) ? g.pattern : card.expression,
+      meaning: card.meaning, formation: g.formation, level: card.level, examples: card.examples });
+    var exHtml = (ex || aiHtml) ? '<section class="jp-gr-examples"><h3 class="jp-study-label">Ví dụ</h3>' + ex + aiHtml + '</section>' : '';
+    return core + extrasWrap(exHtml + mnemonicHtml(card), true);
   }
 
   function kanaBody(card, flipped) {
@@ -263,7 +278,7 @@
     var html = '<form class="jp-retype" data-jp-retype>'
       + '<input class="jp-input jp-ja" type="text" name="typed" autocomplete="off" autocapitalize="off" spellcheck="false"'
       + ' lang="ja" aria-label="Gõ cách đọc"' + (answered ? ' disabled' : '') + ' value="' + esc(r && r.typed) + '">'
-      + '<button type="submit" class="jp-btn jp-btn--primary"' + (answered ? ' disabled' : '') + '>Kiểm tra</button>'
+      + '<button type="submit" class="jp-btn jp-btn--primary jp-btn--check"' + (answered ? ' disabled' : '') + '>Kiểm tra</button>'
       + '</form><p class="jp-retype-msg' + (r && r.verdict ? ' jp-retype-msg--' + esc(r.verdict) : '')
       + '" role="status" aria-live="polite">' + esc(r && r.message) + '</p>';
     return html;
@@ -296,9 +311,9 @@
       attrs += ' data-jpath-report="' + attrJson({ targetType: type, targetCode: card.code, pageContext: PAGE_CONTEXT }) + '"';
       if (type === 'KANJI') attrs += ' data-jpath-writing="' + attrJson({ itemType: type, code: card.code }) + '"';
     }
-    // F64 (owner 11/11): "Đã biết" on every new card of Từ vựng, Kanji and Ngữ pháp (one question decides)
+    // F64 (owner 11/11): "Đã biết" on every fresh new card of Từ vựng, Kanji and Ngữ pháp (server rejects repeat=true)
     var SKIP_ASK = { VOCAB: 'Đã biết từ này?', KANJI: 'Đã biết chữ này?', GRAMMAR: 'Đã biết mẫu này?' };
-    var skip = card.kind === 'NEW' && SKIP_ASK[type]
+    var skip = card.kind === 'NEW' && !card.repeat && SKIP_ASK[type]
       ? '<p class="jp-study-skip">' + SKIP_ASK[type] + ' <button type="button" class="jp-link-btn" data-jp-skip>Bỏ qua (kiểm 1 câu)</button></p>'
       : '';
     var kindCls = esc(String(card.kind || '').toLowerCase());
@@ -307,34 +322,27 @@
     var backWhat = type === 'KANA' ? 'cách đọc' : 'nghĩa';
     var faceTag = flippable
       ? (isFlipped
-        ? '<span class="jp-study-face-tag jp-study-face-tag--back" data-label="Mặt sau · Chạm vào thẻ hoặc nhấn phím Space để xem lại mặt trước" aria-hidden="true"></span>'
-        : '<span class="jp-study-face-tag jp-study-face-tag--front" data-label="Mặt trước · Chạm vào thẻ hoặc nhấn phím Space để lật xem ' + backWhat + '" aria-hidden="true"></span>')
+        ? '<span class="jp-study-face-tag jp-study-face-tag--back" data-label="Mặt sau" aria-hidden="true"></span>'
+        : '<span class="jp-study-face-tag jp-study-face-tag--front" data-label="Mặt trước · lật xem ' + backWhat + '" aria-hidden="true"></span>')
       : '';
     var flipCue = '';
     var mImg = '/images/mascots/fox/kitsu-thinking-30.webp';
-    var mSpeech = 'Thử nhớ lại xem nào!';
     var mMood = 'think';
     var rt = state && state.retype;
     if (card.kind === 'RETYPE') {
       if (rt && (rt.verdict === 'EXACT' || rt.verdict === 'MINOR')) {
-        mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mSpeech = 'Giỏi lắm, chuẩn rồi!'; mMood = 'ok';
+        mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mMood = 'ok';
       } else if (rt && rt.verdict === 'WRONG') {
-        mImg = '/images/mascots/fox/kitsu-confused-30.webp'; mSpeech = 'Chú ý cách đọc nhé!'; mMood = 'bad';
-      } else {
-        mImg = '/images/mascots/fox/kitsu-thinking-30.webp'; mSpeech = 'Gõ lại cách đọc nào!'; mMood = 'think';
+        mImg = '/images/mascots/fox/kitsu-confused-30.webp'; mMood = 'bad';
       }
     } else if (card.kind === 'NEW') {
-      if (isFlipped) {
-        mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mSpeech = 'Cùng ghi nhớ mục mới nhé!'; mMood = 'flip';
-      } else {
-        mImg = '/images/mascots/fox/kitsu-encouraging.webp'; mSpeech = 'Chạm thẻ để xem ' + backWhat + ' nhé!'; mMood = 'encourage';
-      }
+      mImg = !flippable || isFlipped ? '/images/mascots/fox/kitsu-cheer-30.webp' : '/images/mascots/fox/kitsu-encouraging.webp';
+      mMood = !flippable || isFlipped ? 'flip' : 'encourage';
     } else if (isFlipped) {
-      mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mSpeech = 'Đối chiếu đáp án nhé!'; mMood = 'flip';
+      mImg = '/images/mascots/fox/kitsu-cheer-30.webp'; mMood = 'flip';
     }
     var mascot = '<div class="jp-study-mascot jp-study-mascot--' + mMood + '" aria-hidden="true">'
-      + '<img class="jp-study-mascot__img" src="' + mImg + '" alt="" width="76" height="76" loading="eager">'
-      + '<span class="jp-study-mascot__bubble" data-speech="' + esc(mSpeech) + '"></span></div>';
+      + '<img class="jp-study-mascot__img" src="' + mImg + '" alt="" width="76" height="76" loading="eager"></div>';
     return '<article class="jp-study-card jp-study-card--' + kindCls + stateCls + typeCls + '"' + attrs + '>'
       + '<div class="jp-study-card__top">' + mascot + headChips(card, everFlipped) + toolsHtml(card, display) + '</div>'
       + '<div class="jp-study-face">' + faceTag + body + flipCue + '</div>'
@@ -353,6 +361,34 @@
   }
 
   function bar(cls, inner) { return '<div class="jp-rate-bar ' + cls + '">' + inner + '</div>'; }
+
+  /**
+   * Owner 01/12: the day's grammar patterns read like a book. {seen, ahead} → "Trang i/n", Trang trước / Trang sau;
+   * the last page says "Làm bài kiểm tra". `at` = index of a page already read that is open again (null = current).
+   */
+  function grammarRun(cards) {
+    var n = 0;
+    var list = Array.isArray(cards) ? cards : [];
+    while (n < list.length && list[n] && list[n].itemType === 'GRAMMAR' && list[n].kind === 'NEW') n++;
+    return n;
+  }
+
+  // owner 18/12: grammar pager speaks of patterns (Mẫu trước / Mẫu tiếp theo) with a dot per pattern
+  function bookNavHtml(seen, ahead, at) {
+    var total = seen + ahead;
+    var page = at == null ? seen + 1 : at + 1;
+    var last = at == null && ahead <= 1;
+    var dots = '';
+    for (var i = 1; i <= total; i++) {
+      dots += '<span class="jp-book-dot' + (i < page ? ' is-done' : i === page ? ' is-now' : '') + '"></span>';
+    }
+    var prev = '<button type="button" class="jp-btn jp-book-btn" data-jp-book-prev' + (page <= 1 ? ' disabled' : '') + '>Mẫu trước</button>';
+    var next = '<button type="button" class="jp-btn jp-btn--primary jp-book-btn" data-jp-book-next>'
+      + (last ? 'Làm bài kiểm tra' : 'Mẫu tiếp theo') + '</button>';
+    return '<div class="jp-book-nav" role="group" aria-label="Chuyển mẫu ngữ pháp">' + prev
+      + '<span class="jp-book-nav__page" aria-live="polite"><span class="jp-book-dots" aria-hidden="true">' + dots + '</span>'
+      + '<span class="jp-book-nav__txt">Mẫu ' + page + '/' + total + '</span></span>' + next + '</div>';
+  }
 
   function nextButton() {
     return bar('jp-rate-bar--next', '<button type="button" class="jp-rate jp-rate--next" data-jp-next>'
@@ -493,7 +529,7 @@
 
   // ---- flow (pure) ----------------------------------------------------------------------------------------
 
-  var DONE_URL = '/learning?view=jlpt&saved=1'; // owner 05/11: no summary page
+  var DONE_URL = '/learning?view=jlpt&mode=today&saved=1'; // owner 05/11: no summary page
   var MAX_REPEATS = 2;
   var DAY_TABS = { VOCAB: true, KANJI: true, GRAMMAR: true, KANA: true, SKILL: true };
   var STEP_TAB = { VOCAB: 'VOCAB', KANJI: 'KANJI', GRAMMAR: 'GRAMMAR', KANA: 'KANA', SKILL_QUIZ: 'SKILL' };
@@ -503,10 +539,28 @@
   var SWIPE_HINT_TEXT = 'Vuốt phải = Nhớ rồi · Vuốt trái = Chưa nhớ';
 
   // L20: back to the tab just studied (the path page otherwise opens Chữ cái while kana is unfinished)
-  var DONE_TAB = { VOCAB: 'vocab', KANJI: 'kanji', GRAMMAR: 'grammar', KANA: 'kana', SKILL: 'skills' };
+  var DONE_TAB = { KANA: '/learning/jlpt/kana', SKILL: '/learning/jlpt/skills' };
+  // Save the destination before a row check can open, including a review with no new cards.
+  // A row check carries the row code; ordinary cards carry the kana code. Both open the right part.
+  function kanaDestination(flow, card) {
+    var base = DONE_TAB.KANA;
+    var key = 'jpath-kana-ret-' + flow.sessionId;
+    var part = /[?&]part=(\d+)(?:&|$)/.exec(root.location && root.location.search || '');
+    var url = part ? base + '?part=' + part[1] : null;
+    try {
+      var stored = root.sessionStorage && root.sessionStorage.getItem(key);
+      if (!url && stored && /^\/learning\/jlpt\/kana\?part=\d+$/.test(stored)) url = stored;
+      if (!url && card && has(card.code)) url = base + '?item=' + encodeURIComponent(card.code);
+      if (!url && stored && /^\/learning\/jlpt\/kana\?item=[\w.%-]+$/.test(stored)) url = stored;
+      if (url && stored !== url && root.sessionStorage && flow.sessionId) root.sessionStorage.setItem(key, url);
+    } catch (e) { /* storage unavailable: use the part from the current URL */ }
+    return url || base;
+  }
+
   function doneUrl(flow) {
     var t = flow && DONE_TAB[flow.tab];
-    return t ? '/learning?tab=' + t + '&saved=1' : DONE_URL;
+    if (!(flow && flow.session && flow.session.mode === 'BROWSE' && t)) return DONE_URL;
+    return flow.tab === 'KANA' ? kanaDestination(flow) : t;
   }
 
   // L18b: the session view is fetched once; cards answered since then move the step counts and the minutes left
@@ -811,7 +865,8 @@
     var api = root.JpathApi;
     var page = { el: el, doc: d, sessionId: sessionId, display: {}, flow: null, shownKey: null, shownAt: Date.now(),
       offline: root.navigator && root.navigator.onLine === false, blocked: false, notice: '', busy: false,
-      checkFailed: null };
+      checkFailed: null, fc: null, heldCheck: null, bookSeen: [], bookAt: null,
+      paused: /[?&]paused=1(&|$)/.test(String((root.location && root.location.search) || '')) };
     var saver = D().createSaver({});
     page.saver = saver;
     page.controls = bindControls(el, { display: page.display, saver: saver, onChange: function (disp) {
@@ -830,6 +885,18 @@
     page.deps = { uuid: function () { return root.JpathOfflineQueue.uuid(root.crypto); }, now: Date.now };
 
     el.addEventListener('click', function (ev) { onClick(page, ev); });
+    page.onFlashcardShow = function () {
+      if (page.rv && page.rv.away) { page.rv = null; reload(page).catch(function () {}); return; } // Back from the review flashcard
+      var returnedSet = null;
+      try { returnedSet = root.sessionStorage && root.sessionStorage.getItem('jlas.path.fcBackSet'); } catch (e) { returnedSet = null; }
+      if (page.fc && page.fc.url && returnedSet === String(new URL(page.fc.url, root.location.href).searchParams.get('setId'))) {
+        try { root.sessionStorage.removeItem('jlas.path.fcBackSet'); } catch (e) { /* session storage unavailable */ }
+        page.fc.tab = null;
+        page.fc.recallComplete = false;
+        reload(page).catch(function () {});
+      }
+    };
+    root.addEventListener('pageshow', page.onFlashcardShow);
     el.addEventListener('submit', function (ev) { onSubmit(page, ev); });
     el.addEventListener('pointerdown', function (ev) { onPointerDown(page, ev); });
     el.addEventListener('pointerup', function (ev) { onPointerUp(page, ev); });
@@ -859,15 +926,71 @@
 
   function fail(page, err) {
     page.el.setAttribute('aria-busy', 'false');
+    // 15/12: the page's own back link already sits under the card; a second "Về lộ trình" doubled it
+    var doc = root && root.document;
+    var hasBack = !!(doc && doc.querySelector && doc.querySelector('.jp-ws__crumbs'));
     page.el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc((err && (err.code || err.status) && err.message) || 'Không tải được lượt học.')
-      + '</p><a class="jp-btn" href="/learning">Về lộ trình</a>';
+      + '</p>' + (hasBack ? '' : '<a class="jp-btn" href="/learning">Về lộ trình</a>');
+  }
+
+  /** Owner 01/12: back from a practice check ("Quay lại buổi học", ?paused=1) must stay here, not open the check again. */
+  function holdsCheck(paused, effect) {
+    if (!paused || !effect) return false;
+    return !!effect.issueCheck || (typeof effect.navigate === 'string' && effect.navigate.indexOf('/learning/jlpt/check/') === 0);
+  }
+
+  function runOrHold(page, effect) {
+    if (!effect) return;
+    if (holdsCheck(page.paused, effect)) { page.heldCheck = effect; draw(page); return; }
+    runEffect(page, effect);
+  }
+
+  /* owner 15/12: "kiểm tra luôn" runs today's words as a study-ahead round: passing counts them, else the lesson waits */
+  var DIRECT_KEY = 'jp-direct';
+  function directRun(page) {
+    try {
+      var d = JSON.parse(root.sessionStorage.getItem(DIRECT_KEY) || 'null');
+      return d && d.id === String(page.sessionId) ? d : null;
+    } catch (e) { return null; }
+  }
+
+  function directCheck(page) {
+    var run = newRun(page.flow);
+    if (!run.length || page.opening) return;
+    page.opening = true;
+    var back = page.flow.session.tab;
+    Promise.resolve(root.JpathApi.send('POST', BASE + '/sessions', { tab: run[0].itemType, mode: 'BROWSE', startItemCode: run[0].code, count: run.length })).then(function (res) {
+      var id = res && (res.sessionId != null ? res.sessionId : res.id);
+      if (id == null) throw new Error('');
+      root.sessionStorage.setItem(DIRECT_KEY, JSON.stringify({ id: String(id), back: back, ran: false }));
+      root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id));
+    }).catch(function (e) {
+      page.opening = false;
+      setNotice(page, (e && (e.code || e.status) && e.message) || 'Chưa mở được bài kiểm tra, hãy thử lại.');
+    });
+  }
+
+  function backToLesson(page, d) {
+    root.sessionStorage.removeItem(DIRECT_KEY);
+    Promise.resolve(root.JpathApi.send('POST', BASE + '/sessions', { tab: d.back, mode: 'TODAY' })).then(function (res) {
+      var id = res && (res.sessionId != null ? res.sessionId : res.id);
+      root.location.replace(id == null ? DONE_URL : '/learning/jlpt/study?session=' + encodeURIComponent(id));
+    }, function () { root.location.replace(DONE_URL); });
   }
 
   function start(page, session) {
     page.flow = initFlow(session);
+    var direct = directRun(page);
+    if (direct && !page.directSeen) {
+      page.directSeen = true;
+      if (direct.ran) { backToLesson(page, direct); return; }
+      root.sessionStorage.setItem(DIRECT_KEY, JSON.stringify(Object.assign(direct, { ran: true })));
+      draw(page);
+      finishList(page);
+      return;
+    }
     draw(page);
-    var effect = stepEffect(page.flow);
-    if (effect) runEffect(page, effect);
+    runOrHold(page, stepEffect(page.flow));
   }
 
   function reload(page) {
@@ -1002,8 +1125,7 @@
         return flushed.then(function () { return replay(page, r.rest); });
       }
       flushed.then(function (res) { afterFlush(page, res); settled(page); }, function () {});
-      var effect = stepEffect(page.flow);
-      if (effect) runEffect(page, effect);
+      runOrHold(page, stepEffect(page.flow));
       return null;
     }, function () {
       page.replaying = false;
@@ -1035,10 +1157,59 @@
     then();
   }
 
+  /* owner 15/12: studying a whole part ahead or again goes Từ vựng → Kanji → Ngữ pháp, one session each */
+  function aheadChain(flow) {
+    try {
+      var c = JSON.parse(root.sessionStorage.getItem('jp-ahead') || 'null');
+      return c && flow && flow.session && flow.session.mode === 'BROWSE' && c.sessionId === String(flow.sessionId) && c.steps[c.at] ? c : null;
+    } catch (e) { return null; }
+  }
+  function barHtml(banner, page, live) {
+    var f = page.flow, c = aheadChain(f);
+    if (!c) return stepsHtml(live.steps, live.minutesLeft, f.session.tab);
+    var steps = c.steps.map(function (st, k) {
+      if (k === c.at) {
+        var mine = list(live.steps).filter(function (x) { return x && x.key === st.tab; })[0];
+        if (mine) return Object.assign({}, mine, { active: true });
+      }
+      return { key: st.tab, done: k < c.at ? st.n : 0, total: st.n, complete: k < c.at, active: k === c.at };
+    });
+    return stepsHtml(steps, live.minutesLeft, 'COMBINED');
+  }
+  function nextAhead(page, url) {
+    var c = aheadChain(page.flow);
+    if (!c || !root.JpathApi) return false;
+    var at = c.at + 1;
+    if (at >= c.steps.length) { root.sessionStorage.removeItem('jp-ahead'); return false; }
+    var step = c.steps[at];
+    Promise.resolve(root.JpathApi.send('POST', BASE + '/sessions', { tab: step.tab, mode: 'BROWSE', startItemCode: step.code, count: step.n ? Math.min(200, step.n) : undefined })).then(function (res) {
+      var id = res && (res.sessionId != null ? res.sessionId : res.id);
+      if (id == null) throw new Error('');
+      root.sessionStorage.setItem('jp-ahead', JSON.stringify({ at: at, sessionId: String(id), steps: c.steps }));
+      root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(id));
+    }).catch(function (e) {
+      root.sessionStorage.removeItem('jp-ahead');
+      page.el.innerHTML = '<p class="jp-alert jp-alert--page" role="alert">' + esc((e && (e.code || e.status) && e.message) || 'Chưa mở được kỹ năng tiếp theo.')
+        + '</p><a class="jp-btn" href="' + esc(url) + '">Về lộ trình</a>';
+    });
+    return true;
+  }
+
   function leave(page, url) {
     page.leaving = url;
     whenSaved(page, function () {
       draw(page);
+      if (url === doneUrl(page.flow) && nextAhead(page, url)) return;
+      // owner 04/12: a check opened from the round replaces it, so Back never reopens the round into the check again
+      if (/^\/learning\/jlpt\/check\//.test(String(url))) { root.location.replace(url); return; }
+      // owner 10/12: the whole day done (and no multi-path run going on) -> the "Xong hôm nay" page (mockup trang-11)
+      var http = root.JpathApi, run = root.LearningRun;
+      if (url === DONE_URL && http && !(run && run.active && run.active())) {
+        Promise.resolve(http.get(BASE + '/today/summary')).then(function (sm) {
+          root.location.assign(sm && sm.allDone ? '/learning/jlpt/done' : url);
+        }, function () { root.location.assign(url); });
+        return;
+      }
       root.location.assign(url);
     });
   }
@@ -1066,7 +1237,7 @@
     }).then(function (check) {
       page.busy = false;
       if (!check || !check.token) throw new Error(CHECK_NEEDS_NETWORK_TEXT);
-      root.location.assign('/learning/jlpt/check/' + encodeURIComponent(check.token) + '?session=' + page.sessionId);
+      root.location.replace('/learning/jlpt/check/' + encodeURIComponent(check.token) + '?session=' + page.sessionId);
     }).catch(function () {
       page.busy = false;
       page.checkFailed = req;
@@ -1076,7 +1247,7 @@
 
   function skip(page) {
     var c = page.flow && page.flow.cards[0];
-    if (!c || page.busy) return;
+    if (!c || c.repeat || page.busy) return;
     if (page.offline) { setNotice(page, NEED_NETWORK_TEXT); return; }
     page.busy = true;
     var api = root.JpathApi;
@@ -1094,7 +1265,7 @@
       }
       var slot = page.el.querySelector('[data-jp-inline-check]');
       if (!slot || !root.JpathCheck || typeof root.JpathCheck.mountInline !== 'function') {
-        root.location.assign('/learning/jlpt/check/' + encodeURIComponent(res.checkToken) + '?session=' + page.sessionId);
+        root.location.replace('/learning/jlpt/check/' + encodeURIComponent(res.checkToken) + '?session=' + page.sessionId);
         return null;
       }
       slot.hidden = false;
@@ -1139,7 +1310,9 @@
       : '<span class="jp-wlist__word" lang="ja">' + esc(c.expression || '') + '</span>'
         + (has(c.reading) && c.reading !== c.expression ? '<span class="jp-wlist__reading" lang="ja">' + esc(c.reading) + '</span>' : '');
     var meaning = c.meaning || c.meaningVi || k.meaningsVi || '';
-    return '<li class="jp-wlist__row"><div class="jp-wlist__head">' + head + '</div>'
+    // owner 18/12: a Kanji row opens "Luyện viết" for that character, and can be picked for a writing round
+    var w = c.itemType === 'KANJI' && c.code ? ' data-write-item="' + esc(JSON.stringify({ itemType: 'KANJI', code: c.code })) + '"' : '';
+    return '<li class="jp-wlist__row' + (w ? ' jp-wlist__row--write' : '') + '"' + w + '><div class="jp-wlist__head">' + head + '</div>'
       + '<span class="jp-wlist__meaning">' + esc(meaning) + '</span>'
       + (c.audioUrl ? '<button type="button" class="jp-icon-btn" data-jp-list-audio="' + esc(c.audioUrl) + '" aria-label="Nghe">'
         + '<i class="fa-solid fa-volume-high" aria-hidden="true"></i></button>' : '')
@@ -1148,37 +1321,86 @@
 
   function listHtml(run, fc) {
     var kanji = run[0].itemType === 'KANJI';
-    var what = kanji ? 'chữ Kanji' : 'từ mới';
-    var progress = fc && fc.total ? '<span class="jp-wlist__progress">Đã nhớ ' + fc.remembered + '/' + fc.total + '</span>' : '';
-    return '<section class="jp-card jp-wlist" aria-label="Danh sách ' + what + '">'
-      + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + run.length + ' ' + what + ' hôm nay</h2>' + progress + '</div>'
+    var what = kanji ? 'chữ Kanji' : run[0].itemType === 'GRAMMAR' ? 'mẫu ngữ pháp' : 'từ mới';
+    var isBrowse = !!(fc && fc.isBrowse);
+    var canCheck = !!(fc && (fc.recallComplete || isBrowse));
+    var recallDone = !!(fc && fc.recallComplete);
+    var progress = isBrowse
+      ? '<span class="jp-wlist__progress">Đạt bài kiểm tra thì được tính tiến độ</span>'
+      : '<span class="jp-wlist__progress">' + (recallDone ? 'Đã xong Flashcard Ghi nhớ'
+        : (fc && fc.remembered > 0 ? 'Đang nhớ ' + fc.remembered + '/' + fc.total + ' thẻ · ' : '') + 'Đã thuộc thì kiểm tra luôn, chưa đạt thì học') + '</span>';
+    return '<section class="jp-card jp-wlist" data-write-scope aria-label="Danh sách ' + what + '">'
+      + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + (!isBrowse && fc && fc.dayTarget > run.length
+        ? 'Lượt này ' + run.length + ' ' + what + ' · cả ngày ' + fc.dayTarget
+        : run.length + ' ' + what + (isBrowse ? ' của phần này' : ' hôm nay')) + '</h2>' + progress + '</div>'
+      + (kanji && root.JpathWriting && root.JpathWriting.barHtml ? root.JpathWriting.barHtml('KANJI', run.map(function (c) { return c.code; }), { noTrigger: true }) : '')
       + '<ul class="jp-wlist__list">' + run.map(listRowHtml).join('') + '</ul>'
       + '<div class="jp-wlist__actions">'
-      + '<button type="button" class="jp-btn" data-jp-list-fc' + (fc && fc.loading ? ' aria-busy="true" disabled' : '') + '>'
-      + (fc && fc.loading ? 'Đang mở' : 'Học bằng flashcard') + '</button>'
-      + '<button type="button" class="jp-btn jp-btn--primary" data-jp-list-done>Làm bài kiểm tra</button>'
+      + (kanji && root.JpathWriting && root.JpathWriting.triggerHtml ? root.JpathWriting.triggerHtml() : '')
+      + '<button type="button" class="' + (canCheck && !isBrowse ? 'jp-link-btn' : (!canCheck ? 'jp-btn jp-btn--primary' : 'jp-btn')) + '" data-jp-list-fc' + (fc && fc.loading ? ' aria-busy="true" disabled' : '') + '>'
+      + (fc && fc.loading ? 'Đang mở' : isBrowse ? 'Học bằng flashcard' : recallDone ? 'Ôn lại flashcard' : 'Học flashcard Ghi nhớ') + '</button>'
+      + '<button type="button" class="jp-btn' + (canCheck ? ' jp-btn--primary' : '') + '" data-jp-list-done>' + (canCheck ? 'Làm bài kiểm tra' : 'Kiểm tra luôn') + '</button>'
       + '</div></section>';
   }
 
-  /** Today's flashcard set of this tab (made by the server without a button) and its "Đã nhớ x/y". */
-  function loadListSet(page, tab) {
-    if (page.fc && page.fc.tab === tab) return;
-    page.fc = { tab: tab, remembered: 0, total: 0, url: null };
-    Promise.resolve(root.JpathApi.send('GET', BASE + '/flashcards?tab=' + encodeURIComponent(tab))).then(function (res) {
+  /** Today's (or matching part's) flashcard set of this tab and its "Đã nhớ x/y". */
+  function loadListSet(page, tab, firstCode) {
+    var isBrowse = !!(page.flow && page.flow.session && page.flow.session.mode === 'BROWSE');
+    if (page.fc && page.fc.tab === tab && page.fc.firstCode === firstCode && page.fc.isBrowse === isBrowse) return;
+    var fc = { tab: tab, firstCode: firstCode, isBrowse: isBrowse, remembered: 0, total: 0, url: null, ready: false };
+    page.fc = fc;
+    // QA 17/12: today's 20 words come in groups of 10; the title names the day's total so "10 từ" is not read as all
+    if (!isBrowse) Promise.resolve(root.JpathApi.send('GET', BASE + '/today')).then(function (t) {
+      var x = ((t && t.tabs) || []).filter(function (r) { return r && r.tab === tab; })[0];
+      if (x && page.fc === fc && x.newTarget > 0) { fc.dayTarget = x.newTarget; draw(page); }
+    }).catch(function () { /* the title keeps the group's own count */ });
+    fc.promise = Promise.resolve(root.JpathApi.send('GET', BASE + '/flashcards?tab=' + encodeURIComponent(tab))).then(function (res) {
+      fc.ready = true;
       var parts = (res && res.parts) || [];
-      var today = parts.filter(function (x) { return x && /^TODAY/.test(x.status); })[0];
-      if (!today || !page.fc || page.fc.tab !== tab) return;
-      page.fc.part = today.index;
-      if (!today.setId) return; // made on the first click (openListSet)
-      page.fc.remembered = today.remembered; page.fc.total = today.total; page.fc.url = today.url;
+      var matched = (firstCode && parts.filter(function (x) {
+        return x && (x.firstItemCode === firstCode
+          || (Array.isArray(x.itemCodes) && x.itemCodes.indexOf(firstCode) >= 0)
+          || (Array.isArray(x.items) && x.items.some(function (it) { return it && it.code === firstCode; })));
+      })[0]) || parts.filter(function (x) { return x && /^TODAY/.test(x.status); })[0];
+      if (!matched || page.fc !== fc) return;
+      fc.part = matched.index;
+      if (!matched.setId) { if (isBrowse) draw(page); return; } // made on the first click (openListSet)
+      fc.remembered = matched.remembered; fc.total = matched.total; fc.url = matched.url;
+      fc.recallComplete = !!matched.recallComplete;
+      // owner 04/12: back from a finished Recall round the save can land a moment after this page asks; ask again
+      // a few times for that set, so "Làm bài kiểm tra" opens without a reload
+      var back = null;
+      try { back = root.sessionStorage && root.sessionStorage.getItem('jlas.path.fcBackSet'); } catch (e) { back = null; }
+      if (back && String(matched.setId) === back) {
+        if (fc.recallComplete || (fc.backTries || 0) >= 4) {
+          try { root.sessionStorage.removeItem('jlas.path.fcBackSet'); } catch (e) { /* session storage unavailable */ }
+        } else {
+          var tries = (fc.backTries || 0) + 1;
+          root.setTimeout(function () {
+            if (page.fc !== fc) return;
+            page.fc = null;
+            loadListSet(page, tab, firstCode);
+            if (page.fc) page.fc.backTries = tries;
+          }, 1200);
+        }
+      }
       draw(page);
-    }, function () { /* the list still works without flashcards */ });
+    }, function () { fc.ready = true; /* the list still works without flashcards */ });
   }
 
   function openListSet(page) {
     var fc = page.fc;
     var back = root.location.pathname + root.location.search;
-    var go = function (url) { root.location.assign(url + '&back=' + encodeURIComponent(back)); };
+    var go = function (url) {
+      var setId = new URL(url, root.location.href).searchParams.get('setId');
+      try { if (setId && root.sessionStorage) root.sessionStorage.setItem('jlas.path.fcBackSet', setId); } catch (e) { /* session storage unavailable */ }
+      root.location.assign(url + '&back=' + encodeURIComponent(back));
+    };
+    if (fc && fc.promise && !fc.ready && !fc.waitingReady) {
+      fc.waitingReady = true; fc.loading = true; draw(page);
+      fc.promise.then(function () { fc.waitingReady = false; fc.loading = false; openListSet(page); });
+      return;
+    }
     if (fc && fc.url) { go(fc.url); return; }
     if (fc && fc.part != null && !fc.loading) {
       // today's set is not made yet: make it now, as the part map's button does
@@ -1186,7 +1408,7 @@
       Promise.resolve(root.JpathApi.send('POST', BASE + '/flashcards/open?tab=' + encodeURIComponent(fc.tab)
         + '&part=' + encodeURIComponent(fc.part))).then(function (set) {
         fc.loading = false;
-        if (set && set.url) { fc.url = set.url; go(set.url); return; }
+        if (set && set.url) { fc.url = set.url; fc.recallComplete = false; fc.openedAt = new Date().toISOString(); go(set.url); return; }
         draw(page); setNotice(page, 'Chưa mở được bộ thẻ, thử lại sau ít phút');
       }, function () { fc.loading = false; draw(page); setNotice(page, 'Chưa mở được bộ thẻ, thử lại sau ít phút'); });
       return;
@@ -1194,15 +1416,82 @@
     setNotice(page, 'Chưa mở được bộ thẻ, thử lại sau ít phút');
   }
 
-  /** "Làm bài kiểm tra": the list counts as seen (FIRST_RATE REMEMBERED each); the path's check decides. */
+  /** The required flashcard session must be completed before the path quick check can start. */
   function finishList(page) {
     if (page.blocked || page.replaying || page.waiting) return;
+    if (!page.fc) return;
+    if (!page.fc.recallComplete && !page.fc.isBrowse) { directCheck(page); return; }
     var run = newRun(page.flow);
     run.forEach(function (c) {
       var cur = current(page);
       if (!cur || cur.code !== c.code) return;
       dispatch(page, { type: 'RATE', rating: 'REMEMBERED', code: c.code, elapsedMs: elapsed(page) });
     });
+  }
+
+  // ---- owner 03/12: due cards are reviewed with the same list + flashcard as new words ----------------------
+  function isReviewRun(flow) {
+    var c = flow && flow.cards && flow.cards[0];
+    return !!c && !flow.retype && !c.repeat && (c.kind === 'REVIEW' || c.kind === 'RETYPE');
+  }
+
+  function reviewListHtml(rv) {
+    if (!rv || !rv.set) {
+      return '<section class="jp-card jp-wlist" aria-busy="true"><p class="jp-study-muted" role="status">'
+        + (rv && rv.finishing ? 'Đang lưu kết quả ôn' : 'Đang tải thẻ cần ôn') + '</p></section>';
+    }
+    return '<section class="jp-card jp-wlist" aria-label="Thẻ cần ôn">'
+      + '<div class="jp-wlist__top"><h2 class="jp-wlist__title">' + rv.set.total + ' thẻ cần ôn</h2>'
+      + '<span class="jp-wlist__progress">Ôn xong sẽ sang phần tiếp theo</span></div>'
+      + '<p class="jp-study-muted">Gồm mục đã học đến lúc ôn và mục bạn làm sai. Thẻ chưa tới lượt hôm nay sẽ dời sang ngày sau.</p>'
+      + '<div class="jp-wlist__actions"><button type="button" class="jp-btn jp-btn--primary" data-jp-review-fc'
+      + (rv.opening ? ' aria-busy="true" disabled' : '') + '>' + (rv.opening ? 'Đang mở' : 'Ôn bằng flashcard') + '</button></div>'
+      // folded: the meanings are the answers of the review
+      + '<details><summary class="jp-link-btn">Xem danh sách</summary><ul class="jp-wlist__list">'
+      + list(rv.set.items).map(listRowHtml).join('') + '</ul></details></section>';
+  }
+
+  function reviewUrl(page, action) {
+    return BASE + '/flashcards/review' + (action || '') + '?session=' + encodeURIComponent(page.sessionId);
+  }
+
+  /** The review cards of this step; a finished Recall is saved at once and the session goes on. */
+  function loadReview(page) {
+    var key = page.sessionId + '|' + page.flow.position;
+    if (page.rv && (page.rv.key === key || page.rv.off)) return; // off: one by one until the page opens again
+    var rv = { key: key };
+    page.rv = rv;
+    Promise.resolve(page.queue.flush()).then(function () {
+      return root.JpathApi.send('GET', reviewUrl(page));
+    }).then(function (set) {
+      if (page.rv !== rv) return null;
+      if (!set || !set.total) { rv.off = true; draw(page); return null; }
+      if (!set.complete) { rv.set = set; draw(page); return null; }
+      rv.finishing = true; draw(page);
+      return Promise.resolve(root.JpathApi.send('POST', reviewUrl(page, '/finish'))).then(function (res) {
+        return reload(page).then(function () {
+          if (page.rv === rv && key === page.sessionId + '|' + page.flow.position) { rv.off = true; draw(page); return; } // nothing was saved
+          if (res && res.reviewed) {
+            setNotice(page, 'Đã ôn ' + res.reviewed + ' thẻ' + (res.forgotten ? ', ' + res.forgotten + ' thẻ chưa nhớ sẽ quay lại sớm' : ''));
+          }
+        });
+      });
+    }).catch(function () {
+      // no network or no set: the cards are still reviewed one by one on this page
+      if (page.rv === rv) { rv.off = true; draw(page); }
+    });
+  }
+
+  function openReview(page) {
+    var rv = page.rv;
+    if (!rv || rv.opening) return;
+    rv.opening = true; draw(page);
+    var failed = function () { rv.opening = false; draw(page); setNotice(page, 'Chưa mở được bộ thẻ, thử lại sau ít phút'); };
+    Promise.resolve(root.JpathApi.send('POST', reviewUrl(page, '/open'))).then(function (set) {
+      if (!set || !set.url) { failed(); return; }
+      rv.away = true;
+      root.location.assign(set.url + '&back=' + encodeURIComponent(root.location.pathname + root.location.search));
+    }, failed);
   }
 
   // ---- end of the loaded cards (owner 23/11: never a blank "Đã học xong" while ratings are still being sent) -----
@@ -1225,9 +1514,86 @@
     return st.key === 'VOCAB' && s.tab && s.tab !== 'COMBINED' ? SPLIT_VOCAB_LABEL : STEP_LABEL[st.key];
   }
 
+  // The held check and the replay button must use the same list, including after a tab change.
+  function listRunKey(s) {
+    var id = s.sessionId || s.id;
+    return id ? 'jpListRun:' + id : null;
+  }
+  function savedRun(s) {
+    var key = listRunKey(s);
+    if (!key) return [];
+    var stores = ['sessionStorage', 'localStorage'];
+    for (var i = 0; i < stores.length; i++) {
+      try {
+        var run = JSON.parse(root[stores[i]].getItem(key) || '[]');
+        if (Array.isArray(run) && run.length && run.every(function (c) {
+          return c && c.code && c.itemType === run[0].itemType && /^(VOCAB|KANJI|GRAMMAR)$/.test(c.itemType);
+        })) return run;
+      } catch (e) { /* Try the other store. */ }
+    }
+    return [];
+  }
+  function saveRun(s, run) {
+    var key = listRunKey(s);
+    if (!key || !run.length) return;
+    var value = JSON.stringify(run);
+    ['sessionStorage', 'localStorage'].forEach(function (store) {
+      try { root[store].setItem(key, value); } catch (e) { /* storage unavailable */ }
+    });
+  }
+
+  /** owner 18/12: back from the check, rebuild the studied list from today's history (other tab / device). */
+  function loadBackRun(page) {
+    page.backRunAsked = true;
+    var s = (page.flow && page.flow.session) || {};
+    var tab = s.tab && s.tab !== 'COMBINED' ? s.tab : null;
+    var steps = list(s.steps).filter(function (x) { return x && (x.key === 'VOCAB' || x.key === 'KANJI' || x.key === 'GRAMMAR'); });
+    var type = tab || (steps[0] && steps[0].key);
+    // kana rows, skills and the like have no word list to go back to: their day page is the start
+    if (!/^(VOCAB|KANJI|GRAMMAR)$/.test(type || '')) { root.location.assign('/learning/jlpt/day'); return; }
+    var n = steps.reduce(function (a, x) { return a + (Number(x.total) || 0); }, 0) || 10;
+    var d = new Date(), iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var row = function (it) {
+      return { itemType: type, code: it.code, kind: 'NEW', expression: it.label || it.expression || '',
+        reading: type === 'KANJI' ? '' : (it.reading || ''), hanViet: type === 'KANJI' ? (it.hanViet || it.reading || '') : '',
+        meaning: it.meaning || it.meaningVi || '' };
+    };
+    Promise.resolve(root.JpathApi.send('GET', BASE + '/history/' + iso)).catch(function () { return null; }).then(function (h) {
+      var items = list(h && h.items).filter(function (it) { return it && it.itemType === type && it.code; });
+      var cur = page.flow && page.flow.cards && page.flow.cards[0];
+      var last = cur && cur.itemType === type && cur.kind === 'NEW' ? cur.code : (items.length ? items[items.length - 1].code : null);
+      if (!last) return null;
+      // the whole part the learner was on, as the list showed it first (not only today's touched items)
+      return Promise.resolve(root.JpathApi.send('GET', BASE + '/parts?tab=' + encodeURIComponent(type))).then(function (p) {
+        var part = list((p && p.parts) || p).filter(function (x) {
+          return x && list(x.items).some(function (it) { return it && it.code === last; });
+        })[0];
+        return part ? list(part.items).map(row) : items.slice(-n).map(row);
+      });
+    }).then(function (run) {
+      page.backRun = run || [];
+      if (!page.backRun.length) { root.location.assign('/learning/jlpt/day'); return; }
+      saveRun(s, page.backRun);
+      draw(page);
+    }, function () { root.location.assign('/learning/jlpt/day'); });
+  }
+
+  /** owner 18/12: "Học lại" at the end opens a fresh round of the same cards from the first one. */
+  function relearnEnd(page, b) {
+    var s = (page.flow && page.flow.session) || {};
+    var run = savedRun(s);
+    if (!run.length || !root.JpathApi) { root.location.assign('/learning/jlpt/day'); return; }
+    b.disabled = true;
+    Promise.resolve(root.JpathApi.send('POST', BASE + '/sessions', { tab: run[0].itemType, mode: 'BROWSE', startItemCode: run[0].code, count: run.length }))
+      .then(function (v) {
+        if (v && v.sessionId != null) root.location.assign('/learning/jlpt/study?session=' + encodeURIComponent(v.sessionId));
+        else root.location.assign('/learning/jlpt/day');
+      }, function () { b.disabled = false; root.location.assign('/learning/jlpt/day'); });
+  }
+
   function endHtml(st) {
     var back = function (primary) {
-      return '<a class="jp-btn' + (primary ? ' jp-btn--primary' : '') + '" href="' + esc(st.backUrl) + '">Về Lộ trình học</a>';
+      return '<a class="' + (primary ? 'jp-btn jp-btn--primary' : 'jp-link-btn') + '" href="' + esc(st.backUrl) + '">Về Lộ trình học</a>';
     };
     var retry = '<button type="button" class="jp-btn jp-btn--primary" data-jp-retry-end>Thử lại</button>';
     // owner 23/11: the end of the loaded cards always says what comes next and offers it, never a dead end
@@ -1248,8 +1614,11 @@
       text = st.pending > 0 ? 'Đang gửi ' + st.pending + ' thẻ vừa chấm lên máy chủ, chờ một chút.' : 'Đang hoàn tất lượt học, chờ một chút.';
     } else if (st.finished && !st.next) {
       title = 'Đã học xong lượt này';
-      text = 'Kết quả đã được lưu. Phần tiếp theo của hôm nay ở trang Lộ trình học.';
-      actions = back(true);
+      text = 'Kết quả đã được lưu.';
+      // owner 18/12: learn the same cards again from the first one, or read the day's summary; "Về lộ trình" sits below the card
+      actions = '<button type="button" class="jp-btn" data-jp-relearn>Học lại</button>'
+        + (/tab=kana/.test(st.backUrl || '') ? back(true)
+          : '<a class="jp-btn jp-btn--primary" href="/learning/jlpt/done">Xem tóm tắt</a>');
     } else {
       title = st.next ? 'Tiếp theo: ' + st.next : 'Đang tải thẻ tiếp theo';
       text = 'Đang mở phần tiếp theo, chờ một chút.';
@@ -1266,10 +1635,22 @@
     if (!f) return;
     var s = f.session || {};
     var c = f.cards[0];
+    if (c && f.tab === 'KANA' && s.mode === 'BROWSE') kanaDestination(f, c);
     el.setAttribute('aria-busy', 'false');
     var key = c ? f.position + '|' + c.kind + '|' + c.code : 'none';
     var fresh = key !== page.shownKey;
     if (fresh) { page.shownKey = key; page.shownAt = Date.now(); }
+    if (fresh && isBook(page, c)) {
+      // Grammar uses the pager, so it never enters the vocabulary list branch below.
+      var patterns = f.cards.slice(0, grammarRun(f.cards));
+      var previous = savedRun(s);
+      if (!previous.some(function (x) { return x.itemType === 'GRAMMAR' && x.code === c.code; })) {
+        saveRun(s, patterns.map(function (x) {
+          return { kind: 'NEW', itemType: 'GRAMMAR', code: x.code,
+            expression: (x.grammar && x.grammar.pattern) || x.expression, meaning: x.meaning };
+        }));
+      }
+    }
     // A redraw of the same card (server sync) keeps what the learner is typing.
     var oldInput = fresh ? null : el.querySelector('.jp-retype input');
     var typing = oldInput && !oldInput.disabled ? { value: oldInput.value, focused: page.doc.activeElement === oldInput }
@@ -1280,24 +1661,63 @@
       return;
     }
     var body;
+    if (isReviewRun(f)) loadReview(page);
+    if (isReviewRun(f) && !page.rv.off) {
+      var reviewSteps = viewSteps(f);
+      el.innerHTML = banner + barHtml(banner, page, reviewSteps)
+        + '<div class="jp-study-main">' + reviewListHtml(page.rv) + '</div>'
+        + '<p class="jp-study-status" role="status" aria-live="polite" data-jp-status>' + esc(page.notice) + '</p>';
+      D().rendered(el, page.doc);
+      return;
+    }
     var run = !f.retype ? newRun(f) : [];
     if (run.length) {
-      loadListSet(page, run[0].itemType);
+      // owner 18/12: coming back mid-part shows the whole list of the part, as it was first shown, not only the cards left
+      var saved = savedRun(s);
+      var inSaved = saved.some(function (x) { return x && x.code === run[0].code; });
+      if (inSaved && saved.length >= run.length) run = saved;
+      else if ((Number(f.position) || 0) > 0 && page.backRun && page.backRun.some(function (x) { return x.code === run[0].code; })) run = page.backRun;
+      else if ((Number(f.position) || 0) > 0 && !page.backRunAsked) loadBackRun(page);
+      else saveRun(s, run);
+    } else if (c && isCheck(c) && page.heldCheck) {
+      // owner 18/12: back from the check, the learner lands on the list they were studying, not a bare "Làm bài luyện"
+      run = savedRun(s);
+      if (!run.length && page.backRun) run = page.backRun;
+      if (!run.length && !page.backRunAsked) { loadBackRun(page); }
+      page.listBack = run.length > 0;
+      if (!run.length) {
+        // never the bare "Bài luyện đang chờ bạn" card: the list is on its way
+        el.innerHTML = banner + '<div class="jp-study-main"><section class="jp-card jp-wlist" aria-busy="true">'
+          + '<div class="jp-skel" style="height:22px;width:40%;margin-bottom:14px"></div>'
+          + '<div class="jp-skel" style="height:160px"></div></section></div>';
+        return;
+      }
+    }
+    if (run.length) {
+      loadListSet(page, run[0].itemType, run[0].code);
       var listSteps = viewSteps(f);
-      el.innerHTML = banner + stepsHtml(listSteps.steps, listSteps.minutesLeft, s.tab)
-        + '<div class="jp-study-main">' + listHtml(run, page.fc) + '</div>'
+      el.innerHTML = banner + barHtml(banner, page, listSteps)
+        + '<div class="jp-study-main">' + (page.listBack && page.heldCheck
+          ? listHtml(run, page.fc).replace(/data-jp-list-done>[^<]*</, 'data-jp-resume-check>Làm bài kiểm tra<')
+          : listHtml(run, page.fc)) + '</div>'
         + '<p class="jp-study-status" role="status" aria-live="polite" data-jp-status>' + esc(page.notice) + '</p>';
       D().applyDisplay(el, page.display);
       D().rendered(el, page.doc);
+      if (root.JpathWriting && root.JpathWriting.wireBars) root.JpathWriting.wireBars(el);
       if (fresh) page.notice = '';
       return;
     }
-    if (isCheck(c) && page.checkFailed) {
+    if (isCheck(c) && page.heldCheck) {
+      body = '<div class="jp-study-card jp-study-card--check"><p class="jp-study-muted">Bài luyện đang chờ bạn.</p>'
+        + '<button type="button" class="jp-btn jp-btn--primary" data-jp-resume-check>Làm bài luyện</button></div>';
+    } else if (isCheck(c) && page.checkFailed) {
       body = '<div class="jp-study-card jp-study-card--check"><p class="jp-alert" role="alert">'
         + esc(CHECK_NEEDS_NETWORK_TEXT) + '</p><button type="button" class="jp-btn jp-btn--primary" data-jp-retry-check>'
         + 'Thử lại</button></div>';
     } else if (unavailable(c)) {
       body = '<article class="jp-study-card"><p class="jp-study-muted">Mục này đang được cập nhật nội dung.</p></article>';
+    } else if (isBook(page, c) && page.bookAt != null && page.bookSeen[page.bookAt]) {
+      body = cardHtml(page.bookSeen[page.bookAt], page.display, false, {});
     } else {
       body = cardHtml(c, page.display, f.flipped, { retype: f.retype, flippedOnce: f.flippedOnce, flipCount: f.flipCount, justFlipped: !!page.justFlipped });
       page.justFlipped = false;
@@ -1305,10 +1725,11 @@
     var hint = c.kind === 'NEW' && swipeRating(c, 'RIGHT') && shouldShowSwipeHint(page.display, coarsePointer())
       ? swipeHintHtml() : '';
     var live = viewSteps(f);
-    el.innerHTML = banner + stepsHtml(live.steps, live.minutesLeft, s.tab)
+    el.innerHTML = banner + barHtml(banner, page, live)
       + '<div class="jp-study-main">' + body + '<div class="jp-study-inline-check"'
       + ' data-jp-inline-check hidden></div></div>' + hint
-      + ratingButtonsHtml(c, f.flipped, { retype: f.retype, flippedOnce: f.flippedOnce, flipCount: f.flipCount })
+      + (isBook(page, c) ? bookNavHtml(page.bookSeen.length, grammarRun(f.cards), page.bookAt)
+        : ratingButtonsHtml(c, f.flipped, { retype: f.retype, flippedOnce: f.flippedOnce, flipCount: f.flipCount }))
       + (page.waiting && page.saveFailed ? endHtml(endState(page)) : '')
       + '<p class="jp-study-status" role="status" aria-live="polite" data-jp-status>' + esc(page.notice) + '</p>';
     if (page.blocked) {
@@ -1337,6 +1758,25 @@
       var effect = newCardEffect(c, page.display);
       if (effect) runEffect(page, effect);
     }
+  }
+
+  function isBook(page, c) { return !!(c && c.itemType === 'GRAMMAR' && c.kind === 'NEW' && page.bookSeen); }
+
+  function bookPrev(page) {
+    if (!page.bookSeen.length) return;
+    page.bookAt = page.bookAt == null ? page.bookSeen.length - 1 : Math.max(0, page.bookAt - 1);
+    draw(page);
+  }
+
+  function bookNext(page) {
+    if (page.bookAt != null) {
+      page.bookAt = page.bookAt + 1 >= page.bookSeen.length ? null : page.bookAt + 1;
+      draw(page);
+      return;
+    }
+    var c = current(page);
+    if (c && page.bookSeen.indexOf(c) < 0) page.bookSeen.push(c);
+    next(page);
   }
 
   function elapsed(page) { return Math.max(0, Date.now() - page.shownAt); }
@@ -1369,7 +1809,7 @@
     var toast = function (m) { if (root.JlasToast && root.JlasToast.show) root.JlasToast.show(m); };
     Promise.resolve(root.JpathApi.send(willSave ? 'POST' : 'DELETE', url)).then(function () {
       c.notebook = willSave;
-      toast(willSave ? 'Đã lưu vào sổ tay điểm yếu.' : 'Đã bỏ khỏi sổ tay.');
+      toast(willSave ? 'Đã lưu vào Sổ tay Lộ trình học.' : 'Đã bỏ khỏi Sổ tay Lộ trình học.');
     }, function () { toast('Chưa lưu được. Thử lại sau.'); }).then(function () { page.savingNote = false; draw(page); });
   }
 
@@ -1391,6 +1831,7 @@
     var la = t.closest('[data-jp-list-audio]');
     if (la) { D().playAudio(la.getAttribute('data-jp-list-audio')); return; }
     if (t.closest('[data-jp-list-fc]')) { openListSet(page); return; }
+    if (t.closest('[data-jp-review-fc]')) { openReview(page); return; }
     if (t.closest('[data-jp-list-done]')) { finishList(page); return; }
     if (t.closest('[data-jp-save]')) { ev.stopPropagation(); toggleSaved(page); return; }
     if (t.closest('[data-jp-flip]')) { flip(page); return; }
@@ -1399,6 +1840,16 @@
     if (t.closest('[data-jp-next]')) { next(page); return; }
     if (t.closest('[data-jp-skip]')) { skip(page); return; }
     if (t.closest('[data-jp-retry-end]')) { retryEnd(page); return; }
+    if (t.closest('[data-jp-relearn]')) { relearnEnd(page, t.closest('[data-jp-relearn]')); return; }
+    if (t.closest('[data-jp-book-prev]')) { bookPrev(page); return; }
+    if (t.closest('[data-jp-book-next]')) { bookNext(page); return; }
+    if (t.closest('[data-jp-resume-check]')) {
+      var held = page.heldCheck;
+      page.heldCheck = null;
+      page.paused = false;
+      if (held) runEffect(page, held);
+      return;
+    }
     if (t.closest('[data-jp-retry-check]')) {
       var req = page.checkFailed;
       page.offline = root.navigator && root.navigator.onLine === false;
@@ -1445,7 +1896,13 @@
     var sel = '';
     try { sel = String(page.doc.getSelection ? page.doc.getSelection() : ''); } catch (e) { sel = ''; }
     if (!swipeAllowed({ selectionText: sel, pointerType: ev.pointerType })) return;
-    var r = swipeRating(current(page), classifySwipe(ev.clientX - s.x, ev.clientY - s.y, Date.now() - s.t));
+    var gesture = classifySwipe(ev.clientX - s.x, ev.clientY - s.y, Date.now() - s.t);
+    if (isBook(page, current(page))) {
+      // grammar book: swipe left = next page, right = previous page
+      if (gesture === 'LEFT') bookNext(page); else if (gesture === 'RIGHT') bookPrev(page);
+      return;
+    }
+    var r = swipeRating(current(page), gesture);
     if (r) rate(page, r);
   }
 
@@ -1453,6 +1910,11 @@
     if (ev.repeat) return;
     if (root.JpathDialog && root.JpathDialog.isOpen && root.JpathDialog.isOpen()) return;
     var f = page.flow;
+    if (isReviewRun(f) && page.rv && !page.rv.off) return; // the review list has no card to flip or rate
+    if (isBook(page, current(page)) && !isTyping(page.doc) && !(ev.ctrlKey || ev.metaKey || ev.altKey)) {
+      if (ev.key === 'ArrowRight' || ev.key === 'Enter') { ev.preventDefault(); bookNext(page); return; }
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); bookPrev(page); return; }
+    }
     var act = keyAction(ev.key, { card: current(page), flipped: !!(f && f.flipped), flippedOnce: !!(f && f.flippedOnce),
       inputFocused: isTyping(page.doc), modifier: !!(ev.ctrlKey || ev.metaKey || ev.altKey),
       retypeDone: !!(f && f.retype && f.retype.done) });
@@ -1465,11 +1927,11 @@
     else if (act.type === 'SUBMIT') next(page);
   }
 
-  return { newRun: newRun, listHtml: listHtml, afterFlush: afterFlush, rebase: rebase, replayAction: replayAction,
+  return { isReviewRun: isReviewRun, reviewListHtml: reviewListHtml, newRun: newRun, listHtml: listHtml, afterFlush: afterFlush, rebase: rebase, replayAction: replayAction,
     endState: endState, endHtml: endHtml, rejectedIds: rejectedIds, whenSaved: whenSaved, RATINGS: RATINGS, RATING_LABEL: RATING_LABEL, RATE_NOTE: RATE_NOTE, STEP_LABEL: STEP_LABEL, intervalLabel: intervalLabel,
     cardHtml: cardHtml, ratingButtonsHtml: ratingButtonsHtml, stepsHtml: stepsHtml, liveSteps: liveSteps, viewSteps: viewSteps,
     minutesText: minutesText, keyAction: keyAction,
-    controlPatch: controlPatch, bindControls: bindControls, cardStepKey: cardStepKey, bumpSteps: bumpSteps, initFlow: initFlow, reduce: reduce, stepEffect: stepEffect,
+    controlPatch: controlPatch, bindControls: bindControls, holdsCheck: holdsCheck, grammarRun: grammarRun, bookNavHtml: bookNavHtml, cardStepKey: cardStepKey, bumpSteps: bumpSteps, initFlow: initFlow, reduce: reduce, stepEffect: stepEffect,
     classifySwipe: classifySwipe, swipeAllowed: swipeAllowed, swipeRating: swipeRating, newCardEffect: newCardEffect,
     retypeMessage: retypeMessage, skipMessage: skipMessage, shouldShowSwipeHint: shouldShowSwipeHint,
     swipeHintHtml: swipeHintHtml, OFFLINE_TEXT: OFFLINE_TEXT, NEED_NETWORK_TEXT: NEED_NETWORK_TEXT,

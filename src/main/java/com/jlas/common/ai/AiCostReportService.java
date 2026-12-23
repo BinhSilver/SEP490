@@ -36,13 +36,21 @@ public class AiCostReportService {
     private final double markup;
     private final double vndPerCredit;
     private final int aiCallCreditPerTurn;
+    @Value("${ai-pricing.deepgram-nova2-usd-per-minute:0.0043}")
+    private double deepgramUsdPerMinute;
+    @Value("${ai-pricing.tutor-deploy-input-usd-per-million:0.10}")
+    private double tutorInput;
+    @Value("${ai-pricing.tutor-deploy-output-usd-per-million:0.35}")
+    private double tutorOutput;
+    @Value("${ai-pricing.tutor-deploy-cached-usd-per-million:0.003}")
+    private double tutorCached;
 
     public AiCostReportService(JdbcTemplate jdbc,
                                @Value("${ai-pricing.usd-to-vnd:26000}") double usdToVnd,
                                @Value("${ai-pricing.fish-audio-usd-per-million-bytes:0}") double fishUsdPerMillionBytes,
                                @Value("${ai-pricing.azure-pronunciation-usd-per-hour:1.32}") double azureUsdPerHour,
                                @Value("${ai-pricing.markup:3}") double markup,
-                               @Value("${ai-pricing.vnd-per-credit:100}") double vndPerCredit,
+                               @Value("${ai-pricing.vnd-per-credit:75}") double vndPerCredit,
                                @Value("${aicall.quota.credit-per-turn:10}") int aiCallCreditPerTurn) {
         this.jdbc = jdbc;
         this.usdToVnd = usdToVnd;
@@ -73,13 +81,24 @@ public class AiCostReportService {
         LocalDateTime to = month.plusMonths(1).atDay(1).atStartOfDay();
         Map<String, List<Double>> costs = new LinkedHashMap<>();
         Map<String, Long> calls = new LinkedHashMap<>();
-        jdbc.query("SELECT feature, provider, cost_usd, characters, audio_seconds FROM ai_usage_log "
+        jdbc.query("SELECT feature, provider, cost_usd, characters, audio_seconds, model, "
+                        + "prompt_tokens, completion_tokens, cached_tokens FROM ai_usage_log "
                         + "WHERE created_at >= ? AND created_at < ?",
                 row -> {
                     String feature = row.getString("feature");
                     calls.merge(feature, 1L, Long::sum);
                     Double vnd = costVnd(row.getString("provider"), row.getBigDecimal("cost_usd"),
                             (Integer) row.getObject("characters", Integer.class), row.getBigDecimal("audio_seconds"));
+                    if (vnd == null && "deploy".equals(row.getString("provider"))
+                            && "deepseek-ai/deepseek-v4.1-flash-1017".equals(row.getString("model"))) {
+                        Integer input = row.getObject("prompt_tokens", Integer.class);
+                        Integer output = row.getObject("completion_tokens", Integer.class);
+                        int cached = row.getInt("cached_tokens");
+                        if (input != null && output != null) {
+                            vnd = (Math.max(0, input - cached) * tutorInput + cached * tutorCached + output * tutorOutput)
+                                    * usdToVnd / 1_000_000;
+                        }
+                    }
                     List<Double> list = costs.computeIfAbsent(feature, key -> new ArrayList<>());
                     if (vnd != null) {
                         list.add(vnd);
@@ -147,10 +166,10 @@ public class AiCostReportService {
                 currentCredit == null || costs.isEmpty() ? null : suggest(p90), currentCredit);
     }
 
-    /** Làm tròn lên bội số của 5 (chi phí × hệ số ÷ giá 1 CP), at least 5. */
+    /** Làm tròn lên số CP nguyên (chi phí × hệ số ÷ giá 1 CP), tối thiểu 1 CP. */
     int suggest(double costVnd) {
         double credits = costVnd * markup / vndPerCredit;
-        return Math.max(5, (int) Math.ceil(credits / 5.0) * 5);
+        return Math.max(1, (int) Math.ceil(credits));
     }
 
     Double costVnd(String provider, BigDecimal costUsd, Integer characters, BigDecimal audioSeconds) {
@@ -163,7 +182,18 @@ public class AiCostReportService {
         if ("azure".equals(provider) && audioSeconds != null) {
             return audioSeconds.doubleValue() / 3600.0 * azureUsdPerHour * usdToVnd;
         }
+        if ("deepgram".equals(provider) && audioSeconds != null) {
+            return audioSeconds.doubleValue() / 60.0 * deepgramUsdPerMinute * usdToVnd;
+        }
         return null;
+    }
+
+    public double audioUnits(YearMonth month, AiFeature feature, int seconds, boolean roundEach) {
+        String expression = roundEach ? "CEIL(audio_seconds / ?)" : "audio_seconds / ?";
+        Double units = jdbc.queryForObject("SELECT COALESCE(SUM(" + expression + "), 0) FROM ai_usage_log "
+                + "WHERE feature = ? AND audio_seconds > 0 AND created_at >= ? AND created_at < ?", Double.class,
+                seconds, feature.name(), month.atDay(1).atStartOfDay(), month.plusMonths(1).atDay(1).atStartOfDay());
+        return units == null ? 0 : units;
     }
 
     private static Integer currentCredit(String feature) {

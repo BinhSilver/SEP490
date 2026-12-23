@@ -39,8 +39,26 @@ public class JpathDaySummaryReader {
         this.streaks = streaks;
     }
 
+    /** owner 18/12: the summary names the learner's open level (a kana-phase day plan keeps N5 while the path is on N4). */
+    private com.jlas.jlptpath.repository.JpathUserPathRepository paths;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setPaths(com.jlas.jlptpath.repository.JpathUserPathRepository paths) {
+        this.paths = paths;
+    }
+
+    private String levelOf(JpathDailyPlan plan) {
+        if (paths == null || plan.getPathId() == null) {
+            return plan.getLevel();
+        }
+        return paths.findById(plan.getPathId())
+                .map(p -> p.getOpenLevel() != null ? p.getOpenLevel() : plan.getLevel())
+                .orElse(plan.getLevel());
+    }
+
     @Transactional(readOnly = true)
     public JpathDaySummaryView read(Long userId, JpathDailyPlan plan) {
+        String level = levelOf(plan);
         LocalDate day = plan.getStudyDay();
         int newLearned = events.newLearnedByDay(userId, day, day).getOrDefault(day, 0);
         int reviewed = events.reviewedByDay(userId, day, day).getOrDefault(day, 0);
@@ -50,9 +68,11 @@ public class JpathDaySummaryReader {
         int streak = streaks.findByUserId(userId).map(UserStreaks::getCurrentStreak).orElse(0);
         // counted_at is learner local time, like the study day.
         int before = JpathTabCount.levelPercent(
-                tabCounts.readCountedBefore(userId, plan.getLevel(), day.atStartOfDay()));
-        int after = JpathTabCount.levelPercent(tabCounts.read(userId, plan.getLevel()));
-        return new JpathDaySummaryView(day, plan.getDayKind(), plan.getAllDoneAt() != null, plan.getLevel(),
+                tabCounts.readCountedBefore(userId, level, day.atStartOfDay()));
+        int after = JpathTabCount.levelPercent(
+                // owner 18/12: the level at the END of that day, not everything counted since (demo time travel, old days)
+                tabCounts.readCountedBefore(userId, level, day.plusDays(1).atStartOfDay()));
+        return new JpathDaySummaryView(day, plan.getDayKind(), plan.getAllDoneAt() != null, level,
                 newLearned, reviewed, accuracy, plan.getCpAwarded(), streak, before, after, wrongItems(userId, day));
     }
 

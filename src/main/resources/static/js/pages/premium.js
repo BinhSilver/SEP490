@@ -1,4 +1,4 @@
-/* Premium pricing, PayOS checkout and billing history (JLAS2-49). The server decides every payment result. */
+/* Premium pricing (Free / Plus / Pro), PayOS checkout and billing history. The server decides every payment result. */
 (function () {
   'use strict';
 
@@ -10,12 +10,14 @@
     PENDING: ['Đang chờ thanh toán', 'warn'], PAID: ['Đã thanh toán', 'ok'], FAILED: ['Thất bại', 'bad'],
     CANCELLED: ['Đã huỷ', ''], EXPIRED: ['Hết hạn', ''], REFUNDED: ['Đã hoàn tiền', '']
   };
+  var TIER_LABEL = { FREE: 'Free', PLUS: 'Plus', PRO: 'Pro' };
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function vnd(amount) { return Number(amount || 0).toLocaleString('vi-VN') + 'đ'; }
+  function tierLabel(tier) { return TIER_LABEL[tier] || (tier ? String(tier) : 'Premium'); }
   function date(value, withTime) {
     if (!value) return '—';
     var d = new Date(value);
@@ -56,95 +58,226 @@
   // ── Pricing ────────────────────────────────────────────────────────────
   async function pricing() {
     var data = await api('GET', API + '/plans');
-    var monthly = data.plans.filter(function (p) { return p.durationDays < 365; })[0];
-    var yearly = data.plans.filter(function (p) { return p.durationDays >= 365; })[0];
-    var period = yearly && !monthly ? 'year' : 'month';
+    var plans = data.plans || [];
     var current = data.current;
-    var q = data.aiCall;
+    var currentTier = current && current.premiumActive ? (current.tier || 'PRO') : 'FREE';
+    var q = data.aiCall || {};
+    var pointsByTier = data.pointsByTier || null;
 
-    function premiumPlan() { return period === 'year' ? yearly : monthly; }
+    var cycles = [];
+    plans.forEach(function (p) {
+      if (cycles.indexOf(p.durationDays) === -1) cycles.push(p.durationDays);
+    });
+    cycles.sort(function (a, b) { return a - b; });
+    if (!cycles.length) cycles = [30];
+    var selectedDays = cycles.indexOf(30) !== -1 ? 30 : cycles[0];
 
-    function yearlyOriginal() {
-      return monthly && yearly ? Number(monthly.price) * Math.round(yearly.durationDays / monthly.durationDays) : 0;
+    function findPlan(tier, days) {
+      return plans.filter(function (p) {
+        return (p.tier || 'PRO') === tier && p.durationDays === days;
+      })[0] || plans.filter(function (p) { return (p.tier || 'PRO') === tier; })[0] || null;
     }
 
-    function savings() {
-      if (!monthly || !yearly) return '';
-      var saved = yearlyOriginal() - Number(yearly.price);
-      return saved > 0 ? '<span class="pm-save">Tiết kiệm ' + vnd(saved) + '</span>' : '';
+    function baseMonthlyPlan(tier) {
+      return plans.filter(function (p) {
+        return (p.tier || 'PRO') === tier && p.durationDays === 30;
+      })[0] || null;
     }
 
-    function cta(plan) {
+    function cycleLabel(days) {
+      if (days === 30) return '1 tháng';
+      if (days === 90) return '3 tháng';
+      if (days % 30 === 0) return (days / 30) + ' tháng';
+      return days + ' ngày';
+    }
+
+    function cycleSavingsBadge(days) {
+      if (days <= 30) return '';
+      var months = Math.max(1, Math.round(days / 30));
+      var bestSaved = 0;
+      ['PLUS', 'PRO'].forEach(function (tier) {
+        var base = baseMonthlyPlan(tier);
+        var plan = findPlan(tier, days);
+        if (base && plan) {
+          var saved = Number(base.price) * months - Number(plan.price);
+          if (saved > bestSaved) bestSaved = saved;
+        }
+      });
+      return bestSaved > 0 ? '<span class="pm-save">Tiết kiệm đến ' + vnd(bestSaved) + '</span>' : '';
+    }
+
+    // Nạp sẵn báo giá nâng gói cho các gói Pro nếu đang ở bậc Plus để chuyển tab không giật layout.
+    var quotesByPlanId = {};
+    if (loggedIn() && currentTier === 'PLUS') {
+      var proPlans = plans.filter(function (p) { return (p.tier || 'PRO') === 'PRO'; });
+      await Promise.all(proPlans.map(function (p) {
+        return api('GET', API + '/plans/' + p.id + '/quote')
+          .then(function (quote) { if (quote) quotesByPlanId[p.id] = quote; })
+          .catch(function () { /* ignore preview quote failure */ });
+      }));
+    }
+
+    function priceMarkup(plan) {
+      var base = baseMonthlyPlan(plan.tier || 'PRO');
+      var months = plan.durationDays >= 60 ? Math.max(1, Math.round(plan.durationDays / 30)) : 1;
+      var original = base && months > 1 ? Number(base.price) * months : 0;
+      var saved = original > Number(plan.price) ? original - Number(plan.price) : 0;
+      var perMonth = months > 1 ? Math.round(Number(plan.price) / months) : 0;
+      return '<div class="pm-price">' +
+        (saved > 0 ? '<s class="pm-price__original">' + vnd(original) + '</s>' : '') +
+        '<strong class="jl-num">' + vnd(plan.price) + '</strong><span>/ ' + plan.durationDays + ' ngày</span>' +
+        (perMonth > 0 ? '<span class="pm-price__monthly">(≈ ' + vnd(perMonth) + '/tháng)</span>' : '') +
+        (saved > 0 ? '<span class="pm-save">Tiết kiệm ' + vnd(saved) + '</span>' : '') +
+      '</div>';
+    }
+
+    function tierPointsText(tier, durationDays) {
+      if (!pointsByTier || pointsByTier[tier] == null) return null;
+      var cp = Number(pointsByTier[tier]).toLocaleString('vi-VN');
+      if (tier === 'FREE') return cp + ' CP/tháng dùng chung cho mọi tính năng AI';
+      var periods = durationDays >= 60 ? Math.max(1, Math.round(durationDays / 30)) : 1;
+      return cp + ' CP/tháng dùng chung cho mọi tính năng AI' +
+        (periods > 1 ? ' (làm mới mỗi 30 ngày, đủ ' + periods + ' lần)' : '');
+    }
+
+    function cta(plan, tier) {
       if (!data.paymentsEnabled) return '<button class="btn btn--primary" type="button" disabled>Thanh toán đang bảo trì</button>';
-      if (!loggedIn()) return '<a class="btn btn--primary" href="/login?redirect=%2Fpremium">Đăng nhập để nâng cấp</a>';
-      return '<button class="btn btn--primary" type="button" data-buy="' + plan.id + '">' +
-        (current && current.premiumActive ? 'Gia hạn thêm' : 'Nâng cấp lên Premium') + '</button>';
+      if (!loggedIn()) return '<a class="btn btn--primary" href="/login?redirect=%2Fpremium">Đăng nhập để chọn gói</a>';
+      if (tier === 'PLUS' && currentTier === 'PRO') {
+        return '<button class="btn btn--secondary" type="button" disabled>Đang dùng gói Pro</button>';
+      }
+      var label;
+      if (tier === 'PRO' && currentTier === 'PLUS') label = 'Nâng cấp lên Pro';
+      else if (currentTier === tier) label = 'Gia hạn ' + tierLabel(tier);
+      else label = 'Chọn gói ' + tierLabel(tier);
+      return '<button class="btn btn--primary" type="button" data-buy="' + plan.id + '">' + label + '</button>';
+    }
+
+    function plusCard(plusPlan) {
+      if (!plusPlan) {
+        return '<article class="pm-plan"><h2>Plus</h2><p class="pm-muted">Hiện chưa có gói Plus nào đang bán.</p></article>';
+      }
+      var cpLine = tierPointsText('PLUS', plusPlan.durationDays) ||
+        ('Gọi AI luyện hội thoại ' + minutes(q.premiumDailyMinutes) + ' phút/ngày');
+      var statusNote = '';
+      if (currentTier === 'PLUS') {
+        statusNote = '<p class="pm-note">Gói Plus của bạn có hiệu lực đến ' + date(current.expiresAt) +
+          '. Mua thêm sẽ cộng ' + plusPlan.durationDays + ' ngày vào hạn này.</p>';
+      } else if (currentTier === 'PRO') {
+        statusNote = '<p class="pm-note pm-note--warn">Gói Pro của bạn còn hạn đến ' + date(current.expiresAt) +
+          '. Bạn có thể mua Plus sau ngày này.</p>';
+      }
+      return '<article class="pm-plan' + (currentTier === 'PRO' ? ' pm-plan--locked' : '') + '">' +
+        '<div><h2>Plus</h2><p class="pm-plan__desc">Học đầy đủ JLPT N4–N1 và Giao tiếp</p></div>' +
+        priceMarkup(plusPlan) +
+        '<ul class="pm-features">' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + esc(cpLine) + '</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mở lộ trình JLPT N4–N1 và lộ trình Giao tiếp</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Toàn bộ đề thi JLPT và Lược đồ Kanji</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + plusPlan.durationDays + ' ngày, không tự gia hạn</span></li>' +
+        '</ul>' +
+        statusNote +
+        '<p class="pm-error" data-error-for="' + plusPlan.id + '" aria-live="assertive"></p>' +
+        cta(plusPlan, 'PLUS') +
+      '</article>';
+    }
+
+    function proCard(proPlan) {
+      if (!proPlan) {
+        return '<article class="pm-plan pm-plan--featured"><h2>Pro</h2><p class="pm-muted">Hiện chưa có gói Pro nào đang bán.</p></article>';
+      }
+      var cpLine = tierPointsText('PRO', proPlan.durationDays) ||
+        ('Gọi AI luyện hội thoại ' + minutes(q.premiumDailyMinutes) + ' phút/ngày');
+      var statusNote = '';
+      var prorationBox = '';
+      if (currentTier === 'PRO') {
+        statusNote = '<p class="pm-note">Gói Pro của bạn có hiệu lực đến ' + date(current.expiresAt) +
+          '. Mua thêm sẽ cộng ' + proPlan.durationDays + ' ngày vào hạn này.</p>';
+      } else if (currentTier === 'PLUS') {
+        var quote = quotesByPlanId[proPlan.id];
+        prorationBox = '<div class="pm-proration">' +
+          (quote
+            ? '<p><strong>Trừ phần Plus còn lại: −' + vnd(quote.prorationAmount) + '</strong></p>' +
+              (quote.extraDays > 0 ? '<p>Phần dư quy đổi: <strong>+' + quote.extraDays + ' ngày Pro</strong></p>' : '') +
+              '<p>Số tiền thanh toán dự kiến: <strong>' + vnd(quote.finalAmount) + '</strong></p>'
+            : '<p><strong>Pro có hiệu lực ngay, trừ phần Plus còn lại vào đơn nâng cấp.</strong></p>') +
+          '<p class="pm-note">Lưu ý: Ngày Plus được tặng hoặc mua bằng mã giảm 100% không có giá trị quy đổi.</p>' +
+        '</div>';
+      }
+      return '<article class="pm-plan pm-plan--featured"><span class="pm-plan__tag">Dung lượng tối đa</span>' +
+        '<div><h2>Pro</h2><p class="pm-plan__desc">Cùng tính năng với Plus, dung lượng AI gấp đôi</p></div>' +
+        priceMarkup(proPlan) +
+        '<ul class="pm-features">' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + esc(cpLine) + '</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của Plus (JLPT N4–N1, Giao tiếp, đề thi)</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Luyện nói AI Call và giải thích JLPT thoải mái hơn mỗi ngày</span></li>' +
+          '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + proPlan.durationDays + ' ngày, không tự gia hạn</span></li>' +
+        '</ul>' +
+        prorationBox + statusNote +
+        '<p class="pm-error" data-error-for="' + proPlan.id + '" aria-live="assertive"></p>' +
+        cta(proPlan, 'PRO') +
+      '</article>';
     }
 
     function render() {
-      var plan = premiumPlan();
-      var freeDaily = minutes(q.freeDailyMinutes) + ' phút/ngày';
-      var premiumMonthly = Number(q.premiumMonthlyMinutes) > 0 ? 'tối đa ' + minutes(q.premiumMonthlyMinutes) + ' phút/tháng'
-        : 'không giới hạn số phút trong tháng';
+      var plusPlan = findPlan('PLUS', selectedDays);
+      var proPlan = findPlan('PRO', selectedDays);
+      var freeCpLine = tierPointsText('FREE', 30) ||
+        ('Gọi AI luyện hội thoại ' + minutes(q.freeDailyMinutes) + ' phút/ngày, tối đa ' + minutes(q.freeMonthlyMinutes) + ' phút/tháng');
+
       root.innerHTML =
-        '<header class="pm-hero"><h1>Nâng cấp lên Premium</h1>' +
-          '<p>Luyện hội thoại tiếng Nhật với AI nhiều hơn mỗi ngày.</p>' +
-          (monthly && yearly ? '<div class="pm-toggle" role="group" aria-label="Chu kỳ thanh toán">' +
-            '<button type="button" data-period="month" aria-pressed="' + (period === 'month') + '">Theo tháng</button>' +
-            '<button type="button" data-period="year" aria-pressed="' + (period === 'year') + '">Theo năm' + savings() + '</button></div>' : '') +
+        '<header class="pm-hero"><h1>Chọn gói học phù hợp</h1>' +
+          '<p>Plus và Pro có cùng tính năng (lộ trình N4–N1, Giao tiếp, đề thi), chỉ khác hạn mức CP AI hằng tháng.</p>' +
+          (cycles.length > 1 ? '<div class="pm-toggle" role="group" aria-label="Chu kỳ thanh toán">' +
+            cycles.map(function (days) {
+              return '<button type="button" data-cycle="' + days + '" aria-pressed="' + (selectedDays === days) + '">' +
+                esc(cycleLabel(days)) + cycleSavingsBadge(days) + '</button>';
+            }).join('') + '</div>' : '') +
         '</header>' +
         '<div class="pm-plans">' +
           '<article class="pm-plan">' +
-            '<div><h2>Miễn phí</h2></div>' +
-            '<div class="pm-price"><strong>0đ</strong></div>' +
+            '<div><h2>Free</h2><p class="pm-plan__desc">Làm quen và học nền tảng N5</p></div>' +
+            '<div class="pm-price"><strong>0đ</strong><span>/ tháng</span></div>' +
             '<ul class="pm-features">' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Gọi AI luyện hội thoại ' + freeDaily +
-                ', tối đa ' + minutes(q.freeMonthlyMinutes) + ' phút/tháng</span></li>' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Toàn bộ các tính năng học hiện có</span></li>' +
+              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + esc(freeCpLine) + '</span></li>' +
+              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Lộ trình JLPT N5, Smart Test và từ điển</span></li>' +
+              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Flashcard, mini-game và Cộng đồng</span></li>' +
             '</ul>' +
             (current && !current.premiumActive ? '<button class="btn btn--secondary" type="button" disabled>Gói hiện tại của bạn</button>' : '') +
           '</article>' +
-          (plan ? '<article class="pm-plan pm-plan--featured"><span class="pm-plan__tag">Khuyên dùng</span>' +
-            '<div><h2>Premium</h2>' + (plan.description ? '<p class="pm-plan__desc">' + esc(plan.description) + '</p>' : '') + '</div>' +
-            '<div class="pm-price">' + (period === 'year' && yearlyOriginal() > Number(plan.price)
-              ? '<s class="pm-price__original">' + vnd(yearlyOriginal()) + '</s>' : '') +
-              '<strong class="jl-num">' + vnd(plan.price) + '</strong><span>/ ' + (period === 'year' ? 'năm' : plan.durationDays + ' ngày') + '</span>' +
-              (period === 'year' ? '<span>(≈ ' + vnd(Math.round(Number(plan.price) / 12)) + '/tháng)</span>' : '') + '</div>' +
-            '<ul class="pm-features">' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Gọi AI luyện hội thoại ' + minutes(q.premiumDailyMinutes) +
-                ' phút/ngày, ' + premiumMonthly + '</span></li>' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Mọi tính năng của gói Miễn phí</span></li>' +
-              '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Thanh toán một lần cho ' + plan.durationDays + ' ngày, không tự gia hạn</span></li>' +
-            '</ul>' +
-            (current && current.premiumActive ? '<p class="pm-note">Bạn đang có Premium đến ' + date(current.expiresAt) +
-              '. Mua thêm sẽ cộng ' + plan.durationDays + ' ngày vào hạn này.</p>' : '') +
-            '<p class="pm-error" data-error aria-live="assertive"></p>' + cta(plan) +
-          '</article>' : '<article class="pm-plan"><h2>Premium</h2><p class="pm-muted">Hiện chưa có gói Premium nào đang bán.</p></article>') +
+          plusCard(plusPlan) +
+          proCard(proPlan) +
         '</div>' +
         '<section class="pm-faq" aria-label="Câu hỏi thường gặp"><h2>Câu hỏi thường gặp</h2>' +
-          '<details><summary>Thanh toán bằng cách nào?</summary><p>Quét mã QR bằng ứng dụng ngân hàng bất kỳ (qua cổng PayOS). ' +
-            'Premium được kích hoạt ngay khi hệ thống xác nhận giao dịch với cổng thanh toán.</p></details>' +
-          '<details><summary>Gói có tự động gia hạn không?</summary><p>Không. Mỗi lần mua là một khoản thanh toán duy nhất; ' +
-            'hết hạn bạn có thể mua tiếp.</p></details>' +
-          '<details><summary>Đang có Premium thì mua thêm thế nào?</summary><p>Số ngày của gói mới được cộng dồn vào hạn Premium hiện tại.</p></details>' +
+          '<details><summary>Plus và Pro khác nhau ở đâu?</summary><p>Cả hai gói mở cùng toàn bộ tính năng trả phí (lộ trình N4–N1, Giao tiếp, đề thi JLPT). ' +
+            'Plus có ' + (pointsByTier ? Number(pointsByTier.PLUS).toLocaleString('vi-VN') : '800') + ' CP/tháng, ' +
+            'Pro có ' + (pointsByTier ? Number(pointsByTier.PRO).toLocaleString('vi-VN') : '1.640') + ' CP/tháng. ' +
+            'Gói 3 tháng được làm mới đủ hạn mức mỗi 30 ngày (3 kỳ).</p></details>' +
+          '<details><summary>Đang dùng Plus muốn nâng lên Pro thì sao?</summary><p>Pro có hiệu lực ngay khi thanh toán. Giá trị những ngày Plus đã trả tiền còn lại được trừ vào đơn Pro ' +
+            '(nếu dư sẽ đổi thành ngày Pro cộng thêm). Ngày Plus được tặng miễn phí không được quy đổi thành tiền.</p></details>' +
+          '<details><summary>Thanh toán bằng cách nào và có tự gia hạn không?</summary><p>Quét mã QR bằng ứng dụng ngân hàng bất kỳ (qua cổng PayOS). Không tự động gia hạn; hết hạn hoặc mua thêm cùng bậc sẽ cộng nối vào hạn hiện tại.</p></details>' +
         '</section>' +
         (loggedIn() ? '<p class="pm-note" style="text-align:center;margin-top:20px"><a href="/premium/billing">Xem gói của bạn và lịch sử thanh toán</a></p>' : '');
     }
 
     root.addEventListener('click', async function (event) {
-      var toggle = event.target.closest('[data-period]');
-      if (toggle) { period = toggle.dataset.period; render(); return; }
+      var toggle = event.target.closest('[data-cycle]');
+      if (toggle) { selectedDays = Number(toggle.dataset.cycle); render(); return; }
       var buy = event.target.closest('[data-buy]');
       if (!buy) return;
+      var planId = Number(buy.dataset.buy);
+      var originalText = buy.textContent;
+      var errorEl = root.querySelector('[data-error-for="' + planId + '"]') || root.querySelector('[data-error]');
+      if (errorEl) errorEl.textContent = '';
       buy.disabled = true;
       buy.textContent = 'Đang tạo đơn…';
       try {
-        var order = await api('POST', API + '/checkout', { planId: Number(buy.dataset.buy), couponCode: null });
+        var order = await api('POST', API + '/checkout', { planId: planId, couponCode: null });
         location.assign('/premium/checkout/' + order.orderCode);
       } catch (e) {
-        root.querySelector('[data-error]').textContent = e.message;
+        if (errorEl) errorEl.textContent = e.message;
         buy.disabled = false;
-        buy.textContent = 'Thử lại';
+        buy.textContent = originalText;
       }
     });
     render();
@@ -163,16 +296,24 @@
       ? await api('POST', API + '/orders/' + code + '/cancel') : await api('GET', API + '/orders/' + code);
 
     function summary(o) {
+      var hasDiscount = Number(o.discountAmount) > 0;
+      var hasProration = Number(o.prorationAmount) > 0;
+      var hasExtraDays = Number(o.prorationExtraDays) > 0;
+      var pkgLabel = o.productType === 'CREDIT' ? 'CP' : tierLabel(o.tier);
       return '<section class="pm-card"><h2>Đơn hàng</h2><dl class="pm-summary">' +
-        '<div><dt>Gói</dt><dd>' + (o.productType === 'CREDIT' ? 'CP' : 'Premium') + ' · ' + esc(o.planName) + '</dd></div>' +
+        '<div><dt>Gói</dt><dd>' + esc(pkgLabel) + ' · ' + esc(o.planName) + '</dd></div>' +
         (o.productType === 'CREDIT' ? '<div><dt>Số CP</dt><dd>' + o.creditAmount + ' CP</dd></div>'
           : '<div><dt>Thời hạn</dt><dd>' + o.durationDays + ' ngày</dd></div>') +
         '<div><dt>Mã đơn</dt><dd>' + esc(o.orderCode) + '</dd></div>' +
         '<div><dt>Trạng thái</dt><dd>' + badge(o.status) + '</dd></div>' +
-        (Number(o.discountAmount) ? '<div><dt>Giá gốc</dt><dd>' + vnd(o.originalAmount) + '</dd></div>' +
-          '<div><dt>Giảm giá ' + esc(o.couponCode) + '</dt><dd>−' + vnd(o.discountAmount) + '</dd></div>' : '') +
+        (hasDiscount || hasProration ? '<div><dt>Giá gốc</dt><dd>' + vnd(o.originalAmount) + '</dd></div>' : '') +
+        (hasDiscount ? '<div><dt>Giảm giá ' + esc(o.couponCode) + '</dt><dd>−' + vnd(o.discountAmount) + '</dd></div>' : '') +
+        (hasProration ? '<div><dt>Trừ phần Plus còn lại</dt><dd>−' + vnd(o.prorationAmount) + '</dd></div>' : '') +
+        (hasExtraDays ? '<div><dt>Ngày Pro cộng thêm</dt><dd>+' + o.prorationExtraDays + ' ngày</dd></div>' : '') +
         '<div class="pm-total"><dt>Tổng thanh toán</dt><dd>' + vnd(o.amount) + '</dd></div>' +
-      '</dl></section>';
+      '</dl>' +
+      (hasProration ? '<p class="pm-note" style="margin-top:12px">Ngày Plus được tặng miễn phí hoặc mua bằng mã giảm 100% có giá trị quy đổi 0đ.</p>' : '') +
+      '</section>';
     }
 
     function remaining(o) {
@@ -185,10 +326,12 @@
     function render(o, resultError) {
       if (o.status === 'PAID') {
         stop();
+        var activeLabel = tierLabel(o.tier);
         root.innerHTML = '<div class="pm-card pm-result pm-result--ok"><i class="fa-solid fa-circle-check pm-result__icon" aria-hidden="true"></i>' +
           '<h1>Thanh toán thành công</h1><p>' + (o.productType === 'CREDIT'
             ? 'Đã cộng <strong>' + o.creditAmount + ' CP</strong> vào tài khoản.'
-            : 'Premium của bạn có hiệu lực đến <strong>' + date(o.premiumUntil, true) + '</strong>.') + '</p>' +
+            : 'Gói <strong>' + esc(activeLabel) + '</strong> của bạn có hiệu lực đến <strong>' + date(o.premiumUntil, true) + '</strong>.') + '</p>' +
+          (Number(o.prorationExtraDays) > 0 ? '<p class="pm-muted">Đã cộng thêm +' + o.prorationExtraDays + ' ngày Pro từ phần Plus còn lại.</p>' : '') +
           '<div class="pm-actions"><a class="btn btn--primary" href="/ai-call">Bắt đầu luyện hội thoại AI</a>' +
           '<a class="btn btn--secondary" href="/premium/billing">Xem lịch sử thanh toán</a></div></div>';
         if (window.JlasAuth && JlasAuth.refreshUser) JlasAuth.refreshUser();
@@ -316,53 +459,95 @@
       '<header class="pm-hero" style="text-align:left;margin:0"><h1>Gói &amp; thanh toán</h1></header>' +
       '<section class="pm-card pm-current">' +
         (current && current.premiumActive
-          ? '<div><h2 style="margin:0 0 6px">Premium · ' + esc(current.planName) + '</h2><p class="pm-muted" style="margin:0">Có hiệu lực đến ' +
-            date(current.expiresAt, true) + '. Không tự gia hạn.</p></div><a class="btn btn--primary" href="/premium">Gia hạn thêm</a>'
-          : '<div><h2 style="margin:0 0 6px">Miễn phí</h2><p class="pm-muted" style="margin:0">Nâng cấp để luyện hội thoại AI nhiều hơn mỗi ngày.</p></div>' +
-            '<a class="btn btn--primary" href="/premium">Nâng cấp lên Premium</a>') +
+          ? '<div><h2 style="margin:0 0 6px">' + esc(tierLabel(current.tier)) + ' · ' + esc(current.planName) + '</h2><p class="pm-muted" style="margin:0">Có hiệu lực đến ' +
+            date(current.expiresAt, true) + '. Không tự gia hạn.</p></div><a class="btn btn--primary" href="/premium">' +
+            (current.tier === 'PLUS' ? 'Gia hạn / Nâng cấp Pro' : 'Gia hạn thêm') + '</a>'
+          : '<div><h2 style="margin:0 0 6px">Free (Miễn phí)</h2><p class="pm-muted" style="margin:0">Nâng cấp Plus hoặc Pro để mở toàn bộ lộ trình và thêm CP AI hằng tháng.</p></div>' +
+            '<a class="btn btn--primary" href="/premium">Nâng cấp Plus / Pro</a>') +
       '</section>' +
       '<p><a class="btn btn--secondary" href="/credits">Mua thêm CP</a></p>' +
       '<section class="pm-card"><h2>Lịch sử thanh toán</h2>' +
         (orders.length ? '<div class="pm-table-wrap"><table class="pm-table"><thead><tr><th scope="col">Ngày</th><th scope="col">Gói</th>' +
-          '<th scope="col">Số tiền</th><th scope="col">Trạng thái</th><th scope="col">Premium đến</th><th scope="col">Mã đơn</th></tr></thead><tbody>' +
+          '<th scope="col">Số tiền</th><th scope="col">Trạng thái</th><th scope="col">Hạn gói</th><th scope="col">Mã đơn</th></tr></thead><tbody>' +
           orders.map(function (o) {
-            return '<tr><td>' + date(o.createdAt, true) + '</td><td>' + esc(o.planName) + ' · ' +
-              (o.productType === 'CREDIT' ? o.creditAmount + ' CP' : o.durationDays + ' ngày') + '</td>' +
-              '<td>' + vnd(o.amount) + (Number(o.discountAmount) ? '<br><small>Giảm ' + vnd(o.discountAmount) + ' (' + esc(o.couponCode) + ')</small>' : '') + '</td><td>' + badge(o.status) +
-              (o.status === 'PENDING' ? ' <a href="/premium/checkout/' + o.orderCode + '">Tiếp tục thanh toán</a>' : '') + '</td>' +
-              '<td>' + (o.premiumUntil ? date(o.premiumUntil, true) : '—') + '</td><td>' + esc(o.orderCode) + '</td></tr>';
+            var pkgText = (o.productType === 'CREDIT' ? '' : tierLabel(o.tier) + ' · ') + esc(o.planName) + ' · ' +
+              (o.productType === 'CREDIT' ? o.creditAmount + ' CP' : o.durationDays + ' ngày');
+            var extras = [];
+            if (Number(o.discountAmount)) extras.push('Giảm ' + vnd(o.discountAmount) + ' (' + esc(o.couponCode) + ')');
+            if (Number(o.prorationAmount)) extras.push('Trừ Plus: −' + vnd(o.prorationAmount));
+            if (Number(o.prorationExtraDays)) extras.push('+' + o.prorationExtraDays + ' ngày Pro');
+            return '<tr><td>' + date(o.createdAt, true) + '</td><td>' + pkgText + '</td>' +
+              '<td>' + vnd(o.amount) + (extras.length ? '<small class="pm-table-sub">' + extras.join(' · ') + '</small>' : '') + '</td><td>' + badge(o.status) +
+              (o.status === 'PENDING' ? '<br><a class="pm-table-link" href="/premium/checkout/' + o.orderCode + '">Tiếp tục thanh toán</a>' : '') + '</td>' +
+              '<td>' + (o.premiumUntil ? date(o.premiumUntil, true) : '—') + '</td><td class="pm-table-code">' + esc(o.orderCode) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<p class="pm-muted">Bạn chưa có giao dịch nào.</p>') +
       '</section></div>';
   }
 
+  var CP_PACK_TIERS = [
+    [500000, 'cp-pack-6.webp'],
+    [200000, 'cp-pack-5.webp'],
+    [100000, 'cp-pack-4.webp'],
+    [50000,  'cp-pack-3.webp'],
+    [20000,  'cp-pack-2.webp'],
+    [10000,  'cp-pack-1.webp']
+  ];
+  function creditPackImage(price) {
+    var amount = Number(price) || 0;
+    for (var i = 0; i < CP_PACK_TIERS.length; i++) {
+      if (amount >= CP_PACK_TIERS[i][0]) return '/images/credits/' + CP_PACK_TIERS[i][1];
+    }
+    return '/images/credits/cp-pack-1.webp';
+  }
+  function creditPrice(amount) { return Number(amount || 0).toLocaleString('vi-VN') + ' đ'; }
+
   async function credits() {
     var data = await api('GET', '/api/credits/packages');
-    root.innerHTML = '<header class="pm-credits-head"><h1>Mua CP</h1>' +
-      '<span class="pm-credits-balance"><span class="pm-credits-coin" aria-hidden="true"></span>' +
+    root.innerHTML = '<header class="pm-credits-head"><div class="pm-credits-head__title"><h1 data-cp-plain>Mua CP</h1>' +
+      '<p class="pm-credits-tagline">1.000 đ = 10 CP · gói lớn được tặng thêm</p></div>' +
+      '<span class="pm-credits-balance" data-cp-plain><span class="pm-credits-coin" aria-hidden="true"></span>' +
       (data.balance == null ? 'Đăng nhập để xem số dư' : '<strong>' + Number(data.balance).toLocaleString('vi-VN') + '</strong> CP') + '</span></header>' +
-      '<div class="pm-credits-grid">' + data.packages.map(function (p) {
-        var description = (p.description || '').trim();
-        var repeated = [p.creditAmount + ' cp', 'gói ' + p.creditAmount + ' cp'].includes(description.replace(/\s+/g, ' ').replace(/[.!。]+$/, '').toLowerCase());
-        return '<article class="pm-credits-card"><div class="pm-credits-card__art">' +
-          '<span class="pm-credits-coin pm-credits-coin--large" aria-hidden="true"></span><span>+' + p.creditAmount + ' CP</span></div>' +
-          '<div class="pm-credits-card__body"><h2>' + esc(p.name) + '</h2>' +
-          (description && !repeated ? '<p class="pm-credits-card__desc">' + esc(description) + '</p>' : '') +
-          '<div class="pm-credits-card__foot"><span class="pm-credits-price">' + vnd(p.price) + '</span>' +
-          (data.paymentsEnabled ? '<button type="button" class="btn btn--primary" data-buy-credit="' + p.id + '">Mua gói</button>' : '<button type="button" class="btn btn--primary" disabled>Thanh toán đang bảo trì</button>') +
+      '<div class="pm-credits-grid">' + (data.packages || []).map(function (p) {
+        var creditAmount = Number(p.creditAmount) || 0;
+        var price = Number(p.price) || 0;
+        var bonus = creditAmount - Math.round(price / 100);
+        var hasBonus = bonus > 0;
+        var baseCp = creditAmount - bonus;
+        var popular = price === 100000;
+        var amountText = creditAmount.toLocaleString('vi-VN');
+        var priceLabel = creditPrice(price);
+        return '<article class="pm-credits-card">' +
+          '<div class="pm-credits-card__art">' +
+            (popular ? '<span class="pm-credits-popular">Phổ biến</span>' : '') +
+            '<img class="pm-credits-card__img" src="' + creditPackImage(price) + '" alt="" width="640" height="640" loading="lazy">' +
+            (hasBonus ? '<div class="pm-credits-bonus" data-cp-plain><span class="pm-credits-bonus__label">Tặng thêm</span><span class="pm-credits-bonus__value">+' + bonus.toLocaleString('vi-VN') + '</span></div>' : '') +
+          '</div>' +
+          '<div class="pm-credits-card__body"><h2 data-cp-plain>' + amountText + ' CP</h2>' +
+          (hasBonus ? '<p class="pm-credits-sub" data-cp-plain>' + baseCp.toLocaleString('vi-VN') + ' + ' + bonus.toLocaleString('vi-VN') + ' tặng thêm</p>' : '') +
+          '<div class="pm-credits-card__foot">' +
+          (data.paymentsEnabled
+            ? '<button type="button" class="btn btn--primary" data-buy-credit="' + p.id + '" aria-label="Mua gói ' + amountText + ' CP với giá ' + priceLabel + '">' + priceLabel + '</button>'
+            : '<button type="button" class="btn btn--primary" disabled>Thanh toán đang bảo trì</button>') +
           '<p class="pm-error" data-error-for="' + p.id + '" aria-live="assertive"></p></div></div></article>';
       }).join('') + '</div><p class="pm-credits-history"><a href="/premium/billing">Lịch sử mua CP và thanh toán</a></p>';
     root.addEventListener('click', async function (event) {
       var button = event.target.closest('[data-buy-credit]');
-      if (!button) return;
+      if (!button || button.disabled) return;
       var id = Number(button.dataset.buyCredit);
       var error = root.querySelector('[data-error-for="' + id + '"]');
-      error.textContent = '';
+      if (error) error.textContent = '';
+      var originalHtml = button.innerHTML;
       try {
         button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>Đang tạo đơn…</span>';
         var order = await api('POST', '/api/credits/checkout', { packageId: id, couponCode: null });
         location.assign('/premium/checkout/' + order.orderCode);
-      } catch (e) { error.textContent = e.message; button.disabled = false; }
+      } catch (e) {
+        if (error) error.textContent = e.message;
+        button.innerHTML = originalHtml;
+        button.disabled = false;
+      }
     });
   }
 

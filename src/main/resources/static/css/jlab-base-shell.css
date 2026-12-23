@@ -1716,3 +1716,21 @@ html[data-theme="dark"] #jlabBaseSanctionBanner.is-ban {
     white-space: nowrap;
   }
 }
+
+/* Learner navigation */
+#jlabBasePage:not(.admin-portal, .page-admin, .jpta-body) #jlabBaseHeader {
+  background: var(--color-surface-lowest);
+  border-bottom: 1px solid var(--color-outline-variant);
+  box-shadow: 0 3px 12px rgb(52 24 52 / 5%);
+
+  #jlabBasePrimaryNav > a,
+  #jlabBasePrimaryNav > .dropdown > button {
+    border-radius: .5rem;
+    transition: background-color .16s, color .16s;
+    &:is(:hover, :focus-visible, [aria-current="page"], [aria-expanded="true"]) {
+      background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+      color: var(--color-primary);
+    }
+    &[aria-current="page"]::after { inset-inline: 12%; width: auto; bottom: 0; border-radius: 2px; }
+  }
+}

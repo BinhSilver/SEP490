@@ -245,6 +245,137 @@ public class JpathAiExplainService {
         }
     }
 
+    // owner 18/12: "Thêm ví dụ từ AI" on a grammar card, same turns and CP as AI giải thích
+    private static final String SYS_GRAMMAR_EX = """
+            Bạn là giáo viên tiếng Nhật trên KotsuKotsu, viết câu ví dụ cho học viên Việt Nam.
+            Trả về DUY NHẤT JSON hợp lệ dạng:
+            {"examples":[{"ja":"câu tiếng Nhật","reading":"cách đọc cả câu bằng hiragana","vi":"nghĩa tiếng Việt tự nhiên"}],"tipVi":"1 mẹo nhớ mẫu này, 1-2 câu tiếng Việt"}
+            Quy tắc: đúng 3 câu; mỗi câu dùng đúng mẫu ngữ pháp được cho; từ vựng và Kanji không vượt cấp độ được cho;
+            câu ngắn (dưới 30 ký tự), đời thường, khác nhau về tình huống; không lặp lại câu ví dụ có sẵn.
+            """;
+
+    public record GrammarExampleRequest(String code, String pattern, String meaning, String formation,
+                                        String level, List<String> existing) {
+    }
+
+    public record GrammarExample(String ja, String reading, String vi) {
+    }
+
+    public record GrammarExampleResponse(List<GrammarExample> examples, String tipVi, boolean cached, String chargeKind,
+                                         String chargeNote, JpathAiExplainAllowance.Status allowance) {
+    }
+
+    public GrammarExampleResponse grammarExamples(Long userId, GrammarExampleRequest req) {
+        if (req == null || req.pattern() == null || req.pattern().isBlank()) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "Thiếu mẫu ngữ pháp.");
+        }
+        String pattern = clip(req.pattern().trim(), 120);
+        String level = clip(req.level() == null ? "" : req.level().trim(), 10);
+        String cacheKey;
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-256").digest(String.join("\u001f", "GEX", String.valueOf(userId),
+                    req.code() == null ? "" : req.code(), pattern, level, java.time.LocalDate.now().toString())
+                    .getBytes(StandardCharsets.UTF_8));
+            cacheKey = HexFormat.of().formatHex(d);
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+        Charge charge = allowance.reserve(userId, cacheKey);
+        try {
+            List<GrammarExample> cached = readExamples(cacheKey);
+            if (cached != null) {
+                allowance.commitSeen(userId, cacheKey);
+                JpathAiExplainAllowance.Status st = allowance.status(userId);
+                return new GrammarExampleResponse(cached, cachedTip(cacheKey), true, charge.kind().name(), chargeNote(charge.kind(), st), st);
+            }
+            StringBuilder sb = new StringBuilder();
+            sb.append("Mẫu ngữ pháp: ").append(pattern).append("\n");
+            if (req.meaning() != null && !req.meaning().isBlank()) sb.append("Nghĩa: ").append(clip(req.meaning().trim(), 200)).append("\n");
+            if (req.formation() != null && !req.formation().isBlank()) sb.append("Cấu trúc: ").append(clip(req.formation().trim(), 120)).append("\n");
+            sb.append("Cấp độ JLPT: ").append(level.isEmpty() ? "N5" : level).append("\n");
+            if (req.existing() != null && !req.existing().isEmpty()) {
+                sb.append("Câu ví dụ có sẵn (đừng lặp lại): ");
+                req.existing().stream().filter(Objects::nonNull).limit(5).forEach(e -> sb.append(clip(e, 80)).append(" / "));
+            }
+            String raw = callOpenRouter(SYS_GRAMMAR_EX, List.of(), sb.toString(), true);
+            List<GrammarExample> parsed = parseExamples(raw);
+            String tip = parseTip(raw);
+            if (parsed.isEmpty()) {
+                throw new ApiException(ErrorCode.EXTERNAL_SERVICE_ERROR,
+                        "Chưa tạo được ví dụ. Lượt của bạn không bị trừ, hãy thử lại sau nhé.");
+            }
+            try {
+                jdbc.update("INSERT INTO jpath_ai_explain_cache (cache_key, source, answer_json, model, created_at) "
+                        + "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP(6)) "
+                        + "ON DUPLICATE KEY UPDATE answer_json = VALUES(answer_json), model = VALUES(model)",
+                        cacheKey, "JPATH_GRAMMAR_EX", mapper.writeValueAsString(Map.of("examples", parsed, "tipVi", tip)), clip(model, 120));
+            } catch (Exception ex) {
+                log.warn("Could not cache grammar examples: {}", ex.getMessage());
+            }
+            allowance.commitSeen(userId, cacheKey);
+            JpathAiExplainAllowance.Status st = allowance.status(userId);
+            return new GrammarExampleResponse(parsed, tip, false, charge.kind().name(), chargeNote(charge.kind(), st), st);
+        } catch (RuntimeException ex) {
+            allowance.release(charge);
+            throw ex;
+        }
+    }
+
+    private List<GrammarExample> readExamples(String cacheKey) {
+        List<String> rows = jdbc.queryForList(
+                "SELECT answer_json FROM jpath_ai_explain_cache WHERE cache_key = ?", String.class, cacheKey);
+        if (rows.isEmpty()) return null;
+        try {
+            List<GrammarExample> got = parseExamples(rows.getFirst());
+            return got.isEmpty() ? null : got;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private String cachedTip(String cacheKey) {
+        List<String> rows = jdbc.queryForList(
+                "SELECT answer_json FROM jpath_ai_explain_cache WHERE cache_key = ?", String.class, cacheKey);
+        return rows.isEmpty() ? "" : parseTip(rows.getFirst());
+    }
+
+    String parseTip(String raw) {
+        if (raw == null) return "";
+        String t = raw.trim();
+        int a = t.indexOf('{');
+        int b = t.lastIndexOf('}');
+        if (a < 0 || b <= a) return "";
+        try {
+            return clip(textOrEmpty(mapper.readTree(t.substring(a, b + 1)), "tipVi"), 300);
+        } catch (Exception ex) {
+            return "";
+        }
+    }
+
+    List<GrammarExample> parseExamples(String raw) {
+        if (raw == null) return List.of();
+        String t = raw.trim();
+        int a = t.indexOf('{');
+        int b = t.lastIndexOf('}');
+        if (a < 0 || b <= a) return List.of();
+        try {
+            JsonNode arr = mapper.readTree(t.substring(a, b + 1)).get("examples");
+            List<GrammarExample> out = new ArrayList<>();
+            if (arr != null && arr.isArray()) {
+                for (JsonNode n : arr) {
+                    String ja = textOrEmpty(n, "ja");
+                    String vi = textOrEmpty(n, "vi");
+                    if (ja.isEmpty() || vi.isEmpty()) continue;
+                    out.add(new GrammarExample(clip(ja, 120), clip(textOrEmpty(n, "reading"), 160), clip(vi, 200)));
+                    if (out.size() == 3) break;
+                }
+            }
+            return out;
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
     private ResolvedQuestion resolveQuestion(Long userId, String rawSource, String checkToken, String questionId,
                                              String contextText, String prompt, List<String> options,
                                              String userAnswer, String correctAnswer, String baseExplanation) {

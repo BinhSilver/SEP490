@@ -6,9 +6,11 @@ import com.jlas.admin.repository.AdminUserRepository;
 import com.jlas.auth.entity.PremiumPlan;
 import com.jlas.auth.entity.Role;
 import com.jlas.auth.entity.User;
+import com.jlas.auth.enums.PlanTier;
 import com.jlas.auth.repository.AuthTokenRepository;
 import com.jlas.auth.repository.PremiumPlanRepository;
 import com.jlas.auth.repository.RoleRepository;
+import com.jlas.auth.service.PremiumAccess;
 import com.jlas.common.exception.ApiException;
 import com.jlas.common.exception.ErrorCode;
 import com.jlas.common.util.BirthDates;
@@ -36,6 +38,12 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AdminUserService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.jlas.allowance.service.AiAllowanceService allowance;
+
+    void setAllowance(com.jlas.allowance.service.AiAllowanceService allowance) {
+        this.allowance = allowance;
+    }
     /** Roles a System Admin may assign: learner, content creator, moderator, System Admin. */
     static final Set<String> ASSIGNABLE_ROLES = Set.of("LEARNER", "CONTENT_CREATOR", "MODERATOR", "ADMIN");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
@@ -69,7 +77,7 @@ public class AdminUserService {
                 // Same rule as the rest of the app: a non-FREE plan that has not expired yet.
                 var plan = root.join("premiumPlan", JoinType.LEFT);
                 Predicate active = cb.and(cb.isNotNull(plan.get("id")),
-                        cb.notEqual(cb.upper(plan.get("name")), AdminUserView.FREE_PLAN),
+                        cb.notEqual(plan.get("tier"), PlanTier.FREE),
                         cb.greaterThan(root.get("premiumExpiredAt"), now));
                 filters.add(premium ? active : cb.not(active));
             }
@@ -185,7 +193,7 @@ public class AdminUserService {
             throw new ApiException(ErrorCode.BAD_REQUEST, "Số ngày phải từ 1 đến " + maxDays + ".");
         }
         PremiumPlan plan = planId == null ? null : plans.findById(planId).orElse(null);
-        if (plan == null || AdminUserView.FREE_PLAN.equalsIgnoreCase(plan.getName())) {
+        if (plan == null || plan.getTier() == PlanTier.FREE || AdminUserView.FREE_PLAN.equalsIgnoreCase(plan.getName())) {
             throw new ApiException(ErrorCode.BAD_REQUEST, "Vui lòng chọn một gói Premium hợp lệ.");
         }
         if (!Boolean.TRUE.equals(plan.getIsActive())) {
@@ -194,26 +202,37 @@ public class AdminUserService {
         if (actorId.equals(id)) reject(actorId, id, "PREMIUM_GRANT", reason, "Không thể tự cấp Premium cho mình.");
         User user = users.findForUpdate(id).orElseThrow(AdminUserService::notFound);
         LocalDateTime now = LocalDateTime.now();
-        boolean active = AdminUserView.premiumActive(user, now);
+        PlanTier tierBefore = PremiumAccess.tier(user, now);
+        PlanTier tierAfter = plan.getTier();
+        if (tierBefore == PlanTier.PRO && tierAfter == PlanTier.PLUS) {
+            reject(actorId, id, "PREMIUM_GRANT", reason, "Không thể hạ từ gói Pro xuống gói Plus.");
+        }
+        boolean active = tierBefore.isPaid();
         LocalDateTime expiresAt = (active ? user.getPremiumExpiredAt() : now).plusDays(durationDays);
-        Map<String, Object> before = premiumSnapshot(user, active);
+        Map<String, Object> before = premiumSnapshot(user, active, tierBefore);
         user.setPremiumPlan(plan);
         user.setPremiumExpiredAt(expiresAt);
+        if (allowance != null && tierBefore != tierAfter) {
+            allowance.activate(user, tierAfter, now);
+        }
         Map<String, Object> changes = new LinkedHashMap<>();
         changes.put("before", before);
-        changes.put("after", premiumSnapshot(user, true));
+        changes.put("after", premiumSnapshot(user, true, tierAfter));
+        changes.put("tierBefore", tierBefore.name());
+        changes.put("tierAfter", tierAfter.name());
         changes.put("durationDays", durationDays);
         changes.put("stacked", active);
         audit.record(actorId, "PREMIUM_GRANT", "USER", id.toString(), reason, "SUCCESS", changes);
-        notifications.notifyUser(id, "PREMIUM", "Bạn được cấp Premium",
-                "Gói " + plan.getName() + " có hiệu lực đến " + DATE.format(expiresAt) + ".", "/profile",
-                "PREMIUM_GRANT_" + expiresAt);
+        notifications.notifyUser(id, "PREMIUM", "Bạn được cấp gói " + tierAfter.labelVi(),
+                "Gói " + tierAfter.labelVi() + " (" + plan.getName() + ") có hiệu lực đến " + DATE.format(expiresAt) + ".",
+                "/profile", "PREMIUM_GRANT_" + expiresAt);
         return AdminUserView.from(user, true, now);
     }
 
-    private static Map<String, Object> premiumSnapshot(User user, boolean active) {
+    private static Map<String, Object> premiumSnapshot(User user, boolean active, PlanTier tier) {
         Map<String, Object> value = new LinkedHashMap<>();
         value.put("plan", user.getPremiumPlan() == null ? null : user.getPremiumPlan().getName());
+        value.put("tier", tier == null ? null : tier.name());
         value.put("expiresAt", user.getPremiumExpiredAt() == null ? null : user.getPremiumExpiredAt().toString());
         value.put("active", active);
         return value;

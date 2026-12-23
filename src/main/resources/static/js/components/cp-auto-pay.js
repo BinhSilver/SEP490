@@ -85,7 +85,7 @@
   /** Turns it on for today; a new confirmation starts a new DAILY_CAP. {@code cost} is the price of one use. */
   function enable(feature, cost) {
     write(feature, { date: today(), on: true, spent: 0, cost: Number(cost) || 0 });
-    request('PUT', API + '/' + encodeURIComponent(feature), { on: true, cost: Number(cost) || 0 });
+    return request('PUT', API + '/' + encodeURIComponent(feature), { on: true, cost: Number(cost) || 0 });
   }
 
   function disable(feature) {
@@ -100,13 +100,15 @@
 
   /** The next use's price: {@code cost} when the page knows it (a Shadowing video priced by its minutes), else the saved one. */
   function nextCost(current, cost) {
-    return cost != null && !isNaN(Number(cost)) ? Number(cost) : current.cost;
+    return cost != null && Number.isFinite(Number(cost)) ? Number(cost) : current.cost;
   }
 
   /** True when the next use can be paid without asking. */
   function covers(feature, cost) {
     var current = state(feature);
-    return current.on && current.spent + nextCost(current, cost) <= DAILY_CAP;
+    var price = nextCost(current, cost);
+    return current.on && price >= 0 && (feature !== 'aiAllowance' || (cost != null && price > 0))
+      && current.spent + price <= DAILY_CAP;
   }
 
   /** On today, but the next use would pass the cap: ask again and say why. */

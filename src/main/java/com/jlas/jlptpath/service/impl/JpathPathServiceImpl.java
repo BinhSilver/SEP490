@@ -76,6 +76,14 @@ public class JpathPathServiceImpl implements JpathPathService {
     private final JpathPathViewAssembler views;
     private final JpathPathUpdater updater;
     private final JpathPathChanger changer;
+    @org.springframework.beans.factory.annotation.Autowired
+    private JpathEntryConsentService entryConsents;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.jlptpath.service.JpathPremiumGate premiumGate;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private JpathAddDraftService addDrafts;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.jlas.cpath.CpathService commPaths;
 
     public JpathPathServiceImpl(JpathEntryPreferenceRepository preferences, JpathUserPathRepository paths,
             JpathUserLevelRepository userLevels, UserLearningSurveyRepository surveys,
@@ -139,18 +147,23 @@ public class JpathPathServiceImpl implements JpathPathService {
 
     @Override
     @Transactional(readOnly = true)
-    public JpathConfirmationView confirmation(Long userId, JpathEntrySource source, Long assessmentAttemptId) {
+    public JpathConfirmationView confirmation(Long userId, JpathEntrySource source, Long assessmentAttemptId,
+            String requestedTarget) {
         if (source == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Thiếu nguồn vào lộ trình.");
         }
-        Optional<UserLearningSurvey> survey = surveys.findById(userId);
-        Optional<JpathEntryPreference> preference = preferences.findById(userId);
+        JpathAddDraftService.Answers draft = source == JpathEntrySource.ADD_PATH && addDrafts != null
+                ? addDrafts.require(userId) : null;
+        Optional<UserLearningSurvey> survey = draft == null ? surveys.findById(userId)
+                : Optional.of(draft.survey());
+        Optional<JpathEntryPreference> preference = draft == null ? preferences.findById(userId)
+                : Optional.of(draft.preference());
 
         JpathSmartTestSnapshot snapshot = switch (source) {
             case SMART_TEST -> assessmentAttemptId != null ? smartTests.read(userId, assessmentAttemptId)
                     : smartTests.latest(userId).orElse(null);
             case ABANDONED_TEST -> assessmentAttemptId != null ? smartTests.read(userId, assessmentAttemptId) : null;
-            case FROM_ZERO -> null;
+            case FROM_ZERO, ADD_PATH -> null;
         };
         JpathPathRules.requireJlptAttempt(snapshot);
         Long attemptId = snapshot == null ? null : snapshot.attemptId();
@@ -160,11 +173,34 @@ public class JpathPathServiceImpl implements JpathPathService {
         JpathSmartTestSummary summary = JpathPathRules.usableResult(source, snapshot) ? summary(userId, snapshot)
                 : null;
 
-        String wantedOpen = JpathPathRules.openLevelFor(summary == null ? null : snapshot);
+        String assessed = source == JpathEntrySource.ADD_PATH
+                ? JpathPathRules.releasedLevel(catalog, survey.map(UserLearningSurvey::getSelfReportedLevel)
+                        .map(level -> "FROM_ZERO".equals(level) || "UNKNOWN".equals(level) ? "N5" : level).orElse(null))
+                : JpathPathRules.openLevelFor(summary == null ? null : snapshot);
+        String targetLevel = targetLevel(survey.map(UserLearningSurvey::getTargetLevel).orElse(null), assessed);
+        String surveyTarget = targetLevel;
+        if (source == JpathEntrySource.SMART_TEST && requestedTarget != null) {
+            targetLevel = JpathPathRules.requireTargetOption(catalog, catalog.capToReleased(assessed), surveyTarget,
+                    JpathPathRules.releasedLevel(catalog, requestedTarget));
+        }
+        if (source == JpathEntrySource.ADD_PATH) {
+            int first = LEVELS.indexOf(assessed), last = LEVELS.indexOf(targetLevel);
+            List<JpathUserPath> existing = paths.findByUserIdAndStatusIn(userId,
+                    List.of(JpathPathStatus.ACTIVE, JpathPathStatus.PAUSED));
+            if (existing.stream().anyMatch(p -> first <= LEVELS.indexOf(p.getTargetLevel())
+                            && LEVELS.indexOf(p.getOpenLevel()) <= last)) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                        "Cấp này đã nằm trong lộ trình JLPT khác.");
+            }
+        }
+        var consent = source == JpathEntrySource.SMART_TEST && attemptId != null && entryConsents != null
+                ? entryConsents.read(userId, attemptId) : null;
+        var decision = source == JpathEntrySource.SMART_TEST ? JpathPathRules.decision(snapshot, targetLevel,
+                consent == null ? null : consent.getReinforcement()) : null;
+        String wantedOpen = decision == null ? assessed : decision.studyStartLevel();
         String openLevel = catalog.capToReleased(wantedOpen);
         String levelNote = wantedOpen.equals(openLevel) ? null
                 : "Cấp " + wantedOpen + " sắp có. Lộ trình mở " + openLevel + ", cấp cao nhất hiện có.";
-        String targetLevel = targetLevel(survey.map(UserLearningSurvey::getTargetLevel).orElse(null), openLevel);
 
         int minutes = nearestMinuteOption(survey.map(UserLearningSurvey::getDailyStudyMinutes).orElse(null));
         EnumSet<DayOfWeek> skillDays = preference.map(p -> JpathDays.parse(p.getSkillDays()))
@@ -178,21 +214,31 @@ public class JpathPathServiceImpl implements JpathPathService {
                 : JpathModeRule.suggest(minutes, snapshot.modeVocab(), snapshot.modeKanji(),
                         snapshot.modeGrammar(), true);
         JpathSliderValues sliders = JpathPacingEngine.recommend(openLevel, minutes);
-        if (summary != null) {
-            int words = com.jlas.learning.pace.LearningPaceRule.initialJlptWords(sliders.vocab(),
-                    snapshot.vocabScore(), snapshot.kanjiScore(), snapshot.grammarScore());
-            sliders = new JpathSliderValues(words, sliders.kanji(), sliders.grammar());
-        }
+        // mentor log #3 (27/11): the screen shows the Kanji/grammar balanced with the words; the data says the same
+        JpathSliderValues balanced = paceService.balanced(userId, openLevel, sliders.vocab());
+        sliders = balanced == null ? sliders : balanced;
         LocalDate today = clock.today(userId);
         LocalDate surveyExam = survey.map(UserLearningSurvey::getExamDate).orElse(null);
         JpathPaceView pace = paceService.pace(userId, new JpathPaceService.Query(today, openLevel, targetLevel,
-                surveyExam, minutes, skillDays, restDays, null, sliders, kanaTab ? JpathTabCountsReader.KANA_ROWS : 0,
-                suggestion.mode(), null, true, null));
+                surveyExam, minutes, skillDays, restDays,
+                consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
+                        ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null,
+                sliders, kanaTab ? JpathTabCountsReader.KANA_ROWS : 0,
+                suggestion.mode(), null, true, null, consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())));
 
         return new JpathConfirmationView(source, attemptId, inProgress, summary, openLevel, levelNote, targetLevel,
-                JpathPathRules.targetOptions(catalog, openLevel, targetLevel), JpathPaceService.usableExamDate(surveyExam, today),
+                JpathPathRules.targetOptions(catalog, source == JpathEntrySource.SMART_TEST
+                        ? catalog.capToReleased(assessed) : openLevel, surveyTarget), JpathPaceService.usableExamDate(surveyExam, today),
                 minutes, JpathPacingEngine.MINUTE_OPTIONS, JpathDays.codes(skillDays), JpathDays.codes(restDays),
-                kanaTab, sliders, JpathPathRules.bounds(openLevel), pace, suggestion);
+                kanaTab, sliders, JpathPathRules.bounds(openLevel), pace, suggestion, decision,
+                consent == null ? null : consent.getReinforcement(),
+                consent == null ? null : consent.getExtraSkillDay(),
+                snapshot == null ? null : snapshot.readingScore(), snapshot == null ? null : snapshot.listeningScore(),
+                snapshot != null && snapshot.weakReadingOrListening()
+                        ? JpathDays.format(List.of(com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays))) : null,
+                premiumGate != null && !premiumGate.allows(userId, openLevel),
+                source == JpathEntrySource.ADD_PATH && commPaths != null
+                        && commPaths.activeCount(userId) >= com.jlas.cpath.CpathService.MAX_ACTIVE);
     }
 
     @Override
@@ -203,12 +249,30 @@ public class JpathPathServiceImpl implements JpathPathService {
         String openLevel = JpathPathRules.releasedLevel(catalog, request.openLevel());
         String targetLevel = request.targetLevel() == null ? openLevel
                 : JpathPathRules.releasedLevel(catalog, request.targetLevel());
+        JpathSmartTestSnapshot entrySnapshot = null;
+        if (request.source() == JpathEntrySource.SMART_TEST) {
+            entrySnapshot = request.assessmentAttemptId() == null ? smartTests.latest(userId).orElse(null)
+                    : smartTests.read(userId, request.assessmentAttemptId());
+            JpathPathRules.requireJlptAttempt(entrySnapshot);
+            Boolean keep = entryConsents == null || entrySnapshot == null || entrySnapshot.attemptId() == null ? null
+                    : entryConsents.read(userId, entrySnapshot.attemptId()).getReinforcement();
+            var decision = JpathPathRules.decision(entrySnapshot, targetLevel, keep);
+            if (decision.requiresCompletion()) throw new ApiException(ErrorCode.VALIDATION_FAILED,
+                    "Hãy hoàn thành đánh giá đủ năm kỹ năng trước khi tạo lộ trình.");
+            openLevel = catalog.capToReleased(decision.studyStartLevel());
+        } else if (request.source() != null && request.source() != JpathEntrySource.ADD_PATH) {
+            openLevel = "N5";
+        }
         if (LEVELS.indexOf(targetLevel) < LEVELS.indexOf(openLevel)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cấp mục tiêu không được thấp hơn cấp mở.");
         }
         EnumSet<DayOfWeek> skillDays = JpathDays.parseCodes(request.skillDays());
         EnumSet<DayOfWeek> restDays = JpathDays.parseCodes(request.restDays());
         JpathDays.validate(skillDays, restDays);
+        var consent = entrySnapshot == null || entryConsents == null ? null
+                : entryConsents.read(userId, entrySnapshot.attemptId());
+        DayOfWeek third = consent != null && Boolean.TRUE.equals(consent.getExtraSkillDay())
+                ? com.jlas.jlptpath.service.JpathCalendarService.autoThirdDay(skillDays, restDays) : null;
         JpathSliderValues sliders = request.sliders();
         if (sliders == null) {
             sliders = JpathPacingEngine.recommend(openLevel, minutes);
@@ -219,13 +283,16 @@ public class JpathPathServiceImpl implements JpathPathService {
         // A learner without a path has every kana row left when the kana tab is on.
         int kanaRows = Boolean.TRUE.equals(request.kanaTab()) ? JpathTabCountsReader.KANA_ROWS : 0;
         return paceService.pace(userId, new JpathPaceService.Query(clock.today(userId), openLevel, targetLevel,
-                request.examDate(), minutes, skillDays, restDays, null, sliders, kanaRows, mode, null, true, null));
+                request.examDate(), minutes, skillDays, restDays, third, sliders, kanaRows, mode, null, true, null,
+                third != null));
     }
 
     @Override
     @Transactional
     public JpathPathView create(Long userId, JpathCreateRequest request) {
-        return views.view(creator.create(userId, request));
+        JpathPathView made = views.view(creator.create(userId, request));
+        if (request.source() == JpathEntrySource.ADD_PATH && addDrafts != null) addDrafts.clear(userId);
+        return made;
     }
 
     @Override
@@ -320,7 +387,7 @@ public class JpathPathServiceImpl implements JpathPathService {
     private String targetLevel(String surveyTarget, String openLevel) {
         String wanted = surveyTarget == null ? "" : surveyTarget.trim().toUpperCase(Locale.ROOT);
         if (LEVELS.indexOf(wanted) <= LEVELS.indexOf(openLevel)) {
-            return openLevel;
+            return catalog.capToReleased(openLevel);
         }
         return catalog.capToReleased(wanted);
     }

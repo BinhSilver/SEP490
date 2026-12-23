@@ -32,7 +32,7 @@
     return p ? p.title : 'Lộ trình';
   }
 
-  /** A small dialog with one button per choice plus Huỷ; resolves the chosen key or null. */
+  /** A small dialog with one button per choice plus Hủy; resolves the chosen key or null. */
   function choose(message, choices) {
     var doc = root.document;
     return new Promise(function (resolve) {
@@ -46,7 +46,7 @@
       el.innerHTML = '<div class="mp-dialog__backdrop" data-mp-cancel></div><div class="mp-dialog__panel">'
         + '<p id="mp-dialog-msg" class="mp-dialog__msg">' + esc(message) + '</p><div class="mp-dialog__actions">'
         + choices.map(function (c) { return '<button type="button" class="jp-btn" data-mp-choice="' + esc(c.key) + '">' + esc(c.label) + '</button>'; }).join('')
-        + '<button type="button" class="jp-btn mp-dialog__cancel" data-mp-cancel>Huỷ</button></div></div>';
+        + '<button type="button" class="jp-btn mp-dialog__cancel" data-mp-cancel>Hủy</button></div></div>';
       function close(v) {
         doc.removeEventListener('keydown', onKey, true);
         el.remove();
@@ -92,7 +92,7 @@
   function confirmPause(title) {
     var msg = 'Tạm dừng ' + title + '? Tiến độ được giữ, các lộ trình khác không đổi. Bấm Học tiếp để học lại đúng chỗ đã dừng.';
     return typeof root.JlasConfirm === 'function'
-      ? root.JlasConfirm(msg, { confirmText: 'Tạm dừng', cancelText: 'Huỷ', label: 'Tạm dừng lộ trình' })
+      ? root.JlasConfirm(msg, { confirmText: 'Tạm dừng', cancelText: 'Hủy', label: 'Tạm dừng lộ trình' })
       : Promise.resolve(root.confirm ? root.confirm(msg) : true);
   }
 
@@ -107,13 +107,48 @@
       function () { return null; });
     function withIo(v) {
       if (!v || !io || !io.paths) return v;
-      (v.paths || []).forEach(function (p) { if (io.paths[p.key]) p.io = io.paths[p.key]; });
+      (v.paths || []).forEach(function (p) { var x = io.paths[p.key] || (p.kind === 'JLPT' ? io.paths.JLPT : null); if (x) p.io = x; }); // the JLPT entry is keyed 'JLPT', the path 'JLPT:<id>'
       return v;
+    }
+    function syncSideNav(v) {
+      var doc = root.document;
+      if (!doc || !doc.querySelector) return;
+      var list = (v && Array.isArray(v.paths) ? v.paths : []).filter(function (p) { return p && p.status === 'ACTIVE'; });
+      var jlpt = list.filter(function (p) { return p.kind === 'JLPT'; })[0]
+        || (v && Array.isArray(v.paths) ? v.paths : []).filter(function (p) { return p && p.kind === 'JLPT' && p.status === 'FINISHED'; })[0];
+      var comm = !jlpt ? list.filter(function (p) { return p.kind === 'COMM'; })[0] : null;
+      var setHref = function (name, href, hide) {
+        var a = doc.querySelector('[data-mp-nav="' + name + '"]');
+        if (!a) return;
+        a.hidden = !!hide;
+        if (href) a.setAttribute('href', href);
+      };
+      if (comm) {
+        var goal = comm.goal ? '?goal=' + encodeURIComponent(comm.goal) : '';
+        setHref('path', core().safeUrl(comm.url, '/learning/comm/path' + goal), false);
+        setHref('notebook', '/learning/comm/notebook' + goal, false);
+        setHref('confusables', null, true);
+        setHref('settings', '/learning/comm/settings' + goal, false);
+        setHref('tour', '/learning/comm/path' + (goal ? goal + '&tour=1' : '?tour=1'), false);
+        return;
+      }
+      var pathUrl = jlpt ? core().safeUrl(jlpt.url, '/learning?view=jlpt') : '/learning?view=jlpt';
+      var pidMatch = /[?&]pathId=([1-9]\d*)/.exec(pathUrl);
+      var pid = pidMatch ? pidMatch[1] : null;
+      setHref('path', pathUrl, false);
+      setHref('notebook', '/learning/jlpt/notebook' + (pid ? '?pathId=' + pid : ''), false);
+      setHref('confusables', '/learning/jlpt/confusables' + (pid ? '?pathId=' + pid : ''), false);
+      setHref('settings', jlpt && jlpt.settingsUrl ? core().safeUrl(jlpt.settingsUrl, '/learning/jlpt/settings')
+        : '/learning/jlpt/settings' + (pid ? '?pathId=' + pid : ''), false);
+      setHref('tour', '/learning?view=jlpt' + (pid ? '&pathId=' + pid : '') + '&tour=1', false);
     }
     function draw(v) {
       view = withIo(v);
       el.setAttribute('aria-busy', 'false');
-      el.innerHTML = core().dashboardHtml(v);
+      var sk = root.JpathSkMyPaths; // Shinkansen redesign (owner 10/12): mockup trang-2 map layout
+      el.innerHTML = sk ? sk.html(v) : core().dashboardHtml(v);
+      if (sk) sk.bind(el);
+      syncSideNav(v);
     }
     function fail(err) {
       el.setAttribute('aria-busy', 'false');

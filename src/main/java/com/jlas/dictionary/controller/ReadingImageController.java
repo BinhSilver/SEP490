@@ -37,7 +37,7 @@ public class ReadingImageController {
     /** GET /api/dictionary/lessons/{lessonId}/reading-images — ảnh đã chỉnh của các bài đọc trong bài học. */
     @GetMapping("/lessons/{lessonId}/reading-images")
     public ResponseEntity<ApiResponse<LessonReadingImagesResponse>> list(@PathVariable Long lessonId) {
-        accessPolicy.requireLessonApiAccess(lessonId);   // khách → 401; sách bị khóa → 403 PREMIUM_REQUIRED
+        accessPolicy.requireLessonApiAccess(lessonId);   // khách → 401
         return ResponseEntity.ok(ApiResponse.ok("OK", readingImageService.listForLesson(lessonId)));
     }
 

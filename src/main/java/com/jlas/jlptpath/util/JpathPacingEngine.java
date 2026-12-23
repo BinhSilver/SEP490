@@ -243,7 +243,8 @@ public final class JpathPacingEngine {
             message = "Với " + words + " từ mỗi ngày bạn kịp xong " + targetLevel + " trước ngày thi (dự kiến "
                     + DATE_VI.format(walk.targetFinish()) + ")";
         } else {
-            message = "Dự kiến xong " + targetLevel + ": " + DATE_VI.format(walk.targetFinish());
+            // QA 27/11 C1: this is the exam-ready day (after the skill practice days), not the day the 3 parts end
+            message = "Dự kiến sẵn sàng thi thử " + targetLevel + ": " + DATE_VI.format(walk.targetFinish());
         }
 
         // F230: the day is costed with the balanced counts the walk actually uses
@@ -300,8 +301,9 @@ public final class JpathPacingEngine {
                     capped = true;
                     break;
                 }
-                JpathDayKind kind = JpathCalendarService.kindOf(day, skill, rest, third, practice != null,
-                        allDone(done, total));
+                // the real calendar takes the third skill day from day one when the learner chose it
+                JpathDayKind kind = JpathCalendarService.kindOf(day, skill, rest, third,
+                        practice != null || in.extraSkillDay(), practice != null && allDone(done, total));
                 if (kind == JpathDayKind.STUDY) {
                     int[] add;
                     if (kana > 0) {
@@ -355,7 +357,7 @@ public final class JpathPacingEngine {
         DayOfWeek third = thirdDay(in.thirdSkillDay(), skill, rest);
         int studyDays = 0;
         for (LocalDate day = in.today(); day.isBefore(exam); day = day.plusDays(1)) {
-            if (JpathCalendarService.kindOf(day, skill, rest, third, practice, false) == JpathDayKind.STUDY) {
+            if (JpathCalendarService.kindOf(day, skill, rest, third, practice || in.extraSkillDay(), false) == JpathDayKind.STUDY) {
                 studyDays++;
             }
         }

@@ -36,7 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function longAiWarning(seconds) {
         return `Video dài khoảng ${Math.round(seconds / 60)} phút. Bật furigana/dịch AI cho video trên 20 phút `
-            + 'sẽ xử lý lâu hơn và tốn nhiều chi phí AI hơn. Nếu video đã có phụ đề, bạn có thể tắt AI để tạo nhanh hơn.';
+            + (sharedAllowance ? 'sẽ xử lý lâu hơn.' : 'sẽ xử lý lâu hơn và tốn nhiều chi phí AI hơn.')
+            + ' Nếu video đã có phụ đề, bạn có thể tắt AI để tạo nhanh hơn.';
     }
     let selectedFile = null;
     let selectedThumb = null;
@@ -101,11 +102,29 @@ document.addEventListener('DOMContentLoaded', () => {
         label: 'Phút tạo video miễn phí tuần này', caption: 'Còn lại'
     });
     let createQuota = null;
+    let sharedAllowance = false;
+    const allowanceElement = document.getElementById('create-allowance');
 
     async function loadCreateQuota() {
         try {
+            const data = await window.JlasQuotaMeter?.loadAllowance(authHeaders());
+            sharedAllowance = !!(data && data.enabled && !data.legacy);
+            window.JlasQuotaMeter?.showAllowance(allowanceElement, data);
+            if (sharedAllowance) {
+                quotaMeter?.update(null);
+                return null;
+            }
             const res = await fetch('/api/youtube/create-quota', { headers: authHeaders() });
-            if (res.ok) createQuota = await res.json();
+            if (res.ok) {
+                const quota = await res.json();
+                if (quota.enabled && !quota.legacy) {
+                    sharedAllowance = true;
+                    window.JlasQuotaMeter?.showAllowance(allowanceElement, quota);
+                    quotaMeter?.update(null);
+                    return null;
+                }
+                createQuota = quota;
+            }
         } catch { /* the popup still shows the price */ }
         if (quotaMeter) {
             const q = createQuota;
@@ -126,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const left = Math.max(0, q.weeklyMinutes - q.usedMinutes);
         if (left > 0) return `Tuần này còn ${left}/${q.weeklyMinutes} phút tạo video miễn phí.`;
         return `Đã dùng hết ${q.weeklyMinutes} phút miễn phí tuần này · phút vượt ${q.creditPerMinute} CP`
-            + (q.pro ? '.' : ' · Pro được 120 phút/tuần.');
+            + (q.pro ? '.' : ' · Gói Cao cấp được 120 phút/tuần.');
     }
 
     /**
@@ -142,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /** "Video này dùng N phút hạn mức" for the confirm step, or '' when it costs nothing. */
     function minutesNote(minutes, speechToText) {
-        if (!minutes || (createQuota && createQuota.unlimited)) return '';
+        if (sharedAllowance || !minutes || (createQuota && createQuota.unlimited)) return '';
         return ` Video này dùng ${minutes} phút hạn mức${speechToText ? ' (chuyển giọng nói thành chữ nên tính gấp 3)' : ''}.`;
     }
 
@@ -182,6 +201,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const auto = window.JlasCpAutoPay;
         let res = await send(!!auto && auto.covers(AUTO_PAY, expectedCredit(minutes)));
         let data = await res.json().catch(() => ({}));
+        const popup = window.JlasCpConfirm;
+        if (popup && popup.isAllowance({ res, data })) {
+            return popup.retryAllowance({ res, data }, async (maxCp, autoPay) => {
+                const res = await send(false, maxCp, autoPay);
+                return { res, data: await res.json().catch(() => ({})) };
+            }, { title: 'Dung lượng không đủ để tạo video này', verb: 'tạo' });
+        }
         if (res.status === 402 && data.code === 'SHADOWING_CREATE_QUOTA_EXCEEDED') {
             const choice = await confirmCreateCredit(minutes);
             if (!choice.confirmed) return null;
@@ -197,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return { res, data };
     }
 
-    loadCreateQuota();
+    const initialAllowance = loadCreateQuota();
 
     modeTabs.forEach(tab => {
         tab.addEventListener('click', () => {
@@ -406,8 +432,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 || localStorage.getItem('accessToken');
             if (t) headers['Authorization'] = 'Bearer ' + t;
             // An uploaded file is always transcribed, so its minutes count three times.
-            const sent = await sendWithCreateQuota(useCredit => {
+            const requestId = window.crypto?.randomUUID?.();
+            if (requestId) formData.set('clientRequestId', requestId);
+            const sent = await sendWithCreateQuota((useCredit, maxCp, autoPay) => {
                 formData.set('useCredit', useCredit ? 'true' : 'false');
+                if (maxCp != null) formData.set('maxCp', String(maxCp));
+                if (autoPay != null) formData.set('autoPay', String(autoPay));
                 return fetch('/api/videos/upload', { method: 'POST', headers, body: formData });
             }, billableMinutes(fileDurationSec, wantAi, true));
             if (!sent) {
@@ -615,6 +645,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const longAi = wantAi && ytDur > AI_LONG_VIDEO_SEC;
         const ytStt = !!analyzeData.requiresAiStt;
         const ytMinutes = billableMinutes(ytDur, wantAi, ytStt);
+        await initialAllowance;
 
         const confirmed = typeof window.showConfirm === 'function'
             ? await window.showConfirm({
@@ -634,7 +665,8 @@ document.addEventListener('DOMContentLoaded', () => {
         analyzeBtn.disabled = true;
 
         try {
-            const sent = await sendWithCreateQuota(useCredit => fetch('/api/youtube/import', {
+            const clientRequestId = window.crypto?.randomUUID?.();
+            const sent = await sendWithCreateQuota((useCredit, maxCp, autoPay) => fetch('/api/youtube/import', {
                 method: 'POST',
                 headers: authHeaders(),
                 body: JSON.stringify({
@@ -644,7 +676,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     targetLanguage: ytLangSelect.value,
                     generateFurigana: wantAi,
                     minAge: Number(ytMinAgeSelect.value),
-                    useCredit
+                    useCredit, maxCp, autoPay, clientRequestId
                 })
             }), ytMinutes);
             if (!sent) {

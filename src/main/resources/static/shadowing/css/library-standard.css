@@ -81,7 +81,9 @@
     .badge-ready { color: var(--color-success); }
     :is(.badge-draft,.badge-processing) { color: var(--color-warning); }
     :is(.badge-failed,.card-age-badge) { color: var(--color-error); }
-    .card-level-badge { border: 1px solid currentColor; border-radius: 0 0 var(--radius-sm) 0; }
+    /* On top of the video's picture: white on solid plum reads on any thumbnail, in both themes.
+       :is(…, #_) lifts it to the weight of the badge list above, which contains an id. */
+    :is(.card-level-badge,#_) { border: 0; border-radius: 0 0 var(--radius-sm) 0; background: #4f378a; color: #fff; font-weight: 600; }
     .card-age-badge { border: 1px solid currentColor; }
     :is(.series-position,.series-card-count) { border: 1px solid currentColor; }
     :is(.progress-pill,.progress-item-score) { border: 0; }
@@ -198,4 +200,245 @@ html:not(#_):not(#_):not(#_):not(#_) #jlabBasePage.shadowing-ui-standard .confir
     .video-card-title { font-size: var(--text-sm); }
     .library-page-buttons button { min-width: 36px; font-size: var(--text-xs); }
   }
+}
+
+/* Shared search and navigation surface, with the filter panel free to overflow. */
+#jlabBasePage.page-shadowing-library #jlabBaseContent .library-toolbar {
+    --toolbar-field: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface-lowest));
+    margin: .625rem 0 1rem;
+    padding: .875rem 1.125rem 0;
+    background: color-mix(in srgb, var(--color-surface-lowest) 94%, transparent);
+    border: 1px solid var(--color-outline-variant);
+    border-radius: .625rem;
+    box-shadow: 0 5px 18px rgb(64 25 60 / 5%);
+
+    .library-icon { width: 1.1875rem; height: 1.1875rem; flex: none; pointer-events: none; }
+    .search-bar {
+        flex-wrap: nowrap;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        border-radius: .5rem;
+        background: var(--toolbar-field) !important;
+        border: 1px solid transparent !important;
+        backdrop-filter: none;
+    }
+
+    .search-bar > .library-icon { margin-left: 1rem; color: var(--color-primary); }
+    #search-input {
+        min-width: 0;
+        flex: 1;
+        padding: 0 .625rem;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        font-size: .9375rem;
+    }
+    #library-filter-toggle {
+        gap: .5rem;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: inset 1px 0 var(--color-outline-variant);
+        color: var(--color-primary);
+    }
+    #library-filter-toggle:is(:hover,[aria-expanded="true"]) { background: var(--color-primary-fixed); }
+    .library-navigation { margin: .375rem 0 0; }
+    .library-tabs-scope {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        margin: 0;
+        gap: .625rem;
+    }
+    .library-tabs-scope .tab-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        white-space: nowrap;
+        flex: none;
+        font-size: .875rem;
+        padding: 0 .4375rem;
+        height: 3.0625rem;
+    }
+    .tab-btn:is(.active,:hover) { color: var(--color-primary); }
+    .library-tabs-scope .active::after { bottom: 0; height: 3px; }
+    .active[data-scope="favorites"] svg { fill: currentColor; }
+    .library-tabs__actions .button-icon-circular {
+        width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem;
+        padding: 0;
+        border-radius: .5rem;
+    }
+    .library-tabs__actions .button-icon-circular:hover { background: var(--toolbar-field); }
+    .library-tabs__actions .library-upload { color: white; background: #a22991; }
+    .library-tabs__actions .library-upload:hover { background: #862378; }
+    @media (max-width: 48rem) {
+        padding: .5rem .5rem 0;
+        .library-tabs__actions { gap: .125rem; }
+        .library-tabs-scope { gap: .25rem; }
+        .search-bar > .library-icon { margin-left: .625rem; }
+    }
+}
+
+/* The complete search row owns both the edge and keyboard focus ring. */
+@layer shadowingSearch {
+    .page-shadowing-library .library-toolbar #search-input {
+        appearance: none;
+        outline: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+    .page-shadowing-library .library-toolbar .search-bar:focus-within {
+        outline: 2px solid var(--color-primary) !important;
+        outline-offset: -2px;
+    }
+}
+@media (max-width: 900px) {
+    #jlabBasePage.page-shadowing-library #jlabBaseContent .library-toolbar .library-navigation {
+        grid-template-columns: minmax(0,1fr) auto;
+        .library-tabs-scope { grid-area: 1 / 1; scrollbar-width: none; }
+        .library-tabs__actions { grid-area: 1 / 2; }
+    }
+}
+
+.library-toolbar + #video-grid .card-open-btn .onigiri {
+    width: 1.625rem;
+    height: 1.625rem;
+    flex: none;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .card-open-btn .onigiri { transition: transform .18s ease; }
+    .card-open-btn:is(:hover,:focus-visible) .onigiri { transform: translateX(2px) scale(1.05); }
+}
+
+/* Shadowing lessons only. Series cards keep their own controls. */
+#jlabBasePage.page-shadowing-library #jlabBaseContent #video-grid .video-card:not(.series-card) {
+    --lesson-tint: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface-lowest));
+    border: 1px solid var(--color-outline-variant);
+    border-radius: 1rem;
+    box-shadow: 0 4px 14px rgb(65 24 58 / 6%);
+    overflow: hidden;
+    &:is(:hover,:focus-within) {
+        border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-outline-variant));
+        box-shadow: 0 7px 20px rgb(65 24 58 / 10%);
+    }
+    .card-level-badge {
+        top: .625rem;
+        left: .625rem;
+        width: auto;
+        height: auto;
+        min-width: 0;
+        padding: .25rem .625rem;
+        border: 0;
+        border-radius: .375rem;
+        clip-path: none;
+        background: #8d338a;
+        color: #fff;
+        box-shadow: 0 2px 8px rgb(40 12 38 / 45%);
+        font-size: .8125rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: .03em;
+        @media (max-width: 900px) {
+            top: .5rem;
+            left: .5rem;
+            font-size: .6875rem;
+        }
+    }
+    .card-age-badge {
+        background: rgb(34 21 35 / 86%);
+        border: 1px solid #ffffff66;
+        color: white;
+        border-radius: .375rem;
+    }
+    .card-fav-btn {
+        display: grid;
+        place-items: center;
+        width: 2.125rem; height: 2.125rem;
+        padding: 0;
+        border-radius: 50%;
+        background: #fffafcf5;
+        color: #57364e;
+        box-shadow: 0 2px 8px #180b2130;
+        &:hover { background: #fff0d5; }
+        &.favorited svg { fill: #ffbf36; stroke: #a46000; }
+    }
+    .video-card-title { font-weight: 600; line-height: 1.4; }
+    .video-card-stats .caption { display: inline-flex; align-items: center; gap: .25rem; }
+    .card-fav-btn { min-height: 0; min-width: 0; aspect-ratio: 1; }
+    @media (max-width: 900px) {
+        .card-fav-btn { width: 1.75rem; height: 1.75rem; top: .375rem; right: .375rem; }
+        .card-fav-btn svg { width: 1rem; height: 1rem; }
+        .video-card-title { font-size: .8125rem; min-height: 2.275rem; }
+        .card-actions { gap: .25rem; flex-wrap: wrap; }
+        .card-compact-rating { background: var(--lesson-tint); border-radius: 50%; }
+    }
+    .card-actions .card-share-btn .dango { width: 1.625rem; height: 1.625rem; flex: none; pointer-events: none; }
+    .card-actions :is(.card-open-btn,.card-share-btn) {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .dango { transition: transform .18s ease; }
+        .card-share-btn:is(:hover,:focus-visible) .dango { transform: rotate(9deg) translateY(-2px); }
+    }
+    @media (min-width: 901px) {
+        .video-card-title {
+            font-size: 1.0625rem;
+            font-weight: 650;
+            line-height: 1.38;
+            min-height: 2.94rem;
+            text-wrap: pretty;
+            margin-bottom: .75rem;
+        }
+        .video-card-meta { gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+        .video-card-meta :is(.badge-category,.badge-lesson) {
+            display: inline-flex;
+            align-items: center;
+            gap: .375rem;
+            font-size: .8125rem;
+            padding: .3125rem .5625rem;
+            border-radius: .45rem;
+        }
+        .video-card-meta .badge-category { background: var(--lesson-tint); color: var(--color-primary); }
+        .video-card-meta .badge-lesson {
+            margin-left: auto;
+            background: transparent;
+            color: var(--color-on-surface-variant);
+            padding-inline: 0;
+        }
+        .video-card-genres { display: flex; gap: .625rem; flex-wrap: wrap; margin-block: 0 .4rem; }
+        .video-card-genres .badge-genre {
+            background: transparent !important;
+            color: var(--color-on-surface-variant);
+            padding: 0;
+            gap: .125rem;
+            font-weight: 400;
+            font-size: .8125rem;
+        }
+        .badge-genre:not([title])::before { content: "#"; color: var(--color-primary); }
+        .video-card-stats {
+            gap: .375rem .75rem;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-block: .25rem .875rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .video-card-stats :is(.caption,.card-avg-rating) { font-size: .8125rem; white-space: nowrap; }
+        .card-avg-rating { display: inline-flex; align-items: center; gap: .4rem; margin-right: auto; }
+        .card-avg-rating .lesson-score {
+            display: inline-flex;
+            align-items: center;
+            gap: .22rem;
+            color: var(--color-on-surface);
+            font-size: .9375rem;
+            font-weight: 700;
+        }
+        .lesson-score span { color: #ed9900; font-size: 1.1rem; }
+        .card-actions { padding-top: .75rem; gap: .625rem; }
+    }
 }

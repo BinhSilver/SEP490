@@ -138,11 +138,13 @@ public class CommunityReportAdminService {
      */
     @Transactional
     public int closeAuthorDeleted() {
+        // Bình luận của bài đã xoá cũng không còn ai xem được: đóng luôn báo cáo của chúng.
+        String deletedPosts = "SELECT cc.id FROM community_content cc JOIN community_post p "
+                + "ON cc.content_type = 'POST' AND p.id = cc.content_id WHERE p.deleted_at IS NOT NULL";
         return jdbc.update("UPDATE community_report SET status = 'RESOLVED', resolved_at = :now, resolution_note = :note "
                 + "WHERE status = 'OPEN' AND ((target_type = 'COMMENT' AND target_id IN "
-                + "(SELECT id FROM community_comment WHERE deleted_at IS NOT NULL)) OR (target_type = 'CONTENT' AND "
-                + "target_id IN (SELECT cc.id FROM community_content cc JOIN community_post p "
-                + "ON cc.content_type = 'POST' AND p.id = cc.content_id WHERE p.deleted_at IS NOT NULL)))",
+                + "(SELECT id FROM community_comment WHERE deleted_at IS NOT NULL OR community_content_id IN ("
+                + deletedPosts + "))) OR (target_type = 'CONTENT' AND target_id IN (" + deletedPosts + ")))",
                 new MapSqlParameterSource().addValue("now", Timestamp.valueOf(LocalDateTime.now()))
                         .addValue("note", AUTHOR_DELETED_NOTE));
     }

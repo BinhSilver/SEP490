@@ -17,8 +17,8 @@
   'use strict';
 
   var BASE = '/api/learning/jlpt/mock';
-  var ADVICE = { NOTEBOOK_REVIEW: '/learning/jlpt/notebook', FREE_QUIZ_VOCAB_KANJI: '/learning?tab=vocab',
-    FREE_QUIZ_GRAMMAR: '/learning?tab=grammar', SKILL_READING: '/learning?tab=skills', SKILL_LISTENING: '/learning?tab=skills' };
+  var ADVICE = { NOTEBOOK_REVIEW: '/learning/jlpt/notebook', FREE_QUIZ_VOCAB_KANJI: '/learning/jlpt/notebook',
+    FREE_QUIZ_GRAMMAR: '/learning/jlpt/notebook', SKILL_READING: '/learning/jlpt/skills', SKILL_LISTENING: '/learning/jlpt/skills' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -47,15 +47,26 @@
     return today && today === m[1] + '-' + m[2] + '-' + m[3] ? hm : hm + ' ' + m[3] + '/' + m[2];
   }
 
-  function cardHtml(st, readiness, today) {
+  /* owner 15/12: the learner picks the exam of the path's level; the path id goes along so a pass counts for it */
+  function examListHtml(st, exams) {
+    var pid = /[?&]pathId=(\d+)/.exec(String((st.destination || {}).url || ''));
+    var rows = list(exams).filter(function (e) { return e && e.level === st.level && e.questionCount > 0; }).slice(0, 3);
+    return (rows.length ? '<ul class="jp-mock-exams">' + rows.map(function (e) {
+      return '<li><a class="jp-btn" href="/jlpt/exam?code=' + encodeURIComponent(e.code) + '&amp;mode=exam'
+        + (pid ? '&amp;pathId=' + pid[1] + '&amp;restart=1' : '') + '">' + esc(e.title || e.code) + '</a></li>';
+    }).join('') + '</ul>' : '') + '<a class="jp-link-btn" href="/jlpt">Xem trang Luyện đề JLPT</a>';
+  }
+
+  function cardHtml(st, readiness, today, exams) {
     if (!st) return '';
     var dest = st.destination || {};
     var href = dest.available ? safeUrl(dest.url) : null;
-    var head = '<h3 class="jp-skills__sub">Thi thử JLPT ' + esc(st.level) + '</h3>';
+    var head = '<h3 class="jp-skills__sub">Luyện đề JLPT ' + esc(st.level) + '</h3>';
     var body = '';
-    if (readiness && readiness.ready) body += '<p class="jp-skills__ready">Bạn đã sẵn sàng thi thử.</p>';
     if (st.lastOutcome === 'FAILED' && !st.levelPassed) {
-      body += '<p>Lần gần nhất: chưa đạt' + (st.lastScore != null ? ' (' + esc(st.lastScore) + '%)' : '') + '.</p>'
+      body += '<p>Lần gần nhất: chưa đạt' + (st.lastScore != null ? ' (' + esc(st.lastScore) + '%)' : '')
+        + (st.retakeAt ? ' · Thi lại sau ' + esc(retakeText(st.retakeAt, today)) : '') + '.</p>'
+        + '<details class="jp-mock-details"><summary>Chi tiết</summary>'
         + '<ul class="jp-mock-sections">' + list(st.sections).map(function (s) {
           return '<li' + (s.weak ? ' class="is-weak"' : '') + '>' + esc(s.title) + ': ' + esc(s.scorePct) + '%'
             + (s.passed ? ' ' + icon('check') : '') + (s.weak ? ' · cần luyện thêm' : '') + '</li>';
@@ -63,18 +74,24 @@
         + (list(st.advice).length ? '<p>Gợi ý:</p><ul class="jp-mock-advice">' + list(st.advice).map(function (a) {
           return '<li><a href="' + esc(adviceHref(a.action)) + '">' + esc(a.labelVi) + '</a></li>';
         }).join('') + '</ul>' : '')
-        + (st.retakeAt ? '<p class="jp-muted">Thi lại sau ' + esc(retakeText(st.retakeAt, today)) + '.</p>' : '');
+        + '</details>';
     }
     if (st.levelPassed) {
-      body += '<p>Bạn đã đậu Thi thử ' + esc(st.level) + '. <a href="/learning/jlpt/levels/' + encodeURIComponent(st.level)
+      body += '<p>Bạn đã đậu ' + esc(st.level) + '. <a href="/learning/jlpt/levels/' + encodeURIComponent(st.level)
         + '/summary">Xem tổng kết cấp</a></p>';
     }
-    if (st.notice) body += '<p class="jp-muted">' + esc(st.notice) + '</p>';
-    var action = href
-      ? '<a class="jp-btn jp-btn--primary" href="' + esc(href) + '">Thi thử JLPT ' + esc(st.level) + '</a>'
+    if (st.notice && !(st.levelPassed && /đã đậu/i.test(st.notice))) {
+      body += '<p class="jp-muted">' + esc(st.notice) + '</p>';
+    }
+    // a failed final exam waits 24 hours: no path exam buttons until then, the free practice room stays open
+    var waiting = st.retakeAt && !st.levelPassed && new Date(st.retakeAt) > new Date();
+    var action = href && waiting
+      ? '<a class="jp-link-btn" href="/jlpt">Xem trang Luyện đề JLPT</a>'
+      : href
+      ? examListHtml(st, exams)
       : '<span class="jp-muted">Thi thử chưa sẵn sàng.</span>';
     if (st.resultState === 'PENDING') {
-      action += ' <button type="button" class="jp-btn" data-mock-sync>Cập nhật kết quả</button>';
+      action += ' <button type="button" class="jp-link-btn" data-mock-sync>Cập nhật kết quả</button>';
     }
     return '<section class="jp-skill-block jp-mock-card">' + head + body + action + '</section>';
   }
@@ -90,8 +107,20 @@
     var syncing = false;
     var wasPassed = null; // the level state when the card was first drawn
 
+    var exams = null, scrolled = false;
+    function paint(st) {
+      el.innerHTML = cardHtml(st, d.readiness, d.today, exams);
+      if (!scrolled && loc && loc.hash === '#luyen-de' && el.scrollIntoView) { scrolled = true; el.scrollIntoView({ block: 'start' }); }
+    }
     function show(st) {
-      el.innerHTML = cardHtml(st, d.readiness, d.today);
+      paint(st);
+      if (exams === null && st && st.destination && st.destination.available && st.level) {
+        exams = [];
+        apiClient.get('/api/jlpt/exams?level=' + encodeURIComponent(st.level)).then(function (rows) {
+          exams = list(rows);
+          paint(st);
+        }, function () { exams = null; });
+      }
       return st;
     }
 

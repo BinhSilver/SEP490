@@ -142,7 +142,9 @@ public class JpathSkillCatalogServiceImpl implements JpathSkillCatalogService {
                 : todayView.tabs().stream().mapToInt(JpathTodayTab::reviewDue).sum();
         return new JpathSkillOverview(level, stage, skillDay, reviewsDue, (int) Math.ceil(minutes[0]), done,
                 skillDays * skills, reading, listening, rows, stage != null && SECTION_STAGES.contains(stage),
-                readiness(userId, level));
+                // a passed level has no exam left to get ready for
+                levels.existsByPathIdAndLevelAndStage(path.getId(), level, JpathStage.PASSED) ? null
+                        : readiness(userId, level));
     }
 
     /** #41 through the section service (Task 15); null when that service is not in the context. */
@@ -170,7 +172,7 @@ public class JpathSkillCatalogServiceImpl implements JpathSkillCatalogService {
                 : content.types().stream().filter(t -> t.getCode().equals(typeCode)).findFirst().orElse(null);
         if (type != null && content.available(type)) {
             List<VisibleSet> sets = content.sets().getOrDefault(type.getCode(), List.of());
-            Pick pick = picker.pick(userId, type, sets, path.getDailyMinutes(), today);
+            Pick pick = picker.pick(userId, type, sets, today);
             minutes[0] += JpathSkillPicker.minutes(type, sets, pick.codes());
         }
         return new SkillCard(skill, type == null ? null : type.getCode(), type == null ? null : type.getNameVi(),

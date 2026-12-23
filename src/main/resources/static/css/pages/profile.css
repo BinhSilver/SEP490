@@ -2012,7 +2012,7 @@ html[data-theme="dark"] #retentionCelebrationCard {
 
 /* Dark interaction and state pairs for this page. */
 html[data-theme="dark"] .page-profile-body{--color-background:var(--dm-profile-bg);--color-surface:var(--dm-profile-bg);--color-surface-lowest:var(--dm-profile-surface);--color-surface-low:var(--dm-profile-raised);--color-surface-mid:var(--dm-profile-raised);--color-surface-high:var(--dm-profile-raised);--color-surface-container:var(--dm-profile-raised);--color-surface-container-high:var(--dm-profile-raised);--color-on-surface:var(--dm-profile-ink);--color-on-surface-variant:var(--dm-profile-muted);--color-secondary:var(--dm-profile-muted);--color-outline:var(--dm-profile-muted);--color-outline-variant:var(--dm-profile-line);--color-primary:var(--dm-profile-accent);--color-primary-container:var(--dm-profile-action);--color-on-primary:var(--dm-profile-on-accent);--color-on-primary-container:var(--dark-on-button);--color-primary-fixed:var(--dm-profile-accent-soft);--color-on-primary-fixed:var(--dm-profile-accent);--color-secondary-container:var(--dm-profile-accent-soft);--color-secondary-fixed:var(--dm-profile-accent-soft);--color-success:var(--dm-profile-success);--color-success-bg:var(--dm-profile-success-bg);--color-error:var(--dm-profile-danger);--color-error-container:var(--dm-profile-danger-bg);--color-on-error-container:var(--dm-profile-danger);--color-tertiary:var(--dm-profile-warning);--color-tertiary-container:var(--dm-profile-warning-bg);--color-on-tertiary-container:var(--dm-profile-warning);--color-focus:var(--dm-profile-accent);--jlab-base-page-background:var(--dm-profile-bg);}
-html[data-theme="dark"] .page-profile :is(.profile-main,.profile-sidebar){background:var(--dm-profile-bg);}
+html[data-theme="dark"] .page-profile .profile-sidebar{background:var(--dm-profile-bg);}
 html[data-theme="dark"] .page-profile .profile-card{background:var(--dm-profile-surface);}
 html[data-theme="dark"] .page-profile :is(.profile-chip,.profile-option){border-color:var(--dm-profile-line);}
 html[data-theme="dark"] .page-profile .btn--primary{background:var(--dm-profile-action)!important;color:var(--dark-on-button)!important;}
@@ -2225,3 +2225,23 @@ html[data-theme="dark"] .page-profile [data-cosmetics-save].is-buy:disabled {
 /* Shared keyboard and numeric treatment for this page. */
 #jlabBaseContent.page-profile { font-variant-numeric: tabular-nums; }
 #jlabBaseContent.page-profile :is(button, a, [role="tab"]):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Creating a first password: the emailed code and its "Gửi mã" button share one row. */
+.profile-setup-code {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-setup-code .input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: .2em;
+}
+
+.profile-setup-code .btn {
+  flex: none;
+}
+
+#googleNeedsPassword a {
+  font-weight: 600;
+}

@@ -4,6 +4,7 @@ import com.jlas.auth.dto.ProfileDashboardResponse;
 import com.jlas.auth.entity.Payment;
 import com.jlas.auth.entity.PremiumPlan;
 import com.jlas.auth.entity.User;
+import com.jlas.auth.enums.PlanTier;
 import com.jlas.auth.repository.PaymentRepository;
 import com.jlas.auth.repository.UserRepository;
 import com.jlas.mission.entity.UserDailyProgress;
@@ -54,11 +55,11 @@ public class ProfileDashboardService {
                 target == null ? 20 : value(target.getDailyStudyMinutes()));
 
         PremiumPlan premium = user.getPremiumPlan();
-        boolean active = premium != null && user.getPremiumExpiredAt() != null
-                && user.getPremiumExpiredAt().isAfter(LocalDateTime.now());
-        String status = premium == null ? "FREE" : active ? "ACTIVE" : "EXPIRED";
+        PlanTier activeTier = PremiumAccess.tier(user, LocalDateTime.now());
+        boolean active = activeTier.isPaid();
+        String status = premium == null || premium.getTier() == PlanTier.FREE ? "FREE" : active ? "ACTIVE" : "EXPIRED";
         var plan = new ProfileDashboardResponse.PlanSummary(
-                premium == null ? "Miễn phí" : premium.getName(), status, user.getPremiumExpiredAt(),
+                premium == null ? "Miễn phí" : premium.getName(), activeTier, status, user.getPremiumExpiredAt(),
                 premium == null ? null : premium.getPrice(), premium == null ? null : premium.getDurationDays());
 
         List<ProfileDashboardResponse.PaymentSummary> history = payments

@@ -56,11 +56,20 @@ public class JpathStudyController {
         return ResponseEntity.ok(ApiResponse.ok("OK", dailyPlans.summary(user.userId())));
     }
 
-    /** F5: whether the open level needs Premium the learner does not have ({locked, level}). */
+    /**
+     * F5: whether the open level needs Premium the learner does not have ({locked, level}); with {@code level} the
+     * same for that level, asked before the settings page opens it.
+     */
     @GetMapping("/premium-gate")
-    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> premiumGate(@AuthenticationPrincipal UserPrincipal user) {
-        return ResponseEntity.ok(ApiResponse.ok("OK", premiumGate == null ? java.util.Map.of("locked", false)
-                : premiumGate.status(user.userId())));
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> premiumGate(@AuthenticationPrincipal UserPrincipal user,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String level) {
+        if (level != null && !java.util.List.of("N5", "N4", "N3", "N2", "N1").contains(level)) {
+            throw new com.jlas.common.exception.ApiException(com.jlas.common.exception.ErrorCode.JPATH_LEVEL_INVALID);
+        }
+        java.util.Map<String, Object> gate = premiumGate == null ? java.util.Map.of("locked", false)
+                : level == null ? premiumGate.status(user.userId())
+                : java.util.Map.of("locked", !premiumGate.allows(user.userId(), level), "level", level);
+        return ResponseEntity.ok(ApiResponse.ok("OK", gate));
     }
 
     @PostMapping("/sessions")
