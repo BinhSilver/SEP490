@@ -383,16 +383,6 @@
     document.getElementById('overallScope').textContent = testedSkills.length === 5 && !result.partial
       ? 'Tổng hợp đủ 5 kỹ năng.'
       : 'Có câu trả lời ở ' + testedSkills.length + '/5 kỹ năng.';
-    var noteBox = document.getElementById('resultNote');
-    if (noteBox) noteBox.hidden = !hasUsablePathResult(result);
-    var noteText = document.querySelector('#resultNote p');
-    if (noteText) {
-      noteText.textContent = !result.totalQuestions
-        ? 'Bạn chưa trả lời câu nào. Hãy làm lại Smart Test để có kết quả và tạo lộ trình.'
-        : (result.partial || result.readinessLevel === 'PROVISIONAL')
-        ? 'Đây là kết quả tạm tính, chưa thể tạo lộ trình. Hãy làm lại và hoàn thành đủ 5 kỹ năng.'
-        : 'Mức JLPT là ước lượng từ bài làm; chưa phải chứng chỉ chính thức.';
-    }
     renderSpiderChart(testedSkills, positions, overallPosition);
 
     var target = document.getElementById('skillResults'); target.innerHTML = '';
