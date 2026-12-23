@@ -433,6 +433,26 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const originalUploadBtnHtml = uploadBtn.innerHTML;
+    function setUploadProgress(pct) {
+        const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        if (!uploadBtn.classList.contains('is-uploading')) {
+            uploadBtn.style.minWidth = Math.ceil(uploadBtn.getBoundingClientRect().width) + 'px';
+            uploadBtn.classList.add('is-uploading');
+        }
+        uploadBtn.style.setProperty('--progress', clamped + '%');
+        uploadBtn.textContent = clamped + '%';
+        uploadBtn.disabled = true;
+    }
+
+    function resetUploadButton() {
+        uploadBtn.classList.remove('is-uploading');
+        uploadBtn.style.removeProperty('--progress');
+        uploadBtn.style.removeProperty('min-width');
+        uploadBtn.innerHTML = originalUploadBtnHtml;
+        uploadBtn.disabled = false;
+    }
+
     uploadBtn.addEventListener('click', async () => {
         if (!selectedFile) return;
         if (!titleInput.value.trim()) { showAlert('Vui lòng nhập tiêu đề'); return; }
@@ -449,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formData.append('generateFurigana', wantAi ? 'true' : 'false');
         formData.append('minAge', fileMinAgeSelect.value);
 
-        fileStatus.textContent = 'Đang upload...';
+        fileStatus.textContent = '';
         uploadBtn.disabled = true;
 
         try {
@@ -464,28 +484,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 formData.set('useCredit', useCredit ? 'true' : 'false');
                 if (maxCp != null) formData.set('maxCp', String(maxCp));
                 if (autoPay != null) formData.set('autoPay', String(autoPay));
+                setUploadProgress(0);
                 return uploadWithProgress('/api/videos/upload', formData, headers, pct => {
-                    fileStatus.textContent = pct < 100
-                        ? `Đang tải file lên (${pct}%)...`
-                        : 'Đã tải xong — đang chuyển sang trang tạo phụ đề...';
+                    setUploadProgress(pct);
                 });
             }, billableMinutes(fileDurationSec, wantAi, true));
             if (!sent) {
                 fileStatus.textContent = '';
-                uploadBtn.disabled = false;
+                resetUploadButton();
                 return;
             }
             const { res, data } = sent;
             if (res.ok || res.status === 202) {
+                setUploadProgress(100);
                 window.location.href = `/shadowing/create/${data.id}/processing`;
             } else {
                 fileStatus.textContent = data.error || data.message || 'Lỗi upload.';
-                uploadBtn.disabled = false;
+                resetUploadButton();
                 loadCreateQuota();
             }
         } catch {
             fileStatus.textContent = 'Lỗi kết nối.';
-            uploadBtn.disabled = false;
+            resetUploadButton();
         }
     });
 

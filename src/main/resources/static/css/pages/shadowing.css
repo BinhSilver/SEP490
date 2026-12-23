@@ -643,6 +643,29 @@
   border-top: 0.0625rem solid rgba(203, 196, 210, .55);
 }
 
+#jlabBasePage.page-shadowing-create #upload-btn.is-uploading,
+#jlabBasePage.page-shadowing-create #upload-btn.is-uploading:disabled {
+  opacity: 1;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(
+    90deg,
+    var(--color-primary, #4f378a) 0 var(--progress, 0%),
+    color-mix(in srgb, var(--color-primary, #4f378a) 55%, var(--color-surface-lowest, #fff)) var(--progress, 0%) 100%
+  );
+  border-color: var(--color-primary, #4f378a);
+  transition: none;
+}
+
+html[data-theme="dark"] #jlabBasePage.page-shadowing-create #upload-btn.is-uploading,
+html[data-theme="dark"] #jlabBasePage.page-shadowing-create #upload-btn.is-uploading:disabled {
+  background: linear-gradient(
+    90deg,
+    var(--dm-shadowing-action) 0 var(--progress, 0%),
+    color-mix(in srgb, var(--dm-shadowing-action) 55%, var(--dm-shadowing-surface)) var(--progress, 0%) 100%
+  ) !important;
+  border-color: var(--dm-shadowing-action) !important;
+}
+
 /* Processing */
 #jlabBasePage.page-shadowing-processing #jlabBaseContent {
   min-height: calc(100dvh - 4.5rem);
