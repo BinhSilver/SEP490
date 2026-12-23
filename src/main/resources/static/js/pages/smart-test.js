@@ -110,9 +110,24 @@
     badge.classList.toggle('is-warning', timer.remaining <= 15);
   }
 
+  // A reload must not give the question its full time again: keep the deadline of the question on screen.
+  var DEADLINE_KEY = 'jlasSmartTestDeadline';
+  function remainingFor(seconds) {
+    var q = state.currentQuestion;
+    var key = state.attemptId && q ? state.attemptId + ':' + q.id : null;
+    if (!key) return seconds;
+    var now = Date.now();
+    try {
+      var saved = JSON.parse(localStorage.getItem(DEADLINE_KEY) || 'null');
+      if (saved && saved.key === key) return Math.max(1, Math.ceil((saved.at - now) / 1000));
+      localStorage.setItem(DEADLINE_KEY, JSON.stringify({ key: key, at: now + seconds * 1000 }));
+    } catch (ignore) { /* storage off: plain countdown */ }
+    return seconds;
+  }
+
   function startCountdown(seconds) {
     clearTimer();
-    timer.remaining = Math.max(1, Math.round(seconds));
+    timer.remaining = Math.max(1, Math.round(remainingFor(Math.max(1, Math.round(seconds)))));
     timer.started = true;
     updateTimerBadge();
     timer.interval = setInterval(function () {
@@ -433,7 +448,9 @@
     createButton.querySelector('span').textContent = existingPathUrl ? 'Vào lộ trình học'
       : pathLookupState === 'none' ? 'Tạo lộ trình học' : 'Vào trang học';
     createButton.href = existingPathUrl || (pathLookupState === 'none' ? smartTestConfirmUrl() : '/learning');
-    createButton.hidden = pathLookupState === 'none' && (!hasUsablePathResult(state.result)
+    // while the path lookup runs the label is not known yet: no "Vào trang học" flashing before "Tạo lộ trình học"
+    createButton.hidden = (pathLookupState === 'unknown' && !existingPathUrl)
+      || pathLookupState === 'none' && (!hasUsablePathResult(state.result)
       || Boolean(window.SmartTestResultRoute.notice(state.result).blockCreate));
     if (updateButton) {
       updateButton.hidden = !existingPathUrl || !state.attemptId || !hasUsablePathResult(state.result);
@@ -572,8 +589,14 @@
               updatePathActions();
             });
         }
+        pathLookupState = 'failed';
         updatePathActions();
-      }).catch(function () { /* Keep the current action until path state can be checked. */ });
+      }).catch(function () {
+        // the path state cannot be read: fall back to the plain "Vào trang học" link
+        if (version !== pathLookupVersion) return;
+        pathLookupState = 'failed';
+        updatePathActions();
+      });
   }
 
   function renderFeedback(result) {
@@ -606,8 +629,7 @@
       ? function () { return route.text; }
       : isLowerThanSelfReport(result)
       ? function () { return 'Kết quả Smart Test của bạn là ' + assessedLevel + ', thấp hơn mức bạn tự khai ' + selfLevel +
-        '. Khi tạo lộ trình, bạn có thể chọn củng cố nền từ ' + assessedLevel + ' hoặc giữ theo khảo sát; mục tiêu ' +
-        targetLevel + ' không thay đổi.'; }
+        '. Trang xác nhận sẽ hiển thị cấp bắt đầu theo kết quả đánh giá và mục tiêu ' + targetLevel + '.'; }
       : isHigherThanTarget
       ? function () { return 'Kết quả Smart Test của bạn là ' + assessedLevel + ', cao hơn mục tiêu đã chọn ' + targetLevel +
         '. Kết quả đánh giá được giữ nguyên; hãy chọn cấp muốn ôn trước khi tạo lộ trình.'; }

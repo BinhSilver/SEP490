@@ -620,10 +620,6 @@
       return [Number(stop.subtitleId), stop];
     }));
     document.getElementById('exercise-video-title').textContent = view.videoTitle || 'Bài luyện nghe';
-    document.getElementById('exercise-mode-label').textContent = view.mode === 'LISTENING'
-      ? 'Nghe cả bài · Luyện nghe' : view.mode === 'CLOZE'
-      ? 'Nghe cả bài · Điền từ hoặc cụm' : 'Nghe cả bài · Điền cả câu';
-    document.getElementById('exercise-back-link').href = '/shadowing/practice/' + view.videoId + '/setup';
     setMedia(view.videoId, view.audioOnly);
 
     if (view.completed || !view.question) {

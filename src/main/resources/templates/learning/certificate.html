@@ -31,6 +31,7 @@
     </article>
     <div class="cert-acts">
         <button class="tkbtn" type="button" onclick="window.print()"><span class="tkbtn__l"><small lang="ja">印刷</small>In / Lưu PDF</span><span class="tkbtn__r">In</span></button>
+        <a class="cert-chip" th:if="${examUrl != null}" th:href="${examUrl}">Xem bài thi đạt</a>
         <a class="cert-chip" th:href="@{/learning(view='jlpt',pathId=${pathId})}" th:text="${nextLevel != null ? 'Học tiếp cấp ' + nextLevel : 'Về lộ trình JLPT'}">Về lộ trình JLPT</a>
         <details class="cert-more"><summary>Chi tiết &amp; bước tiếp theo</summary>
             <p><a th:href="@{/learning/jlpt/levels/{lvl}/summary(lvl=${targetLevel},pathId=${pathId})}">Xem tổng kết cấp</a> · <a th:href="@{/learning/jlpt/settings(pathId=${pathId})}">Đổi cấp mục tiêu</a> · <a th:href="@{/learning/comm/survey}">Khám phá lộ trình Giao tiếp</a></p>

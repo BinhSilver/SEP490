@@ -36,7 +36,7 @@
     if (listenWeak) weak.push('Nghe');
     return {
       weak: weak, lowerFirst: lowerFirst, extraDay: extraDay,
-      lower: d.reinforcementLevel || '', target: d.targetLevel || '',
+      lower: d.reinforcementLevel || '', next: d.nextLevel || '',
       answered: (!lowerFirst || v.reinforcementConsent != null) && (!extraDay || v.extraSkillDayConsent != null)
     };
   }
@@ -45,7 +45,7 @@
 
   function suggestLines(o) {
     var out = [];
-    if (o.lowerFirst) out.push('Nên học ' + o.lower + ' trước, rồi lên ' + o.target + '.');
+    if (o.lowerFirst) out.push('Nên học ' + o.lower + ' trước, rồi lên ' + o.next + '.');
     if (o.extraDay) out.push('Thêm 1 buổi luyện Đọc·Nghe mỗi tuần.');
     return out;
   }
@@ -53,14 +53,14 @@
   function commitLines(o) {
     var out = [];
     if (o.lowerFirst) {
-      out.push('Tuần đầu làm bài Khởi động.');
+      out.push('Tuần đầu làm Khởi động cả 3 kỹ năng nền ' + o.lower + '.');
       out.push('Mỗi ngày học bớt mục mới cho đến khi đạt.');
     }
     if (o.extraDay) out.push('Tự luyện Đọc·Nghe trong các ngày kỹ năng.');
     return out;
   }
 
-  /** reinforcement=true means "vẫn học cấp mục tiêu"; extraSkillDay=true means the extra Đọc·Nghe day. */
+  /** reinforcement=true means "học cấp liền trên"; extraSkillDay=true means the extra Đọc·Nghe day. */
   function consentBody(o, attemptId, agree) {
     var body = { assessmentAttemptId: attemptId };
     if (o.lowerFirst) body.reinforcement = !agree;
@@ -94,7 +94,7 @@
       + (o.weak.length ? '<p class="jeo__weak">' + esc(weakLine(o)) + '</p>' : '')
       + suggestLines(o).map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('')
       + '<div class="jeo__row"><button type="button" class="is-main" data-jeo="agree">Đồng ý</button>'
-      + '<button type="button" data-jeo="decline">' + esc(o.lowerFirst ? 'Vẫn học ' + o.target : 'Không cần') + '</button></div>';
+      + '<button type="button" data-jeo="decline">' + esc(o.lowerFirst ? 'Bắt đầu ở ' + o.next : 'Không cần') + '</button></div>';
   }
 
   function stepTwo(o) {
