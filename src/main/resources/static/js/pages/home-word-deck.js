@@ -261,6 +261,8 @@
     var box = doc.createElement('aside');
     box.className = 'hwd';
     box.setAttribute('aria-label', 'Thẻ từ hôm nay');
+    // the card shows its own loading state; the shared learner skeleton must not replace it
+    box.setAttribute('data-no-skeleton', '');
     box.innerHTML = deckHtml();
     hero.appendChild(box);
     var card = box.querySelector('.hwd-card');
