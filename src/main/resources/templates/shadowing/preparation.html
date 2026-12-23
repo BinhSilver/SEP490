@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/css/base.css?v=20261125-largescreen">
     <link rel="stylesheet" href="/shadowing/css/styles.css">
     <link rel="stylesheet" href="/css/pages/shadowing.css?v=20261105-plum">
-    <link rel="stylesheet" href="/css/pages/shadowing-preparation.css?v=20261223-prep4">
+    <link rel="stylesheet" href="/css/pages/shadowing-preparation.css?v=20261223-prep6">
     <link rel="stylesheet" href="/css/jlab-base-shell.css?v=20261125-largescreen">
     <link rel="icon" href="/images/jlab.png" type="image/png">
     <link rel="stylesheet" href="/css/owned-mobile.css?v=20261009-compact-2">
@@ -69,14 +69,17 @@
                 </details>
                 <details class="preparation-dropdown" id="prepare-kind-dropdown">
                     <summary><span class="preparation-dropdown-label">Dạng câu hỏi</span> <span id="prepare-kind-summary" class="preparation-dropdown-value">Chưa chọn</span></summary>
-                    <div id="prepare-kinds" class="preparation-dropdown-panel preparation-kind-panel">
-                        <div class="preparation-kind-row" data-kind="GAP"><label><input type="checkbox" value="GAP"> Điền nội dung nghe được</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="5" aria-label="Số câu điền nội dung nghe được"></label></div>
-                        <div class="preparation-kind-row" data-kind="ACTION_SEQUENCE"><label><input type="checkbox" value="ACTION_SEQUENCE"> Hành động và thứ tự</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu hành động và thứ tự"></label></div>
-                        <div class="preparation-kind-row" data-kind="DETAIL"><label><input type="checkbox" value="DETAIL"> Thông tin cụ thể</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="3" aria-label="Số câu thông tin cụ thể"></label></div>
-                        <div class="preparation-kind-row" data-kind="REASON_PURPOSE"><label><input type="checkbox" value="REASON_PURPOSE"> Lý do và mục đích</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu lý do và mục đích"></label></div>
-                        <div class="preparation-kind-row" data-kind="MAIN_IDEA"><label><input type="checkbox" value="MAIN_IDEA"> Ý chính và kết luận</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="1" aria-label="Số câu ý chính và kết luận"></label></div>
-                        <div class="preparation-kind-row" data-kind="PROBLEM_SOLUTION"><label><input type="checkbox" value="PROBLEM_SOLUTION"> Vấn đề và giải pháp</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu vấn đề và giải pháp"></label></div>
-                        <div class="preparation-kind-row" data-kind="ATTITUDE_DECISION"><label><input type="checkbox" value="ATTITUDE_DECISION"> Thái độ và quyết định</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu thái độ và quyết định"></label></div>
+                    <div class="preparation-dropdown-panel preparation-kind-panel">
+                        <div id="prepare-kinds">
+                            <div class="preparation-kind-row" data-kind="GAP"><label><input type="checkbox" value="GAP"> Điền nội dung nghe được</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="5" aria-label="Số câu điền nội dung nghe được"></label></div>
+                            <div class="preparation-kind-row" data-kind="ACTION_SEQUENCE"><label><input type="checkbox" value="ACTION_SEQUENCE"> Hành động và thứ tự</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu hành động và thứ tự"></label></div>
+                            <div class="preparation-kind-row" data-kind="DETAIL"><label><input type="checkbox" value="DETAIL"> Thông tin cụ thể</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="3" aria-label="Số câu thông tin cụ thể"></label></div>
+                            <div class="preparation-kind-row" data-kind="REASON_PURPOSE"><label><input type="checkbox" value="REASON_PURPOSE"> Lý do và mục đích</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu lý do và mục đích"></label></div>
+                            <div class="preparation-kind-row" data-kind="MAIN_IDEA"><label><input type="checkbox" value="MAIN_IDEA"> Ý chính và kết luận</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="1" aria-label="Số câu ý chính và kết luận"></label></div>
+                            <div class="preparation-kind-row" data-kind="PROBLEM_SOLUTION"><label><input type="checkbox" value="PROBLEM_SOLUTION"> Vấn đề và giải pháp</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu vấn đề và giải pháp"></label></div>
+                            <div class="preparation-kind-row" data-kind="ATTITUDE_DECISION"><label><input type="checkbox" value="ATTITUDE_DECISION"> Thái độ và quyết định</label><span class="prepare-kind-suggestion" hidden></span><span class="preparation-capacity"></span><label class="preparation-amount">Số câu <input type="number" min="1" max="20" value="2" aria-label="Số câu thái độ và quyết định"></label></div>
+                        </div>
+                        <p id="prepare-kinds-only-gap-note" class="preparation-kinds-note" role="status" aria-live="polite" hidden></p>
                     </div>
                 </details>
             </div>
@@ -245,6 +248,6 @@
 <script src="/shadowing/js/manual-questions.js?v=20261223-prep2"></script>
 <script src="/shadowing/js/youtube-media.js?v=20261109-file-first"></script>
 <script src="/js/components/cp-confirm.js?v=20261204-aibar05"></script>
-<script src="/shadowing/js/preparation-editor.js?v=20261223-prep5"></script>
+<script src="/shadowing/js/preparation-editor.js?v=20261223-prep6"></script>
 </body>
 </html>

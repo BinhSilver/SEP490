@@ -8,6 +8,56 @@
     if(levels.includes(presetParams.get('level')))state.level=presetParams.get('level');
     if(presetParams.get('type'))resultPreset={level:state.level,section:presetParams.get('section'),type:presetParams.get('type')};
   }
+  // The running set survives F5 in this tab. The question API returns a random set, so the set itself is stored.
+  var SESSION_KEY='jlpt-type-practice-session';
+  function plainObject(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}
+  function readSession(){
+    try{
+      var saved=JSON.parse(window.sessionStorage.getItem(SESSION_KEY)||'null');
+      return saved&&saved.v===1&&saved.run&&levels.includes(saved.run.level)&&saved.run.type&&Array.isArray(saved.questions)&&saved.questions.length?saved:null;
+    }catch(error){return null;}
+  }
+  function saveSession(){
+    if(!state.run||!state.questions.length)return;
+    try{
+      window.sessionStorage.setItem(SESSION_KEY,JSON.stringify({v:1,run:state.run,questions:state.questions,index:state.index,answers:state.answers,marked:state.marked,
+        paletteFilter:state.paletteFilter,finished:state.finished,wrongRecorded:state.wrongRecorded,furigana:furiganaEnabled()}));
+    }catch(error){/* Private mode or full storage: the set is simply not kept across reloads. */}
+  }
+  function clearSession(){state.run=null;try{window.sessionStorage.removeItem(SESSION_KEY);}catch(error){/* Nothing stored. */}}
+  // A link to another type (e.g. "Luyện lại" on a result page) wins over the set stored in this tab.
+  function sessionMatchesUrl(run){
+    if(typeof URLSearchParams==='undefined'||!window.location)return true;
+    var params=new URLSearchParams(window.location.search),level=params.get('level'),section=params.get('section'),type=params.get('type');
+    return (!level||level===run.level)&&(!type||type===run.type&&(!section||section===run.section));
+  }
+  function rememberSetInUrl(run){
+    if(!window.history||typeof window.history.replaceState!=='function'||typeof URLSearchParams==='undefined'||!window.location)return;
+    var params=new URLSearchParams(window.location.search);
+    params.set('level',run.level);params.set('section',run.section);params.set('type',run.type);
+    try{window.history.replaceState(window.history.state,'',window.location.pathname+'?'+params.toString());}catch(error){/* The URL just keeps its old preset. */}
+  }
+  function restoreSession(){
+    var saved=readSession();
+    if(!saved)return false;
+    if(!sessionMatchesUrl(saved.run)){clearSession();return false;}
+    var run=saved.run;
+    state.run=run;state.level=run.level;state.section=run.section;state.type=run.type;
+    // Keeps the setup choices on the stored type once the catalog arrives.
+    resultPreset={level:run.level,section:run.section,type:run.type};
+    var limit=document.querySelector('#practiceLimit input[value="'+Number(run.limit)+'"]');if(limit)limit.checked=true;
+    state.questions=saved.questions;
+    state.index=Math.min(Math.max(0,Math.floor(Number(saved.index))||0),saved.questions.length-1);
+    state.answers=plainObject(saved.answers);state.marked=plainObject(saved.marked);state.wrongRecorded=plainObject(saved.wrongRecorded);
+    state.paletteFilter=['all','unanswered','marked'].includes(saved.paletteFilter)?saved.paletteFilter:'all';
+    state.finished=!!saved.finished;state.score=0;state.aiPending={};
+    $('practiceSetup').hidden=true;
+    if(state.finished){finish();return true;}
+    $('practiceResult').hidden=true;$('practiceRunner').hidden=false;
+    renderQuestion();
+    if(saved.furigana)setFurigana(true);
+    return true;
+  }
   var furigana=window.JlptFurigana.create(function(texts){
     return fetchData('/api/jlpt/furigana',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texts:texts})});
   });
@@ -64,7 +114,7 @@
   function fetchData(url,options){return fetch(url,options).then(function(response){return response.json().then(function(body){if(!response.ok||body.success===false)throw new Error(body.message||'Không tải được dữ liệu.');return body.data;});});}
   function updateSummary(){var type=state.types.find(function(t){return t.code===state.type&&t.section===state.section;});$('practiceSummaryLevel').textContent=state.level;$('practiceSummaryType').textContent=type?type.nameVi:'Chọn dạng câu hỏi';$('practiceSummaryCount').textContent=document.querySelector('#practiceLimit input:checked').value+' câu';}
   function pauseAudio(){var player=$('practiceAudioPlayer');if(player)player.pause();if(window.JlptReviewAudio)window.JlptReviewAudio.pause($('practiceReviewQuestions'));}
-  function setFurigana(enabled){$('practiceRunner').classList.toggle('is-furigana-on',enabled);var button=$('practiceFurigana');button.classList.toggle('is-active',enabled);button.setAttribute('aria-pressed',String(enabled));button.setAttribute('aria-label',enabled?'Tắt Furigana':'Bật Furigana');if(state.questions.length&&!state.starting)applyPracticeFurigana();}
+  function setFurigana(enabled){$('practiceRunner').classList.toggle('is-furigana-on',enabled);var button=$('practiceFurigana');button.classList.toggle('is-active',enabled);button.setAttribute('aria-pressed',String(enabled));button.setAttribute('aria-label',enabled?'Tắt Furigana':'Bật Furigana');if(state.questions.length&&!state.starting){applyPracticeFurigana();saveSession();}}
   function renderLevels(){$('practiceLevels').innerHTML=levels.map(function(level){return '<button type="button" data-level="'+level+'" aria-pressed="'+(level===state.level)+'" class="'+(level===state.level?'is-active':'')+'">'+level+'</button>';}).join('');}
   function availableSections(){return Object.keys(sectionLabels).filter(function(section){return state.types.some(function(type){return type.section===section;});});}
   function renderSections(){var sections=availableSections();if(!sections.includes(state.section))state.section=sections[0]||null;$('practiceSections').innerHTML=sections.map(function(section){return '<button type="button" data-section="'+section+'" aria-pressed="'+(section===state.section)+'" class="'+(section===state.section?'is-active':'')+'">'+'<i class="jp-skill-icon fa-solid fa-'+({vocabulary:'book-open',grammar:'puzzle-piece',reading:'file-lines',listening:'headphones'}[section])+'" aria-hidden="true"></i>'+sectionLabels[section]+'</button>';}).join('');renderTypes();}
@@ -128,7 +178,7 @@
   }
   function prefetchTypes(){levels.forEach(function(level){requestTypes(level).catch(function(){});});}
   function showNotice(message){$('practiceSetupNotice').textContent=message;$('practiceSetupNotice').hidden=false;}
-  function start(){if(!state.type||state.starting||state.typesLoading)return;state.starting=true;$('practiceSetup').inert=true;$('practiceRetry').disabled=true;$('practiceSetupNotice').hidden=true;$('practiceStart').disabled=true;$('practiceStart').textContent='Đang tạo bộ câu…';var url='/api/jlpt/practice/questions?level='+state.level+'&section='+state.section+'&type='+encodeURIComponent(state.type)+'&limit='+document.querySelector('#practiceLimit input:checked').value;fetchData(url).then(function(questions){if(!questions||!questions.length)throw new Error('Không tìm thấy câu hỏi phù hợp.');pauseAudio();$('practiceAudio').innerHTML='';delete $('practiceAudio').dataset.audioKey;state.questions=questions;state.index=0;state.answers={};state.marked={};state.paletteFilter='all';state.score=0;state.finished=false;state.wrongRecorded={};state.aiPending={};setFurigana(false);$('practiceSetup').hidden=true;$('practiceResult').hidden=true;$('practiceRunner').hidden=false;renderQuestion();window.scrollTo({top:0,behavior:'smooth'});}).catch(function(error){leaveRunner();showNotice(error.message);}).finally(function(){state.starting=false;$('practiceSetup').inert=false;$('practiceRetry').disabled=false;$('practiceStart').disabled=!state.type;$('practiceStart').innerHTML='Bắt đầu luyện →';});}
+  function start(){if(!state.type||state.starting||state.typesLoading)return;state.starting=true;$('practiceSetup').inert=true;$('practiceRetry').disabled=true;$('practiceSetupNotice').hidden=true;$('practiceStart').disabled=true;$('practiceStart').textContent='Đang tạo bộ câu…';var limit=document.querySelector('#practiceLimit input:checked').value,selectedType=state.types.find(function(type){return type.code===state.type&&type.section===state.section;});var run={level:state.level,section:state.section,type:state.type,limit:Number(limit),typeName:selectedType?selectedType.nameVi:''};var url='/api/jlpt/practice/questions?level='+run.level+'&section='+run.section+'&type='+encodeURIComponent(run.type)+'&limit='+limit;fetchData(url).then(function(questions){if(!questions||!questions.length)throw new Error('Không tìm thấy câu hỏi phù hợp.');pauseAudio();$('practiceAudio').innerHTML='';delete $('practiceAudio').dataset.audioKey;state.run=run;rememberSetInUrl(run);state.questions=questions;state.index=0;state.answers={};state.marked={};state.paletteFilter='all';state.score=0;state.finished=false;state.wrongRecorded={};state.aiPending={};setFurigana(false);$('practiceSetup').hidden=true;$('practiceResult').hidden=true;$('practiceRunner').hidden=false;renderQuestion();window.scrollTo({top:0,behavior:'smooth'});}).catch(function(error){leaveRunner();showNotice(error.message);}).finally(function(){state.starting=false;$('practiceSetup').inert=false;$('practiceRetry').disabled=false;$('practiceStart').disabled=!state.type;$('practiceStart').innerHTML='Bắt đầu luyện →';});}
   function current(){return state.questions[state.index];}
   function questionTranscript(question){var clip=question.audioClip;if(clip&&clip.transcript&&clip.transcript.length)return clip.transcript;return question.transcript||[];}
   function renderAudio(question) {
@@ -219,6 +269,7 @@
     var marked=!!state.marked[current().id];
     $('practiceMark').setAttribute('aria-pressed',String(marked));
     $('practiceMark').querySelector('span').textContent=marked?'Bỏ đánh dấu':'Đánh dấu';
+    saveSession();
   }
   function goToPracticeQuestion(index){
     if(!Number.isInteger(index)||index<0||index>=state.questions.length)return;
@@ -271,7 +322,7 @@
     window.JlptAiExplanation.request({questionId:q.id,selectedChoice:hasAnswer(q)?answer.selected:null})
       .then(function(data){if(!data)return;answer.aiGenerated=data.aiGenerated;answer.aiError=!data.aiGenerated;answer.explanation=String(data.explanation||'').replace(/\*\*/g,'');})
       .catch(function(error){answer.aiGenerated=false;answer.aiError=true;answer.explanation=error.message;})
-      .finally(function(){delete pending[q.id];if(stillCurrent())renderQuestion();else if(state.aiPending===pending&&state.finished)updateReviewExplanation(q.id);});
+      .finally(function(){delete pending[q.id];if(stillCurrent())renderQuestion();else if(state.aiPending===pending&&state.finished)updateReviewExplanation(q.id);if(state.aiPending===pending)saveSession();});
   }
   function requestSubmit(){
     if(state.finished){finish();return;}
@@ -287,7 +338,8 @@
       else answer.correct=Number(answer.selected)===Number(q.correctOption);
       answer.checked=true;recordWrong(q,answer);
     });
-    state.finished=true;
+    state.finished=true;saveSession();
+    var run=state.run||{level:state.level,section:state.section,type:state.type};
     var checked=state.questions.filter(function(q){return hasAnswer(q)&&state.answers[q.id].checked;}).map(function(q){return state.answers[q.id];}),correct=checked.filter(function(a){return a.correct;}).length;
     var wrong=checked.length-correct,unanswered=state.questions.length-checked.length;
     var status=window.PracticeResultUI.status(correct,checked.length);
@@ -297,9 +349,9 @@
     $('practiceResultCorrect').textContent=correct;$('practiceResultWrong').textContent=wrong;$('practiceResultUnanswered').textContent=unanswered;
     window.PracticeResultUI.ring($('practiceResultRing'),correct,wrong,unanswered);
     $('practiceResultBadge').textContent=status.label;$('practiceResultBadge').dataset.tone=status.tone;
-    $('practiceResultContext').textContent=state.level+' · '+sectionLabels[state.section];
-    var selectedType=state.types.find(function(type){return type.code===state.type;});
-    $('practiceResultType').textContent=selectedType?selectedType.nameVi:'Dạng vừa luyện';
+    $('practiceResultContext').textContent=run.level+' · '+sectionLabels[run.section];
+    var selectedType=state.types.find(function(type){return type.code===run.type&&type.section===run.section;});
+    $('practiceResultType').textContent=selectedType?selectedType.nameVi:run.typeName||'Dạng vừa luyện';
     $('practiceResultText').textContent=unanswered?'Còn '+unanswered+' câu chưa làm. Xem lại đáp án hoặc luyện một bộ mới.':status.tone==='good'?'Bạn đã làm tốt dạng này. Thử bộ câu khác để giữ nhịp luyện nhé.':'Xem lại câu sai và phần giải thích, rồi luyện một bộ mới cùng dạng.';
     $('practiceResultMascot').src='/images/mascots/kitsu/'+(status.tone==='good'?'kitsu-celebrate-30-128.webp':'kitsu-encouraging.webp');
     renderPracticeReview();
@@ -349,9 +401,9 @@
     window.JlptAiExplanation.request({questionId:q.id,selectedChoice:hasAnswer(q)?answer.selected:null})
       .then(function(data){if(!data)return;answer.aiGenerated=data.aiGenerated;answer.aiError=!data.aiGenerated;answer.explanation=String(data.explanation||'').replace(/\*\*/g,'');})
       .catch(function(error){answer.aiGenerated=false;answer.aiError=true;answer.explanation=error.message;})
-      .finally(function(){delete pending[q.id];if(state.aiPending===pending&&state.finished)updateReviewExplanation(q.id);});
+      .finally(function(){delete pending[q.id];if(state.aiPending===pending&&state.finished){updateReviewExplanation(q.id);saveSession();}});
   }
-  function leaveRunner(){pauseAudio();$('practiceRunner').hidden=true;$('practiceResult').hidden=true;$('practiceSetup').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
+  function leaveRunner(){clearSession();pauseAudio();$('practiceRunner').hidden=true;$('practiceResult').hidden=true;$('practiceSetup').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
   $('practiceLevels').addEventListener('click',function(event){var button=event.target.closest('[data-level]');if(!button)return;state.level=button.dataset.level;renderLevels();loadTypes();});
   $('practiceSections').addEventListener('click',function(event){if(state.typesLoading)return;var button=event.target.closest('[data-section]');if(!button)return;state.section=button.dataset.section;renderSections();});
   $('practiceTypes').addEventListener('click',function(event){if(state.typesLoading)return;var button=event.target.closest('[data-type]');if(!button)return;state.type=button.dataset.type;renderTypes();});
@@ -380,25 +432,6 @@
   $('practicePalette').addEventListener('click',function(event){var button=event.target.closest('[data-practice-index]');if(button)goToPracticeQuestion(Number(button.dataset.practiceIndex));});
   $('practiceLimit').addEventListener('change',updateSummary);
   $('practiceFurigana').addEventListener('click',function(){setFurigana(!$('practiceRunner').classList.contains('is-furigana-on'));});
-  // A reload keeps the running set: it is saved when the page is left and reopened on load (the questions are random).
-  var SESSION_KEY='jlptPracticeSession';
-  function saveSession(){
-    try{
-      if(!state.questions.length||!$('practiceSetup').hidden){sessionStorage.removeItem(SESSION_KEY);return;}
-      sessionStorage.setItem(SESSION_KEY,JSON.stringify({level:state.level,section:state.section,type:state.type,questions:state.questions,index:state.index,answers:state.answers,marked:state.marked,paletteFilter:state.paletteFilter,score:state.score,finished:state.finished,wrongRecorded:state.wrongRecorded}));
-    }catch(error){}
-  }
-  function restoreSession(){
-    var saved=null;
-    try{saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');sessionStorage.removeItem(SESSION_KEY);}catch(error){}
-    if(resultPreset||!saved||!Array.isArray(saved.questions)||!saved.questions.length||!levels.includes(saved.level))return;
-    ['level','section','type','questions','answers','marked','paletteFilter','score','wrongRecorded'].forEach(function(key){if(saved[key]!=null)state[key]=saved[key];});
-    state.index=Math.min(Math.max(Number(saved.index)||0,0),state.questions.length-1);
-    $('practiceSetup').hidden=true;$('practiceResult').hidden=true;$('practiceRunner').hidden=false;renderQuestion();
-    if(saved.finished)finish();
-  }
-  if(typeof window.addEventListener==='function')window.addEventListener('pagehide',saveSession);
-  if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveSession();});
   setFurigana(false);restoreSession();renderLevels();loadTypes();prefetchTypes();
   window.JlptAiExplanation?.refreshAllowance();
   if(window.LearningReport){

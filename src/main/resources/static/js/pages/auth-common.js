@@ -62,12 +62,6 @@
   }
 
   function saveSession(data) {
-    console.info('[AUTH_TRACE] saveSession', {
-      hasData: !!data,
-      hasAccessToken: !!(data && data.accessToken),
-      expiresIn: data && data.expiresIn,
-      userEmail: data && data.user && data.user.email
-    });
     if (!data || !data.accessToken) return;
     localStorage.setItem('accessToken', data.accessToken);
     localStorage.setItem('refreshToken', data.refreshToken || '');
@@ -78,11 +72,6 @@
     document.cookie = 'access_token=' + encodeURIComponent(data.accessToken)
       + '; path=/; max-age=604800; SameSite=Lax';
     document.cookie = 'auth_status=1; path=/; max-age=' + (data.expiresIn || 900) + '; SameSite=Lax';
-    console.info('[AUTH_TRACE] sessionStored', {
-      localToken: !!localStorage.getItem('accessToken'),
-      authStatusCookie: document.cookie.indexOf('auth_status=1') >= 0,
-      visibleCookies: document.cookie.split('; ').map(function (item) { return item.split('=')[0]; })
-    });
   }
 
   function getSafeRedirect() {

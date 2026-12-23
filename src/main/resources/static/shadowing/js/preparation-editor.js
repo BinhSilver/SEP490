@@ -18,6 +18,8 @@
   const errorText = document.getElementById('prepare-action-error-text');
   const errorDismiss = document.getElementById('prepare-error-dismiss');
   const suggestions = document.getElementById('prepare-exercises-suggestions');
+  const kindsOnlyGapNote = document.getElementById('prepare-kinds-only-gap-note');
+  const ONLY_GAP_NOTE = 'Phụ đề này chỉ đủ dẫn chứng cho câu Điền nội dung. Các dạng nghe hiểu chưa có đoạn nào đủ căn cứ.';
   const preview = document.getElementById('prepare-exercises-preview');
   const generationReport = document.getElementById('prepare-generation-report');
   const generationMissing = document.getElementById('prepare-generation-missing');
@@ -114,6 +116,12 @@
   function showSuggestionStatus(message) {
     suggestions.textContent = message || '';
     suggestions.hidden = !message;
+  }
+
+  function setKindsOnlyGapNote(show) {
+    if (!kindsOnlyGapNote) return;
+    kindsOnlyGapNote.textContent = show ? ONLY_GAP_NOTE : '';
+    kindsOnlyGapNote.hidden = !show;
   }
 
   async function loadSources() {
@@ -746,6 +754,11 @@
     preparedCountsByKind = data.preparedCounts || {};
     remainingPlanLevels = Array.isArray(data.remainingPlanLevels) ? data.remainingPlanLevels : null;
     updateCapacity(computeRemainingForLevels(), preparedCountsByKind);
+    const hasCompCap = Object.keys(capacitiesByKind).some(function (kind) {
+      return kind !== 'GAP' && Number(capacitiesByKind[kind]) > 0;
+    });
+    const hasGapCap = Number(capacitiesByKind.GAP) > 0;
+    setKindsOnlyGapNote(!data.levelOutdated && hasGapCap && !hasCompCap);
     const signature = questions.map(function (question) {
       return question.id + ':' + question.status;
     }).join('|');
@@ -785,11 +798,12 @@
   async function loadSuggestions() {
     preflight.phase('analysis');
     renderSuggestionIcons([]);
+    setKindsOnlyGapNote(false);
     const data = await request(base + '/suggestions', { method: 'POST', body: '{}' });
     const values = Array.isArray(data.suggestions) ? data.suggestions : [];
     renderSuggestionIcons(values);
-    showSuggestionStatus(values.length ? ''
-      : 'AI chưa tìm thấy dạng hỏi hội thoại đủ căn cứ trong phụ đề hiện tại.');
+    showSuggestionStatus('');
+    setKindsOnlyGapNote(values.length === 0);
     preflight.phase('finalizing');
     await loadStatus();
     if (values.length && !hasStoredKinds && !kindTouched) {
@@ -806,6 +820,7 @@
     start.disabled = true;
     clearError();
     showSuggestionStatus('');
+    setKindsOnlyGapNote(false);
     if (analyzeSources) preflight.begin();
     preparationPromise = (async function () {
       await loadSources();

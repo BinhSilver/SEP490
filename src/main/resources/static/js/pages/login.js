@@ -188,13 +188,6 @@
         body: JSON.stringify({ idToken: idToken })
       });
       var json = await JLabAuth.readJson(response);
-      console.info('[AUTH_TRACE] googleResponse', {
-        status: response.status,
-        ok: response.ok,
-        success: !!(json && json.success),
-        hasData: !!(json && json.data),
-        hasAccessToken: !!(json && json.data && json.data.accessToken)
-      });
       if (!response.ok || !json.success) {
         JlasUI.toast(json.message || 'Không thể đăng nhập bằng Google.', 'error');
         return;
@@ -324,13 +317,6 @@
         })
       });
       var json = await JLabAuth.readJson(response);
-      console.info('[AUTH_TRACE] localResponse', {
-        status: response.status,
-        ok: response.ok,
-        success: !!(json && json.success),
-        hasData: !!(json && json.data),
-        hasAccessToken: !!(json && json.data && json.data.accessToken)
-      });
       if (!response.ok || !json.success) {
         var message = json.message || 'Đăng nhập không thành công.';
         var isUnverified = json.code === 'EMAIL_UNVERIFIED'

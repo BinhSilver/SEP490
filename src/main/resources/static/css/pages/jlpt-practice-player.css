@@ -81,7 +81,7 @@
 #practicePalette button.is-current { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); }
 #practicePalette button.is-marked { background:#f59e0b; border-color:#d98a00; color:#302000; }
 #practicePalette .jp-palette-empty { grid-column:1/-1; margin:0.25rem 0; font-size:var(--text-xs); color:var(--color-on-surface-variant); line-height:1.6; }
-#practiceRunner .jp-question-tools { display:flex; justify-content:flex-end; margin:1rem 0 0; }
+#practiceRunner .jp-question-tools { position:relative; display:flex; justify-content:flex-end; margin:1rem 0 0; }
 #practiceRunner #practiceMark { display:inline-flex; align-items:center; gap:0.375rem; min-height:2.25rem; padding:0 0.625rem; border:0.0625rem solid var(--color-outline-variant); border-radius:var(--radius-input); background:var(--color-surface-lowest); color:var(--color-on-surface-variant); font-size:var(--text-xs); font-weight:500; }
 #practiceRunner #practiceMark[aria-pressed="true"] { border-color:#d98a00; background:#fff3d6; color:#765200; }
 html[data-theme="dark"] #practiceRunner #practiceMark[aria-pressed="true"] { background:#3d3017; color:#ffd98a; }
@@ -90,6 +90,7 @@ html[data-theme="dark"] #practiceRunner #practiceMark[aria-pressed="true"] { bac
   #practiceRunner .jp-player-filters { max-width:16.25rem; }
 }
 
-#practiceFuriganaStatus { flex-basis:100%; max-width:20rem; color:var(--color-on-surface-variant); font-size:var(--text-xs); line-height:1.5; text-align:right; }
+/* Floats in the gap under the tools so loading text never pushes the buttons sideways. */
+#practiceFuriganaStatus { position:absolute; top:100%; right:0; max-width:100%; margin-top:0.125rem; color:var(--color-on-surface-variant); font-size:var(--text-xs); line-height:1.5; text-align:right; pointer-events:none; }
 #practiceFuriganaStatus:empty { display:none; }
 #practiceRunner #practiceFurigana:focus-visible { outline:2px solid var(--color-primary); outline-offset:4px; border-radius:var(--radius-control); }
