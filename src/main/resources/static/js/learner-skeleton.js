@@ -76,14 +76,28 @@
     return 'lines';
   }
 
+  // true when the loading message is the box's only readable text; icon names and aria-hidden decoration do not count
+  function onlyLoadingText(el) {
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, found = null;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue.trim()) continue;
+      var parent = node.parentElement;
+      if (parent && parent !== el && parent.closest('[aria-hidden="true"], .material-symbols-outlined, .material-icons, [class*="fa-"]')) continue;
+      if (found) return false;
+      found = node;
+    }
+    return !!found && RE.test(found.nodeValue);
+  }
   var RE = /^\s*(Đang (tải|tìm|lấy|chuẩn bị|tổng hợp|mở)|Loading)/i; // owner 19/12: skeleton on every loading line, not only "Đang tải"
   function convert(el) {
     if (!el || el.nodeType !== 1 || el.classList.contains('ls-skel')) return;
-    if (el.closest('dialog, [role="dialog"], .modal, [class*="overlay"], [class*="progress"], [class*="upload"], [class*="record"], [class*="call"], button, a, option, select, .jp-skel, [class*="skel"], script, style, .ls-skel')) return;
+    if (el.closest('dialog, [role="dialog"], .modal, [class*="overlay"], [class*="progress"], [class*="upload"], [class*="record"], [class*="call"], button, a, option, select, .jp-skel, [class*="skel"], script, style, .ls-skel, [data-no-skeleton]')) return;
     var txt = (el.textContent || '').trim();
     var bare = !txt && el.querySelector('.fa-spin, .spinner, [class*="spinner"], .loader');
     if (bare) txt = 'Đang tải';
     if (!RE.test(txt) || txt.length > 140 || el.querySelector('img, input, textarea, table, ul, ol')) return;
+    // a box that holds real content after its loading line (a card showing a status heading) is not loading
+    if (!bare && !onlyLoadingText(el)) return;
     if (el.children.length > 4) return;
     // never touch a box that already draws its own skeleton or holds hooks the page renders into
     if (el.querySelector('.jp-skel, [class*="skel"], [id], [data-role], [data-slot]')) return;
