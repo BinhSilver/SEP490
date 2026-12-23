@@ -88,9 +88,18 @@ public class YoutubeImportJobService {
             List<Subtitle> savedSubs = saveSubtitles(video, dtos);
             boolean captionCharge = createQuota != null && createQuota.hasSharedCaptionCharge(video.getOwnerId(), videoId);
             if (!captionCharge && subtitleQualityReviewService.shouldCompare(meta.getDuration(), resolved.source())) {
-                List<SubtitleDto> audioTranscript = transcribeWithDeepgram(url, video, videoId, runId, false);
-                if (!isActiveRun(videoId, runId)) return;
-                subtitleQualityReviewService.recordYoutubeComparison(savedSubs, audioTranscript, resolved.source());
+                try {
+                    List<SubtitleDto> audioTranscript = transcribeWithDeepgram(url, video, videoId, runId, false);
+                    if (!isActiveRun(videoId, runId)) return;
+                    subtitleQualityReviewService.recordYoutubeComparison(savedSubs, audioTranscript, resolved.source());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                } catch (Exception e) {
+                    System.err.println("[YouTube import] skipped subtitle quality comparison for videoId="
+                            + videoId + ": " + e.getMessage());
+                    if (!isActiveRun(videoId, runId)) return;
+                }
             }
             markSubtitlesReady(video);
             processAiBatches(video, savedSubs, lang(video), 40, 20, videoId, runId);
