@@ -147,6 +147,7 @@ public class OpenRouterVisionClient {
         return send(model, body);
     }
 
+    // PROMPT - Kiểm duyệt: ảnh (SAFE / REVIEW / BLOCKED)
     private static final String IMAGE_SYSTEM_PROMPT = """
                         You are a content moderator for KotsuKotsu, a Japanese learning community (not a large social network).
                         Flag policy risks in the IMAGE:

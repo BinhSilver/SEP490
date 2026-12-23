@@ -37,6 +37,7 @@ public class JlptExplanationServiceImpl implements JlptExplanationService {
     private static final AllowanceFeature FEATURE = AllowanceFeature.JLPT_EXPLAIN;
     private static final int LOCK_STRIPES = 512;
 
+    // PROMPT - Đề thi JLPT: giải thích đáp án câu hỏi
     private static final String SYSTEM_PROMPT = """
             Bạn là giáo viên JLPT đang chữa bài trực tiếp cho học viên Việt Nam.
             Hãy giải thích chính xác, tận tình, dễ ôn lại và chỉ dựa trên dữ liệu được cung cấp.

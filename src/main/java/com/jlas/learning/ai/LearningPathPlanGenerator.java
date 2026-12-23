@@ -27,6 +27,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class LearningPathPlanGenerator {
 
+    // PROMPT - Lộ trình học: lập kế hoạch học từ kết quả Smart Test
     private static final String SYSTEM_PROMPT = """
             Bạn là trợ lý giáo viên tiếng Nhật của nền tảng KotsuKotsu. Nhiệm vụ: dựa trên kết quả bài \
             kiểm tra Smart Test (trình độ, điểm yếu từng kỹ năng) và lịch học đã được hệ thống xếp \

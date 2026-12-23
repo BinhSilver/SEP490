@@ -145,6 +145,7 @@ public class RagTutorService {
     static final String AI_PART = "Phần dưới do AI tổng hợp, chưa được người duyệt, bạn nên đối chiếu thêm với giáo viên hoặc từ điển:";
     static final String AI_REVIEWED_PART = "Phần dưới do AI tổng hợp và đã được người duyệt:";
     static final String NOT_IN_JLAS = "Tài liệu J-LAS chưa có nội dung này. ";
+    // PROMPT - Gia sư AI: trả lời khi giáo trình J-LAS chưa có nội dung
     static final String FALLBACK_PROMPT = """
             Bạn là gia sư tiếng Nhật cho người Việt. Tài liệu J-LAS chưa có nội dung cho câu hỏi này, nên hãy trả lời bằng
             kiến thức tiếng Nhật chuẩn mà bạn chắc chắn đúng.
@@ -250,6 +251,7 @@ public class RagTutorService {
     private static final Pattern HOW_TO_SAY = Pattern.compile(
             "\\btieng nhat\\b.*\\b(la gi|the nao|nhu nao|ra sao|sao)\\b|\\b(noi|goi|viet)\\b.*\\bbang tieng nhat\\b");
     static final String TRANSLATION_PART = "Phần dưới do AI viết, chưa được người duyệt, bạn nên đối chiếu thêm với giáo viên hoặc từ điển:";
+    // PROMPT - Gia sư AI: dịch câu, đặt câu, đổi thể câu
     static final String TRANSLATE_PROMPT = """
             Bạn là gia sư tiếng Nhật cho người Việt. Người học nhờ dịch một câu giữa tiếng Nhật và tiếng Việt, hỏi một từ tiếng Việt
             nói bằng tiếng Nhật thế nào, nhờ đặt câu với một từ, hoặc chuyển một câu sang thể khác (lịch sự, thường, kính ngữ).
@@ -292,6 +294,7 @@ public class RagTutorService {
     private static final Pattern JAPANESE_WORD = Pattern.compile("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}ー々]{2,}");
     /** Đo ngày 2026-11-16 trên 34 từ cơ bản với qwen3.5:9b: gợi ý đầu tiên đúng gần hết, gợi ý thứ hai và thứ ba hay sai. */
     static final int MAX_ANTONYMS = 1;
+    // PROMPT - Gia sư AI: tìm từ trái nghĩa
     static final String ANTONYM_PROMPT = """
             Bạn là từ điển tiếng Nhật. Người dùng đưa một từ tiếng Nhật kèm cách đọc và nghĩa tiếng Việt.
             Hãy viết tối đa 3 từ tiếng Nhật TRÁI NGHĨA với từ đó, cùng loại từ (tính từ với tính từ, động từ với động từ),

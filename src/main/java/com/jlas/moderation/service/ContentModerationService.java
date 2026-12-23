@@ -298,6 +298,7 @@ public class ContentModerationService {
     /** Kết quả quét một ảnh/khung hình của bài Cộng đồng: phán quyết an toàn + mô tả ngắn (có thể null) cho bước xét chủ đề. */
     public record CommunityImageReview(ModerationResult result, String description) {}
 
+    // PROMPT - Kiểm duyệt: ảnh bài Cộng đồng (an toàn + có liên quan tiếng Nhật không)
     private static final String COMMUNITY_IMAGE_PROMPT = """
             You are a content moderator for KotsuKotsu, a community where Vietnamese people learn Japanese.
             1) Flag policy risks in the IMAGE: sexual/NSFW or nudity, sexualized minors, graphic gore or extreme violence,
@@ -366,6 +367,7 @@ public class ContentModerationService {
         return flat.length() > 400 ? flat.substring(0, 400) : flat;
     }
 
+    // PROMPT - Kiểm duyệt: bài viết Cộng đồng có về tiếng Nhật không
     private static final String JAPANESE_TOPIC_PROMPT = """
             You review posts for KotsuKotsu, a community where Vietnamese people learn Japanese.
             Decide whether the WHOLE post (text plus the attached media described after it) is about Japanese:
@@ -480,6 +482,7 @@ public class ContentModerationService {
         return kana >= 2 && japanese * 2 >= letters;
     }
 
+    // PROMPT - Kiểm duyệt: video YouTube có về tiếng Nhật không
     private static final String YOUTUBE_TOPIC_PROMPT = """
             You review a YouTube video that a learner wants to share in KotsuKotsu, a community where Vietnamese people
             learn Japanese. From its title, channel, description, tags and spoken language, decide whether the VIDEO

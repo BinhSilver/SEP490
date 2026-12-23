@@ -52,6 +52,7 @@ public class JpathAiExplainService {
     public static final int MAX_FOLLOW_UP_LEN = 300;
     public static final int MAX_HISTORY_MESSAGES = 8;
 
+    // PROMPT - Lộ trình JLPT: giải thích câu luyện tập
     private static final String SYS_EXPLAIN = """
             Bạn là gia sư tiếng Nhật tận tâm cho học viên Việt Nam trên hệ thống KotsuKotsu.
             Hãy giải thích câu hỏi luyện tập dưới đây bằng tiếng Việt rõ ràng, dễ hiểu, súc tích, bám sát trình độ câu hỏi.
@@ -68,6 +69,7 @@ public class JpathAiExplainService {
             Quy tắc: tối đa 4 mục trong keyPoints; không bịa thông tin ngoài ngữ cảnh câu hỏi.
             """;
 
+    // PROMPT - Lộ trình JLPT: trả lời câu hỏi tiếp theo của học viên
     private static final String SYS_ASK = """
             Bạn là gia sư tiếng Nhật thân thiện trên KotsuKotsu, đang giải đáp thắc mắc tiếp nối cho học viên Việt Nam về đúng câu hỏi đang học.
             Trả lời bằng tiếng Việt ngắn gọn (khoảng 3-6 câu), đi thẳng vào trọng tâm câu hỏi của học viên, kèm ví dụ tiếng Nhật ngắn (có cách đọc trong ngoặc) khi cần.
@@ -246,6 +248,7 @@ public class JpathAiExplainService {
     }
 
     // owner 18/12: "Thêm ví dụ từ AI" on a grammar card, same turns and CP as AI giải thích
+    // PROMPT - Lộ trình JLPT: viết thêm câu ví dụ ngữ pháp
     private static final String SYS_GRAMMAR_EX = """
             Bạn là giáo viên tiếng Nhật trên KotsuKotsu, viết câu ví dụ cho học viên Việt Nam.
             Trả về DUY NHẤT JSON hợp lệ dạng:
