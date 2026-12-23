@@ -380,7 +380,26 @@
   $('practicePalette').addEventListener('click',function(event){var button=event.target.closest('[data-practice-index]');if(button)goToPracticeQuestion(Number(button.dataset.practiceIndex));});
   $('practiceLimit').addEventListener('change',updateSummary);
   $('practiceFurigana').addEventListener('click',function(){setFurigana(!$('practiceRunner').classList.contains('is-furigana-on'));});
-  setFurigana(false);renderLevels();loadTypes();prefetchTypes();
+  // A reload keeps the running set: it is saved when the page is left and reopened on load (the questions are random).
+  var SESSION_KEY='jlptPracticeSession';
+  function saveSession(){
+    try{
+      if(!state.questions.length||!$('practiceSetup').hidden){sessionStorage.removeItem(SESSION_KEY);return;}
+      sessionStorage.setItem(SESSION_KEY,JSON.stringify({level:state.level,section:state.section,type:state.type,questions:state.questions,index:state.index,answers:state.answers,marked:state.marked,paletteFilter:state.paletteFilter,score:state.score,finished:state.finished,wrongRecorded:state.wrongRecorded}));
+    }catch(error){}
+  }
+  function restoreSession(){
+    var saved=null;
+    try{saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');sessionStorage.removeItem(SESSION_KEY);}catch(error){}
+    if(resultPreset||!saved||!Array.isArray(saved.questions)||!saved.questions.length||!levels.includes(saved.level))return;
+    ['level','section','type','questions','answers','marked','paletteFilter','score','wrongRecorded'].forEach(function(key){if(saved[key]!=null)state[key]=saved[key];});
+    state.index=Math.min(Math.max(Number(saved.index)||0,0),state.questions.length-1);
+    $('practiceSetup').hidden=true;$('practiceResult').hidden=true;$('practiceRunner').hidden=false;renderQuestion();
+    if(saved.finished)finish();
+  }
+  if(typeof window.addEventListener==='function')window.addEventListener('pagehide',saveSession);
+  if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveSession();});
+  setFurigana(false);restoreSession();renderLevels();loadTypes();prefetchTypes();
   window.JlptAiExplanation?.refreshAllowance();
   if(window.LearningReport){
     window.LearningReport.register('practice-question',function(id){var q=state.questions.find(function(item){return String(item.id)===id;});return q?{targetType:'JLPT_QUESTION',page:'JLPT_PRACTICE',questionId:String(q.id),label:q.examCode+' · Câu '+q.number}:null;});

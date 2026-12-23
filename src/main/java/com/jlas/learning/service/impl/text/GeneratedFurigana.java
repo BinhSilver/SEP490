@@ -1,6 +1,7 @@
 package com.jlas.learning.service.impl.text;
 
 import com.atilika.kuromoji.ipadic.Token;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -15,11 +16,34 @@ public final class GeneratedFurigana {
 
     private GeneratedFurigana() { }
 
+    /** A run of {@code text}; {@code reading} is its furigana, or null for plain text. */
+    public record Piece(String text, String reading) { }
+
     /** Furigana markup for {@code japanese}, or null when it has no Kanji or no reading could be derived. */
     public static String markup(String japanese) {
-        if (japanese == null || !japanese.matches("(?s)" + KANJI)) return null;
+        List<Piece> pieces = pieces(japanese);
         StringBuilder out = new StringBuilder();
         boolean any = false;
+        for (Piece piece : pieces) {
+            String base = piece.text();
+            if (piece.reading() == null || base.contains("{") || base.contains("|") || base.contains("}")) {
+                out.append(base);
+            } else {
+                out.append('{').append(base).append('|').append(piece.reading()).append('}');
+                any = true;
+            }
+        }
+        return any ? out.toString() : null;
+    }
+
+    /** {@code japanese} split into plain runs and Kanji runs with their reading; one plain piece when nothing is read. */
+    public static List<Piece> pieces(String japanese) {
+        List<Piece> out = new ArrayList<>();
+        if (japanese == null || japanese.isEmpty()) return out;
+        if (!japanese.matches("(?s)" + KANJI)) {
+            out.add(new Piece(japanese, null));
+            return out;
+        }
         boolean afterNumber = false;
         boolean afterDirectNumber = false;
         boolean afterDigitNumber = false;
@@ -53,12 +77,12 @@ public final class GeneratedFurigana {
                 String spanSurface = span.toString();
                 String kana = KanjiNumberReadings.read(numTokens, counterToken);
                 if (kana == null || !spanSurface.matches(KANJI)) {
-                    out.append(spanSurface);
+                    out.add(new Piece(spanSurface, null));
                     afterDigitNumber = false;
                     afterDirectNumber = counterToken == null;
                     afterNumber = true;
                 } else {
-                    if (appendRuby(out, spanSurface, kana)) any = true;
+                    appendRuby(out, spanSurface, kana);
                     afterDigitNumber = false;
                     afterDirectNumber = false;
                     afterNumber = false;
@@ -76,12 +100,12 @@ public final class GeneratedFurigana {
             // A one-Kanji prefix reads by what follows (今お時間 is いま, tagged as the prefix こん): no guess either.
             boolean prefix = "接頭詞".equals(token.getPartOfSpeechLevel1());
             if (number || counter || prefix || !surface.matches(KANJI) || reading == null || reading.isBlank() || "*".equals(reading)) {
-                out.append(surface);
+                out.add(new Piece(surface, null));
                 continue;
             }
-            if (appendRuby(out, surface, toHiragana(reading))) any = true;
+            appendRuby(out, surface, toHiragana(reading));
         }
-        return any ? out.toString() : null;
+        return out;
     }
 
     private static boolean isKanjiNumberToken(Token token) {
@@ -96,7 +120,7 @@ public final class GeneratedFurigana {
                 || (surface.length() == 1 && "名詞".equals(pos1) && KanjiNumberReadings.isKnownNounCounter(surface));
     }
 
-    private static boolean appendRuby(StringBuilder out, String surface, String kana) {
+    private static void appendRuby(List<Piece> out, String surface, String kana) {
         int head = 0;
         while (head < surface.length() && head < kana.length() && isKana(surface.charAt(head))
                 && toHiraganaChar(surface.charAt(head)) == kana.charAt(head)) head++;
@@ -107,13 +131,13 @@ public final class GeneratedFurigana {
                     == kana.charAt(kana.length() - 1 - tail)) tail++;
         String base = surface.substring(head, surface.length() - tail);
         String ruby = kana.substring(head, kana.length() - tail);
-        if (base.isEmpty() || ruby.isEmpty() || base.contains("{") || base.contains("|") || base.contains("}")) {
-            out.append(surface);
-            return false;
+        if (base.isEmpty() || ruby.isEmpty()) {
+            out.add(new Piece(surface, null));
+            return;
         }
-        out.append(surface, 0, head).append('{').append(base).append('|').append(ruby).append('}')
-                .append(surface, surface.length() - tail, surface.length());
-        return true;
+        if (head > 0) out.add(new Piece(surface.substring(0, head), null));
+        out.add(new Piece(base, ruby));
+        if (tail > 0) out.add(new Piece(surface.substring(surface.length() - tail), null));
     }
 
     private static boolean isKana(char c) {

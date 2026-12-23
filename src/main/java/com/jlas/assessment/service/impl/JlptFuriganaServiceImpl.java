@@ -1,9 +1,7 @@
 package com.jlas.assessment.service.impl;
 
-import com.atilika.kuromoji.ipadic.Token;
-import com.atilika.kuromoji.ipadic.Tokenizer;
+import com.jlas.learning.service.impl.text.GeneratedFurigana;
 import com.jlas.assessment.service.JlptFuriganaService;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -18,7 +16,6 @@ public class JlptFuriganaServiceImpl implements JlptFuriganaService {
             "<(?:rt|rp)(?:\\s[^>]*)?>.*?</(?:rt|rp)\\s*>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern RUBY_TAG = Pattern.compile(
             "</?ruby(?:\\s[^>]*)?>", Pattern.CASE_INSENSITIVE);
-    private static final ThreadLocal<Tokenizer> TOKENIZERS = ThreadLocal.withInitial(Tokenizer::new);
 
     @Override
     public List<String> annotate(List<String> texts) {
@@ -57,16 +54,14 @@ public class JlptFuriganaServiceImpl implements JlptFuriganaService {
 
     private String annotateChunk(String text) {
         if (text.isBlank()) return escape(text);
-        List<Token> tokens = new ArrayList<>(TOKENIZERS.get().tokenize(text));
+        // Shared with Learning: okurigana stay outside the ruby and Kanji numbers are read with their counter.
         StringBuilder result = new StringBuilder();
-        for (Token token : tokens) {
-            String surface = token.getSurface();
-            String reading = token.getReading();
-            if (containsKanji(surface) && reading != null && !reading.isBlank() && !"*".equals(reading)) {
-                result.append("<ruby>").append(escape(surface)).append("<rt>")
-                        .append(escape(katakanaToHiragana(reading))).append("</rt></ruby>");
+        for (GeneratedFurigana.Piece piece : GeneratedFurigana.pieces(text)) {
+            if (piece.reading() == null) {
+                result.append(escape(piece.text()));
             } else {
-                result.append(escape(surface));
+                result.append("<ruby>").append(escape(piece.text())).append("<rt>")
+                        .append(escape(piece.reading())).append("</rt></ruby>");
             }
         }
         return result.toString();
@@ -78,20 +73,6 @@ public class JlptFuriganaServiceImpl implements JlptFuriganaService {
             case "<u>", "</u>", "<br>", "<br/>", "<b>", "</b>", "<strong>", "</strong>" -> normalized;
             default -> "";
         };
-    }
-
-    private boolean containsKanji(String value) {
-        return value.codePoints().anyMatch(codePoint ->
-                Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HAN);
-    }
-
-    private String katakanaToHiragana(String value) {
-        StringBuilder result = new StringBuilder(value.length());
-        value.codePoints().forEach(codePoint -> {
-            if (codePoint >= 0x30A1 && codePoint <= 0x30F6) result.appendCodePoint(codePoint - 0x60);
-            else result.appendCodePoint(codePoint);
-        });
-        return result.toString();
     }
 
     private String escape(String value) {
