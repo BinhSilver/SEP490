@@ -45,6 +45,7 @@ public final class SubtitleParser {
         String[] lines = content.replace("\r\n", "\n").replace('\r', '\n').split("\n");
 
         int i = 0;
+        String prevLastLine = "";
         while (i < lines.length) {
             String line = lines[i].trim();
             CueTiming timing = parseTiming(line);
@@ -52,12 +53,12 @@ public final class SubtitleParser {
                 double start = timing.start;
                 double end = timing.end;
                 i++;
-                StringBuilder text = new StringBuilder();
+                List<String> cueLines = new ArrayList<>();
                 while (i < lines.length) {
                     String part = lines[i].trim();
                     if (part.isEmpty()) break;
                     if (parseTiming(part) != null) break;
-                    if (part.matches("\\d+") && text.length() == 0) {
+                    if (part.matches("\\d+") && cueLines.isEmpty()) {
                         i++;
                         continue;
                     }
@@ -65,17 +66,28 @@ public final class SubtitleParser {
                         i++;
                         continue;
                     }
-                    if (text.length() > 0) text.append(' ');
-                    text.append(cleanCueText(part));
+                    String cleaned = cleanCueText(part);
+                    if (!cleaned.isEmpty()) cueLines.add(cleaned);
                     i++;
                 }
-                String cue = text.toString().trim();
-                if (!cue.isEmpty() && end > start) {
-                    SubtitleDto dto = new SubtitleDto();
-                    dto.setStartTime(start);
-                    dto.setEndTime(end);
-                    dto.setText(cue);
-                    result.add(dto);
+                // Drop <= 20ms flash cues (YouTube auto-captions insert 10ms rolling duplicates before real cues).
+                if (!cueLines.isEmpty() && end > start && Math.round((end - start) * 1000.0) > 20) {
+                    String lastLineNorm = normalizeForCompare(cueLines.get(cueLines.size() - 1));
+                    // YouTube rolling captions repeat the previous cue's last line on line 0; drop that echo
+                    // so later sentence splits never start a new subtitle with the previous line's tail.
+                    if (cueLines.size() > 1 && !prevLastLine.isEmpty()
+                            && normalizeForCompare(cueLines.get(0)).equals(prevLastLine)) {
+                        cueLines.remove(0);
+                    }
+                    prevLastLine = lastLineNorm;
+                    String cue = String.join(" ", cueLines).trim();
+                    if (!cue.isEmpty()) {
+                        SubtitleDto dto = new SubtitleDto();
+                        dto.setStartTime(start);
+                        dto.setEndTime(end);
+                        dto.setText(cue);
+                        result.add(dto);
+                    }
                 }
                 continue;
             }
@@ -119,12 +131,16 @@ public final class SubtitleParser {
             boolean sameTiming = Math.abs(current.getEndTime() - next.getStartTime()) < 0.05;
             boolean shortCue = current.getText().length() < 8 && sameTiming;
             if (shortCue) {
-                current.setText(current.getText() + next.getText());
-                current.setEndTime(next.getEndTime());
-            } else {
-                merged.add(current);
-                current = next;
+                String joined = joinCueText(current.getText(), next.getText());
+                double mergedEnd = Math.max(current.getEndTime(), next.getEndTime());
+                if (withinMergeLimits(current.getStartTime(), mergedEnd, joined)) {
+                    current.setText(joined);
+                    current.setEndTime(mergedEnd);
+                    continue;
+                }
             }
+            merged.add(current);
+            current = next;
         }
         merged.add(current);
         return merged;
@@ -186,14 +202,17 @@ public final class SubtitleParser {
                 continue;
             }
 
-            // sentence-boundary merge: current incomplete, next continues soon
+            // sentence-boundary merge: current incomplete, next continues soon — stay within Shadowing line limits
             boolean tight = next.getStartTime() - cur.getEndTime() < 0.35
                     && next.getStartTime() >= cur.getStartTime() - 0.05;
-            boolean incomplete = !endsSentence(cur.getText()) && cur.getText().length() < 80;
-            if (tight && incomplete) {
-                cur.setText(joinCueText(cur.getText(), next.getText()));
-                cur.setEndTime(Math.max(cur.getEndTime(), next.getEndTime()));
-                continue;
+            if (tight && !endsSentence(cur.getText())) {
+                String merged = joinCueText(cur.getText(), next.getText());
+                double mergedEnd = Math.max(cur.getEndTime(), next.getEndTime());
+                if (withinMergeLimits(cur.getStartTime(), mergedEnd, merged)) {
+                    cur.setText(merged);
+                    cur.setEndTime(mergedEnd);
+                    continue;
+                }
             }
 
             out.add(cur);
@@ -234,6 +253,12 @@ public final class SubtitleParser {
         return d;
     }
 
+    private static boolean withinMergeLimits(double start, double end, String text) {
+        if (end - start > SubtitleSegmenter.MAX_MERGED_SECONDS) return false;
+        String trimmed = text == null ? "" : text.trim();
+        return trimmed.codePointCount(0, trimmed.length()) <= SubtitleSegmenter.MAX_CODE_POINTS;
+    }
+
     private static String normalizeForCompare(String s) {
         if (s == null) return "";
         return s.replace(" ", "").replace("\u3000", "").replace("\n", "").trim();
@@ -256,10 +281,21 @@ public final class SubtitleParser {
         int maxOverlap = Math.min(an.length(), bn.length());
         for (int k = maxOverlap; k >= 3; k--) {
             if (an.endsWith(bn.substring(0, k))) {
-                return a + b.substring(Math.min(b.length(), k));
+                return a + b.substring(indexAfterNormalizedChars(b, k));
             }
         }
         return a + b;
+    }
+
+    private static int indexAfterNormalizedChars(String raw, int normalizedCount) {
+        int seen = 0;
+        int idx = 0;
+        while (idx < raw.length() && seen < normalizedCount) {
+            char ch = raw.charAt(idx);
+            if (ch != ' ' && ch != '\u3000' && ch != '\n') seen++;
+            idx++;
+        }
+        return idx;
     }
 
     private static boolean endsSentence(String text) {
